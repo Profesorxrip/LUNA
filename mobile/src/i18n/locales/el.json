@@ -444,7 +444,7 @@
     "showOriginal": "Δες το πρωτότυπο",
     "signInRequiredTitle": "Απαιτείται σύνδεση",
     "signInRequiredBody": "Πρέπει να έχεις συνδεθεί για να στείλεις φωτογραφίες.",
-    "participantsTitle": "Συμμετέχοντες ({{count}})"
+    "inviteScreenTitle": "Πρόσκληση"
   },
   "backgroundInfo": {
     "title": "ΔΙΑΚΟΠΤΕΤΑΙ Η LUNA ΣΤΟ ΠΑΡΑΣΚΗΝΙΟ;",

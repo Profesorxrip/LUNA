@@ -360,6 +360,7 @@ const styles = StyleSheet.create({
   dragHandleArea: {
     paddingVertical: 10,
     marginBottom: 2,
+    marginTop: -14,
   },
   // Panelin en üstünde, hap şeklinde bir sürükleme tutamacı.
   dragHandle: {

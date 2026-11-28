@@ -444,7 +444,7 @@
     "showOriginal": "Ver original",
     "signInRequiredTitle": "Inicio de sesión requerido",
     "signInRequiredBody": "Debes haber iniciado sesión para enviar fotos.",
-    "participantsTitle": "Participantes ({{count}})"
+    "inviteScreenTitle": "Invitar"
   },
   "backgroundInfo": {
     "title": "¿SE ESTÁ DETENIENDO LUNA EN SEGUNDO PLANO?",

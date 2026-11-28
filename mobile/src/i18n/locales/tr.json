@@ -499,9 +499,10 @@
     "showOriginal": "Orijinalini gör",
     "signInRequiredTitle": "Giriş gerekli",
     "signInRequiredBody": "Fotoğraf göndermek için giriş yapmış olman gerekiyor.",
-    "participantsTitle": "Katılımcılar ({{count}})",
     "participantsRoleHost": "KURUCU",
-    "participantsRoleModerator": "LİDER"
+    "participantsRoleModerator": "LİDER",
+    "participantsRoleMember": "ÜYE",
+    "inviteScreenTitle": "Davet Et"
   },
   "backgroundInfo": {
     "title": "LUNA ARKA PLANDA DURDURULUYOR MU?",

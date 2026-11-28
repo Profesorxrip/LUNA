@@ -444,7 +444,7 @@
     "showOriginal": "Voir l'original",
     "signInRequiredTitle": "Connexion requise",
     "signInRequiredBody": "Tu dois être connecté(e) pour envoyer des photos.",
-    "participantsTitle": "Participants ({{count}})"
+    "inviteScreenTitle": "Inviter"
   },
   "backgroundInfo": {
     "title": "LUNA EST-ELLE ARRÊTÉE EN ARRIÈRE-PLAN ?",

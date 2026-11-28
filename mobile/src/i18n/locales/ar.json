@@ -444,7 +444,7 @@
     "showOriginal": "عرض الأصل",
     "signInRequiredTitle": "تسجيل الدخول مطلوب",
     "signInRequiredBody": "يجب تسجيل الدخول لإرسال الصور.",
-    "participantsTitle": "المشاركون ({{count}})"
+    "inviteScreenTitle": "دعوة"
   },
   "backgroundInfo": {
     "title": "هل يتم إيقاف LUNA في الخلفية؟",

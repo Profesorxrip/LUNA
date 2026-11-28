@@ -499,7 +499,7 @@
     "showOriginal": "See original",
     "signInRequiredTitle": "Sign-in required",
     "signInRequiredBody": "You need to be signed in to send photos.",
-    "participantsTitle": "Participants ({{count}})"
+    "inviteScreenTitle": "Invite"
   },
   "backgroundInfo": {
     "title": "IS LUNA BEING STOPPED IN THE BACKGROUND?",

@@ -67,6 +67,12 @@ interface Props {
   // odada gercek arkadasimiz olan katilimcilarin avatarinda gosterilir
   // (bkz. Avatar.tsx isFriend, RoomScreen.tsx friendIds).
   friendIds: Set<string>;
+  // "Katilimcilar" basliginin saginda iki kisayol - mesaj kutusundaki davet
+  // ikonuyla (bkz. RoomScreen.tsx setInviteFriendsVisible) ve hic kullanilmayan
+  // oda haritasi ozelligiyle (bkz. RoomScreen.tsx showMap) AYNI fonksiyonlari
+  // tetikler, burada SADECE kisayol - ayri bir ozellik degil.
+  onInvite: () => void;
+  onShowMap: () => void;
 }
 
 interface MicVisual {
@@ -110,6 +116,8 @@ export default function ParticipantsModal({
   fullTopOffset,
   onExpandedChange,
   friendIds,
+  onInvite,
+  onShowMap,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -170,7 +178,16 @@ export default function ParticipantsModal({
             <View style={styles.dragHandle} />
           </View>
           <View style={styles.content}>
-            <Text style={styles.title}>{t("room.participantsTitle", { count: participants.length })}</Text>
+            <View style={styles.titleRow}>
+              <View style={styles.titleActions}>
+                <TouchableOpacity onPress={onInvite} hitSlop={8}>
+                  <Icon name="personAdd" size={22} color={theme.text} />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={onShowMap} hitSlop={8}>
+                  <Icon name="locate" size={22} color={theme.text} />
+                </TouchableOpacity>
+              </View>
+            </View>
 
             <FlatList
               style={styles.list}
@@ -211,6 +228,12 @@ export default function ParticipantsModal({
                   </View>
                   <CountryFlag country={item.country} size={14} />
                   </TouchableOpacity>
+                  {/* Rol etiketi + mikrofon + 3 nokta - uc u de SABIT bir
+                      piksel miktari kadar saga kaydirilsin diye TEK bir
+                      transform'lu grup icine alindi (flex/gap'e birakilsa
+                      kardes elemanlarin genislik hesaplamasi degisikligi
+                      yutuyordu, goze gorunur bir kayma olmuyordu). */}
+                  <View style={styles.trailingGroup}>
                   {/* Rol etiketi - Grup bilgisi ekranindaki (GroupInfoScreen.tsx)
                       KURUCU/YONETICI/UYE yazilariyla AYNI mantik: odanin
                       sahibi (host) burada "KURUCU", moderator ise "LIDER"
@@ -219,7 +242,9 @@ export default function ParticipantsModal({
                     <Text style={styles.roleLabel}>{t("room.participantsRoleHost")}</Text>
                   ) : item.isModerator ? (
                     <Text style={styles.roleLabel}>{t("room.participantsRoleModerator")}</Text>
-                  ) : null}
+                  ) : (
+                    <Text style={styles.roleLabel}>{t("room.participantsRoleMember")}</Text>
+                  )}
                   {/* Mikrofon durumu - HERKES gorur (kim susturulmus/liderin
                       mikrofonu acik mi bilsin diye). Tiklayip degistirmek:
                       KENDI satirimda rolum NE OLURSA OLSUN (lider/moderator/
@@ -266,6 +291,7 @@ export default function ParticipantsModal({
                   <TouchableOpacity style={styles.micBtn} onPress={() => onLongPressParticipant(item)} hitSlop={8}>
                     <MoreVertical size={18} color={theme.textMuted} />
                   </TouchableOpacity>
+                  </View>
                 </View>
               );
               }}
@@ -294,7 +320,7 @@ const styles = StyleSheet.create({
   },
   // Tutamacin GORSEL boyutundan daha genis bir dokunma alani - Ayarlar
   // kutusuyla AYNI (bkz. RoomSettingsSheet.tsx).
-  dragHandleArea: { paddingVertical: 10, marginBottom: 2 },
+  dragHandleArea: { paddingVertical: 10, marginBottom: 2, marginTop: -14 },
   dragHandle: {
     alignSelf: "center",
     width: 40,
@@ -304,13 +330,15 @@ const styles = StyleSheet.create({
   },
   content: { flex: 1, paddingHorizontal: 20 },
   list: { flex: 1 },
-  listContent: { paddingTop: 14 },
-  title: { color: theme.text, fontSize: 16, fontWeight: "700", marginBottom: 12 },
+  listContent: { paddingTop: 2 },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", marginBottom: 4 },
+  titleActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
   identityWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   avatarWrap: { position: "relative" },
-  nameWrap: { flex: 1 },
+  nameWrap: { flex: 1, transform: [{ translateX: -8 }] },
   name: { color: theme.text, fontSize: 14 },
+  trailingGroup: { flexDirection: "row", alignItems: "center", gap: 10, transform: [{ translateX: 8 }] },
   // GroupInfoScreen.tsx'teki rowRole ile AYNI stil.
   roleLabel: { color: theme.textMuted, fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
   handle: { color: theme.textMuted, fontSize: 12, marginTop: 1 },

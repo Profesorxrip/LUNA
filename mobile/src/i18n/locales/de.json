@@ -444,7 +444,7 @@
     "showOriginal": "Original anzeigen",
     "signInRequiredTitle": "Anmeldung erforderlich",
     "signInRequiredBody": "Du musst angemeldet sein, um Fotos zu senden.",
-    "participantsTitle": "Teilnehmer ({{count}})"
+    "inviteScreenTitle": "Einladen"
   },
   "backgroundInfo": {
     "title": "WIRD LUNA IM HINTERGRUND BEENDET?",

@@ -36,7 +36,7 @@ import {
   GlobeEuropeAfricaIcon,
   LanguageIcon,
 } from "react-native-heroicons/solid";
-import { Hourglass, Crown, RotateCcw, RotateCw, Heart, Maximize, Minimize, Radar, CirclePlay, ListVideo, Vote, User, UserPlus, UserX, UserMinus, UserCheck, Users, DoorClosed, Award, MessageCircle, MessageCircleOff } from "lucide-react-native";
+import { Hourglass, Crown, RotateCcw, RotateCw, Heart, Maximize, Minimize, Radar, CirclePlay, ListVideo, Vote, User, UserPlus, UserX, UserMinus, UserCheck, Users, DoorClosed, Award, MessageCircle, MessageCircleOff, LocateFixed } from "lucide-react-native";
 import { PaperPlaneIcon, ParticipantsIcon, PersonBlockIcon, PersonBanIcon, MicIcon, MicOffIcon, VideoIcon, VideoOffIcon, SquarePhotoIcon, InvitePersonIcon, CompassBadgeIcon, ClockIcon, ShareBoxIcon, FilledCrownIcon, PhoneDeviceIcon, PhoneDeviceOffIcon, VolumeOnIcon, VolumeOffIcon, UndoArrowIcon } from "./CustomIcons";
 import AdultBadge from "./AdultBadge";
 import { SkipForwardIcon, SkipBackIcon } from "./SkipIcons";
@@ -80,6 +80,7 @@ export type IconName =
   | "check"
   | "pin"
   | "radar"
+  | "locate"
   | "inviteKey"
   | "worldOpen"
   | "playOnlyControl"
@@ -173,6 +174,7 @@ const LUCIDE_FALLBACK: Partial<Record<IconName, React.ComponentType<{ size?: num
   expand: Maximize,
   collapse: Minimize,
   radar: Radar,
+  locate: LocateFixed,
   playOnlyControl: CirclePlay,
   autoplayQueue: ListVideo,
   voteBox: Vote,

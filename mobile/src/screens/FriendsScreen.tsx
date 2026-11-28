@@ -44,6 +44,15 @@ interface Props {
   // bir cagiran (orn. PhotoViewerModal.tsx'teki "İlet") kendi baslignini
   // versin diye.
   headerTitle?: string;
+  // RoomScreen.tsx'teki oda davet akisinda (hideInviteExtras ile BIRLIKTE
+  // kullanilir) kullanicinin istegiyle: alttaki yuzen "Davet At (N)"
+  // butonu yerine, ust baslikta geri okunun KARSISINDA (sagda) ayni
+  // CircleArrowDown ikonu 180 derece dondurulup (yukari bakan ok) gosterilir
+  // - en az bir kisi secilince gorunur olur, basilinca onSendInvites'i
+  // tetikler. BASKA hideInviteExtras cagiranlari (VoiceCallScreen "Arama
+  // Ekle", DMScreen kisi secici/ilet) ETKILENMEZ, onlar eski alt buton
+  // davranisini korur.
+  headerSendButton?: boolean;
   // inviteMode'da "Engellendi" sekmesinin YERINI ALAN "Paylas" sekmesinin
   // icerigi (ShareRoomContent) icin gerekli - AYRI bir ekran ACMAZ, digerleri
   // gibi ayni sekme cubugunun altinda gosterilir (bkz. RoomScreen.tsx).
@@ -109,6 +118,7 @@ export default function FriendsScreen({
   confirmButtonLabel,
   hideInviteExtras = false,
   headerTitle,
+  headerSendButton = false,
   roomCode,
   roomTitle,
   embedded = false,
@@ -534,7 +544,19 @@ export default function FriendsScreen({
           <Text style={[styles.editHeaderTitle, headerFontLoaded && styles.editHeaderTitleFontLoaded]}>
             {groupPickerActive ? t("friends.selectMembersTitle") : headerTitle ?? t("friends.addToCallTitle")}
           </Text>
-          <View style={styles.iconTouch} />
+          {headerSendButton && selected.size > 0 ? (
+            <TouchableOpacity
+              style={styles.iconTouch}
+              onPress={() => onSendInvites?.(Array.from(selected))}
+              hitSlop={8}
+            >
+              <View style={{ transform: [{ rotate: "180deg" }] }}>
+                <CircleArrowDown size={22} color="#FFFFFF" />
+              </View>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.iconTouch} />
+          )}
         </View>
       ) : (
         !embedded && (
@@ -828,7 +850,7 @@ export default function FriendsScreen({
 
       {tab === "share" && !!roomCode && !!roomTitle && <ShareRoomContent roomCode={roomCode} roomTitle={roomTitle} />}
 
-      {effectiveInviteMode && selected.size > 0 && (
+      {effectiveInviteMode && selected.size > 0 && !headerSendButton && (
         <View style={[styles.inviteBar, hideInviteExtras && styles.inviteBarLower]}>
           {hideInviteExtras ? (
             // ProfileScreen.tsx'teki "Çıkış Yap" butonuyla AYNI: disarida

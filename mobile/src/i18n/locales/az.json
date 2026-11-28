@@ -444,7 +444,7 @@
     "showOriginal": "Orijinalı gör",
     "signInRequiredTitle": "Giriş tələb olunur",
     "signInRequiredBody": "Şəkil göndərmək üçün giriş etmiş olmalısan.",
-    "participantsTitle": "İştirakçılar ({{count}})"
+    "inviteScreenTitle": "Dəvət et"
   },
   "backgroundInfo": {
     "title": "LUNA ARXA FONDA DAYANDIRILIRMI?",

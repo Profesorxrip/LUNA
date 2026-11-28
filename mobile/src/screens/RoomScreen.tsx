@@ -2475,7 +2475,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
   // rooms.ts setParticipantLocation).
   const mapMarkers = room.participants
     .filter((p) => p.location)
-    .map((p) => ({ name: p.name, lat: p.location!.lat, lng: p.location!.lng, isMe: p.socketId === socket.id }));
+    .map((p) => ({ name: p.name, lat: p.location!.lat, lng: p.location!.lng, isMe: p.socketId === socket.id, avatarUrl: p.avatarUrl ?? null }));
   const hiddenParticipantCount = room.participants.length - mapMarkers.length;
 
   // Profil karti ACIK KALIRKEN (artik hicbir aksiyon otomatik kapatmiyor,
@@ -3261,15 +3261,32 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         fullTopOffset={topBarHeight}
         onExpandedChange={setParticipantsExpanded}
         friendIds={friendIds}
+        onInvite={() => setInviteFriendsVisible(true)}
+        onShowMap={() => {
+          // Kullanici: "Harita ikonuna basinca bir sayfaya gitmiyor muyuz" -
+          // Katilimcilar paneli (TRANSPARENT bir Modal - bkz. yukarisi)
+          // ACIK kalirsa, kendi alt yarisindaki opak panel Harita'nin
+          // (AYNI zamanda acik, opak ama DAHA ONCE monte edilmis) ekraninin
+          // UZERINE biniyordu. Davet Et'te bu sorun yok cunku o modal
+          // (FriendsScreen) "transparent" DEGIL. Harita gercekten AYRI bir
+          // sayfaya gecis gibi davransin diye Katilimcilar'i once kapatiyoruz.
+          setParticipantsVisible(false);
+          showMap();
+        }}
       />
-      {/* Davet et - Discover'daki sag ustteki arkadaslar ikonuyla ACILAN AYNI
-          FriendsScreen, sadece inviteMode acik (bkz. FriendsScreen.tsx). */}
+      {/* Davet et - VoiceCallScreen.tsx "Arama Ekle" ve DMScreen.tsx kisi
+          secici (hideInviteExtras) ile BIREBIR AYNI gorunum: ust tabaki
+          yuzen Arkadaslar/Son Zamanlarda/Paylas hapi yerine duz baslik +
+          geri oku, altta ayni sekme cubugu (bkz. FriendsScreen.tsx). */}
       <Modal visible={inviteFriendsVisible} animationType="slide" onRequestClose={() => setInviteFriendsVisible(false)} statusBarTranslucent>
         <FriendsScreen
           onBack={() => setInviteFriendsVisible(false)}
           onOpenDM={() => {}}
           onOpenParticipant={() => {}}
           inviteMode
+          hideInviteExtras
+          headerSendButton
+          headerTitle={t("room.inviteScreenTitle")}
           excludeUserIds={room.participants.map((p) => p.userId).filter((id): id is string => Boolean(id))}
           onSendInvites={sendRoomInvites}
           roomCode={room.code}

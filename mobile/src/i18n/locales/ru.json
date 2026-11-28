@@ -444,7 +444,7 @@
     "showOriginal": "Показать оригинал",
     "signInRequiredTitle": "Требуется вход",
     "signInRequiredBody": "Чтобы отправлять фото, нужно войти в аккаунт.",
-    "participantsTitle": "Участники ({{count}})"
+    "inviteScreenTitle": "Пригласить"
   },
   "backgroundInfo": {
     "title": "ОСТАНАВЛИВАЕТСЯ ЛИ LUNA В ФОНОВОМ РЕЖИМЕ?",
