@@ -18,7 +18,6 @@ import {
   ScrollView,
 } from "react-native";
 import { BlurView } from "expo-blur";
-import { MicrophoneIcon as MicrophoneOutline } from "react-native-heroicons/outline";
 import { useTranslation } from "react-i18next";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -171,7 +170,7 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
     return <MusicMessageBubble uri={item.mediaUrl} title={item.fileName || item.text} />;
   }
   if (item.kind === "sticker" && item.stickerId?.startsWith("gif-")) {
-    return <GifMessageBubble stickerId={item.stickerId ?? null} mediaUrl={item.mediaUrl ?? null} />;
+    return <GifMessageBubble stickerId={item.stickerId ?? null} mediaUrl={item.mediaUrl ?? null} size={280} />;
   }
   if (item.kind === "sticker") {
     return <StickerMessageBubble stickerId={item.stickerId ?? null} mediaUrl={item.mediaUrl ?? null} />;
@@ -386,19 +385,6 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // DEGIL, balonun kendi renkli arka planinin ICINDE, yari saydam beyaz bir
   // kutu (bu sayede hem kendi mavi balonumda hem baskasinin gri balonunda
   // AYNI gorunur).
-  const replyQuote = item.replyTo && (
-    <View style={styles.bubbleReplyQuote}>
-      <ReplyPreviewContent
-        fromName={item.replyTo.fromName}
-        text={item.replyTo.text}
-        kind={item.replyTo.kind}
-        mediaUrl={item.replyTo.mediaUrl}
-        stickerId={item.replyTo.stickerId}
-        variant="bubble"
-      />
-    </View>
-  );
-
   // GroupChatScreen.tsx'teki GroupBubbleRow ile BIREBIR AYNI "kind" bazli
   // balon dolgusu/kuyruk/saat yerlesimi (sesli mesaj ve tek-gorunumluk
   // haric - Room'da ikisi de yok).
@@ -419,6 +405,18 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
               : isPhotoLike || isGifSticker
                 ? styles.bubblePhotoPad
                 : undefined;
+  const replyQuote = item.replyTo && (
+    <View style={[styles.bubbleReplyQuote, !bubblePad && styles.bubbleReplyQuoteTextGap]}>
+      <ReplyPreviewContent
+        fromName={item.replyTo.fromName}
+        text={item.replyTo.text}
+        kind={item.replyTo.kind}
+        mediaUrl={item.replyTo.mediaUrl}
+        stickerId={item.replyTo.stickerId}
+        variant="bubble"
+      />
+    </View>
+  );
   // Video'da gercek bir yazi (caption) olabilir, foto/sticker/diger
   // turlerde HICBIR ZAMAN ayri bir yazi yok (bkz. server/src/index.ts
   // chat:sendVideo/sendImage - sadece video "caption"i gercekten alir).
@@ -445,6 +443,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
         isOwn ? styles.bubbleMine : styles.bubbleTheirs,
         !groupedWithPrev && (isOwn ? styles.bubbleMineFirst : styles.bubbleTheirsFirst),
         bubblePad,
+        (isPhotoLike || isGifSticker) && !hasMediaCaption && styles.bubblePhotoNoCaptionPad,
         isPlainSticker && styles.bubbleStickerNoBg,
       ]}
     >
@@ -469,7 +468,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
           </>
         )}
         {hasMediaCaption && <Text style={styles.mediaCaption}>{item.text}</Text>}
-        <View style={[styles.metaRow, metaOverlayStyle]}>
+        <View style={[styles.metaRow, !bubblePad && styles.metaRowTextGap, hasMediaCaption && styles.metaRowCaptionGap, metaOverlayStyle]}>
           <Text style={styles.metaTime}>{formatMessageTime(item.ts, i18n.language)}</Text>
         </View>
       </View>
@@ -552,49 +551,6 @@ const NOW_PLAYING_META: Record<NonNullable<ChatMessage["nowPlayingReason"]>, { i
   queue: { icon: "play", desc: () => i18n.t("room.npQueue") },
   autoplay: { icon: "autoplayQueue", desc: () => i18n.t("room.npAutoplay") },
 };
-
-// Sesteki kisinin avatarinin etrafinda konusurken dalgalanan halka -
-// "ses dalgalari dalgalanmali" istegi, speakingSocketIds'teki kisiler icin.
-function VoiceAvatarPulse({ name, avatarUrl, level = 0 }: { name: string; avatarUrl?: string | null; level?: number }) {
-  // Surekli dalgalanma (opacity + hafif boyut) - her zaman doner.
-  const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-  // Gercek ses kademesi (0-1, bkz. useVoiceChat.ts speakingLevels) - konusma
-  // seviyesi yukseldikce cercevenin (48x48 kapsayici) sinirina kadar buyur.
-  const levelAnim = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(levelAnim, { toValue: level, duration: 150, useNativeDriver: true }).start();
-  }, [level, levelAnim]);
-  const waveScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] });
-  const levelScale = levelAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.2], extrapolate: "clamp" });
-  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0.4] });
-  return (
-    <View style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}>
-      <Animated.View
-        style={{
-          position: "absolute",
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          borderWidth: 7,
-          borderColor: "#FFFFFF",
-          opacity,
-          transform: [{ scale: Animated.multiply(waveScale, levelScale) }],
-        }}
-      />
-      <Avatar name={name} size={36} avatarUrl={avatarUrl} ring={false} />
-    </View>
-  );
-}
 
 export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: Props) {
   const { t } = useTranslation();
@@ -683,7 +639,6 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
   // (ProfileOptionsSheet) kutunun O ANKI yarim/tam ekran yuksekligine gore
   // DIKEY ORTALAMAK icin gerekiyor (bkz. asagidaki profileOptionsCenterTop).
   const [participantsExpanded, setParticipantsExpanded] = useState(false);
-  const [voiceBarVisible, setVoiceBarVisible] = useState(false);
   // Katilimcilar paneli (Modal, kendi ayri agacinda render edilir) ust barin
   // ALTINDAN baslasin diye - gercek yukseklik cihaza/masaustu-telefon
   // duzenine gore degistigi icin olculup burada tutuluyor.
@@ -1343,57 +1298,6 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     })
   ).current;
 
-  // Kullanici: "o hap yerine bir sekme çubuğu koysak video kapalıykende
-  // açıkkende o gözükse sekme çubuğunu yukarı kaydırınca video gizlense
-  // aşşağı indirince video görünse" - eskiden bu centik SADECE video
-  // gizliyken gorunuyordu (video acikken yerine video alaninin KENDISI
-  // suruklenirdi, bkz. hideVideoPanResponder). Artik videonun ACIK/KAPALI
-  // durumuna gore YON degistiren TEK bir surukleme - centik HER ZAMAN
-  // (acikken de, kapaliyken de) gorunuyor.
-  const videoHandlePanResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_evt, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
-      onPanResponderMove: (_evt, g) => {
-        const h = videoNaturalHeightRef.current;
-        if (!h) return;
-        if (videoHiddenRef.current) {
-          const downward = Math.max(0, g.dy); // yukari suruklemeyi yoksay, sadece asagi
-          videoCollapseAnim.setValue(Math.max(0, Math.min(1, downward / h)));
-        } else {
-          const upward = Math.min(0, g.dy); // asagi suruklemeyi yoksay, sadece yukari
-          videoCollapseAnim.setValue(Math.max(0, Math.min(1, 1 + upward / h)));
-        }
-      },
-      onPanResponderRelease: (_evt, g) => {
-        const h = videoNaturalHeightRef.current;
-        if (!h) return;
-        if (videoHiddenRef.current) {
-          const passedThreshold = g.dy > h * 0.25 || g.vy > 0.6;
-          finishVideoDrag(!passedThreshold);
-        } else {
-          const passedThreshold = -g.dy > h * 0.25 || g.vy < -0.6;
-          finishVideoDrag(passedThreshold);
-        }
-      },
-      onPanResponderTerminate: () => finishVideoDrag(videoHiddenRef.current),
-    })
-  ).current;
-  // Kullanici: "balonu sağa kaydırınca ses kutusu değil mikrofon butonu
-  // açılmalı" - kenar tutamacina (videoHandleEdgeHandle) dokunup birakmak
-  // kutuyu acar, SAGA dogru belirgin bir surukleme ise dogrudan mikrofonu
-  // ac/kapat (kutuyu hic acmadan).
-  const micEdgePanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onPanResponderRelease: (_evt, g) => {
-        if (g.dx > 12) {
-          handleMicPress();
-        } else if (Math.abs(g.dx) < 10 && Math.abs(g.dy) < 10) {
-          setVoiceBarVisible(true);
-        }
-      },
-    })
-  ).current;
   function changePlaybackRate(rate: number) {
     if (!isHost) return;
     socket.emit("playback:setRate", { rate }, () => {});
@@ -2505,10 +2409,6 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
   // oldugunda ayiklanir.
   const isProfileOptionsTargetSelf = Boolean(liveProfileOptionsTarget && liveProfileOptionsTarget.socketId === socket.id);
 
-  // Deneme: "sese basınca açılan kutu" - sesteki (mikrofonu açık) kişiler.
-  const voiceMicOnBySocket = socket.id ? { ...voice.remoteMicOn, [socket.id]: voice.connected && !voice.muted } : voice.remoteMicOn;
-  const voiceBarParticipants = room.participants.filter((p) => voiceMicOnBySocket[p.socketId]);
-
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       {/* Ust bar (Rave'deki X / ayarlar / logo / ara / katilimci duzeni) - medya
@@ -2753,50 +2653,6 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             </View>
           </Animated.View>
 
-          {/* Kullanici: "o hap yerine bir sekme çubuğu koysak video
-              kapalıykende açıkkende o gözükse" - bu sekme çubuğu artik
-              video ACIK/KAPALI FARK ETMEKSIZIN HER ZAMAN gorunuyor: yukari
-              suruklenince video gizlenir, (video zaten gizliyken) asagi
-              suruklenince video geri acilir (bkz. videoHandlePanResponder). */}
-          {!fullscreenVideo && (
-            <View style={styles.videoHandleBar} {...videoHandlePanResponder.panHandlers}>
-              {voiceBarVisible ? (
-                <View style={styles.voiceBar}>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={{ flex: 1 }}
-                    contentContainerStyle={styles.voiceBarAvatarsRow}
-                  >
-                    {voiceBarParticipants.map((p) => (
-                      <VoiceAvatarPulse
-                        key={p.socketId}
-                        name={p.name}
-                        avatarUrl={p.avatarUrl}
-                        level={voice.speakingLevels[p.socketId] ?? 0}
-                      />
-                    ))}
-                  </ScrollView>
-                  <View style={styles.voiceBarControls}>
-                    <TouchableOpacity style={styles.videoHandleMicCircle} onPress={handleMicPress} onLongPress={handleMicLongPress} hitSlop={8}>
-                      <MicrophoneOutline
-                        size={16}
-                        color={voice.connected && !voice.muted ? theme.accent : "#141416"}
-                        strokeWidth={1.8}
-                      />
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.videoHandleMicCircle} onPress={() => setVoiceBarVisible(false)} hitSlop={8}>
-                      <Icon name="close" size={16} color="#141416" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ) : (
-                <View style={styles.videoHandleEdgeHandle} {...micEdgePanResponder.panHandlers}>
-                  <Icon name="chevronLeft" size={14} color={voice.connected && !voice.muted ? theme.accent : "#141416"} />
-                </View>
-              )}
-            </View>
-          )}
 
           {room.buffering.anyoneBuffering && (
             <View style={styles.bufferingBanner}>
@@ -2868,36 +2724,22 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
               onVotePoll={votePoll}
             />
           ) : item.kind === "joined" || item.kind === "left" ? (
-            (() => {
-              const isOwnEvent = item.targetSocketId === socket.id;
-              const suffix = item.kind === "joined" ? t("room.joinedSuffix") : t("room.leftSuffix");
-              const textCol = (
-                <View style={styles.messageTextCol}>
-                  <View style={[styles.joinLeaveBadge, isOwnEvent && styles.nameBadgeOwn]}>
-                    <Text style={styles.joinLeaveBadgeText}>
-                      <Text style={styles.joinLeaveBadgeName}>{item.targetName}</Text> {suffix}
-                    </Text>
-                  </View>
-                </View>
-              );
-              const avatar = <Avatar name={item.targetName || "?"} avatarUrl={item.targetAvatarUrl} size={32} />;
-              return (
-                <View style={isOwnEvent ? styles.messageRowOwn : styles.messageRow}>
-                  {isOwnEvent ? (
-                    <>
-                      {textCol}
-                      {avatar}
-                    </>
-                  ) : (
-                    <>
-                      {avatar}
-                      {textCol}
-                    </>
-                  )}
-                </View>
-              );
-            })()
+            // Kullanici "atıldı kutusu gibi olsa" dedi - avatarli
+            // joinLeaveBadge yerine kicked/settings ile AYNI eventRow +
+            // kickedBadge pill yapisi kullanildi.
+            <View style={styles.eventRow}>
+              <View style={styles.kickedBadge}>
+                <Icon name={item.kind === "joined" ? "personAdd" : "personMinus"} size={16} color={theme.textMuted} />
+                <Text style={styles.eventText} numberOfLines={1}>
+                  <Text style={styles.eventBold}>{item.targetName}</Text>{" "}
+                  {item.kind === "joined" ? t("room.joinedSuffix") : t("room.leftSuffix")}
+                </Text>
+              </View>
+            </View>
           ) : item.kind === "nowPlaying" ? (
+            // Kullanici onceki pill denemesini begenmedi ("bi önceki hali
+            // daha iyiydi") - avatarli/buyuk ikonlu tam genislikte karta
+            // (settingsCard) GERI DONULDU.
             (() => {
               const meta = NOW_PLAYING_META[item.nowPlayingReason || "picked"];
               return (
@@ -2922,22 +2764,22 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             })()
           ) : item.kind === "kicked" ? (
             <View style={styles.eventRow}>
-              <Icon name="kicked" size={16} color={theme.textMuted} />
-              <Text style={styles.eventText} numberOfLines={1}>
-                {t("room.kickedEventText", { target: item.targetName, by: item.byName })}
-              </Text>
+              <View style={styles.kickedBadge}>
+                <Icon name="kicked" size={16} color={theme.textMuted} />
+                <Text style={styles.eventText} numberOfLines={1}>
+                  {t("room.kickedEventText", { target: item.targetName, by: item.byName })}
+                </Text>
+              </View>
             </View>
           ) : item.kind === "settings" ? (
-            <View style={styles.settingsCard}>
-              <Avatar name={item.byName || "?"} avatarUrl={item.byAvatarUrl} size={36} />
-              <View style={styles.settingsIconWrap}>
-                <Icon name={settingsCardIcon(item)} size={26} color={theme.accent} />
-              </View>
-              <View style={styles.settingsTextCol}>
-                <Text style={styles.settingsValue} numberOfLines={1}>
-                  {item.settingValue}
-                </Text>
-                <Text style={styles.settingsDesc} numberOfLines={1}>
+            // Kullanici: "Gizlilik ayarıda bu tarafından atıldı kutusu gibi
+            // olsa" - eskiden avatarli/buyuk ikonlu tam genislikte bir kart
+            // (settingsCard) idi, artik kickedBadge ile BIREBIR AYNI hap.
+            <View style={styles.eventRow}>
+              <View style={styles.kickedBadge}>
+                <Icon name={settingsCardIcon(item)} size={16} color={theme.textMuted} />
+                <Text style={styles.eventText} numberOfLines={1}>
+                  <Text style={styles.eventBold}>{item.settingValue}</Text>{" "}
                   {t("room.settingChangedBy", { label: item.settingLabel, by: item.byName })}
                 </Text>
               </View>
@@ -3047,10 +2889,6 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             </TouchableOpacity>
             <TouchableOpacity onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }] }}>
               <SimpleLineIcons name="camera" size={25} color="#9CA3AF" />
-            </TouchableOpacity>
-            {/* Deneme: davet ikonu üst bardan mesaj çubuğuna taşındı. */}
-            <TouchableOpacity onPress={() => setInviteFriendsVisible(true)} hitSlop={6} style={{ marginLeft: 5 }}>
-              <Icon name="personAdd" size={22} color="#9CA3AF" />
             </TouchableOpacity>
           </View>
         </View>
@@ -3428,78 +3266,6 @@ const styles = StyleSheet.create({
   fullscreenCaptionBarRaised: { bottom: 78 },
   fullscreenCaptionText: { color: "#FFFFFF", fontSize: 13, lineHeight: 18 },
   fullscreenCaptionName: { fontWeight: "700", color: theme.accent },
-  // Kullanici: "sekme çubuğu" - artik video acik/kapali fark etmeksizin
-  // HER ZAMAN gorunen, kendi ince arka planiyla ayri bir serit (eskiden
-  // sadece video gizliyken gorunen, arka plansiz "centik"ti).
-  // Kullanici: "alttaki ikonların boyutuda üsttekilerle aynı olsun ve alt
-  // kutuya yüksekliği ortalansın" - ikon boyutu ust bardakiyle (24) esitlendi,
-  // paddingVertical de TAM TOP_FRAME_HEIGHT'a (44) oturacak sekilde
-  // ayarlandi: 10+24+10=44, boylece ikonlar dekoratif kutunun icinde
-  // dikey olarak tam ortalaniyor.
-  // Kullanici: "üstbar normal arkaplanı gösteriyor altsekme çubuğu
-  // normal arkaplanı göstermiyor o sorununu çöz" - tahmini duz bir renk
-  // (#0b1422) GERCEK degradeyle TAM eslesmiyordu. Sekme cubugu, mediaSection
-  // Animated.View'inin DISINDA, chatCol'dan ONCE normal akista (position
-  // absolute/overlay DEGIL) duruyor - yani sohbet mesajlariyla ASLA
-  // CAKISMIYOR, bu yuzden ust bar gibi dogrudan "transparent" guvenli:
-  // altindan GERCEK AppBackground degradesi gorunuyor, mesaj gorunmesi
-  // soz konusu olamaz.
-  videoHandleBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 54,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: "transparent",
-  },
-  // Kullanici: "Davetli ikonunu ... oda haritayı açan ikonun sağına ...
-  // mikrofonun soluna" - notch'un (surukleme tutamaci) TAM ORTADA kalmasi
-  // icin sol/sag taraflar artik birer flex:1 grup, notch ikisinin arasinda
-  // sabit boyutta duruyor (eskiden 3 cocuklu space-between'de notch
-  // merkeziydi, 4. butonla bu dengeyi bozmamak icin boyle yapildi).
-  // Kullanici: "sağ üstteki ikonla solundaki ikonun arasındaki mesafe
-  // nekadarsa sağ alttaki ikonla solundaki arasındaki mesafe öyle olsun" -
-  // ust bardaki (topBar, 5 esit genislikte ikon, space-between) iki ikon
-  // arasindaki bosluk ~50px (paddingHorizontal:14, iconTouch:32, 390
-  // genislikte) - sekme cubugundaki ikon ciftleri de (sol VE sag grup,
-  // "aynısı sağ içinde geçerli") ayni bosluga esitlendi.
-  videoHandleSideGroup: { flex: 1, flexDirection: "row", alignItems: "center", gap: 50 },
-  videoHandleSideGroupRight: { justifyContent: "flex-end" },
-  videoHandleSideBtn: { width: 24, height: 24, justifyContent: "center", alignItems: "center" },
-  videoHandleMicCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  // Deneme: mikrofon yerine ekran kenarına yapışık, kompakt yarım daire tutamaç.
-  videoHandleEdgeHandle: {
-    position: "absolute",
-    right: 0,
-    top: 33,
-    width: 22,
-    height: 38,
-    borderTopLeftRadius: 19,
-    borderBottomLeftRadius: 19,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  // Deneme: "sese basınca açılan kutu" - lacivert, ekran genişliğini kaplayan bar.
-  voiceBar: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    marginHorizontal: -15,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: "#122238",
-  },
-  voiceBarAvatarsRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingRight: 12 },
-  voiceBarControls: { flexDirection: "row", alignItems: "center", gap: 16, paddingLeft: 10 },
   adultBlurFallbackBg: { backgroundColor: theme.surface },
   adultBlurHint: {
     position: "absolute",
@@ -3645,24 +3411,21 @@ const styles = StyleSheet.create({
   chatAvatarWrap: { position: "relative" },
   chatHostBadge: { position: "absolute", top: -12, left: 0, right: 0, alignItems: "center" },
   chatModeratorBadge: { position: "absolute", bottom: -2, right: -2 },
-  // Metin + (varsa) alinti kutusunu dikey olarak ust uste dizen sutun.
-  // minHeight avatarin boyuyla (32) ayni, justifyContent:"center" ile:
-  // - Tek satirlik kisa metin bu 32'lik kutunun icinde dikey ortalanir ->
-  //   avatarla ayni yukseklikte oldugu icin TAM ORTASINDAN baslamis gorunur.
-  // - Iki+ satirlik metin kutuyu zaten doldurup tastigi icin (dogal
-  //   yuksekligi 32'den buyuk) justifyContent'in etkisi kalmaz, en ustten
-  //   baslamaya devam eder - flex-start satirla ayni hizada.
-  // Bu saf CSS cozumu onTextLayout'a (react-native-web'de desteklenmiyor,
-  // ayrica native'de de render sonrasi "ziplama" yaratiyordu) ihtiyac
-  // birakmiyor.
-  messageTextCol: { flexShrink: 1, minHeight: 32, justifyContent: "center" },
   // GroupChatScreen.tsx'teki mesaj balonu stilleriyle BIREBIR AYNI (kullanici:
   // "buraya atılan mesajlarda gruptaki mesajlarla birebir aynısı şeklinde
   // görünsün") - sabit renkler (ROOM_BUBBLE_MINE_COLOR vb.) kasitli olarak
   // theme.* token'lari DEGIL, oradaki TAM AYNI hex degerler.
   bubbleCol: { maxWidth: "75%" },
   bubbleWrap: { position: "relative" },
-  bubble: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8, position: "relative" },
+  // Kullanici: duz METIN mesajlarinda soldan 5px, SAGDAN 9px (medya turu
+  // kartlarda - foto/konum/dosya/anket/kisi/muzik/video/gif - 3px kaldi,
+  // bkz. asagidaki bubbleXxxPad'ler). Bu temel bubble stili SADECE duz metin
+  // mesajlarinda kullaniliyor (bubblePad undefined oldugunda, bkz.
+  // ChatBubbleRow'daki bubblePad hesaplamasi) - kind'li mesajlarda
+  // bubbleXxxPad bunun UZERINE yazarak gecersiz kiliyor. Alt (paddingBottom)
+  // BILEREK eski 8 degerinde birakildi - saatin (metaRow) GERCEK konumu
+  // bubble'in PaddingBottom'undan geliyor, degistirilirse saat de kayar.
+  bubble: { paddingLeft: 5, paddingRight: 9, paddingTop: 5, paddingBottom: 8, borderRadius: 8, position: "relative" },
   bubbleMineFirst: { borderTopRightRadius: 0 },
   bubbleTheirsFirst: { borderTopLeftRadius: 0 },
   bubbleTailSvg: { position: "absolute", top: 0 },
@@ -3672,14 +3435,34 @@ const styles = StyleSheet.create({
   bubbleTheirs: { backgroundColor: ROOM_BUBBLE_THEIRS_COLOR },
   bubbleText: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 16, lineHeight: 21 },
   mediaCaption: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 14, marginTop: 6, paddingHorizontal: 2 },
+  // left: 7 - kullanici ismin soldan 7px baslamasini istedi, bu ARTIK
+  // bubble'in kendi paddingLeft'inden (5 metin / 3 medya) FARKLI/DAHA FAZLA -
+  // kasitli: isim, altindaki icerikten (metin/medya) biraz daha ice cekilmis
+  // duruyor, hizalama hilesi GEREKMIYOR (bkz. bubbleContentBelowSenderName).
   senderName: { position: "absolute", top: 5, left: 7, fontSize: 13, fontWeight: "700", zIndex: 2 },
-  bubbleContentBelowSenderName: { paddingTop: 22 },
-  bubbleLocationPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 3 },
-  bubbleFilePad: { paddingLeft: 3, paddingRight: 3, paddingTop: 3, paddingBottom: 3 },
-  bubblePollPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 3, paddingBottom: 3 },
-  bubbleContactPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 3, paddingBottom: 3 },
-  bubbleMusicPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 3, paddingBottom: 3 },
-  bubblePhotoPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 3, paddingBottom: 3, width: 286 },
+  // Isim mutlak konumlandigi (yukarisi) icin akistan tamamen cikiyor - bu
+  // sarmalayici akisin ILK cocugu oluyor, paddingTop ile ismin ALTINDA
+  // kalsin + aralarinda 7px boşluk olsun diye bubble'in kendi paddingTop'una
+  // (5) EK OLARAK bu kadar daha iniyor (deneme/olcumle kalibre edildi).
+  bubbleContentBelowSenderName: { paddingTop: 17 },
+  bubbleLocationPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
+  bubbleFilePad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
+  bubblePollPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
+  bubbleContactPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
+  bubbleMusicPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
+  // width DEGISMEDI (286 sabit kaliyor) - degistirilirse balonun sag kenari
+  // (dolayisiyla saatin/metaRow'un dayandigi kenar) kayar, kullanici "saate
+  // dokunma" dedi. Bunun yerine icerideki medyanin kendi boyu (asagidaki
+  // ChatImageBubble/VideoMessageBubble/GifMessageBubble cagrilarindaki
+  // size={280}) 272'den 280'e BUYUTULDU: 280 + paddingLeft(3) +
+  // paddingRight(3) = 286, balon genisligiyle TAM ORTUSUYOR.
+  bubblePhotoPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5, width: 286 },
+  // Kullanici: "foto/video/gif altinda mesaj (caption) YOKSA alt bosluk 3px
+  // olsun, VARSA degistirme" - video'nun captionLU hali de bubblePhotoPad
+  // kullandigi icin (yukarisi) paddingBottom'u DOGRUDAN degistiremeyiz, bu
+  // yuzden SADECE caption'siz durumda (ChatBubbleRow'da hasMediaCaption
+  // false iken) bubblePad'in UZERINE binen ayri bir stil.
+  bubblePhotoNoCaptionPad: { paddingBottom: 3 },
   bubbleStickerNoBg: { backgroundColor: "transparent", padding: 0 },
   bubbleReplyQuote: {
     backgroundColor: "rgba(255,255,255,0.14)",
@@ -3688,29 +3471,58 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 6,
-    marginHorizontal: -7,
-    marginTop: -2,
+    marginHorizontal: -3,
     marginBottom: 4,
   },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3, alignSelf: "flex-end" },
+  // marginHorizontal:-3 yukarisi, medya turu balonlarin paddingRight'ina (3)
+  // gore kalibre edildi (3+(-3)=0, bubble'in TAM kenarina kadar bleed eder).
+  // Duz METIN mesajlarinda paddingRight artik 9 oldugu icin bu sadece 6px
+  // (9-3) sag bosluk birakiyordu - kullanici: "cevap bloğunun sağ boşluğu
+  // 3 px olsun". marginRight -6 ile net 3px'e cekildi (9+(-6)=3), marginLeft
+  // DOKUNULMADI (sol icin ayri bir sikayet yoktu).
+  bubbleReplyQuoteTextGap: { marginRight: -6 },
+  // marginRight: +1 - saatin (metaRow, alignSelf:"flex-end" ile bubble'in SAG
+  // kenarina yaslaniyor) bubble kenarina olan GERCEK mesafesi net 1px'ten
+  // net 4px'e cikti - kullanici: "mesaj saatlerini 3 px daha sola kaydır"
+  // (eskiden paddingRight(3)+marginRight(-2)=1, simdi 3+1=4). Bu temel deger
+  // paddingRight=3 olan TUM kind'li/medya balonlari (konum/dosya/anket/
+  // kisi/muzik/foto, overlay'siz akislar) icin gecerli. Duz METIN
+  // mesajlarinda paddingRight 9 oldugu icin AYNI net 4px'i tutturmak icin
+  // AYRI bir deger gerekiyor - bkz. asagidaki metaRowTextGap (9+(-5)=4).
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3, marginRight: 1, alignSelf: "flex-end" },
+  // Sadece duz metin mesajlarinda (bubblePad undefined oldugunda) styles.metaRow'un
+  // marginRight'ini EZER.
+  metaRowTextGap: { marginRight: -5 },
+  // SADECE altyazili (hasMediaCaption=true, yani SADECE caption'li video)
+  // akista styles.metaRow'un marginRight'ini EZER - kullanici: "altlarında
+  // yazı olduğundaki saati 3 px sola kaydır". Bu akis bubblePhotoPad
+  // (paddingRight=3) kullandigi icin eski net mesafe 3+1=4 idi, +3 ile 7
+  // oldu (marginRight: 7-3=4).
+  metaRowCaptionGap: { marginRight: 4 },
+  // right degerleri 3px ARTIRILDI (8->11, 10->13) - kullanici: "mesaj
+  // saatlerini 3 px daha sola kaydır" (bunlar mutlak konumlu oldugu icin
+  // metaRow'un marginRight hilesine degil, dogrudan "right" degerine
+  // bagli). metaRowPhotoOverlay (foto/video-caption'siz/gif - "bu uc"):
+  // kullanici AYRICA bunu 3px daha sola (11->14), 3px asagi (8->5), sonra
+  // 5px saga (14->9), sonra TEKRAR 4px saga (9->5) kaydirmasini istedi.
   metaRowPhotoOverlay: {
     position: "absolute",
-    bottom: 8,
-    right: 8,
+    bottom: 5,
+    right: 5,
     marginTop: 0,
     backgroundColor: "rgba(0,0,0,0.45)",
     borderRadius: 8,
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  metaRowMusicOverlay: { position: "absolute", bottom: 4, right: 10, marginTop: 0 },
-  metaRowPollOverlay: { position: "absolute", bottom: 8, right: 10, marginTop: 0 },
-  metaRowContactOverlay: { position: "absolute", bottom: 8, right: 10, marginTop: 0 },
-  metaRowFileOverlay: { position: "absolute", bottom: 8, right: 10, marginTop: 0 },
+  metaRowMusicOverlay: { position: "absolute", bottom: 4, right: 13, marginTop: 0 },
+  metaRowPollOverlay: { position: "absolute", bottom: 8, right: 13, marginTop: 0 },
+  metaRowContactOverlay: { position: "absolute", bottom: 8, right: 13, marginTop: 0 },
+  metaRowFileOverlay: { position: "absolute", bottom: 8, right: 13, marginTop: 0 },
   metaRowStickerOverlay: {
     position: "absolute",
     bottom: 6,
-    right: 6,
+    right: 9,
     marginTop: 0,
     backgroundColor: "rgba(0,0,0,0.45)",
     borderRadius: 8,
@@ -3734,39 +3546,6 @@ const styles = StyleSheet.create({
   },
   reactionBadgeEmoji: { fontSize: 17 },
   chatFrom: { color: theme.text, fontSize: 14, fontWeight: "700" },
-  // Gonderici ismini mesaj metninden ayirip kucuk bir rozetin icine alir -
-  // hem normal sohbet balonlarinin ustunde hem "katildi"/"ayrildi"
-  // kartlarinda AYNI gorunum (bkz. ChatBubbleRow, kind==="joined"/"left").
-  nameBadgeOwn: { alignSelf: "flex-end" },
-  // Sohbet balonlarinda (kendi mesajim/diger kisinin mesaji) ismi mesajin
-  // USTUNE AYRI bir satir olarak koymak yerine, mesajla AYNI satirda akan
-  // bir Text rozeti - Text ic ice gecebildigi icin satir icinde "akar", View
-  // gibi kendi satirini acip yukarida durmaz (bkz. ChatBubbleRow her iki dal).
-  // Kendi mesajimda rozeti govdenin flex-kardesi (yan yana) ya da govdenin
-  // UZERINE mutlak konumla bindirilen ayri bir eleman yapmak iki yoldan da
-  // calismadi: RN'de CSS "float" olmadigi icin govde ya TUM satirlar icin
-  // (sadece 1. satir degil) rozet kadar daralip 2+. satirlar rozetin
-  // sutununa kadar UZANAMIYOR, ya da rozet govdeyle AYNI satirda paylasilinca
-  // (govde daralmadan) 1. satirdaki metinle CAKISIYOR. Tek guvenilir cozum -
-  // "diger kullanici" mesajlarinda zaten calisan AYNI desen: rozet TEK bir
-  // Text'in EN BASINA gomulu nested Text (govde gibi flex kardes/overlay
-  // DEGIL) - boylece govde TEK PARCA olarak kendi icerigine gore (max %88
-  // sinirinda) olculuyor, textAlign:"right" sayesinde HER satirin sag kenari
-  // ayni hizada oluyor, rozet HER ZAMAN ilk satirda, cakisma da yok.
-  // "katildi"/"ayrildi" karti - isim + duz metin AYNI TEK kutunun icinde
-  // (bkz. kind==="joined"/"left") - rozet sadece ismi degil butun cumleyi
-  // sarmalar.
-  joinLeaveBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: theme.surfaceAlt,
-    borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  joinLeaveBadgeText: { color: theme.text, fontSize: 13 },
-  joinLeaveBadgeName: { fontWeight: "700" },
   translatedHint: { color: theme.accentBright, fontSize: 10, fontWeight: "600", marginTop: 2 },
   systemMsg: { color: theme.textMuted, fontSize: 12, fontStyle: "italic", textAlign: "center" },
   // Mesaji kaydirirken (reply) beliren kucuk ok ikonu - satirin disina,
@@ -3826,9 +3605,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   eventRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 4 },
+  // Kullanici: "bunun [atilma bildirisi] lacivert bir kutusu olsa" -
+  // joinLeaveBadge ile AYNI hap (pill) sekli, ama grimsi surfaceAlt yerine
+  // sohbet balonlarindaki (ROOM_BUBBLE_THEIRS_COLOR) AYNI lacivert.
+  kickedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: ROOM_BUBBLE_THEIRS_COLOR,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
   eventText: { color: theme.textMuted, fontSize: 12, flexShrink: 1 },
   eventBold: { color: theme.text, fontWeight: "700" },
-  // "settings" bildiri karti - RoomQuickCards.tsx'teki kartlarla AYNI
+  // "nowPlaying" bildiri karti - RoomQuickCards.tsx'teki kartlarla AYNI
   // ailede: ekranin tam sol/sag kenarina yaslanir (chatContent'in
   // paddingHorizontal:12'si negatif margin ile iptal edilir), kose
   // yuvarlamasi yok, kim degistirdiyse onun avatari + buyuk bir ikon.
@@ -3839,7 +3630,7 @@ const styles = StyleSheet.create({
     marginHorizontal: -12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: theme.surface,
+    backgroundColor: ROOM_BUBBLE_THEIRS_COLOR,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: theme.border,
