@@ -536,6 +536,9 @@ function settingsCardIcon(item: ChatMessage): IconName {
     const info = getPlaybackInfo(IDENTITY_T);
     return info[item.settingRawValue as keyof typeof info]?.icon || "crown";
   }
+  if (item.settingKey === "micOpenToAll") {
+    return item.settingRawValue === "open" ? "mic" : "micOff";
+  }
   return "settings";
 }
 
@@ -2726,10 +2729,17 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
           ) : item.kind === "joined" || item.kind === "left" ? (
             // Kullanici "atıldı kutusu gibi olsa" dedi - avatarli
             // joinLeaveBadge yerine kicked/settings ile AYNI eventRow +
-            // kickedBadge pill yapisi kullanildi.
+            // kickedBadge pill yapisi kullanildi. Solundaki ikon yerine
+            // (kullanici: "solda ikonlar yerine ppleri olsa") katilan/ayrilan
+            // kisinin GERCEK profil fotografi (Avatar) kullanildi.
             <View style={styles.eventRow}>
               <View style={styles.kickedBadge}>
-                <Icon name={item.kind === "joined" ? "personAdd" : "personMinus"} size={16} color={theme.textMuted} />
+                {/* Kutu (kickedBadge) boyutu SABIT kalsin diye pp buyutulunce
+                    eklenen fazla alan negatif margin'le geri alindi - kullanici:
+                    "kutu büyüklüğüne dokunmadan pp büyüklüğünü arttırsan". */}
+                <View style={{ marginVertical: -4, marginLeft: -8 }}>
+                  <Avatar name={item.targetName || "?"} avatarUrl={item.targetAvatarUrl} size={24} ring={false} />
+                </View>
                 <Text style={styles.eventText} numberOfLines={1}>
                   <Text style={styles.eventBold}>{item.targetName}</Text>{" "}
                   {item.kind === "joined" ? t("room.joinedSuffix") : t("room.leftSuffix")}
@@ -2744,9 +2754,9 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
               const meta = NOW_PLAYING_META[item.nowPlayingReason || "picked"];
               return (
                 <View style={styles.settingsCard}>
-                  {!!item.byName && <Avatar name={item.byName} avatarUrl={item.byAvatarUrl} size={36} />}
+                  {!!item.byName && <Avatar name={item.byName} avatarUrl={item.byAvatarUrl} size={36} ring={false} />}
                   <View style={styles.settingsIconWrap}>
-                    <Icon name={meta.icon} size={26} color={theme.accent} />
+                    <Icon name={meta.icon} size={26} color="#FFFFFF" />
                   </View>
                   <View style={styles.settingsTextCol}>
                     <Text style={styles.settingsValue} numberOfLines={1}>
@@ -2758,6 +2768,14 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
                   </View>
                   <TouchableOpacity onPress={() => sendReaction("❤️")} hitSlop={8}>
                     <Icon name="heartOutline" size={20} color={theme.danger} />
+                  </TouchableOpacity>
+                  {/* Kullanici: "çöp kutusunun yanına kalp koy" - begen (kalp)
+                      butonu KALDI, yanina EK olarak basinca bu karti SADECE bu
+                      cihazin yerel messages state'inden kaldiran (sunucuya
+                      hicbir sey gonderilmiyor, digerlerinde kart gorunmeye
+                      devam ediyor) bir cop kutusu eklendi. */}
+                  <TouchableOpacity onPress={() => setMessages((prev) => prev.filter((m) => m !== item))} hitSlop={8}>
+                    <Icon name="trash" size={20} color={theme.textMuted} />
                   </TouchableOpacity>
                 </View>
               );
@@ -3623,17 +3641,16 @@ const styles = StyleSheet.create({
   // ailede: ekranin tam sol/sag kenarina yaslanir (chatContent'in
   // paddingHorizontal:12'si negatif margin ile iptal edilir), kose
   // yuvarlamasi yok, kim degistirdiyse onun avatari + buyuk bir ikon.
+  // Kullanici: "kutu lacivert yerine şeffaf olsun, orda bir kutu yokmuş gibi
+  // dursun içindeki bilgiler gözüksün" - eskiden ROOM_BUBBLE_THEIRS_COLOR
+  // arka planli, ust/alt kenarlikli tam genislikte bir "bar" idi; artik
+  // HICBIR arka plan/kenarlik yok, sadece icerik (avatar/ikon/metin/
+  // butonlar) video alaninin hemen ustunde yuzuyor.
   settingsCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginHorizontal: -12,
-    paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: ROOM_BUBBLE_THEIRS_COLOR,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: theme.border,
   },
   settingsIconWrap: { width: 36, alignItems: "center" },
   settingsTextCol: { flex: 1 },

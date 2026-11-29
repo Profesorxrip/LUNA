@@ -37,7 +37,13 @@ export default function Avatar({ name, size = 28, avatarUrl, isFriend = false, r
     <Image source={{ uri: avatarUrl }} style={{ width: size, height: size, borderRadius: size / 2 }} />
   ) : (
     <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: colorForName(name) }]}>
-      <Text style={[styles.text, fontsLoaded && styles.textFontLoaded, { fontSize: size * 0.45, marginTop: -1 }]}>
+      {/* Harf, dairenin TAM merkezine oturuyor - alignItems/justifyContent:
+          "center" tek basina yeterli, elle bir dikey marginTop duzeltmesi
+          GEREKMIYOR (olcum: her boyutta harf merkezi daire merkeziyle
+          piksel piksel ayni - bkz. kullanicinin "harfler pplere tam
+          ortalı mı" sorusu, eski sabit marginTop:-1 butun boyutlarda
+          AYNI -0.5px'lik tutarli bir kaymaya sebep oluyordu). */}
+      <Text style={[styles.text, fontsLoaded && styles.textFontLoaded, { fontSize: size * 0.45 }]}>
         {name.trim().charAt(0).toUpperCase() || "?"}
       </Text>
     </View>

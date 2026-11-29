@@ -3418,6 +3418,24 @@ io.on("connection", (socket: Socket) => {
       .filter(([sid]) => sid !== room.hostSocketId)
       .map(([sid, p]) => ({ socketId: sid, canPublish: open && !p.muted }));
     syncVoicePermissions(currentRoomCode, updates).catch(() => {});
+    // Gizlilik/oynatma modu ile AYNI sekilde: Ayarlar panelindeki "Ses"
+    // (mikrofon kilidi) degisince de sohbet akisina bildiri karti dusuyor
+    // (bkz. RoomScreen.tsx "settings" render dali).
+    const byName = room.participants.get(socket.id)?.name || myName;
+    const byAvatarUrl = room.participants.get(socket.id)?.avatarUrl ?? null;
+    const micValue = open ? "Açık" : "Kapalı";
+    io.to(currentRoomCode).emit("room:chat", {
+      system: true,
+      kind: "settings",
+      byName,
+      byAvatarUrl,
+      settingLabel: "Sesli Sohbet",
+      settingValue: micValue,
+      settingKey: "micOpenToAll",
+      settingRawValue: open ? "open" : "closed",
+      text: `${byName} sesli sohbeti "${micValue}" yapti.`,
+      ts: Date.now(),
+    });
   });
 
   // Host, Katilimcilar panelindeki mikrofon ikonuyla BELIRLI bir katilimciyi

@@ -204,7 +204,7 @@ export interface ChatMessage {
   // settingValue zaten kullanicIya gosterilen Turkce metinler, ikon eslemesi
   // icin guvenilir degiller). Sohbet cevirisi/18+ icerik gibi kisiye ozel
   // ayarlar icin bildiri kartı dusmedigi icin bu ikisi burada yer almiyor.
-  settingKey?: "privacy" | "playbackMode";
+  settingKey?: "privacy" | "playbackMode" | "micOpenToAll";
   settingRawValue?: string;
 }
 
