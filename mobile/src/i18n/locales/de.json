@@ -421,6 +421,7 @@
     "leftSuffix": "hat den Raum verlassen",
     "kickedEventText": "{{target}} wurde von {{by}} entfernt",
     "settingChangedBy": "{{label}} · geändert von {{by}}",
+    "reactionsTitle": "REAKTIONEN",
     "pollTitle": "🗳️ Abstimmung - was sollen wir schauen?",
     "pollSecondsLeft": "{{seconds}}s",
     "pollVotes": "{{count}} Stimmen",

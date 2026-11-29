@@ -421,6 +421,7 @@
     "leftSuffix": "otaqdan çıxdı",
     "kickedEventText": "{{target}}, {{by}} tərəfindən çıxarıldı",
     "settingChangedBy": "{{label}} · {{by}} dəyişdi",
+    "reactionsTitle": "REAKSİYALAR",
     "pollTitle": "🗳️ Səsvermə - nəyə baxaq?",
     "pollSecondsLeft": "{{seconds}}san",
     "pollVotes": "{{count}} səs",

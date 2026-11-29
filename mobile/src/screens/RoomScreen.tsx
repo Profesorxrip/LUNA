@@ -45,6 +45,7 @@ import MessageOptionsSheet from "../components/MessageOptionsSheet";
 import ProfileOptionsSheet, { ProfileOptionsTarget } from "../components/ProfileOptionsSheet";
 import ChatImageBubble from "../components/ChatImageBubble";
 import ReplyPreviewContent from "../components/ReplyPreviewContent";
+import ReactionDetailsSheet from "../components/ReactionDetailsSheet";
 import VideoMessageBubble from "../components/VideoMessageBubble";
 import LocationMessageBubble from "../components/LocationMessageBubble";
 import FileMessageBubble from "../components/FileMessageBubble";
@@ -187,8 +188,8 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
 type Reaction = { emoji: string; fromSocketId: string; fromName: string; fromAvatarUrl?: string | null };
 
 // Ayni mesajdaki tepkileri emojiye gore gruplar - iki+ kisi AYNI emojiyi
-// verdiyse tek kart icinde tek emoji gosterilsin diye (bkz. ReactionChip).
-// Ilk gorulme sirasi korunur (farkli emojiler farkli kart acar).
+// verdiyse tek grupta tek emoji gosterilsin diye (bkz. ReactionBox).
+// Ilk gorulme sirasi korunur (farkli emojiler farkli grup acar).
 function groupReactionsByEmoji(reactions: Reaction[]): { emoji: string; reactors: Reaction[] }[] {
   const order: string[] = [];
   const byEmoji = new Map<string, Reaction[]>();
@@ -202,35 +203,46 @@ function groupReactionsByEmoji(reactions: Reaction[]): { emoji: string; reactors
   return order.map((emoji) => ({ emoji, reactors: byEmoji.get(emoji)! }));
 }
 
-const REACTION_AVATAR_CYCLE_MS = 1500;
+/** Gosterilecek en fazla 3 emojiyi secer - kullanici: "bir kutunun içinde
+ * en fazla 3 tane farklı emoji olsa en çok yada ilk atılan emojiler
+ * şeklinde" - en COK tepki alan emoji once sıralanir, esitlikte ilk
+ * gorulme sirasi (groupReactionsByEmoji'nin kendi sirasi) kazanir. */
+function topReactionGroups(groups: { emoji: string; reactors: Reaction[] }[], max = 3) {
+  return groups
+    .map((g, i) => ({ g, i }))
+    .sort((a, b) => b.g.reactors.length - a.g.reactors.length || a.i - b.i)
+    .slice(0, max)
+    .map(({ g }) => g);
+}
 
-/** Tek bir tepki karti - emoji + (2+ kisi ayni tepkiyi verdiyse) sirayla
- * geçiş animasyonuyla donen pp'ler. Karta dokununca ayni emojiyle tepki
- * verir/geri ceker (bkz. onReactWithEmoji). */
-function ReactionChip({ emoji, reactors, onPress }: { emoji: string; reactors: Reaction[]; onPress: () => void }) {
-  const [index, setIndex] = useState(0);
-  const opacity = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    if (reactors.length < 2) return;
-    const id = setInterval(() => {
-      Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
-        setIndex((i) => (i + 1) % reactors.length);
-        Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
-      });
-    }, REACTION_AVATAR_CYCLE_MS);
-    return () => clearInterval(id);
-  }, [reactors.length, opacity]);
-
-  const current = reactors[index % reactors.length] || reactors[0];
-
+/** Bir mesajin aldigi tepkileri TEK bir kutuda gosterir - kullanici:
+ * "pp'ler olmasa yalnızca tepkiler olsa" - artik avatar/donme animasyonu
+ * YOK, sadece emoji karakterleri. Her emoji kutunun icinde KENDI basina
+ * dokunulabilir - basinca o emojiyle kendi tepkini ekler/geri ceker (bkz.
+ * onReactWithEmoji). */
+function ReactionBox({
+  groups,
+  onPressEmoji,
+  onLongPress,
+}: {
+  groups: { emoji: string; reactors: Reaction[] }[];
+  onPressEmoji: (emoji: string) => void;
+  onLongPress: () => void;
+}) {
   return (
-    <TouchableOpacity activeOpacity={0.7} onPress={onPress} style={styles.reactionChip}>
-      <Animated.View style={{ opacity }}>
-        <Avatar name={current.fromName} avatarUrl={current.fromAvatarUrl} size={24} />
-      </Animated.View>
-      <Text style={styles.reactionBadgeEmoji}>{emoji}</Text>
-    </TouchableOpacity>
+    <View style={styles.reactionBox}>
+      {groups.map((g) => (
+        <TouchableOpacity
+          key={g.emoji}
+          activeOpacity={0.7}
+          onPress={() => onPressEmoji(g.emoji)}
+          onLongPress={onLongPress}
+          style={styles.reactionBoxChip}
+        >
+          <Text style={styles.reactionBoxEmoji}>{g.emoji}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
   );
 }
 
@@ -253,6 +265,65 @@ function RoomBubbleTail({ color, mine }: { color: string; mine: boolean }) {
     <Svg width={7} height={12} viewBox="0 0 7 12" style={[styles.bubbleTailSvg, mine ? styles.bubbleTailSvgMine : styles.bubbleTailSvgTheirs]}>
       <Path d={d} fill={color} />
     </Svg>
+  );
+}
+
+/** Zipliyan 3 nokta - klasik "yaziyor" animasyonu (bkz. TypingBubble). Her
+ * nokta sirayla (150ms arayla) yukari ziplayip opaklasiyor, sonra geri
+ * iniyor - sonsuza kadar donguyor. */
+function TypingDots() {
+  const dotsRef = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
+  useEffect(() => {
+    const loops = dotsRef.map((val, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(i * 150),
+          Animated.timing(val, { toValue: 1, duration: 300, useNativeDriver: true }),
+          Animated.timing(val, { toValue: 0, duration: 300, useNativeDriver: true }),
+          Animated.delay((2 - i) * 150),
+        ])
+      )
+    );
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [dotsRef]);
+  return (
+    <View style={styles.typingDotsRow}>
+      {dotsRef.map((val, i) => (
+        <Animated.View
+          key={i}
+          style={[
+            styles.typingDot,
+            {
+              opacity: val.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }),
+              transform: [{ translateY: val.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }],
+            },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** "Yaziyor..." bildirimi - kullanici: "mesaj kutusu tarzı olsun" - diger
+ * kisinin GERCEK mesaj balonuyla (ROOM_BUBBLE_THEIRS_COLOR, kuyruk, ayni
+ * kose yuvarlamasi) BIREBIR AYNI gorunumde, ici zipliyan 3 noktali klasik
+ * animasyon. Kalici bir ChatMessage DEGIL (bkz. typingUsers state'i),
+ * sadece FlatList'in hemen altinda, bir sonraki mesajin dusecegi yerde
+ * CANLI/gecici olarak gosteriliyor. */
+function TypingBubble({ names }: { names: string[] }) {
+  return (
+    <View style={styles.messageRow}>
+      <Avatar name={names[0]} size={32} />
+      <View style={styles.bubbleCol}>
+        <View style={styles.bubbleWrap}>
+          <View style={[styles.bubble, styles.bubbleTheirs, styles.bubbleTheirsFirst, styles.typingBubblePad]}>
+            <RoomBubbleTail color={ROOM_BUBBLE_THEIRS_COLOR} mine={false} />
+            <TypingDots />
+          </View>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -337,6 +408,11 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   const translation = item.translations?.[i18n.language];
   const displayText = translation && !showOriginal ? translation : item.text;
 
+  // Basili tutunca acilan "kim ne tepki vermis" detay kutucugu - burada
+  // UST SINIRSIZ (topReactionGroups'tan GECMEYEN) tam liste kullaniliyor,
+  // ustteki reactionGroups ise sadece en fazla 3 kutucuk gosteren OZET.
+  const [reactionSheetVisible, setReactionSheetVisible] = useState(false);
+
   // Mesaj metnine CIFT TIKLAYINCA Ayarlar'daki hizli tepki emojisini gonderir.
   function handleTap() {
     const now = Date.now();
@@ -347,13 +423,10 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // Ayni emojiyi veren herkes TEK bir kartta toplanir (bkz.
   // groupReactionsByEmoji) - farkli emoji farkli kart acar.
   const mediaContent = renderMediaContent(item, onReply, onVotePoll);
-  const reactionGroups = item.reactions && item.reactions.length > 0 ? groupReactionsByEmoji(item.reactions) : [];
+  const reactionGroups = item.reactions && item.reactions.length > 0 ? topReactionGroups(groupReactionsByEmoji(item.reactions)) : [];
+  const allReactionGroups = item.reactions && item.reactions.length > 0 ? groupReactionsByEmoji(item.reactions) : [];
   const reactionBadges = reactionGroups.length > 0 && (
-    <View style={styles.reactionBadgeRow}>
-      {reactionGroups.map((g) => (
-        <ReactionChip key={g.emoji} emoji={g.emoji} reactors={g.reactors} onPress={() => onReactWithEmoji(g.emoji)} />
-      ))}
-    </View>
+    <ReactionBox groups={reactionGroups} onPressEmoji={onReactWithEmoji} onLongPress={() => setReactionSheetVisible(true)} />
   );
 
   const pan = useRef(
@@ -445,6 +518,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
         bubblePad,
         (isPhotoLike || isGifSticker) && !hasMediaCaption && styles.bubblePhotoNoCaptionPad,
         isPlainSticker && styles.bubbleStickerNoBg,
+        reactionGroups.length > 0 && styles.bubbleReactionSpace,
       ]}
     >
       {!groupedWithPrev && (item.kind !== "sticker" || isGifSticker) && (
@@ -468,7 +542,21 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
           </>
         )}
         {hasMediaCaption && <Text style={styles.mediaCaption}>{item.text}</Text>}
-        <View style={[styles.metaRow, !bubblePad && styles.metaRowTextGap, hasMediaCaption && styles.metaRowCaptionGap, metaOverlayStyle]}>
+        <View
+          style={[
+            styles.metaRow,
+            !bubblePad && styles.metaRowTextGap,
+            hasMediaCaption && styles.metaRowCaptionGap,
+            metaOverlayStyle,
+            // Kullanici: "saat emoji kutusunun altında değilde üstünde
+            // duruyor, üstte emoji kutusu altta saat durmalı" - tepkisi
+            // olan DUZ metin mesajlarinda saat, normal akistan cikarilip
+            // balonun en altina (reactionBox'in ALTINA) mutlak konumla
+            // itiliyor (bkz. metaRowReactionOverlay, reactionBox'in bottom
+            // degeri).
+            reactionGroups.length > 0 && !bubblePad && !metaOverlayStyle && styles.metaRowReactionOverlay,
+          ]}
+        >
           <Text style={styles.metaTime}>{formatMessageTime(item.ts, i18n.language)}</Text>
         </View>
       </View>
@@ -476,6 +564,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   );
 
   return (
+    <>
     <Animated.View style={[rowStyle, { transform: [{ translateX }] }]} {...pan.panHandlers}>
       <Animated.View
         pointerEvents="none"
@@ -491,8 +580,8 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
         <View style={[styles.bubbleCol, { maxWidth: bubbleColMaxWidth }]}>
           <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={styles.bubbleWrap}>
             {bubbleInner}
+            {reactionBadges}
           </TouchableOpacity>
-          {reactionBadges}
         </View>
       ) : (
         <>
@@ -512,12 +601,14 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
           <View style={[styles.bubbleCol, { maxWidth: bubbleColMaxWidth }]}>
             <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={styles.bubbleWrap}>
               {bubbleInner}
+              {reactionBadges}
             </TouchableOpacity>
-            {reactionBadges}
           </View>
         </>
       )}
     </Animated.View>
+    <ReactionDetailsSheet visible={reactionSheetVisible} groups={allReactionGroups} onClose={() => setReactionSheetVisible(false)} />
+    </>
   );
 }
 
@@ -567,6 +658,16 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [chatFocused, setChatFocused] = useState(false);
+  // Su an yazan katilimcilar: socketId -> isim (bkz. handleTyping/notifyTyping
+  // asagida). Sunucu HICBIR STATE tutmadigi icin (room:typing sadece
+  // anlik iletilir), kullanicinin "durdu" olayi kacirilirsa (uygulama
+  // kapanmasi/baglanti kopmasi gibi) gostergenin SONSUZA KADAR takili
+  // kalmamasi icin her kisi icin ayri bir "sessizlik suresi dolunca otomatik
+  // sil" zamanlayicisi tutuluyor.
+  const [typingUsers, setTypingUsers] = useState<Record<string, string>>({});
+  const typingTimeoutsRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const isTypingRef = useRef(false);
+  const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Android'de geri tusu/dislari dokunarak klavyeyi kapatmak TextInput'un
   // "onBlur"unu HER ZAMAN tetiklemiyor (klavye kapanir ama React'e gore kutu
   // hala "odakli" kalabiliyor) - bu da gonder ikonunun kalici gorunmesine yol
@@ -898,6 +999,27 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       showAlert(t("room.kickedTitle"), t("room.kickedBody"));
       onLeave();
     }
+    function handleTyping({ socketId, name, isTyping }: { socketId: string; name: string; isTyping: boolean }) {
+      if (typingTimeoutsRef.current[socketId]) {
+        clearTimeout(typingTimeoutsRef.current[socketId]);
+        delete typingTimeoutsRef.current[socketId];
+      }
+      if (isTyping) {
+        setTypingUsers((prev) => ({ ...prev, [socketId]: name }));
+        typingTimeoutsRef.current[socketId] = setTimeout(() => {
+          delete typingTimeoutsRef.current[socketId];
+          setTypingUsers((prev) => {
+            const { [socketId]: _removed, ...rest } = prev;
+            return rest;
+          });
+        }, 5000);
+      } else {
+        setTypingUsers((prev) => {
+          const { [socketId]: _removed, ...rest } = prev;
+          return rest;
+        });
+      }
+    }
     // Ankette oy verme/degistirme - digerlerinin (benim degil, bkz. votePoll
     // kendi oyunu zaten iyimser guncelliyor) oylarini da yansitir (bkz.
     // server/src/index.ts chat:votePoll).
@@ -910,6 +1032,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     socket.on("room:messageReaction", handleMessageReaction);
     socket.on("room:pollVote", handlePollVote);
     socket.on("room:kicked", handleKicked);
+    socket.on("room:typing", handleTyping);
     return () => {
       socket.off("room:state", handleRoomState);
       socket.off("room:chat", handleChat);
@@ -917,7 +1040,10 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       socket.off("room:messageReaction", handleMessageReaction);
       socket.off("room:pollVote", handlePollVote);
       socket.off("room:kicked", handleKicked);
+      socket.off("room:typing", handleTyping);
       if (fullscreenCaptionTimerRef.current) clearTimeout(fullscreenCaptionTimerRef.current);
+      Object.values(typingTimeoutsRef.current).forEach(clearTimeout);
+      typingTimeoutsRef.current = {};
     };
   }, [t]);
 
@@ -1547,6 +1673,36 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     });
     setChatInput("");
     setReplyingTo(null);
+    stopTyping();
+  }
+
+  // Mesaj kutusuna her karakter yazildiginda cagrilir - "yaziyor" durumunu
+  // SPAM ETMEDEN (her tus vurusunda degil, sadece bos->dolu gecisinde) bir
+  // kere bildirir, 3sn sessizlik sonrasinda (ya da kutu bosalinca) otomatik
+  // "durdu" sinyali gonderir - bkz. server/src/index.ts "chat:typing".
+  function notifyTyping(text: string) {
+    const hasText = text.trim().length > 0;
+    if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
+    if (!hasText) {
+      stopTyping();
+      return;
+    }
+    if (!isTypingRef.current) {
+      isTypingRef.current = true;
+      socket.emit("chat:typing", { isTyping: true });
+    }
+    typingStopTimerRef.current = setTimeout(stopTyping, 3000);
+  }
+
+  function stopTyping() {
+    if (typingStopTimerRef.current) {
+      clearTimeout(typingStopTimerRef.current);
+      typingStopTimerRef.current = null;
+    }
+    if (isTypingRef.current) {
+      isTypingRef.current = false;
+      socket.emit("chat:typing", { isTyping: false });
+    }
   }
 
   // Kullanici: "Mesaj gönderdiğimiz altbar grup mesajındakinin birebir
@@ -2092,8 +2248,8 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     socket.emit("message:react", { messageId: item.id, emoji: quickReactionEmoji });
   }
 
-  // Bir tepki kartina DOKUNUNCA o KARTIN emojisiyle tepki verir - zaten o
-  // emojiyle tepki vermissek sunucu geri ceker (bkz. ReactionChip,
+  // Tepki kutusundaki bir emojiye DOKUNUNCA o emojiyle tepki verir - zaten o
+  // emojiyle tepki vermissek sunucu geri ceker (bkz. ReactionBox,
   // server/src/index.ts message:react - ayni emoji = toggle).
   function reactToMessageWithEmoji(item: ChatMessage, emoji: string) {
     if (!item.id) return;
@@ -2806,6 +2962,18 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             <Text style={styles.systemMsg}>{item.text}</Text>
           );
         }}
+        // "Yazıyor..." göstergesi - kalıcı bir sohbet mesajı DEĞİL, sadece
+        // canlı/geçici bir durum (bkz. typingUsers/handleTyping). Kullanici:
+        // "yazıyor balonu neden atılan son mesajın altında değil" -
+        // FlatList'in DISINDA, sabit bir sibling olarak durunca listenin
+        // GERCEK icerik akisinin parcasi olmuyor, ekranin EN ALTINDA (az
+        // mesaj varsa son mesajdan uzak bos alanin ardindan) sabit kalıyordu.
+        // ListFooterComponent kullanilinca listenin KENDI scroll edilen
+        // icerigine dahil oluyor - artik HER ZAMAN son mesajin hemen
+        // altinda (scrollToEnd de footer'i da kapsiyor).
+        ListFooterComponent={
+          Object.keys(typingUsers).length > 0 ? <TypingBubble names={Object.values(typingUsers)} /> : null
+        }
       />
 
       {replyingTo && (
@@ -2881,14 +3049,20 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             placeholder={me?.chatBanned ? t("room.chatDisabledPlaceholder") : t("room.messagePlaceholder")}
             placeholderTextColor={theme.textMuted}
             value={chatInput}
-            onChangeText={setChatInput}
+            onChangeText={(text) => {
+              setChatInput(text);
+              notifyTyping(text);
+            }}
             onSubmitEditing={() => sendPendingImagesAndText()}
             onFocus={() => {
               setChatFocused(true);
               setAttachSheetVisible(false);
               setEmojiPanelVisible(false);
             }}
-            onBlur={() => setChatFocused(false)}
+            onBlur={() => {
+              setChatFocused(false);
+              stopTyping();
+            }}
             editable={!me?.chatBanned}
           />
           <View style={styles.inputPillIconsRow}>
@@ -3452,6 +3626,19 @@ const styles = StyleSheet.create({
   bubbleMine: { backgroundColor: ROOM_BUBBLE_MINE_COLOR },
   bubbleTheirs: { backgroundColor: ROOM_BUBBLE_THEIRS_COLOR },
   bubbleText: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 16, lineHeight: 21 },
+  // TypingBubble icindeki zipliyan 3 nokta - duz metin bubbleText yerine.
+  // Kullanici: "yazıyor balonunun yüksekliği pp ile aynı olmalıydı" -
+  // paddingTop/paddingBottom (nokta yuksekligi 6 ile birlikte TOPLAM balon
+  // yuksekligini yanindaki avatarin boyuyla (32) ayni yapacak sekilde
+  // hesaplandi) BILEREK uzun-yazim (longhand) kullanildi: "bubble" stilinde
+  // ZATEN paddingTop/paddingBottom/paddingLeft/paddingRight var, array
+  // merge'de paddingVertical/paddingHorizontal GIBI farkli isimli bir
+  // kisayol bunlarin UZERINE yazamiyor (react-native-web'de shorthand'lar
+  // longhand'i gecersiz kilmiyor) - ayni ALAN ADLARI kullanilarak garanti
+  // altina alindi.
+  typingBubblePad: { paddingLeft: 12, paddingRight: 12, paddingTop: 13, paddingBottom: 13 },
+  typingDotsRow: { flexDirection: "row", gap: 4 },
+  typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: ROOM_BUBBLE_TEXT_COLOR },
   mediaCaption: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 14, marginTop: 6, paddingHorizontal: 2 },
   // left: 7 - kullanici ismin soldan 7px baslamasini istedi, bu ARTIK
   // bubble'in kendi paddingLeft'inden (5 metin / 3 medya) FARKLI/DAHA FAZLA -
@@ -3533,6 +3720,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
+  // Tepkisi olan duz metin mesajlarinda saati normal akistan cikarip
+  // balonun en alt-sag kosesine iter - boylece reactionBox (bkz. asagisi)
+  // onun UZERINDE kalir (bkz. ChatBubbleRow'daki metaRow JSX'i). DIKKAT:
+  // RN'de HER View varsayilan olarak position:"relative" oldugu icin bu
+  // "absolute"nin konumlandigi kutu, DISARIDAKI (46px fazladan paddingi
+  // olan) "bubble" DEGIL, metaRow'un GERCEK ebeveyni olan ic icerik
+  // sarmalayicisi (bubbleContentBelowSenderName/duz View) - o sarmalayicinin
+  // kendi yuksekligi SADECE duz metin icerigi kadar (46'lik ekstra padding'i
+  // KAPSAMIYOR). Bu yuzden "bottom" bilerek NEGATIF: sarmalayicinin kendi alt
+  // kenarindan ASAGI dogru (bubbleReactionSpace'in ekledigi 46'lik bosluga)
+  // itiyor - "-(46 - 4)" = balonun GERCEK alt kenarina 4px kalana kadar.
+  metaRowReactionOverlay: { position: "absolute", bottom: -42, right: 9, marginTop: 0 },
   metaRowMusicOverlay: { position: "absolute", bottom: 4, right: 13, marginTop: 0 },
   metaRowPollOverlay: { position: "absolute", bottom: 8, right: 13, marginTop: 0 },
   metaRowContactOverlay: { position: "absolute", bottom: 8, right: 13, marginTop: 0 },
@@ -3548,21 +3747,40 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   metaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11 },
-  reactionBadgeRow: { flexDirection: "row", gap: 4, marginTop: 2 },
-  // Her tepkinin cercevesi - tepki veren kisinin pp'si + emoji AYNI pill'in
-  // icinde (bkz. reactionBadges).
-  reactionChip: {
+  // Mesajin aldigi (en fazla 3) farkli tepki emojisi - kullanici: "pp'ler
+  // olmasa yalnızca tepkiler olsa ve bir kutunun içinde en fazla 3 tane
+  // farklı emoji olsa en çok yada ilk atılan emojiler şeklinde" (bkz.
+  // ReactionBox/topReactionGroups) - TEK bir cerceve/kutu (GroupChatScreen.
+  // tsx'teki reactionBadgeChip ile AYNI siyah dolgu/beyaz kenarlik), icinde
+  // birden fazla emoji (2+ kisi ayni emojiyi verdiyse sayi eklenir). Balonun
+  // disinda ayri bir satir DEGIL, bubbleWrap'in (position:"relative")
+  // icinde, sol-alt kosesine BINEN mutlak konumlu TEK rozet.
+  reactionBox: {
+    position: "absolute",
+    left: 9,
+    bottom: 26,
     flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: theme.surfaceAlt,
-    borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 16,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    gap: 2,
   },
-  reactionBadgeEmoji: { fontSize: 17 },
+  reactionBoxChip: {
+    height: 19,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    borderWidth: 1.4,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#000000",
+    borderColor: "#FFFFFF",
+  },
+  // color: emoji glifi kendi rengiyle cizildigi icin etkilemiyor, ama 2+
+  // kisi ayni emojiyi verince eklenen sayi (orn. "3") DUZ METIN - varsayilan
+  // siyah renkte kalirsa siyah rozet arka planinda GORUNMUYORDU.
+  reactionBoxEmoji: { fontSize: 12, color: "#FFFFFF" },
+  // reactionBox mutlak konumlu oldugu icin normal akisa KATILMIYOR - balon
+  // tepki kutusunu sarmak icin kendiliginden BUYUMUYOR, bu yuzden metnin
+  // UZERINE binmemesi icin balonun altina reactionBox'in yuksekligi kadar
+  // (yaklasik) ekstra bosluk BIZ ekliyoruz.
+  bubbleReactionSpace: { paddingBottom: 46 },
   chatFrom: { color: theme.text, fontSize: 14, fontWeight: "700" },
   translatedHint: { color: theme.accentBright, fontSize: 10, fontWeight: "600", marginTop: 2 },
   systemMsg: { color: theme.textMuted, fontSize: 12, fontStyle: "italic", textAlign: "center" },

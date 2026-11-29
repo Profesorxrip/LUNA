@@ -421,6 +421,7 @@
     "leftSuffix": "έφυγε από το δωμάτιο",
     "kickedEventText": "Ο/Η {{target}} αφαιρέθηκε από τον/την {{by}}",
     "settingChangedBy": "{{label}} · άλλαξε από {{by}}",
+    "reactionsTitle": "ΑΝΤΙΔΡΑΣΕΙΣ",
     "pollTitle": "🗳️ Ψηφοφορία - τι να δούμε;",
     "pollSecondsLeft": "{{seconds}}δ",
     "pollVotes": "{{count}} ψήφοι",

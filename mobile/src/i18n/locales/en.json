@@ -476,6 +476,7 @@
     "leftSuffix": "left the room",
     "kickedEventText": "{{target}} was removed by {{by}}",
     "settingChangedBy": "{{label}} · changed by {{by}}",
+    "reactionsTitle": "REACTIONS",
     "pollTitle": "🗳️ Vote - what should we watch?",
     "pollSecondsLeft": "{{seconds}}s",
     "pollVotes": "{{count}} votes",

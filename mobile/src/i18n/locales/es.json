@@ -421,6 +421,7 @@
     "leftSuffix": "dejó la sala",
     "kickedEventText": "{{target}} fue expulsado/a por {{by}}",
     "settingChangedBy": "{{label}} · cambiado por {{by}}",
+    "reactionsTitle": "REACCIONES",
     "pollTitle": "🗳️ Votación - ¿qué vemos?",
     "pollSecondsLeft": "{{seconds}}s",
     "pollVotes": "{{count}} votos",

@@ -476,6 +476,7 @@
     "leftSuffix": "odadan ayrıldı",
     "kickedEventText": "{{target}}, {{by}} tarafından atıldı",
     "settingChangedBy": "{{label}} · {{by}} değiştirdi",
+    "reactionsTitle": "TEPKİLER",
     "pollTitle": "🗳️ Oylama - ne izleyelim?",
     "pollSecondsLeft": "{{seconds}}sn",
     "pollVotes": "{{count}} oy",

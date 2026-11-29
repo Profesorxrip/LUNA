@@ -2906,6 +2906,18 @@ io.on("connection", (socket: Socket) => {
     });
   });
 
+  /** Birisi mesaj kutusuna yaziyor - sunucu HICBIR STATE tutmaz, sadece
+   * odadaki DIGER herkese anlik olarak iletir (bkz. RoomScreen.tsx
+   * notifyTyping/handleTyping) - "yaziyor..." bildirimi KALICI bir sohbet
+   * mesaji DEGIL, sadece canli/gecici bir gostergedir. */
+  socket.on("chat:typing", ({ isTyping }: { isTyping: boolean }) => {
+    if (!currentRoomCode || !isBoolean(isTyping)) return;
+    if (!allow("chat:typing", 40, 10_000)) return;
+    const room = getRoom(currentRoomCode);
+    const name = room?.participants.get(socket.id)?.name || myName;
+    socket.to(currentRoomCode).emit("room:typing", { socketId: socket.id, name, isTyping });
+  });
+
   socket.on("chat:send", ({ text, replyTo }: { text: string; replyTo?: DMReply | null }, ack) => {
     if (!currentRoomCode || !isNonEmptyString(text, 1000)) return ack?.({ ok: false });
     const room = getRoom(currentRoomCode);

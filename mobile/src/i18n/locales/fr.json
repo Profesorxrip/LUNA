@@ -421,6 +421,7 @@
     "leftSuffix": "a quitté le salon",
     "kickedEventText": "{{target}} a été exclu(e) par {{by}}",
     "settingChangedBy": "{{label}} · modifié par {{by}}",
+    "reactionsTitle": "RÉACTIONS",
     "pollTitle": "🗳️ Vote - qu'est-ce qu'on regarde ?",
     "pollSecondsLeft": "{{seconds}}s",
     "pollVotes": "{{count}} votes",

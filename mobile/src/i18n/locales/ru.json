@@ -421,6 +421,7 @@
     "leftSuffix": "покинул(а) комнату",
     "kickedEventText": "{{target}} удалён(а) пользователем {{by}}",
     "settingChangedBy": "{{label}} · изменил(а) {{by}}",
+    "reactionsTitle": "РЕАКЦИИ",
     "pollTitle": "🗳️ Голосование - что посмотрим?",
     "pollSecondsLeft": "{{seconds}}с",
     "pollVotes": "{{count}} голосов",

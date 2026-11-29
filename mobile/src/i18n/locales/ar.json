@@ -421,6 +421,7 @@
     "leftSuffix": "غادر الغرفة",
     "kickedEventText": "تمت إزالة {{target}} بواسطة {{by}}",
     "settingChangedBy": "{{label}} · غيّره {{by}}",
+    "reactionsTitle": "التفاعلات",
     "pollTitle": "🗳️ تصويت - ماذا نشاهد؟",
     "pollSecondsLeft": "{{seconds}}ث",
     "pollVotes": "{{count}} صوت",
