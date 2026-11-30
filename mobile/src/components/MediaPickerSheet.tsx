@@ -822,8 +822,24 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
   // boşluğunu doğrudan veriyoruz - insets.top'a bagli hesaba hic girmeden.
   const hideTopBarRow = !showBackButton;
 
+  // Platform alt ekranlarinda (youtube/weburl/history/liked/external)
+  // "Oluştur" sekmesinde (embedded) ustbar da insets.top'a bagliydi -
+  // tablette bu, UserProfileScreen.tsx'teki "Gönderi Oluştur" basligiyla
+  // (composerHeaderRow, SABIT paddingTop:54 - bu dosyadaki topBarTall'in
+  // KENDI referansi, yukaridaki Turkce yorumda da belirtiliyor) AYNI
+  // hizada durmuyordu (kullanici: "platform ekranlarındaki üstbar hala
+  // fazla aşşağıda"). embedded'daki TUM alt ekranlarda da artik insets.top
+  // yerine SABIT bir deger kullaniliyor - topBarTall(paddingTop:14) +
+  // backButton(marginTop:10) ile toplamda AYNI "54"e denk gelsin diye 30.
+  const embeddedFlatTopPadding = 30;
+
   const content = (
-      <View style={[styles.screen, { paddingTop: hideTopBarRow ? 20 : insets.top + (embedded ? 16 : 21) }]}>
+      <View
+        style={[
+          styles.screen,
+          { paddingTop: hideTopBarRow ? 20 : embedded ? embeddedFlatTopPadding : insets.top + 21 },
+        ]}
+      >
         {/* Grid (ana platform listesi) ekraninda da ayni ustbar - geri
             okuna basinca grid'den bir ALT ekrandaysak (youtube/weburl/
             history/liked) grid'e, grid'in KENDISINDEYSEK sheet'i kapatiyor
