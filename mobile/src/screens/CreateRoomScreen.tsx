@@ -9,13 +9,18 @@ import { useCallEngineContext } from "../contexts/CallEngineContext";
 
 interface Props {
   onRoomCreated: (room: RoomState) => void;
+  // Platform secme izgarasindan bir platforma (youtube/weburl/vb.) girilince
+  // alt sekme cubugunun GIZLENMESI icin (bkz. RootNavigator.tsx MainTabsRoute) -
+  // kullanici: "platform seçme ekranında altbar görünsün ama platform
+  // ekranında gözükmesin".
+  onPlatformScreenChange?: (onPlatformScreen: boolean) => void;
 }
 
 /** "Oluştur" TAB'i - eskiden DiscoverScreen.tsx'teki FAB'dan acilan
  * MediaPickerSheet Modal'i, artik kalici bir sekme (bkz. MediaPickerSheet.tsx
  * embedded prop'u) - oda, icerik secilmeden var olamaz, bu yuzden ekranin
  * tamami dogrudan platform secme grid'i. */
-export default function CreateRoomScreen({ onRoomCreated }: Props) {
+export default function CreateRoomScreen({ onRoomCreated, onPlatformScreenChange }: Props) {
   const { t } = useTranslation();
   const [hostName, setHostName] = useState(t("discover.defaultGuestName"));
   const { setBannerSuppressedByScreen } = useCallEngineContext();
@@ -55,7 +60,10 @@ export default function CreateRoomScreen({ onRoomCreated }: Props) {
       embedded
       onClose={() => {}}
       onSelect={createRoomWithSource}
-      onModeChange={(mode) => setBannerSuppressedByScreen(mode !== "grid")}
+      onModeChange={(mode) => {
+        setBannerSuppressedByScreen(mode !== "grid");
+        onPlatformScreenChange?.(mode !== "grid");
+      }}
     />
   );
 }

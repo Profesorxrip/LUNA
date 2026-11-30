@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Linking, Modal } from "react-native";
 import {
   DarkTheme,
@@ -43,6 +43,16 @@ import { getSocket, PublicRoomSummary, RoomState } from "../services/socket";
 import { useCallEngineContext } from "../contexts/CallEngineContext";
 
 type PeerParam = { userId: string; name: string; handle?: string };
+
+// "Oluştur" sekmesi platform seçme ızgarasından bir platform ekranına
+// (youtube/weburl/vb.) geçince alt sekme çubuğunun gizlenmesi için (bkz.
+// MainTabsRoute tabBar prop'u, CreateRoute) - kullanici: "platform seçme
+// ekranında altbar görünsün ama platform ekranında gözükmesin". Sadece bu
+// ikisi arasinda paylasildigi icin RootNavigator.tsx'in disina cikarilmadi.
+const TabBarHiddenContext = createContext<{ hidden: boolean; setHidden: (hidden: boolean) => void }>({
+  hidden: false,
+  setHidden: () => {},
+});
 
 /** Alt sekme cubugundaki 5 sekme (bkz. TabBar.tsx, kullanicinin onayladigi
  * "Varyant B" - tabbar_compare.html): Kesif/Arkadaslar/Olustur/Profil/Ayarlar.
@@ -213,12 +223,14 @@ function FriendsRoute() {
 
 function CreateRoute() {
   const navigation = useNavigation<TabNav<"Create">>();
+  const { setHidden } = useContext(TabBarHiddenContext);
   return (
     <CreateRoomScreen
       onRoomCreated={(room) => {
         const parent = navigation.getParent<Nav>();
         if (parent) enterRoom(parent, room);
       }}
+      onPlatformScreenChange={setHidden}
     />
   );
 }
@@ -273,21 +285,34 @@ function AppSettingsRoute() {
 }
 
 function MainTabsRoute() {
+  const [tabBarHidden, setTabBarHidden] = useState(false);
   return (
-    <Tab.Navigator
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ headerShown: false }}
-      // Sekme SIRASI (gorsel) degisti ama uygulama acilinca HALA Kesif'le
-      // baslamasi gerekiyor - initialRouteName olmadan ilk <Tab.Screen>
-      // (artik "Profile") varsayilan olurdu.
-      initialRouteName="Discover"
-    >
-      <Tab.Screen name="Profile" component={MyProfileRoute} />
-      <Tab.Screen name="Discover" component={DiscoverRoute} />
-      <Tab.Screen name="Create" component={CreateRoute} />
-      <Tab.Screen name="DMs" component={DMsRoute} />
-      <Tab.Screen name="Friends" component={FriendsRoute} />
-    </Tab.Navigator>
+    <TabBarHiddenContext.Provider value={{ hidden: tabBarHidden, setHidden: setTabBarHidden }}>
+      <Tab.Navigator
+        tabBar={(props) => {
+          // "Oluştur" sekmesindeki platform ekraninda (youtube/weburl/vb.)
+          // gizlenen altbar, BASKA bir sekmeye gecilince (odaktaki sekme
+          // artik "Create" DEGILSE) tabBarHidden hala true olsa bile tekrar
+          // gorunmeli - MediaPickerSheet'in "mode"u sekme degisince
+          // SIFIRLANMIYOR (ekran mount'lu kaliyor), bu yuzden burada ayrica
+          // odaktaki sekmenin GERCEKTEN "Create" oldugu kontrol ediliyor.
+          const activeTab = props.state.routes[props.state.index].name;
+          if (tabBarHidden && activeTab === "Create") return null;
+          return <TabBar {...props} />;
+        }}
+        screenOptions={{ headerShown: false }}
+        // Sekme SIRASI (gorsel) degisti ama uygulama acilinca HALA Kesif'le
+        // baslamasi gerekiyor - initialRouteName olmadan ilk <Tab.Screen>
+        // (artik "Profile") varsayilan olurdu.
+        initialRouteName="Discover"
+      >
+        <Tab.Screen name="Profile" component={MyProfileRoute} />
+        <Tab.Screen name="Discover" component={DiscoverRoute} />
+        <Tab.Screen name="Create" component={CreateRoute} />
+        <Tab.Screen name="DMs" component={DMsRoute} />
+        <Tab.Screen name="Friends" component={FriendsRoute} />
+      </Tab.Navigator>
+    </TabBarHiddenContext.Provider>
   );
 }
 

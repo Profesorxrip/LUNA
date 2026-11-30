@@ -1347,7 +1347,10 @@ const styles = StyleSheet.create({
   // biraz daha küçültelim" - SADECE embedded ("Oluştur" sekmesi) alt
   // ekranlarinda topBarTall yerine bu daha kompakt hali kullaniliyor,
   // Modal/sheet (RoomScreen icindeki) kullanimi ETKILENMIYOR.
-  topBarTallEmbedded: { paddingTop: 4, paddingBottom: 6, marginBottom: 4 },
+  // Kullanici: "üstbarının yüksekliğini arttırmadan geri ikonunu 3px
+  // aşağı kaydır" - TOPLAM (paddingTop+paddingBottom) AYNI kaliyor (10),
+  // sadece paddingTop'tan paddingBottom'a 3px aktarildi.
+  topBarTallEmbedded: { paddingTop: 7, paddingBottom: 3, marginBottom: 4 },
   backButton: { width: 38, height: 38, justifyContent: "center", alignItems: "center", marginTop: 10 },
   // topBar "flex-end" (alttan hizali) - ama geri ikonu kendi 38x38 kutusunun
   // icinde tabanindan boslukluyken logo PNG'sindeki "LUNA" yazisi kendi
