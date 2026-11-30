@@ -831,7 +831,7 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
   // fazla aşşağıda"). embedded'daki TUM alt ekranlarda da artik insets.top
   // yerine SABIT bir deger kullaniliyor - topBarTall(paddingTop:14) +
   // backButton(marginTop:10) ile toplamda AYNI "54"e denk gelsin diye 30.
-  const embeddedFlatTopPadding = 30;
+  const embeddedFlatTopPadding = 14;
 
   const content = (
       <View
@@ -846,7 +846,12 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
             (artik "ARA" cubugunun solunda kapatma icin TEK dokunulacak yer
             buydu, oncesinde hicbir ikon yoktu). */}
         {!hideTopBarRow && (
-          <View style={[styles.topBar, mode !== "grid" && styles.topBarTall]}>
+          <View
+            style={[
+              styles.topBar,
+              mode !== "grid" && (embedded ? styles.topBarTallEmbedded : styles.topBarTall),
+            ]}
+          >
             {showBackButton ? (
               // Kullanici: "Geri ikonu bizim yuvarlak içindeki sola bakan ok
               // ikonumuz olsun" - uygulamadaki standart geri dugmesi (bkz.
@@ -1338,6 +1343,11 @@ const styles = StyleSheet.create({
   // ekranlarindan bahsediyorum" diyerek bunun DISINDA tuttu. UserProfileScreen.tsx'teki
   // "Gönderi Oluştur" basligiyla (composerHeaderRow) AYNI ek dikey bosluk.
   topBarTall: { paddingTop: 14, paddingBottom: 14, marginBottom: 6 },
+  // Kullanici: "Üstbar biraz küçülmüş ama hala çok yüksek, yüksekliğini
+  // biraz daha küçültelim" - SADECE embedded ("Oluştur" sekmesi) alt
+  // ekranlarinda topBarTall yerine bu daha kompakt hali kullaniliyor,
+  // Modal/sheet (RoomScreen icindeki) kullanimi ETKILENMIYOR.
+  topBarTallEmbedded: { paddingTop: 4, paddingBottom: 6, marginBottom: 4 },
   backButton: { width: 38, height: 38, justifyContent: "center", alignItems: "center", marginTop: 10 },
   // topBar "flex-end" (alttan hizali) - ama geri ikonu kendi 38x38 kutusunun
   // icinde tabanindan boslukluyken logo PNG'sindeki "LUNA" yazisi kendi
