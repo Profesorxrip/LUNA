@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { CircleArrowDown, Plus, Camera } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { showAlert } from "./CustomAlert";
+import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";
 
 interface Props {
   visible: boolean;
@@ -14,6 +15,8 @@ interface Props {
   sending?: boolean;
   onCancel: () => void;
   onSend: (question: string, options: string[], optionImages: (string | null)[]) => void;
+  // Sadece RoomScreen.tsx'ten verilir - bkz. LocationPickerModal'daki AYNI prop.
+  roomAnchor?: RoomAnchor;
 }
 
 const MAX_OPTIONS = 10;
@@ -36,7 +39,7 @@ const MUTED = "#9A8F80";
  * secenekleri sunan KENDI kucuk sheet'i (imageSheetTarget) acilir - "aralardaki
  * çizgiyi kaldır" istegiyle paylasilan showAlert'ten (satirlari cizgiyle ayiran,
  * TUM uygulamada kullanilan ortak bilesen) BILINCLI olarak AYRI tutuldu. */
-export default function PollComposerModal({ visible, sending = false, onCancel, onSend }: Props) {
+export default function PollComposerModal({ visible, sending = false, onCancel, onSend, roomAnchor }: Props) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [question, setQuestion] = useState("");
@@ -119,10 +122,9 @@ export default function PollComposerModal({ visible, sending = false, onCancel, 
     onSend(question.trim(), filledOptions, filledImages);
   }
 
-  return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onCancel} statusBarTranslucent>
+  const screenContent = (
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
+        <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
           <TouchableOpacity style={styles.headerBtn} onPress={onCancel} disabled={sending} hitSlop={10}>
             <View style={{ transform: [{ rotate: "90deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />
@@ -185,6 +187,19 @@ export default function PollComposerModal({ visible, sending = false, onCancel, 
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+  );
+
+  return (
+    <>
+      {roomAnchor ? (
+        <RoomAnchoredSheet visible={visible} onClose={onCancel} {...roomAnchor}>
+          {screenContent}
+        </RoomAnchoredSheet>
+      ) : (
+        <Modal visible={visible} animationType="slide" onRequestClose={onCancel} statusBarTranslucent>
+          {screenContent}
+        </Modal>
+      )}
 
       <Modal visible={imageSheetTarget !== null} transparent animationType="fade" onRequestClose={closeImageSheet} statusBarTranslucent>
         <TouchableOpacity style={styles.imageSheetOverlay} activeOpacity={1} onPress={closeImageSheet}>
@@ -202,7 +217,7 @@ export default function PollComposerModal({ visible, sending = false, onCancel, 
           </View>
         </TouchableOpacity>
       </Modal>
-    </Modal>
+    </>
   );
 }
 

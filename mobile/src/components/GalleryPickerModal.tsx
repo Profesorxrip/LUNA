@@ -6,6 +6,7 @@ import * as MediaLibrary from "expo-media-library/legacy";
 import { CircleArrowDown, ChevronDown, Play } from "lucide-react-native";
 import { formatDuration } from "../utils/format";
 import { theme } from "../theme";
+import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";
 
 export interface GalleryPickedAsset {
   uri: string;
@@ -18,6 +19,8 @@ interface Props {
   onClose: () => void;
   onConfirm: (assets: GalleryPickedAsset[]) => void;
   maxSelection?: number;
+  // Sadece RoomScreen.tsx'ten verilir - bkz. LocationPickerModal'daki AYNI prop.
+  roomAnchor?: RoomAnchor;
 }
 
 const COLUMNS = 3;
@@ -37,7 +40,7 @@ const COLUMNS = 3;
  * vermiyor) - bu yuzden cagiran taraf (DMScreen.tsx pickImage) web'de bu
  * ekrani hic acmiyor, eski ImagePicker.launchImageLibraryAsync akisina
  * duser. */
-export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSelection = 10 }: Props) {
+export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSelection = 10, roomAnchor }: Props) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [permissionDenied, setPermissionDenied] = useState(false);
@@ -182,10 +185,9 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
     onConfirm(picked);
   }
 
-  return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+  const screenContent = (
       <View style={styles.screen}>
-        <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
+        <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
           <TouchableOpacity style={styles.headerBtn} onPress={onClose} hitSlop={10}>
             <View style={{ transform: [{ rotate: "90deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />
@@ -256,7 +258,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
 
         <Modal visible={albumMenuOpen} transparent animationType="fade" onRequestClose={() => setAlbumMenuOpen(false)}>
           <TouchableOpacity style={styles.albumMenuOverlay} activeOpacity={1} onPress={() => setAlbumMenuOpen(false)}>
-            <View style={[styles.albumMenuCard, { marginTop: insets.top + 40 + 44 + 10 }]}>
+            <View style={[styles.albumMenuCard, { marginTop: (roomAnchor ? 10 : insets.top + 40) + 44 + 10 }]}>
               <ScrollView style={{ maxHeight: 420 }}>
                 <TouchableOpacity style={[styles.albumRow, !selectedAlbum && styles.albumRowSelected]} onPress={() => selectAlbum(null)}>
                   <Text style={styles.albumRowText}>{t("dm.galleryTitle")}</Text>
@@ -280,6 +282,18 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
           </TouchableOpacity>
         </Modal>
       </View>
+  );
+
+  if (roomAnchor) {
+    return (
+      <RoomAnchoredSheet visible={visible} onClose={onClose} {...roomAnchor}>
+        {screenContent}
+      </RoomAnchoredSheet>
+    );
+  }
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      {screenContent}
     </Modal>
   );
 }

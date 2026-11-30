@@ -59,6 +59,7 @@ import SendVideoSheet from "../components/SendVideoSheet";
 import LocationPickerModal, { type PickedLocation } from "../components/LocationPickerModal";
 import FilePreviewModal from "../components/FilePreviewModal";
 import PollComposerModal from "../components/PollComposerModal";
+import RoomAnchoredSheet, { type RoomAnchor } from "../components/RoomAnchoredSheet";
 import CameraFilmstrip, { type FilmstripPickedAsset } from "../components/CameraFilmstrip";
 import GalleryPickerModal, { type GalleryPickedAsset } from "../components/GalleryPickerModal";
 import EmojiKeyboardPanel, { PANEL_HEIGHT as EMOJI_PANEL_BASE_HEIGHT } from "../components/EmojiKeyboardPanel";
@@ -656,7 +657,7 @@ const NOW_PLAYING_META: Record<NonNullable<ChatMessage["nowPlayingReason"]>, { i
 export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: Props) {
   const { t } = useTranslation();
   const socket = getSocket();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isDesktop = windowWidth >= DESKTOP_BREAKPOINT;
   const [room, setRoom] = useState<RoomState>(initialRoom);
   const roomRef = useRef(room);
@@ -1405,6 +1406,56 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
   videoHiddenRef.current = videoHidden;
   const videoNaturalHeightRef = useRef(videoNaturalHeight);
   videoNaturalHeightRef.current = videoNaturalHeight;
+
+  // Kullanici: "üstlerinde kaydırmasını yapabildiğimiz hap" + "bu 2 boyutu
+  // sürükleyerek değiştirebilmek için ya da kapatabilmek için" - kamera
+  // sayfasinin (quickCameraOverlay) tepesindeki tutamac. EmojiKeyboardPanel'in
+  // UC seviyeli surukleme'sinden FARKLI: burada AYRI bir "level" state'i YOK
+  // - kamera sayfasinin boyutu zaten TEK KAYNAKTAN (videoHidden) turetiliyor
+  // (bkz. quickCameraOverlay render'indaki height formulu), bu yuzden
+  // tutamaci suruklemek sadece videoHidden'i DOGRUDAN degistiriyor
+  // (finishVideoDrag - video'nun KENDI suruklemesiyle AYNI fonksiyon).
+  // Video-gorunur boyutun da ALTINA (asagi yonde) fazla cekilirse kamera
+  // sayfasi KAPANIR (setQuickCaptureActive(false)).
+  const camShownHeight = Math.max(0, windowHeight - (topBarHeight + (videoNaturalHeight ?? 0)));
+  const camHiddenHeight = Math.max(0, windowHeight - topBarHeight);
+  const camShownHeightRef = useRef(camShownHeight);
+  camShownHeightRef.current = camShownHeight;
+  const camHiddenHeightRef = useRef(camHiddenHeight);
+  camHiddenHeightRef.current = camHiddenHeight;
+  const camDragStartHeightRef = useRef(0);
+  const CAM_CLOSE_DRAG_PX = 80;
+  function finishCamDrag(gesture: { dy: number }) {
+    const current = camDragStartHeightRef.current - gesture.dy;
+    const minH = camShownHeightRef.current;
+    const maxH = camHiddenHeightRef.current;
+    if (current < minH - CAM_CLOSE_DRAG_PX) {
+      setQuickCaptureActive(false);
+      return;
+    }
+    finishVideoDrag(current >= (minH + maxH) / 2);
+  }
+  const camDragPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_evt, gesture) => Math.abs(gesture.dy) > 6,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        camDragStartHeightRef.current = videoHiddenRef.current ? camHiddenHeightRef.current : camShownHeightRef.current;
+      },
+      onPanResponderRelease: (_evt, gesture) => finishCamDrag(gesture),
+      onPanResponderTerminate: (_evt, gesture) => finishCamDrag(gesture),
+    })
+  ).current;
+
+  // Kullanici: "ataç ikonuna basınca açılan kutuda bi değişiklik olmasın
+  // ama ... 6 butonun açtığı sayfalarda böyle yarım ve tam açılabilir
+  // sayfalar olsun" + "kamera sayfası gibi" - Galeri/Konum/Dosya-Müzik/
+  // Anket/Kişi sayfalarinin hepsine AYNI RoomAnchoredSheet'i (kamera
+  // sayfasindaki camDragPanResponder ile AYNI mantik) gecirmek icin TEK
+  // bir prop nesnesi - her cagri sitesine tek tek topBarHeight/videoHidden/
+  // videoNaturalHeight/finishVideoDrag yazmak yerine.
+  const roomAnchor: RoomAnchor = { videoHidden, videoNaturalHeight, topBarHeight, onSetVideoHidden: finishVideoDrag };
 
   // Video ACIKKEN, video alaninin KENDISINI yukari suruklemek onu kapatir -
   // cok az (<8px) ya da yatay agirlikli hareketler normal TIKLAMA olarak
@@ -3168,8 +3219,28 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       )}
 
       {quickCaptureActive && cameraPermission?.granted && (
-        <View style={styles.quickCameraOverlay}>
+        <View
+          style={[
+            styles.quickCameraOverlay,
+            // Kullanici: "videonun altına video yoksa üst barın altına kadar
+            // yükselebilicek sekilde" - EmojiKeyboardPanel/RoomSettingsSheet'teki
+            // AYNI topOffset formulu, ama SURUKLEME YOK (kullanici: "1 hayır").
+            // DIKKAT: "top" DEGIL "height" kullaniliyor - bu View'in en yakin
+            // konumlu (position:relative) ebeveyni EKRANIN KENDISI DEGIL,
+            // mesaj listesini saran ic ice bir sarmalayici (o da zaten
+            // video'nun hemen altindan basliyor) - "top" versek BU
+            // EBEVEYNE GORE ikinci kez video yuksekligini EKLERDI (cift
+            // sayim). "height" + "bottom:0" (bkz. asagidaki stil) ise
+            // EmojiKeyboardPanel'deki gibi SADECE ekranin gercek altina
+            // (bottom:0 zincirle en disa kadar tasiniyor) ve kendi
+            // yuksekligine bagli - ebeveynin konumundan BAGIMSIZ, dogru.
+            { height: videoHidden ? camHiddenHeight : camShownHeight },
+          ]}
+        >
           <CameraView ref={cameraRef} style={styles.quickCameraView} facing={quickCameraFacing} flash={quickCameraFlash} onCameraReady={handleQuickCameraReady} />
+          <View style={styles.quickCameraDragHandleWrap} {...camDragPanResponder.panHandlers}>
+            <View style={styles.quickCameraDragHandle} />
+          </View>
           <View style={styles.quickCameraTopBar}>
             <TouchableOpacity style={styles.quickCameraTopBtn} onPress={() => setQuickCaptureActive(false)} hitSlop={10}>
               <Icon name="close" size={28} color="#FFFFFF" />
@@ -3236,9 +3307,19 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         onSend={(caption) => sendPickedVideo(videoQueue[0].uri, videoQueue[0].mimeType, caption)}
       />
 
-      <GalleryPickerModal visible={galleryPickerVisible} onClose={() => setGalleryPickerVisible(false)} onConfirm={handleGalleryPickerConfirm} />
+      <GalleryPickerModal
+        visible={galleryPickerVisible}
+        onClose={() => setGalleryPickerVisible(false)}
+        onConfirm={handleGalleryPickerConfirm}
+        roomAnchor={roomAnchor}
+      />
 
-      <LocationPickerModal visible={locationPickerVisible} onClose={() => setLocationPickerVisible(false)} onConfirm={handleLocationPickerConfirm} />
+      <LocationPickerModal
+        visible={locationPickerVisible}
+        onClose={() => setLocationPickerVisible(false)}
+        onConfirm={handleLocationPickerConfirm}
+        roomAnchor={roomAnchor}
+      />
 
       <FilePreviewModal
         visible={filePreviewVisible}
@@ -3261,23 +3342,42 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         onBackToList={backToFileList}
         onCancel={cancelPendingFile}
         onSend={confirmSendFile}
+        roomAnchor={roomAnchor}
       />
 
-      <PollComposerModal visible={pollComposerVisible} sending={sendingPoll} onCancel={() => setPollComposerVisible(false)} onSend={sendPoll} />
+      <PollComposerModal
+        visible={pollComposerVisible}
+        sending={sendingPoll}
+        onCancel={() => setPollComposerVisible(false)}
+        onSend={sendPoll}
+        roomAnchor={roomAnchor}
+      />
 
-      <Modal visible={contactPickerVisible} animationType="slide" onRequestClose={() => setContactPickerVisible(false)} statusBarTranslucent>
-        <FriendsScreen
-          onBack={() => setContactPickerVisible(false)}
-          onOpenDM={() => {}}
-          onOpenParticipant={() => {}}
-          inviteMode
-          hideInviteExtras
-          excludeUserIds={[]}
-          headerTitle={t("dm.contactPickerTitle")}
-          confirmButtonLabel={(count) => t("dm.contactShareSendCount", { count })}
-          onSendInvites={sendContacts}
-        />
-      </Modal>
+      {/* Kisi secici - FriendsScreen'in KENDISI roomAnchor BILMIYOR (baska
+          navigasyon akislarinda da kullanilan paylasimli bir ekran), bu
+          yuzden sarmalayici secimi DOGRUDAN burada yapiliyor (digerleri
+          gibi FriendsScreen.tsx'e dokunmaya gerek yok). */}
+      {contactPickerVisible &&
+        (() => {
+          const friendsScreen = (
+            <FriendsScreen
+              onBack={() => setContactPickerVisible(false)}
+              onOpenDM={() => {}}
+              onOpenParticipant={() => {}}
+              inviteMode
+              hideInviteExtras
+              excludeUserIds={[]}
+              headerTitle={t("dm.contactPickerTitle")}
+              confirmButtonLabel={(count) => t("dm.contactShareSendCount", { count })}
+              onSendInvites={sendContacts}
+            />
+          );
+          return (
+            <RoomAnchoredSheet visible={contactPickerVisible} onClose={() => setContactPickerVisible(false)} {...roomAnchor}>
+              {friendsScreen}
+            </RoomAnchoredSheet>
+          );
+        })()}
 
       {voice.error && <Text style={styles.errorText}>{voice.error}</Text>}
         </View>
@@ -3993,7 +4093,35 @@ const styles = StyleSheet.create({
   attachGridItem: { width: "33.33%", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 16 },
   attachIconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: "rgba(14,165,233,0.12)", alignItems: "center", justifyContent: "center" },
   attachGridText: { color: theme.text, fontSize: 13, fontWeight: "600" },
-  quickCameraOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#000000" },
+  // "top" burada SABIT degil - yukarida render sirasinda dinamik olarak
+  // (video'nun alt kenarina/ustbarin altina gore) veriliyor, bkz. render JSX'i.
+  quickCameraOverlay: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "#000000" },
+  // Kullanici: "üstlerinde kaydırmasını yapabildiğimiz hap" - EmojiKeyboardPanel'in
+  // dragHandle'iyla AYNI gorsel dil (36x4 yuvarlak çubuk), ama kamera
+  // goruntusunun ARKA PLANI (her renkten olabilir) uzerinde fark edilsin
+  // diye yari saydam KOYU bir fon (quickCameraDragHandleWrap'in kendi
+  // arka plani) ekleniyor - duz beyaz cubuk tek basina acik renkli bir
+  // goruntude KAYBOLABILIRDI.
+  quickCameraDragHandleWrap: {
+    position: "absolute",
+    top: 8,
+    left: 0,
+    right: 0,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  quickCameraDragHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    shadowColor: "#000000",
+    shadowOpacity: 0.6,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
   quickCameraView: { flex: 1, marginTop: 50, marginBottom: 70 },
   quickCameraTopBar: { position: "absolute", top: 70, left: 16, right: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   quickCameraRecTimerWrap: { position: "absolute", top: 70, left: 0, right: 0, height: 36, alignItems: "center", justifyContent: "center" },

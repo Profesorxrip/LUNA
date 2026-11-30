@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { WebView } from "react-native-webview";
 import * as Location from "expo-location";
 import { CircleArrowDown, MapPin, Search, X, LocateFixed } from "lucide-react-native";
+import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";
 
 export interface PickedLocation {
   latitude: number;
@@ -16,6 +17,11 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   onConfirm: (location: PickedLocation) => void;
+  // Sadece RoomScreen.tsx'ten verilir - verilince bu ekran tam ekran
+  // <Modal> yerine kamera sayfasi gibi yarim/tam acilabilir bir panele
+  // donusur (bkz. RoomAnchoredSheet). DMScreen/GroupChatScreen'de (video
+  // olmadigi icin) verilmez, eski davranis aynen korunur.
+  roomAnchor?: RoomAnchor;
 }
 
 interface SearchResult {
@@ -83,7 +89,7 @@ function buildMapHtml(center: { lat: number; lng: number }): string {
  * kaydirarak (merkezdeki sabit pin ile) istedigi noktayi secebilir,
  * ya da yer arayabilir; alttaki buton o an pinin gosterdigi konumu
  * gonderir. */
-export default function LocationPickerModal({ visible, onClose, onConfirm }: Props) {
+export default function LocationPickerModal({ visible, onClose, onConfirm, roomAnchor }: Props) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const webviewRef = useRef<WebView>(null);
@@ -196,10 +202,9 @@ export default function LocationPickerModal({ visible, onClose, onConfirm }: Pro
     onConfirm({ latitude: center.lat, longitude: center.lng, label: address ?? undefined });
   }
 
-  return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+  const screenContent = (
       <View style={styles.screen}>
-        <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
+        <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
           <TouchableOpacity style={styles.headerBtn} onPress={onClose} hitSlop={10}>
             <View style={{ transform: [{ rotate: "90deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />
@@ -272,6 +277,18 @@ export default function LocationPickerModal({ visible, onClose, onConfirm }: Pro
           </TouchableOpacity>
         </View>
       </View>
+  );
+
+  if (roomAnchor) {
+    return (
+      <RoomAnchoredSheet visible={visible} onClose={onClose} {...roomAnchor}>
+        {screenContent}
+      </RoomAnchoredSheet>
+    );
+  }
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      {screenContent}
     </Modal>
   );
 }

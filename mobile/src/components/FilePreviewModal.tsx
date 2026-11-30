@@ -5,11 +5,14 @@ import { useTranslation } from "react-i18next";
 import { CircleArrowDown, HardDrive, FaceGrinning, Send } from "lucide-react-native";
 import { fileIconFor, formatFileSize } from "../utils/format";
 import type { PickedFileAsset, RecentFileEntry } from "../utils/recentFiles";
+import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";
 
 const EMOJI_QUICK = ["😀", "😂", "😍", "😎", "🥳", "😢", "😮", "🔥", "❤️", "👍", "🙏", "🎉", "😡", "😴", "🤔", "👀"];
 
 interface Props {
   visible: boolean;
+  // Sadece RoomScreen.tsx'ten verilir - bkz. LocationPickerModal'daki AYNI prop.
+  roomAnchor?: RoomAnchor;
   // "Müzik" ek menusu de (sadece ses secimi filtreli, kendi Son Müzikler
   // listesiyle) AYNI onizleme+liste ekranini paylasir - verilmezse
   // varsayilan "Dosya Gönder"/"Son Dosyalar"/"N dosya seçildi" kalir.
@@ -82,6 +85,7 @@ export default function FilePreviewModal({
   onBackToList,
   onCancel,
   onSend,
+  roomAnchor,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -105,10 +109,9 @@ export default function FilePreviewModal({
 
   const headerSendActive = !uploading && (hasFiles || canConfirmSelection);
 
-  return (
-    <Modal visible={visible} animationType="slide" onRequestClose={handleBack} statusBarTranslucent>
+  const screenContent = (
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
+        <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
           <TouchableOpacity style={styles.headerBtn} onPress={handleBack} disabled={uploading} hitSlop={10}>
             <View style={{ transform: [{ rotate: "90deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />
@@ -229,6 +232,18 @@ export default function FilePreviewModal({
           </View>
         )}
       </KeyboardAvoidingView>
+  );
+
+  if (roomAnchor) {
+    return (
+      <RoomAnchoredSheet visible={visible} onClose={handleBack} {...roomAnchor}>
+        {screenContent}
+      </RoomAnchoredSheet>
+    );
+  }
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={handleBack} statusBarTranslucent>
+      {screenContent}
     </Modal>
   );
 }
