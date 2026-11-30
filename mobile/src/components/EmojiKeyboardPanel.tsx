@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, ActivityIndicator, PanResponder } from "react-native";
+import { View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, ActivityIndicator, PanResponder, useWindowDimensions } from "react-native";
 import type { ImageSourcePropType } from "react-native";
 import { Search, X, Smile, Plus } from "lucide-react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -68,6 +68,20 @@ interface Props {
   customGifs: CustomGif[];
   onCreateGif: () => void;
   creatingGif?: boolean;
+  // RoomSettingsSheet'teki "topOffset" ile AYNI deger (video'nun alt
+  // kenarinin ekrandaki Y konumu) - panel "tam acik" haldeyken video'nun
+  // HEMEN ALTINDAN baslasin diye (bkz. asagidaki videoAnchoredHeight). Video'su
+  // olmayan ekranlarda (DMScreen/GroupChatScreen) verilmez - o zaman eski
+  // sabit davranis (PANEL_HEIGHT*2) korunur.
+  topOffset?: number;
+  // RoomSettingsSheet'teki "fullTopOffset" ile AYNI deger (= topBarHeight,
+  // video VAR/YOK fark etmeksizin) - kullanici: "videoyu yukari kaydirarak
+  // gizlediğimizde ya da kendisi tam acikken yukari kaydirarak ... ustbarin
+  // altina gelecek kadar uzayabilmeli" - yani panel ZATEN "tam acik"
+  // (video'nun altina kadar - topOffset) haldeyken tutamac TEKRAR yukari
+  // suruklenirse UCUNCU bir seviyeye (video'yu da gorup gormemesi FARK
+  // ETMEKSIZIN ustbarin hemen altina kadar) daha genisleyebilsin diye.
+  fullTopOffset?: number;
 }
 
 /** Gulen yuz ikonuna basinca ataç paneliyle AYNI yerde (klavyenin yerini
@@ -105,30 +119,78 @@ export default function EmojiKeyboardPanel({
   customGifs,
   onCreateGif,
   creatingGif,
+  topOffset,
+  fullTopOffset,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const { height: windowHeight } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>("emoji");
   const [stickerPackIndex, setStickerPackIndex] = useState(0);
 
-  // Kullanici: "bu üçünün üstüne birde sürükleme hapı koysak mevcut
-  // büyüklüğünün iki katına kadar büyütebilsek" - panel klavyenin yerini
-  // alan bir alan oldugu icin (bkz. DMScreen attachSheet/emojiPanelVisible)
-  // YUKARI surukleme paneli BUYUTUR (panelin UST kenarini yukari tasir).
-  const [panelHeight, setPanelHeight] = useState(PANEL_HEIGHT);
-  const heightRef = useRef(PANEL_HEIGHT);
+  // Kullanici: "videonun hemen altına ... yerleşmiyor onun gibi [olsun]" +
+  // "videoyu yukari kaydirarak gizlediğimizde ya da kendisi tam acikken
+  // yukari kaydirarak ... ustbarin altina gelecek kadar uzayabilmeli" -
+  // RoomSettingsSheet'teki gibi IKI ayri "acik" hedefi var: video'nun alt
+  // kenari (topOffset - video gizliyse zaten topBarHeight'a esit olur, bkz.
+  // RoomScreen.tsx cagrisi) ve ustbarin hemen alti (fullTopOffset - video
+  // VARLIGINI yoksayar). Boylece UC SEVIYE olusur: yari-acik (PANEL_HEIGHT),
+  // video'nun-altina-kadar-acik (videoAnchoredHeight), ustbarin-altina-kadar
+  // tam-acik (fullHeight). Math.max zinciri, video gizliyken (topOffset ===
+  // fullTopOffset oldugunda) bu iki ortadaki/son seviyenin DOGAL olarak
+  // CAKISMASINI (3'un 2'ye inmesini) saglar - ayri bir kosul YAZMAYA gerek
+  // kalmaz.
+  const videoAnchoredHeight = topOffset != null ? Math.max(PANEL_HEIGHT, windowHeight - topOffset) : PANEL_HEIGHT * 2;
+  const fullHeight = fullTopOffset != null ? Math.max(videoAnchoredHeight, windowHeight - fullTopOffset) : videoAnchoredHeight;
+
+  // Kullanici: "tam açılabilir yarı açılabilir ve bu halini koruyan bir
+  // duruma getirebilir miyiz" - eskiden surukleme sirasinda SERBEST/analog
+  // bir yukseklige birakiliyordu ve parmak cekilince oldugu yerde ASILI
+  // kaliyordu. Artik SADECE UC sabit seviye var (0: yari, 1: video'nun
+  // altina kadar, 2: ustbarin altina kadar tam) - RoomSettingsSheet'teki
+  // ayni mantigin (manuallyExpanded/dragPanResponder) burasina tasinmis,
+  // IKI basamakli hali. DIKKAT: ilk denemede Animated.Value +
+  // heightAnim.setValue KULLANILMISTI, ama react-native-web'de buyuk bir
+  // FlatList'in (1900+ emoji) icinde oldugu bir Animated.View'in
+  // "height"ini her mousemove'da setValue ile degistirmek, surukleme
+  // SIRASINDA tarayiciyi KILITLIYORDU (Playwright ile olculdu: "mouse down"
+  // sorunsuz ama ardindan gelen "mouse move" bazen dakikalarca
+  // TAKILIYORDU - DOM-olcum testiyle dogrulandi). Bu yuzden SADE React
+  // state kullanilip (RoomSettingsSheet'teki gibi) surukleme sirasinda da
+  // SADECE "release" aninda SERT bir sekilde sabit degere atlaniyor -
+  // akici analog takip YOK, ama KILITLENME de YOK.
+  type PanelLevel = 0 | 1 | 2;
+  const [level, setLevel] = useState<PanelLevel>(0);
+  const panelHeight = level === 0 ? PANEL_HEIGHT : level === 1 ? videoAnchoredHeight : fullHeight;
+  // panResponder SADECE BIR KEZ (useRef ile) olusturuluyor, bu yuzden
+  // handler'larin icindeki closure'lar state'in HER ZAMAN ILK RENDER'daki
+  // degerini gorur - guncel degeri okumak icin ayrica birer ref tutup her
+  // degisiklikte onlari da guncelliyoruz (video gizlenip/gosterilince
+  // videoAnchoredHeight/fullHeight de degisebilir).
+  const levelRef = useRef<PanelLevel>(0);
+  const videoAnchoredHeightRef = useRef(videoAnchoredHeight);
+  videoAnchoredHeightRef.current = videoAnchoredHeight;
+  const fullHeightRef = useRef(fullHeight);
+  fullHeightRef.current = fullHeight;
   const dragStartHeightRef = useRef(PANEL_HEIGHT);
+  const finishDrag = (gesture: { dy: number }) => {
+    const current = dragStartHeightRef.current - gesture.dy;
+    const midpoint1 = (PANEL_HEIGHT + videoAnchoredHeightRef.current) / 2;
+    const midpoint2 = (videoAnchoredHeightRef.current + fullHeightRef.current) / 2;
+    const next: PanelLevel = current < midpoint1 ? 0 : current < midpoint2 ? 1 : 2;
+    levelRef.current = next;
+    setLevel(next);
+  };
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_evt, gesture) => Math.abs(gesture.dy) > 2,
+      onMoveShouldSetPanResponder: (_evt, gesture) => Math.abs(gesture.dy) > 6,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
-        dragStartHeightRef.current = heightRef.current;
+        const heights = [PANEL_HEIGHT, videoAnchoredHeightRef.current, fullHeightRef.current];
+        dragStartHeightRef.current = heights[levelRef.current];
       },
-      onPanResponderMove: (_evt, gesture) => {
-        const next = Math.max(PANEL_HEIGHT, Math.min(PANEL_HEIGHT * 2, dragStartHeightRef.current - gesture.dy));
-        heightRef.current = next;
-        setPanelHeight(next);
-      },
+      onPanResponderRelease: (_evt, gesture) => finishDrag(gesture),
+      onPanResponderTerminate: (_evt, gesture) => finishDrag(gesture),
     })
   ).current;
   const emojiListRef = useRef<FlatList<ListItem>>(null);
@@ -167,6 +229,7 @@ export default function EmojiKeyboardPanel({
 
   return (
     <View style={[styles.panel, { height: panelHeight }]}>
+    <View style={[styles.panelContent, { height: fullHeight }]}>
       <View style={styles.dragHandleWrap} {...panResponder.panHandlers}>
         <View style={styles.dragHandle} />
       </View>
@@ -272,6 +335,7 @@ export default function EmojiKeyboardPanel({
           )}
         </>
       )}
+    </View>
     </View>
   );
 }
@@ -429,7 +493,21 @@ const styles = StyleSheet.create({
   // bosluk birakiyor, composer o kadar yukari kayip SABIT kalıyor). Panel
   // kendi basina mutlak konumlu, altta sabitli, buyudukce composer'in
   // UZERINE degil sohbet listesinin UZERINE (yukari dogru) biniyor.
-  panel: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "#15202B", zIndex: 10 },
+  panel: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "#15202B", zIndex: 10, overflow: "hidden" },
+  // Kullanici: "tam acilabilir yari acilabilir" (bkz. panelHeight/level
+  // state'i) - panel KUCULUP BUYUDUKCE icindeki FlatList'in (1900+ emoji)
+  // "flex:1" ile hesaplanan GERCEK yuksekligi de HER SEFERINDE DEGISIYORDU,
+  // bu da getItemLayout/viewability yeniden hesaplamasini tetikleyip
+  // suruklemenin SON ANINDA (release) tarayiciyi SANIYELERCE kilitliyordu
+  // (Playwright ile DOM-olcum/zamanlama testiyle dogrulandi - bkz. mouse
+  // down/move/up sure olcumleri). Cozum: ICERIGI HER ZAMAN SABIT (en buyuk
+  // olasi seviye - fullHeight) yukseklikte tutup SADECE DISARIDAKI "panel"
+  // kutusunu (yukaridaki overflow:"hidden" ile) kirpiyoruz - FlatList
+  // boyutu/layout hesabi ARTIK HIC DEGISMIYOR, sadece gorunen kisim
+  // kisaliyor/uzuyor. (Gercek yukseklik - fullHeight - artik dinamik oldugu
+  // icin burada SABIT bir deger degil, component icinde inline olarak
+  // veriliyor.)
+  panelContent: {},
   dragHandleWrap: { height: 18, alignItems: "center", justifyContent: "center" },
   dragHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.3)" },
   mainTabsRow: { flexDirection: "row", paddingHorizontal: 14, paddingTop: 8, gap: 8 },

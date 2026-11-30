@@ -18,6 +18,7 @@ import {
   ScrollView,
 } from "react-native";
 import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -237,8 +238,14 @@ function ReactionBox({
           activeOpacity={0.7}
           onPress={() => onPressEmoji(g.emoji)}
           onLongPress={onLongPress}
-          style={styles.reactionBoxChip}
+          style={[styles.reactionBoxChip, { overflow: "hidden" }]}
         >
+          <LinearGradient
+            colors={["#2C5478", "#152F42"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
           <Text style={styles.reactionBoxEmoji}>{g.emoji}</Text>
         </TouchableOpacity>
       ))}
@@ -250,7 +257,7 @@ function ReactionBox({
 // "buraya atılan mesajlar gruptaki mesajlarla birebir aynısı şeklinde
 // görünsün" dedigi icin theme.* tokenlari DEGIL, oradaki sabit degerler
 // birebir kopyalandi.
-const ROOM_BUBBLE_MINE_COLOR = "#2E799E";
+const ROOM_BUBBLE_MINE_COLOR = "#1E293B";
 const ROOM_BUBBLE_THEIRS_COLOR = "#1E293B";
 const ROOM_BUBBLE_TEXT_COLOR = "#F5F0E6";
 
@@ -3042,7 +3049,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             }}
             hitSlop={6}
           >
-            <Laugh size={25} color="#9CA3AF" />
+            <Laugh size={25} color="#9CA3AF" strokeWidth={1.6} />
           </TouchableOpacity>
           <TextInput
             style={styles.chatInput}
@@ -3076,16 +3083,28 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
               style={{ transform: [{ translateX: -10 }] }}
             >
               <View style={{ transform: [{ rotate: "-45deg" }] }}>
-                <Paperclip size={23} color="#9CA3AF" strokeWidth={1.7} />
+                <Paperclip size={23} color="#9CA3AF" strokeWidth={1.6} />
               </View>
             </TouchableOpacity>
             <TouchableOpacity onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }] }}>
-              <SimpleLineIcons name="camera" size={25} color="#9CA3AF" />
+              <SimpleLineIcons name="camera" size={26} color="#9CA3AF" />
             </TouchableOpacity>
           </View>
         </View>
         <TouchableOpacity style={styles.inputRoundBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
-          {uploadingImage ? <ActivityIndicator color="#141210" size="small" /> : <Send size={20} color="#141210" />}
+          {uploadingImage ? (
+            <ActivityIndicator color="#141210" size="small" />
+          ) : (
+            // Lucide'in "Send" (ucak kagidi) glifi viewBox icinde simetrik
+            // DEGIL - gorsel agirligi hafifce sag-uste kayiyor (olcum:
+            // kullanicinin "butona tam ortala" geri bildirimi uzerine
+            // piksel-agirlik-merkezi analiziyle dogrulandi). Bu yuzden
+            // kutuyu degil, SADECE ikonu optik olarak dengelemek icin hafif
+            // ters yonde (sol-asagi) kaydiriyoruz.
+            <View style={{ transform: [{ translateX: -1 }, { translateY: 1.5 }] }}>
+              <Send size={20} color="#141210" />
+            </View>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -3143,6 +3162,8 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
           customGifs={customGifs}
           onCreateGif={createGif}
           creatingGif={creatingGif}
+          topOffset={topBarHeight + (videoHidden ? 0 : videoNaturalHeight ?? 0)}
+          fullTopOffset={topBarHeight}
         />
       )}
 
@@ -3724,14 +3745,14 @@ const styles = StyleSheet.create({
   // balonun en alt-sag kosesine iter - boylece reactionBox (bkz. asagisi)
   // onun UZERINDE kalir (bkz. ChatBubbleRow'daki metaRow JSX'i). DIKKAT:
   // RN'de HER View varsayilan olarak position:"relative" oldugu icin bu
-  // "absolute"nin konumlandigi kutu, DISARIDAKI (46px fazladan paddingi
+  // "absolute"nin konumlandigi kutu, DISARIDAKI (40px fazladan paddingi
   // olan) "bubble" DEGIL, metaRow'un GERCEK ebeveyni olan ic icerik
   // sarmalayicisi (bubbleContentBelowSenderName/duz View) - o sarmalayicinin
-  // kendi yuksekligi SADECE duz metin icerigi kadar (46'lik ekstra padding'i
+  // kendi yuksekligi SADECE duz metin icerigi kadar (40'lik ekstra padding'i
   // KAPSAMIYOR). Bu yuzden "bottom" bilerek NEGATIF: sarmalayicinin kendi alt
-  // kenarindan ASAGI dogru (bubbleReactionSpace'in ekledigi 46'lik bosluga)
-  // itiyor - "-(46 - 4)" = balonun GERCEK alt kenarina 4px kalana kadar.
-  metaRowReactionOverlay: { position: "absolute", bottom: -42, right: 9, marginTop: 0 },
+  // kenarindan ASAGI dogru (bubbleReactionSpace'in ekledigi 40'lik bosluga)
+  // itiyor - "-(40 - 4)" = balonun GERCEK alt kenarina 4px kalana kadar.
+  metaRowReactionOverlay: { position: "absolute", bottom: -36, right: 9, marginTop: 0 },
   metaRowMusicOverlay: { position: "absolute", bottom: 4, right: 13, marginTop: 0 },
   metaRowPollOverlay: { position: "absolute", bottom: 8, right: 13, marginTop: 0 },
   metaRowContactOverlay: { position: "absolute", bottom: 8, right: 13, marginTop: 0 },
@@ -3758,7 +3779,7 @@ const styles = StyleSheet.create({
   reactionBox: {
     position: "absolute",
     left: 9,
-    bottom: 26,
+    bottom: 20,
     flexDirection: "row",
     gap: 2,
   },
@@ -3766,11 +3787,8 @@ const styles = StyleSheet.create({
     height: 19,
     paddingHorizontal: 6,
     borderRadius: 999,
-    borderWidth: 1.4,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#000000",
-    borderColor: "#FFFFFF",
   },
   // color: emoji glifi kendi rengiyle cizildigi icin etkilemiyor, ama 2+
   // kisi ayni emojiyi verince eklenen sayi (orn. "3") DUZ METIN - varsayilan
@@ -3780,7 +3798,7 @@ const styles = StyleSheet.create({
   // tepki kutusunu sarmak icin kendiliginden BUYUMUYOR, bu yuzden metnin
   // UZERINE binmemesi icin balonun altina reactionBox'in yuksekligi kadar
   // (yaklasik) ekstra bosluk BIZ ekliyoruz.
-  bubbleReactionSpace: { paddingBottom: 46 },
+  bubbleReactionSpace: { paddingBottom: 40 },
   chatFrom: { color: theme.text, fontSize: 14, fontWeight: "700" },
   translatedHint: { color: theme.accentBright, fontSize: 10, fontWeight: "600", marginTop: 2 },
   systemMsg: { color: theme.textMuted, fontSize: 12, fontStyle: "italic", textAlign: "center" },
@@ -3947,19 +3965,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    // GroupChatScreen.tsx'teki mesaj kutusuyla BIREBIR AYNI (renk + boyut).
+    // Kullanici: "mesaj barı ve gönder butonunun yüksekliğini düşürebilir
+    // miyiz" (alt barin ekranin altiyla arasindaki bosluk - bkz. bottomBar -
+    // SABIT kalsin diye bottomBar'in kendi padding'i degil, SADECE bu
+    // kutunun/butonun kendi yuksekligi kucultuldu). GroupChatScreen.tsx'teki
+    // mesaj kutusuyla eskiden BIREBIR AYNI (55px) idi, artik Room'a ozel.
     backgroundColor: "#15202B",
-    borderRadius: 27.5,
-    height: 55,
+    borderRadius: 24,
+    height: 48,
     paddingLeft: 14,
     paddingRight: 10,
   },
   inputPillIconsRow: { flexDirection: "row", alignItems: "center" },
-  // GroupChatScreen.tsx'teki gonder butonuyla BIREBIR AYNI (beyaz + 55x55).
+  // GroupChatScreen.tsx'teki gonder butonuyla eskiden BIREBIR AYNI (55x55)
+  // idi - yukaridaki inputPill ile AYNI yukseklikte kalmasi icin birlikte
+  // kucultuldu (bkz. yukaridaki not).
   inputRoundBtn: {
-    width: 55,
-    height: 55,
-    borderRadius: 27.5,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
