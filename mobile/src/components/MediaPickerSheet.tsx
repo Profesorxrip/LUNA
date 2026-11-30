@@ -812,30 +812,41 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
   // yine ortalanmis kalir. Alt modlardaysa (youtube/weburl/history/liked/
   // external) embedded'da da geri oku grid'e donmeye devam eder.
   const showBackButton = !(embedded && mode === "grid");
+  // "Oluştur" sekmesinde (embedded) grid ekraninda ustbar TAMAMEN
+  // gorunmez bir yer kaplayiciydi (showBackButton=false) - ustteki
+  // paddingTop (insets.top'a bagli) + bu gorunmez satirin yuksekligi,
+  // DMListScreen/DiscoverScreen/FriendsScreen'in arama cubugundaki SABIT
+  // "marginTop: 50" ile AYNI toplam bosluğu VERMIYORDU (kullanici: "arkadaslar
+  // ekranindaki gibi duz dursun, bu nicin asagida/yukarida kalmis"). Bu
+  // durumda satiri TAMAMEN kaldirip, digerleriyle BIREBIR AYNI "50"
+  // boşluğunu doğrudan veriyoruz - insets.top'a bagli hesaba hic girmeden.
+  const hideTopBarRow = !showBackButton;
 
   const content = (
-      <View style={[styles.screen, { paddingTop: insets.top + (embedded ? 16 : 21) }]}>
+      <View style={[styles.screen, { paddingTop: hideTopBarRow ? 20 : insets.top + (embedded ? 16 : 21) }]}>
         {/* Grid (ana platform listesi) ekraninda da ayni ustbar - geri
             okuna basinca grid'den bir ALT ekrandaysak (youtube/weburl/
             history/liked) grid'e, grid'in KENDISINDEYSEK sheet'i kapatiyor
             (artik "ARA" cubugunun solunda kapatma icin TEK dokunulacak yer
             buydu, oncesinde hicbir ikon yoktu). */}
-        <View style={[styles.topBar, mode !== "grid" && styles.topBarTall]}>
-          {showBackButton ? (
-            // Kullanici: "Geri ikonu bizim yuvarlak içindeki sola bakan ok
-            // ikonumuz olsun" - uygulamadaki standart geri dugmesi (bkz.
-            // DMScreen.tsx/GroupChatScreen.tsx onBack) CircleArrowDown'in
-            // 90 derece dondurulmus hali - duz ChevronLeft yerine ONA
-            // uyumlu hale getirildi.
-            <TouchableOpacity style={styles.backButton} onPress={mode === "grid" ? handleClose : handleBack} hitSlop={10}>
-              <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={26} color="#FFFFFF" />
-              </View>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.backButton} />
-          )}
-        </View>
+        {!hideTopBarRow && (
+          <View style={[styles.topBar, mode !== "grid" && styles.topBarTall]}>
+            {showBackButton ? (
+              // Kullanici: "Geri ikonu bizim yuvarlak içindeki sola bakan ok
+              // ikonumuz olsun" - uygulamadaki standart geri dugmesi (bkz.
+              // DMScreen.tsx/GroupChatScreen.tsx onBack) CircleArrowDown'in
+              // 90 derece dondurulmus hali - duz ChevronLeft yerine ONA
+              // uyumlu hale getirildi.
+              <TouchableOpacity style={styles.backButton} onPress={mode === "grid" ? handleClose : handleBack} hitSlop={10}>
+                <View style={{ transform: [{ rotate: "90deg" }] }}>
+                  <CircleArrowDown size={26} color="#FFFFFF" />
+                </View>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.backButton} />
+            )}
+          </View>
+        )}
 
         {mode === "grid" ? (
           <ScrollView style={styles.gridScreen} showsVerticalScrollIndicator={false}>
@@ -843,6 +854,12 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
               style={[
                 styles.gridInset,
                 !embedded && { paddingTop: 5 },
+                // DMListScreen/DiscoverScreen/FriendsScreen'deki arama
+                // cubuguyla (searchRow) AYNI "50" bosluğu - yukarida
+                // hideTopBarRow icin kaldirilan ustbar satirinin yerini
+                // (screen.paddingTop(20) - gridScreen.marginTop(-20) = 0
+                // sonrasi) dogrudan bu alir.
+                hideTopBarRow && { marginTop: 50 },
                 (musicQuickMenuOpen || seriesFilmQuickMenuOpen || blankQuickMenuOpen) && { zIndex: 20 },
               ]}
             >
