@@ -88,6 +88,32 @@ type Mode = "grid" | "youtube" | "weburl" | "history" | "liked" | "external";
 const ANDROID_CHROME_USER_AGENT =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
+// YouTube'un gezinme WebView'i (asagida, mode==="youtube") icin AYRI,
+// MASAUSTU bir user-agent - DRM robustness sorunu burada yok (YouTube
+// kendi oynaticisini kullaniyor, Netflix gibi Widevine robustness
+// kontrolu yapmiyor). Android/mobil kimlikle hem m.youtube.com hem de
+// www.youtube.com, hesaba girilmemis VE izleme gecmisi yoksa "Baslamak
+// icin arama yapin" bos ekranini gosteriyordu - GERCEK bir masaustu
+// tarayici gibi gorunmek YouTube'un tam/masaustu arayuzunu (herkese acik
+// trend/onerilen video akisiyla) sunmasini SAGLAYABILIR (deneysel -
+// gercek YouTube sunucusu karsisinda dogrulanamadi, bkz. commit mesaji).
+const YOUTUBE_WEBVIEW_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+// YouTube'un sayfa ICERIGI (WebView'in kendi arkaplani DEGIL, sayfa
+// yuklendikten SONRAKI beyaz arkaplan) - YouTube'un KENDI koyu temasini
+// (hesap gerektirmeyen, cihaz/cerez bazli) acmayi deniyor. "PREF" cerezindeki
+// "f6" biti YouTube'un gecmiste koyu temayi tutmak icin kullandigi bilinen
+// yontem - deneysel, YouTube'un GUNCEL cerez semasiyla uyusmayabilir.
+const YOUTUBE_DARK_THEME_JS = `
+(function () {
+  try {
+    document.cookie = "PREF=f6=40000000&f7=100; domain=.youtube.com; path=/; max-age=31536000";
+  } catch (e) {}
+})();
+true;
+`;
+
 // DRM'li platformlarda GERCEK bir <video> etiketi belirene kadar (host
 // GERCEKTEN bir seyi oynatmaya baslayana kadar) secim sayilmiyor - bu
 // sayede YouTube'daki gibi, host odaya girmeden ONCE TEK BASINA gezinip
@@ -1219,15 +1245,10 @@ export default function MediaPickerSheet({
           <View style={styles.youtubeContainer}>
             <WebView
               source={{
-                // m.youtube.com (mobil site), hesaba girilmemisse VE izleme
-                // gecmisi yoksa "Baslamak icin arama yapin" bos ekranini
-                // gosteriyordu - www.youtube.com (masaustu/tam site) +
-                // gercek bir tarayici user-agent'i (asagida) ile giris
-                // yapilmasa BILE herkese acik trend/onerilen video akisi
-                // (Rave'deki gibi) gosteriliyor.
                 uri: relatedVideosFor ? `https://www.youtube.com/watch?v=${relatedVideosFor}` : "https://www.youtube.com",
               }}
-              userAgent={ANDROID_CHROME_USER_AGENT}
+              userAgent={YOUTUBE_WEBVIEW_USER_AGENT}
+              injectedJavaScriptBeforeContentLoaded={YOUTUBE_DARK_THEME_JS}
               style={styles.webview}
               onNavigationStateChange={(navState) => handleYouTubeNavigation(navState.url)}
               javaScriptEnabled
