@@ -1435,10 +1435,15 @@ const styles = StyleSheet.create({
     outlineStyle: "none",
   } as any,
   // marginBottom: altbarin ARKASINDAN video gecsin istegi (bkz. DiscoverScreen
-  // ile ayni davranis) - negatif deger, playlist scroll kutusunun gercek
-  // ekran altina kadar (altbarin GERISINE) uzanmasini sagliyor, yoksa kutu
-  // altbardan once duruyor ve hicbir video onun arkasina gecemiyordu.
-  gridScreen: { flex: 1, marginTop: -20, marginHorizontal: -20, marginBottom: -150 },
+  // ile ayni davranis) - negatif deger, playlist scroll kutusunun GERCEK
+  // ekran altina (y=915, viewport sonu) kadar uzanmasini sagliyor - DAHA
+  // FAZLASI (orn. -150) denendi ama o zaman kutu viewport'un da DISINA
+  // tasiyordu, son video o zaman tamamen gorunmez oluyordu (ekranin
+  // disina cikan kismi hic cizilmiyordu). -88 ile kutunun alt kenari TAM
+  // viewport sonuna denk geliyor (DOM olcumuyle dogrulandi: rectBottom=915),
+  // boylece son video hala ULASILABILIR/GORUNUR kaliyor, sadece altbarin
+  // KAPATTIGI kisim (Discover'daki oda kartlariyla AYNI sekilde) gizleniyor.
+  gridScreen: { flex: 1, marginTop: -20, marginHorizontal: -20, marginBottom: -88 },
   gridInset: { paddingHorizontal: 20 },
   playlistScroll: { flex: 1 },
   list: { flexDirection: "row", flexWrap: "wrap" },
