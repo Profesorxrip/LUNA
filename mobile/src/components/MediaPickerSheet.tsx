@@ -88,26 +88,33 @@ type Mode = "grid" | "youtube" | "weburl" | "history" | "liked" | "external";
 const ANDROID_CHROME_USER_AGENT =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
-// YouTube'un gezinme WebView'i (asagida, mode==="youtube") icin AYRI,
-// MASAUSTU bir user-agent - DRM robustness sorunu burada yok (YouTube
-// kendi oynaticisini kullaniyor, Netflix gibi Widevine robustness
-// kontrolu yapmiyor). Android/mobil kimlikle hem m.youtube.com hem de
-// www.youtube.com, hesaba girilmemis VE izleme gecmisi yoksa "Baslamak
-// icin arama yapin" bos ekranini gosteriyordu - GERCEK bir masaustu
-// tarayici gibi gorunmek YouTube'un tam/masaustu arayuzunu (herkese acik
-// trend/onerilen video akisiyla) sunmasini SAGLAYABILIR (deneysel -
-// gercek YouTube sunucusu karsisinda dogrulanamadi, bkz. commit mesaji).
-const YOUTUBE_WEBVIEW_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+// Masaustu user-agent denemesi ise yaramadi - GERCEK masaustunde bile,
+// hesaba girilmemis VE izleme gecmisi yoksa YouTube AYNI "Baslamak icin
+// arama yapin" bos ekranini gosteriyor (bu YouTube'un normal, beklenen
+// davranisi - mobil/masaustu farki degil). Bu yuzden YouTube WebView'i
+// de diger platformlarla AYNI, Android/mobil kimligi (ANDROID_CHROME_USER_AGENT)
+// kullaniyor.
 
 // YouTube'un sayfa ICERIGI (WebView'in kendi arkaplani DEGIL, sayfa
-// yuklendikten SONRAKI beyaz arkaplan) - YouTube'un KENDI koyu temasini
-// (hesap gerektirmeyen, cihaz/cerez bazli) acmayi deniyor. "PREF" cerezindeki
-// "f6" biti YouTube'un gecmiste koyu temayi tutmak icin kullandigi bilinen
-// yontem - deneysel, YouTube'un GUNCEL cerez semasiyla uyusmayabilir.
+// yuklendikten SONRAKI beyaz arkaplan) - YouTube'un pek cok sayfasi
+// "Cihaz temasini kullan" (prefers-color-scheme) ayarina gore otomatik
+// koyu temaya geciyor; sayfanin kendi scriptleri calismadan ONCE
+// matchMedia'yi "koyu tema aktif" donecek sekilde yamaliyoruz, boylece
+// YouTube giris yapilmadan da KENDI koyu temasini sececek sekilde
+// aciliyor (deneysel - YouTube giris yapilmamis durumda bu ayari
+// GORMEZDEN gelirse etkisi olmaz).
 const YOUTUBE_DARK_THEME_JS = `
 (function () {
   try {
+    var mq = "(prefers-color-scheme: dark)";
+    var origMatchMedia = window.matchMedia.bind(window);
+    window.matchMedia = function (query) {
+      var result = origMatchMedia(query);
+      if (query === mq || (typeof query === "string" && query.indexOf("prefers-color-scheme") !== -1 && query.indexOf("dark") !== -1)) {
+        try { Object.defineProperty(result, "matches", { get: function () { return true; } }); } catch (e) {}
+      }
+      return result;
+    };
     document.cookie = "PREF=f6=40000000&f7=100; domain=.youtube.com; path=/; max-age=31536000";
   } catch (e) {}
 })();
@@ -1247,7 +1254,7 @@ export default function MediaPickerSheet({
               source={{
                 uri: relatedVideosFor ? `https://www.youtube.com/watch?v=${relatedVideosFor}` : "https://www.youtube.com",
               }}
-              userAgent={YOUTUBE_WEBVIEW_USER_AGENT}
+              userAgent={ANDROID_CHROME_USER_AGENT}
               injectedJavaScriptBeforeContentLoaded={YOUTUBE_DARK_THEME_JS}
               style={styles.webview}
               onNavigationStateChange={(navState) => handleYouTubeNavigation(navState.url)}
