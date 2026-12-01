@@ -71,12 +71,6 @@ interface Props {
    * (youtube/weburl/history/liked/external - ust barlari banner'in bindirme
    * bolgesiyle cakisiyor) GIZLEMEK icin - mod her degistiginde cagrilir. */
   onModeChange?: (mode: Mode) => void;
-  /** Embedded ("Oluştur" sekmesi) kullanımında, gerçek alt sekme çubuğunun
-   * (sadece beyaz çizgiye kadar olan dikdörtgen gövde - "+" butonunun
-   * protrüzyonu DAHIL DEĞİL) ÖLÇÜLMÜŞ yüksekliği (bkz. CreateRoomScreen.tsx
-   * useBottomTabBarHeight). RoomScreen.tsx'teki Modal/sheet kullanımında
-   * (embedded olmayan) hiç verilmez, 0 varsayılır. */
-  bottomTabBarHeight?: number;
 }
 
 type Mode = "grid" | "youtube" | "weburl" | "history" | "liked" | "external";
@@ -299,7 +293,6 @@ export default function MediaPickerSheet({
   relatedVideosFor,
   embedded,
   onModeChange,
-  bottomTabBarHeight = 0,
 }: Props) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -1130,7 +1123,7 @@ export default function MediaPickerSheet({
               style={styles.playlistTabDivider}
             />
             <ScrollView
-              style={[styles.playlistScroll, { marginBottom: bottomTabBarHeight }]}
+              style={styles.playlistScroll}
               contentContainerStyle={[styles.gridInset, styles.playlistContent]}
               showsVerticalScrollIndicator={false}
             >
@@ -1460,11 +1453,11 @@ const styles = StyleSheet.create({
   },
   playlistTabDivider: { height: 1 },
   playlistTabBtn: { padding: 6 },
-  // Bosluk artik ScrollView'in KENDI stiline (bkz. yukarida "style",
-  // marginBottom: bottomTabBarHeight) veriliyor - SADECE altbarin beyaz
-  // cizgiye kadar olan gercek yuksekligi kadar, "+" butonunun protruzyonu
-  // haric (bkz. StaticTabBar.tsx createWrap - onun ayrica kendi yuvarlak
-  // kapatici arka planini aliyor). Burasi normal, kucuk bir nefes payi.
+  // Kullanici: "sen o boşluğu arttırıyorsun, yalnızca altbarın arkası
+  // gözükmesin istiyorum" - altbar icin ekstra bir pay/bosluk REZERVE
+  // ETMIYORUZ, liste normal sekilde altbarin ALTINA kadar kayabiliyor,
+  // sadece altbarin KENDI (opak) govdesi arkasinda kalani dogal olarak
+  // gizliyor - bu zaten beklenen/istenen davranis.
   playlistContent: { paddingTop: 4, paddingBottom: 24 },
   playlistVideoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10 },
   playlistVideoThumb: {
