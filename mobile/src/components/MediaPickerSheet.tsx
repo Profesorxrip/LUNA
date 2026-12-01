@@ -1711,8 +1711,11 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   browserWebviewWrap: { flex: 1, marginTop: 12, marginHorizontal: -20, marginBottom: -20 },
-  youtubeContainer: { flex: 1, marginHorizontal: -20, marginBottom: -20 },
-  webview: { flex: 1 },
+  youtubeContainer: { flex: 1, marginHorizontal: -20, marginBottom: -20, backgroundColor: theme.bg },
+  // backgroundColor: WebView sayfa icerigini CIZMEDEN once (sayfa yuklenirken)
+  // varsayilan olarak BEYAZ gosteriyordu - bizim koyu temamizla uyusmayip
+  // goze batan bir yanip sonme/flash yaratiyordu.
+  webview: { flex: 1, backgroundColor: theme.bg },
   youtubeLoadingOverlay: {
     position: "absolute",
     top: 0,
