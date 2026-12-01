@@ -1456,7 +1456,14 @@ const styles = StyleSheet.create({
   },
   playlistTabDivider: { height: 1 },
   playlistTabBtn: { padding: 6 },
-  playlistContent: { paddingTop: 4, paddingBottom: 0 },
+  // paddingBottom: 80 - gridScreen'in marginBottom:-88 ile viewport sonuna
+  // (altbarin GERISINE) kadar uzatilmasi, playlist'in EN SONUNA kadar
+  // kaydirildiginda SON videonun altbarin arkasinda SIKISIP KALMASINA
+  // (hic tam gorunememesine) sebep oluyordu - bu ekstra bosluk, scroll'un
+  // altbarin yuksekligi (~68px) kadar DAHA ILERI gidebilmesini saglayip son
+  // videonun da tam, kesilmeden gorunebilmesini (Discover'daki gibi
+  // ulasilabilir kalmasini) sagliyor.
+  playlistContent: { paddingTop: 4, paddingBottom: 80 },
   playlistVideoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10 },
   playlistVideoThumb: {
     width: 150,
