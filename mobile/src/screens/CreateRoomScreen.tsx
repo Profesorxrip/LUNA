@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { getSocket, MediaSource, RoomState } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { showAlert } from "../components/CustomAlert";
@@ -24,6 +25,13 @@ export default function CreateRoomScreen({ onRoomCreated, onPlatformScreenChange
   const { t } = useTranslation();
   const [hostName, setHostName] = useState(t("discover.defaultGuestName"));
   const { setBannerSuppressedByScreen } = useCallEngineContext();
+  // Gercek alt sekme cubugu (StaticTabBar.tsx) ekranin UZERINDE sabit/overlay
+  // duruyor - react-navigation'in OLCTUGU gercek yuksekligi (sadece "bar"ın
+  // kendi dikdortgeni - beyaz cizgiye kadar, "+" butonunun protrüzyonu DAHIL
+  // DEGIL) playlist listesine aktarip, listenin SADECE o kadar kisalmasini
+  // sagliyoruz (kullanici: "altbarın beyazlı çizgilerine kadar düşürmeni
+  // istemiştim").
+  const tabBarHeight = useBottomTabBarHeight();
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -64,6 +72,7 @@ export default function CreateRoomScreen({ onRoomCreated, onPlatformScreenChange
         setBannerSuppressedByScreen(mode !== "grid");
         onPlatformScreenChange?.(mode !== "grid");
       }}
+      bottomTabBarHeight={tabBarHeight}
     />
   );
 }

@@ -64,7 +64,23 @@ const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(10,14,22,0.94)" },
   topDivider: { position: "absolute", top: 0, left: 0, right: 0, height: 1 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center" },
-  createWrap: { width: 70, height: 70, borderRadius: 35, alignItems: "center", justifyContent: "center", marginTop: -24 },
+  // "+" butonu (createButton, 56px) negatif marginTop ile barın kendi
+  // dikdörtgeninin (beyaz çizginin) ÜSTÜNE 24px taşıyor - wrap'in kendisi
+  // (70px) o 56px'lik butondan büyük olduğu için aralarında ince bir
+  // ŞEFFAF halka kalıyordu; altbar için ayrılan boşluk kaldırılınca
+  // (bkz. MediaPickerSheet.tsx playlistScroll) o halkanın arkasından
+  // kaydırılan içerik görünür hale geliyordu (kullanici: "+ butonunun
+  // yuvarlağının ardı için yuvarlak bir kapatıcı ekleyelim"). Barın KENDİ
+  // arka plan rengiyle AYNI renk - kendi "yuvarlak kapatıcısı" oluyor.
+  createWrap: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -24,
+    backgroundColor: "rgba(10,14,22,0.94)",
+  },
   createGlow: {
     position: "absolute",
     top: 0,
