@@ -1446,7 +1446,13 @@ const styles = StyleSheet.create({
   },
   playlistTabDivider: { height: 1 },
   playlistTabBtn: { padding: 6 },
-  playlistContent: { paddingTop: 4, paddingBottom: 24 },
+  // Kullanici: "altbarın beyaz çizgisinden yukarısının arkası gözükmüyor,
+  // yalnızca altbarın arkası gözükmemeliydi" - playlist kendi ScrollView'ine
+  // tasindiktan sonra en alttaki video, (ekranin ustunde SABIT/overlay duran)
+  // gercek alt sekme cubugunun ARKASINDA kalip kirpiliyordu - DMListScreen.tsx/
+  // FriendsScreen.tsx'teki listContent ile AYNI "100" boşluğu (tabbar'in
+  // GERCEK yuksekligini kapsayan, uygulama genelindeki SABIT pay).
+  playlistContent: { paddingTop: 4, paddingBottom: 100 },
   playlistVideoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10 },
   playlistVideoThumb: {
     width: 150,
@@ -1470,11 +1476,12 @@ const styles = StyleSheet.create({
   playlistVideoDivider: { height: 1, backgroundColor: "#141414", marginVertical: 4, marginHorizontal: -20 },
   playlistMenuAnchor: { position: "relative" },
   // Kullanici: "kutu dışında herhangi bir yere bastığımızda kaybolmalı" -
-  // tam ekran, yari saydam karanlik bir arka plan; icerigi hem yatayda hem
-  // dikeyde ortalar (bkz. renderPlaylistItemMenu - Modal icindeki backdrop).
+  // tam ekrani kaplayip disina basinca kapatiyor (bkz. renderPlaylistItemMenu
+  // - Modal icindeki backdrop), icerigi hem yatayda hem dikeyde ortalar.
+  // Kullanici: "kararmasaydı ekran dahada güzel olurdu" - arka plan
+  // KARARTILMIYOR, tamamen saydam (ekranin geri kalani aynen gorunuyor).
   playlistMenuBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
     justifyContent: "center",
     alignItems: "center",
   },
