@@ -19,10 +19,10 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
-import PlatformBadge from "./PlatformBadge";
+import { EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
 import { extractYouTubeId, fetchYouTubeMeta } from "../utils/youtube";
 import Icon from "./Icon";
+import RoomCardVariantD from "./RoomCardVariantD";
 import AppBackground from "./AppBackground";
 import { showAlert } from "./CustomAlert";
 import { getPinnedEventIds, togglePinnedEvent } from "../utils/pinnedHistory";
@@ -1133,59 +1133,39 @@ export default function MediaPickerSheet({
                 <Text style={styles.historyEmptyText}>{t("mediaPicker.noPlaylistVideos")}</Text>
               ) : (
                 <View>
-                  {activePlaylistItems.map((item, index) => {
-                    const badge =
-                      item.mediaType && item.mediaUrl
-                        ? badgeInfoForSource({ type: item.mediaType as SourceType, url: item.mediaUrl, coverUrl: item.mediaCoverUrl || undefined })
-                        : null;
-                    // mediaCoverUrl sadece host'un ELLE yapistirdigi bir
-                    // kapaksa doluyor (bkz. MediaSource.coverUrl) - YouTube
-                    // videolarinda ise bu HIC gerekmez, YouTube'un KENDI
-                    // herkese acik thumbnail'i video id'den (mediaUrl)
-                    // dogrudan URETILEBILIR (RoomScreen.tsx'teki "su an
-                    // oynatiliyor" kapagiyla AYNI kaynak/desen). Sadece
-                    // gercekten hicbir kapagin mumkun olmadigi DRM'li
-                    // platformlarda (Netflix/Disney+/HBO Max vb.) platformun
-                    // kendi rozeti gosteriliyor.
-                    const coverUrl =
-                      item.mediaCoverUrl ||
-                      (item.mediaType === "youtube" && item.mediaUrl
-                        ? `https://img.youtube.com/vi/${item.mediaUrl}/hqdefault.jpg`
-                        : null);
-                    return (
-                    <Fragment key={item.eventId}>
-                      {index > 0 && <View style={styles.playlistVideoDivider} />}
-                      <TouchableOpacity
-                        style={[styles.playlistVideoCard, playlistMenuTarget === item.eventId && { zIndex: 20 }]}
+                  {activePlaylistItems.map((item) => (
+                    // Kullanici: "test için platform seçme ekranındada oda
+                    // kartını kullan ve farkını gör" - Discover'ın GERCEKTEN
+                    // kullandigi kart (RoomCardVariantD.tsx, bkz.
+                    // DiscoverScreen.tsx) burada da kullaniliyor, boylece
+                    // ikisi artik TEK bir kaynaktan (birebir ayni bilesen).
+                    <View
+                      key={item.eventId}
+                      style={playlistMenuTarget === item.eventId ? { zIndex: 20 } : undefined}
+                    >
+                      <RoomCardVariantD
+                        room={{
+                          code: item.roomCode,
+                          title: item.mediaLabel,
+                          participantCount: item.participantCount,
+                          source:
+                            item.mediaType && item.mediaUrl
+                              ? { type: item.mediaType as SourceType, url: item.mediaUrl, label: item.mediaLabel, coverUrl: item.mediaCoverUrl || undefined }
+                              : null,
+                          isPublic: true,
+                          privacy: "open",
+                          isPlaying: false,
+                          positionSeconds: 0,
+                          durationSeconds: null,
+                          isAdult: false,
+                          participants: [],
+                          createdAtMs: item.createdAt,
+                        }}
                         onPress={() => selectHistoryItem(item)}
-                      >
-                        <View style={styles.playlistVideoThumb}>
-                          {coverUrl ? (
-                            <Image source={{ uri: coverUrl }} style={styles.playlistVideoThumbImage} />
-                          ) : (
-                            !!badge && <PlatformBadge platform={badge.key} faviconUrl={badge.faviconUrl} size={36} />
-                          )}
-                        </View>
-                        <View style={styles.playlistVideoInfo}>
-                          <View style={styles.playlistVideoTitleRow}>
-                            <Text style={styles.playlistVideoTitle} numberOfLines={2}>
-                              {item.mediaLabel}
-                            </Text>
-                            {pinnedPlaylistEventIds.has(item.eventId) && <Pin size={12} color={theme.textMuted} fill={theme.textMuted} />}
-                          </View>
-                          {!!badge && (
-                            <View style={styles.playlistVideoPlatformRow}>
-                              <PlatformBadge platform={badge.key} faviconUrl={badge.faviconUrl} size={14} />
-                              <Text style={styles.playlistVideoPlatformText}>{badge.label}</Text>
-                            </View>
-                          )}
-                          <Text style={styles.playlistVideoMeta}>{timeAgo(item.createdAt, t, i18n.language)}</Text>
-                        </View>
-                        {renderPlaylistItemMenu(item)}
-                      </TouchableOpacity>
-                    </Fragment>
-                    );
-                  })}
+                      />
+                      <View style={styles.playlistVideoMenuOverlay}>{renderPlaylistItemMenu(item)}</View>
+                    </View>
+                  ))}
                 </View>
               )}
             </ScrollView>
@@ -1459,27 +1439,9 @@ const styles = StyleSheet.create({
   // bosluk birakilmadan - son video, altindaki bosluk olmadan dogrudan
   // cizgiye kadar uzanmali.
   playlistContent: { paddingTop: 4, paddingBottom: 0 },
-  playlistVideoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10 },
-  playlistVideoThumb: {
-    width: 150,
-    aspectRatio: 16 / 9,
-    borderRadius: 8,
-    backgroundColor: "#0D0D0D",
-    borderWidth: 1,
-    borderColor: "#1C1C1C",
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  playlistVideoThumbImage: { width: "100%", height: "100%" },
-  playlistVideoInfo: { flex: 1, minWidth: 0, marginTop: 10 },
-  playlistVideoTitleRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  playlistVideoTitle: { color: "#F5F0E6", fontSize: 13, fontWeight: "600", flexShrink: 1 },
-  playlistVideoPlatformRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-  playlistVideoPlatformText: { color: "#9A8F80", fontSize: 11, fontWeight: "700" },
-  playlistVideoMeta: { color: "#9A8F80", fontSize: 11, fontWeight: "700", marginTop: 2 },
-  playlistVideoDivider: { height: 1, backgroundColor: "#141414", marginVertical: 4, marginHorizontal: -20 },
+  // RoomCardVariantD.tsx'in kendi katilimci sayisi rozetiyle (viewCount,
+  // top:7,right:8,width:35) CAKISMASIN diye uc nokta menusu onun biraz solunda.
+  playlistVideoMenuOverlay: { position: "absolute", top: 6, right: 50 },
   playlistMenuAnchor: { position: "relative" },
   // Kullanici: "kutu dışında herhangi bir yere bastığımızda kaybolmalı" -
   // tam ekrani kaplayip disina basinca kapatiyor (bkz. renderPlaylistItemMenu
