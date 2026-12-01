@@ -71,13 +71,6 @@ interface Props {
    * (youtube/weburl/history/liked/external - ust barlari banner'in bindirme
    * bolgesiyle cakisiyor) GIZLEMEK icin - mod her degistiginde cagrilir. */
   onModeChange?: (mode: Mode) => void;
-  /** Embedded ("Oluştur" sekmesi) kullanımında, gerçek alt sekme çubuğunun
-   * ÖLÇÜLMÜŞ yüksekliği (bkz. CreateRoomScreen.tsx useBottomTabBarHeight) -
-   * altbar ekranın üzerinde sabit/overlay durduğu için, playlist listesi bu
-   * payı bilmeden kendi yüksekliğini tam ekran sanıp son satırları altbarın
-   * ARKASINDA bırakıyordu. RoomScreen.tsx'teki Modal/sheet kullanımında
-   * (embedded olmayan) hiç verilmez, 0 varsayılır. */
-  bottomTabBarHeight?: number;
 }
 
 type Mode = "grid" | "youtube" | "weburl" | "history" | "liked" | "external";
@@ -300,7 +293,6 @@ export default function MediaPickerSheet({
   relatedVideosFor,
   embedded,
   onModeChange,
-  bottomTabBarHeight = 0,
 }: Props) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -1131,7 +1123,7 @@ export default function MediaPickerSheet({
               style={styles.playlistTabDivider}
             />
             <ScrollView
-              style={[styles.playlistScroll, { marginBottom: bottomTabBarHeight }]}
+              style={styles.playlistScroll}
               contentContainerStyle={[styles.gridInset, styles.playlistContent]}
               showsVerticalScrollIndicator={false}
             >
@@ -1461,15 +1453,11 @@ const styles = StyleSheet.create({
   },
   playlistTabDivider: { height: 1 },
   playlistTabBtn: { padding: 6 },
-  // Kullanici: "altbarın beyaz çizgisinden yukarısının arkası gözükmüyor,
-  // yalnızca altbarın arkası gözükmemeliydi" - burada sadece scroll
-  // İÇERİĞİNE pay vermek yetmiyordu (bu, sadece listenin GERÇEK sonuna
-  // kadar kaydırılinca ise yarardi) - sorun playlistScroll'un kendi
-  // GÖRÜNÜR ALANININ (viewport) altbari BİLMEDEN tam ekran sanmasiydi,
-  // bu yuzden ScrollView'in KENDİSİNE (contentContainerStyle degil,
-  // bkz. yukarida "style") bottomTabBarHeight kadar marginBottom verildi -
-  // o alan artik HİÇBİR satir tarafindan hiç kullanilmiyor. Bu yuzden
-  // burasi normal, kucuk bir nefes payina geri donebilir.
+  // Kullanici: "sen o boşluğu arttırıyorsun, yalnızca altbarın arkası
+  // gözükmesin istiyorum" - altbar icin ekstra bir pay/bosluk REZERVE
+  // ETMIYORUZ, liste normal sekilde altbarin ALTINA kadar kayabiliyor,
+  // sadece altbarin KENDI (opak) govdesi arkasinda kalani dogal olarak
+  // gizliyor - bu zaten beklenen/istenen davranis.
   playlistContent: { paddingTop: 4, paddingBottom: 24 },
   playlistVideoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10 },
   playlistVideoThumb: {
