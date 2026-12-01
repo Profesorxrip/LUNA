@@ -1453,12 +1453,12 @@ const styles = StyleSheet.create({
   },
   playlistTabDivider: { height: 1 },
   playlistTabBtn: { padding: 6 },
-  // Kullanici: "sen o boşluğu arttırıyorsun, yalnızca altbarın arkası
-  // gözükmesin istiyorum" - altbar icin ekstra bir pay/bosluk REZERVE
-  // ETMIYORUZ, liste normal sekilde altbarin ALTINA kadar kayabiliyor,
-  // sadece altbarin KENDI (opak) govdesi arkasinda kalani dogal olarak
-  // gizliyor - bu zaten beklenen/istenen davranis.
-  playlistContent: { paddingTop: 4, paddingBottom: 24 },
+  // Kullanici: "altbarın arkası gözükmesin dediğimde, mavili beyazlı
+  // çizginin TAM ÜSTÜNDEN itibaren gözükmesini istemiştim" - yani
+  // gizlenen sinir TAM cizginin baslangicinda olmali, ustunde SIFIR pay/
+  // bosluk birakilmadan - son video, altindaki bosluk olmadan dogrudan
+  // cizgiye kadar uzanmali.
+  playlistContent: { paddingTop: 4, paddingBottom: 0 },
   playlistVideoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10 },
   playlistVideoThumb: {
     width: 150,
