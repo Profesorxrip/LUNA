@@ -917,6 +917,13 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
                       { paddingTop: row === 0 ? 1 : 4.5, paddingBottom: row === 2 ? 6 : 4.5 },
                     ]}
                     onPress={() => selectItem(item.key)}
+                    // Kullanici: "basarken beyaz karemiz grimsileşiyor, hala
+                    // beyaz kalmaya devam etse" - TouchableOpacity varsayilan
+                    // olarak basilinca %20 opaklige dusuyor, beyaz kartin
+                    // arkasindaki koyu arkaplanin sizmasina (gri gorunum)
+                    // sebep oluyordu. activeOpacity={1} ile basili haldede
+                    // tamamen opak/beyaz kaliyor.
+                    activeOpacity={1}
                   >
                     <View style={styles.listItemLogo}>
                       {item.key === "web" ? (
