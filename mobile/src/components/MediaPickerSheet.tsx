@@ -892,7 +892,10 @@ export default function MediaPickerSheet({
         )}
 
         {mode === "grid" ? (
-          <ScrollView style={styles.gridScreen} showsVerticalScrollIndicator={false}>
+          // Kullanici: "hepsi birlikte kaymasın önceki kayması iyiydi" -
+          // arama cubugu/platform izgarasi SABIT kalir, SADECE en alttaki
+          // playlist icerigi (asagida) kendi ScrollView'inde bagimsiz kayar.
+          <View style={styles.gridScreen}>
             <View
               style={[
                 styles.gridInset,
@@ -1115,7 +1118,11 @@ export default function MediaPickerSheet({
               end={{ x: 1, y: 0 }}
               style={styles.playlistTabDivider}
             />
-            <View style={[styles.gridInset, styles.playlistContent]}>
+            <ScrollView
+              style={styles.playlistScroll}
+              contentContainerStyle={[styles.gridInset, styles.playlistContent]}
+              showsVerticalScrollIndicator={false}
+            >
               {loadingPlaylist ? (
                 <ActivityIndicator color="#FFFFFF" size="small" style={styles.historyLoading} />
               ) : activePlaylistItems.length === 0 ? (
@@ -1177,8 +1184,8 @@ export default function MediaPickerSheet({
                   })}
                 </View>
               )}
-            </View>
-          </ScrollView>
+            </ScrollView>
+          </View>
         ) : mode === "history" || mode === "liked" ? (
           <ScrollView style={styles.historyScreen} showsVerticalScrollIndicator={false}>
             <Text style={styles.title}>{mode === "liked" ? t("userProfile.tabLiked") : t("userProfile.tabHistory")}</Text>
@@ -1429,6 +1436,7 @@ const styles = StyleSheet.create({
   } as any,
   gridScreen: { flex: 1, marginTop: -20, marginHorizontal: -20 },
   gridInset: { paddingHorizontal: 20 },
+  playlistScroll: { flex: 1 },
   list: { flexDirection: "row", flexWrap: "wrap" },
   playlistTabBar: {
     flexDirection: "row",
