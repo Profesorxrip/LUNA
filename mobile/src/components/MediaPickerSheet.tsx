@@ -893,7 +893,14 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
         )}
 
         {mode === "grid" ? (
-          <ScrollView style={styles.gridScreen} showsVerticalScrollIndicator={false}>
+          // Kullanici: "playlist kutusundaki surukleme kalan herseyi yukari
+          // cikarmamali, yalnizca playlist kutusunda kayma gormeliyiz" -
+          // onceden TUM blok (arama+izgara+playlist) TEK bir ScrollView'di,
+          // playlist'i kaydirmak arama cubugunu/izgarayi da yukari itiyordu.
+          // Artik disi SABIT bir View, SADECE en alttaki playlist icerigi
+          // (asagida) kendi ScrollView'inde, kalan bosluğu (flex:1) kaplayip
+          // KENDI icinde bagimsiz kayiyor.
+          <View style={styles.gridScreen}>
             <View
               style={[
                 styles.gridInset,
@@ -1116,14 +1123,33 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
               end={{ x: 1, y: 0 }}
               style={styles.playlistTabDivider}
             />
-            <View style={[styles.gridInset, styles.playlistContent]}>
+            <ScrollView
+              style={styles.playlistScroll}
+              contentContainerStyle={[styles.gridInset, styles.playlistContent]}
+              showsVerticalScrollIndicator={false}
+            >
               {loadingPlaylist ? (
                 <ActivityIndicator color="#FFFFFF" size="small" style={styles.historyLoading} />
               ) : activePlaylistItems.length === 0 ? (
                 <Text style={styles.historyEmptyText}>{t("mediaPicker.noPlaylistVideos")}</Text>
               ) : (
                 <View>
-                  {activePlaylistItems.map((item, index) => (
+                  {activePlaylistItems.map((item, index) => {
+                    // Netflix/Disney+/HBO Max gibi DRM'li WebView
+                    // platformlarindan GERCEK bir kapak resmi cekilemiyor
+                    // (bkz. DrmWebViewPlayer.tsx aciklamalari) - bu yuzden
+                    // mediaCoverUrl bu videolarda hep bos kalip kutu
+                    // tamamen KARANLIK/BOS gorunuyordu (kullanici: "videoların
+                    // kapak resmi yok"). Artik kapak yoksa bunun yerine
+                    // platformun KENDI rozeti (ayni satirdaki kucuk rozetle
+                    // AYNI kaynak, sadece buyutulmus) kutunun ortasinda
+                    // gosteriliyor - en azindan hangi platform oldugu
+                    // gorsel olarak belli oluyor.
+                    const badge =
+                      item.mediaType && item.mediaUrl
+                        ? badgeInfoForSource({ type: item.mediaType as SourceType, url: item.mediaUrl, coverUrl: item.mediaCoverUrl || undefined })
+                        : null;
+                    return (
                     <Fragment key={item.eventId}>
                       {index > 0 && <View style={styles.playlistVideoDivider} />}
                       <TouchableOpacity
@@ -1131,7 +1157,11 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
                         onPress={() => selectHistoryItem(item)}
                       >
                         <View style={styles.playlistVideoThumb}>
-                          {!!item.mediaCoverUrl && <Image source={{ uri: item.mediaCoverUrl }} style={styles.playlistVideoThumbImage} />}
+                          {item.mediaCoverUrl ? (
+                            <Image source={{ uri: item.mediaCoverUrl }} style={styles.playlistVideoThumbImage} />
+                          ) : (
+                            !!badge && <PlatformBadge platform={badge.key} faviconUrl={badge.faviconUrl} size={36} />
+                          )}
                         </View>
                         <View style={styles.playlistVideoInfo}>
                           <View style={styles.playlistVideoTitleRow}>
@@ -1140,30 +1170,23 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
                             </Text>
                             {pinnedPlaylistEventIds.has(item.eventId) && <Pin size={12} color={theme.textMuted} fill={theme.textMuted} />}
                           </View>
-                          {(() => {
-                            const badge =
-                              item.mediaType && item.mediaUrl
-                                ? badgeInfoForSource({ type: item.mediaType as SourceType, url: item.mediaUrl, coverUrl: item.mediaCoverUrl || undefined })
-                                : null;
-                            return (
-                              !!badge && (
-                                <View style={styles.playlistVideoPlatformRow}>
-                                  <PlatformBadge platform={badge.key} faviconUrl={badge.faviconUrl} size={14} />
-                                  <Text style={styles.playlistVideoPlatformText}>{badge.label}</Text>
-                                </View>
-                              )
-                            );
-                          })()}
+                          {!!badge && (
+                            <View style={styles.playlistVideoPlatformRow}>
+                              <PlatformBadge platform={badge.key} faviconUrl={badge.faviconUrl} size={14} />
+                              <Text style={styles.playlistVideoPlatformText}>{badge.label}</Text>
+                            </View>
+                          )}
                           <Text style={styles.playlistVideoMeta}>{timeAgo(item.createdAt, t, i18n.language)}</Text>
                         </View>
                         {renderPlaylistItemMenu(item)}
                       </TouchableOpacity>
                     </Fragment>
-                  ))}
+                    );
+                  })}
                 </View>
               )}
-            </View>
-          </ScrollView>
+            </ScrollView>
+          </View>
         ) : mode === "history" || mode === "liked" ? (
           <ScrollView style={styles.historyScreen} showsVerticalScrollIndicator={false}>
             <Text style={styles.title}>{mode === "liked" ? t("userProfile.tabLiked") : t("userProfile.tabHistory")}</Text>
@@ -1377,10 +1400,13 @@ const styles = StyleSheet.create({
   // biraz daha küçültelim" - SADECE embedded ("Oluştur" sekmesi) alt
   // ekranlarinda topBarTall yerine bu daha kompakt hali kullaniliyor,
   // Modal/sheet (RoomScreen icindeki) kullanimi ETKILENMIYOR.
-  // Kullanici: "üstbarının yüksekliğini arttırmadan geri ikonunu 3px
-  // aşağı kaydır" - TOPLAM (paddingTop+paddingBottom) AYNI kaliyor (10),
-  // sadece paddingTop'tan paddingBottom'a 3px aktarildi.
-  topBarTallEmbedded: { paddingTop: 7, paddingBottom: 3, marginBottom: 4 },
+  // Kullanici: "üstbarının yüksekliğini arttırmadan geri ikonunu 5px daha
+  // aşağı kaydır" - paddingBottom zaten 3'te (0'in altina inemez), bu
+  // yuzden paddingTop'a eklenen 5'in 3'u paddingBottom'dan, kalan 2'si
+  // marginBottom'dan dusuldu - TOPLAM (paddingTop+paddingBottom+marginBottom,
+  // yani bir sonraki icerigin baslangic noktasi) TIPATIP AYNI (14) kaliyor,
+  // sadece ikonun KENDI konumu asagi kayiyor.
+  topBarTallEmbedded: { paddingTop: 12, paddingBottom: 0, marginBottom: 2 },
   backButton: { width: 38, height: 38, justifyContent: "center", alignItems: "center", marginTop: 10 },
   // topBar "flex-end" (alttan hizali) - ama geri ikonu kendi 38x38 kutusunun
   // icinde tabanindan boslukluyken logo PNG'sindeki "LUNA" yazisi kendi
@@ -1411,6 +1437,9 @@ const styles = StyleSheet.create({
   } as any,
   gridScreen: { flex: 1, marginTop: -20, marginHorizontal: -20 },
   gridInset: { paddingHorizontal: 20 },
+  // Playlist icerigi artik KENDI ScrollView'inde (bkz. yukarida grid modu) -
+  // flex:1 ile arama cubugu/izgara/sekme ikonlarindan kalan bosluğu kaplar.
+  playlistScroll: { flex: 1 },
   list: { flexDirection: "row", flexWrap: "wrap" },
   playlistTabBar: {
     flexDirection: "row",
