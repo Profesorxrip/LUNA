@@ -71,6 +71,13 @@ interface Props {
    * (youtube/weburl/history/liked/external - ust barlari banner'in bindirme
    * bolgesiyle cakisiyor) GIZLEMEK icin - mod her degistiginde cagrilir. */
   onModeChange?: (mode: Mode) => void;
+  /** Embedded ("Oluştur" sekmesi) kullanımında, gerçek alt sekme çubuğunun
+   * ÖLÇÜLMÜŞ yüksekliği (bkz. CreateRoomScreen.tsx useBottomTabBarHeight) -
+   * altbar ekranın üzerinde sabit/overlay durduğu için, playlist listesi bu
+   * payı bilmeden kendi yüksekliğini tam ekran sanıp son satırları altbarın
+   * ARKASINDA bırakıyordu. RoomScreen.tsx'teki Modal/sheet kullanımında
+   * (embedded olmayan) hiç verilmez, 0 varsayılır. */
+  bottomTabBarHeight?: number;
 }
 
 type Mode = "grid" | "youtube" | "weburl" | "history" | "liked" | "external";
@@ -286,7 +293,15 @@ function QuickSiteFavicon({ domain }: { domain: string }) {
  * YOK - DRM'li platformlarda video basligini uygulama icinden GOREMEDIGIMIZ
  * icin (bkz. MediaPlayer.tsx aciklamasi) oda/kart ismi platformun kendi adi
  * olarak kalir. */
-export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVideosFor, embedded, onModeChange }: Props) {
+export default function MediaPickerSheet({
+  visible,
+  onClose,
+  onSelect,
+  relatedVideosFor,
+  embedded,
+  onModeChange,
+  bottomTabBarHeight = 0,
+}: Props) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>("grid");
@@ -1116,7 +1131,7 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
               style={styles.playlistTabDivider}
             />
             <ScrollView
-              style={styles.playlistScroll}
+              style={[styles.playlistScroll, { marginBottom: bottomTabBarHeight }]}
               contentContainerStyle={[styles.gridInset, styles.playlistContent]}
               showsVerticalScrollIndicator={false}
             >
@@ -1447,12 +1462,15 @@ const styles = StyleSheet.create({
   playlistTabDivider: { height: 1 },
   playlistTabBtn: { padding: 6 },
   // Kullanici: "altbarın beyaz çizgisinden yukarısının arkası gözükmüyor,
-  // yalnızca altbarın arkası gözükmemeliydi" - playlist kendi ScrollView'ine
-  // tasindiktan sonra en alttaki video, (ekranin ustunde SABIT/overlay duran)
-  // gercek alt sekme cubugunun ARKASINDA kalip kirpiliyordu - DMListScreen.tsx/
-  // FriendsScreen.tsx'teki listContent ile AYNI "100" boşluğu (tabbar'in
-  // GERCEK yuksekligini kapsayan, uygulama genelindeki SABIT pay).
-  playlistContent: { paddingTop: 4, paddingBottom: 100 },
+  // yalnızca altbarın arkası gözükmemeliydi" - burada sadece scroll
+  // İÇERİĞİNE pay vermek yetmiyordu (bu, sadece listenin GERÇEK sonuna
+  // kadar kaydırılinca ise yarardi) - sorun playlistScroll'un kendi
+  // GÖRÜNÜR ALANININ (viewport) altbari BİLMEDEN tam ekran sanmasiydi,
+  // bu yuzden ScrollView'in KENDİSİNE (contentContainerStyle degil,
+  // bkz. yukarida "style") bottomTabBarHeight kadar marginBottom verildi -
+  // o alan artik HİÇBİR satir tarafindan hiç kullanilmiyor. Bu yuzden
+  // burasi normal, kucuk bir nefes payina geri donebilir.
+  playlistContent: { paddingTop: 4, paddingBottom: 24 },
   playlistVideoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10 },
   playlistVideoThumb: {
     width: 150,
