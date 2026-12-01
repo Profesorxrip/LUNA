@@ -95,31 +95,27 @@ const ANDROID_CHROME_USER_AGENT =
 // de diger platformlarla AYNI, Android/mobil kimligi (ANDROID_CHROME_USER_AGENT)
 // kullaniyor.
 
-// YouTube'un KOYU TEMASINA girmeye calismiyoruz (o hesap gerektiriyor,
-// hesapsizken guvenilir degil) - bunun yerine sayfanin kendi BEYAZ
-// arkaplanini (html/body) DOGRUDAN CSS ile bizim koyu temamiza
-// (theme.bg) zorluyoruz. Bu, YouTube'un hesap/cerez semasina hic
-// BAGLI DEGIL - sayfa ne zaman yuklenirse yuklensin, DOM'a bir <style>
-// etiketi ekleyip, YouTube'un kendi scriptleri bunu SILSE bile
-// (MutationObserver ile) tekrar ekliyoruz. Sayfadaki BEYAZ KUTULARIN
-// (orn. "Baslamak icin arama yapin" karti) kendi ACIKCA beyaz arkaplani
-// olabilir - bu yontem SADECE genel sayfa zeminini (html/body) degistirir,
-// boyle bir kutunun KENDI arkaplanini degistirmez.
-const YOUTUBE_PAGE_BG_JS = `
+// YouTube'un sayfa ICERIGI (WebView'in kendi arkaplani DEGIL, sayfa
+// yuklendikten SONRAKI beyaz arkaplan) - YouTube'un pek cok sayfasi
+// "Cihaz temasini kullan" (prefers-color-scheme) ayarina gore otomatik
+// koyu temaya geciyor; sayfanin kendi scriptleri calismadan ONCE
+// matchMedia'yi "koyu tema aktif" donecek sekilde yamaliyoruz, boylece
+// YouTube giris yapilmadan da KENDI koyu temasini sececek sekilde
+// aciliyor (deneysel - YouTube giris yapilmamis durumda bu ayari
+// GORMEZDEN gelirse etkisi olmaz).
+const YOUTUBE_DARK_THEME_JS = `
 (function () {
   try {
-    var css = "html, body { background: linear-gradient(180deg, #122238 0%, #0f1d30 12%, #0d1828 25%, #0b1422 37%, #09111c 50%, #070e17 62%, #060b12 75%, #05090f 87%, #04070c 100%) !important; background-attachment: fixed !important; }";
-    function applyStyle() {
-      if (document.getElementById("__lunaBgOverride")) return;
-      var style = document.createElement("style");
-      style.id = "__lunaBgOverride";
-      style.textContent = css;
-      (document.head || document.documentElement).appendChild(style);
-    }
-    applyStyle();
-    document.addEventListener("DOMContentLoaded", applyStyle);
-    var obs = new MutationObserver(applyStyle);
-    obs.observe(document.documentElement, { childList: true, subtree: true });
+    var mq = "(prefers-color-scheme: dark)";
+    var origMatchMedia = window.matchMedia.bind(window);
+    window.matchMedia = function (query) {
+      var result = origMatchMedia(query);
+      if (query === mq || (typeof query === "string" && query.indexOf("prefers-color-scheme") !== -1 && query.indexOf("dark") !== -1)) {
+        try { Object.defineProperty(result, "matches", { get: function () { return true; } }); } catch (e) {}
+      }
+      return result;
+    };
+    document.cookie = "PREF=f6=40000000&f7=100; domain=.youtube.com; path=/; max-age=31536000";
   } catch (e) {}
 })();
 true;
@@ -1259,7 +1255,7 @@ export default function MediaPickerSheet({
                 uri: relatedVideosFor ? `https://www.youtube.com/watch?v=${relatedVideosFor}` : "https://www.youtube.com",
               }}
               userAgent={ANDROID_CHROME_USER_AGENT}
-              injectedJavaScriptBeforeContentLoaded={YOUTUBE_PAGE_BG_JS}
+              injectedJavaScriptBeforeContentLoaded={YOUTUBE_DARK_THEME_JS}
               style={styles.webview}
               onNavigationStateChange={(navState) => handleYouTubeNavigation(navState.url)}
               javaScriptEnabled
