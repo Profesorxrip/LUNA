@@ -113,7 +113,7 @@ const YOUTUBE_PAGE_BG_JS = `
       if (document.getElementById("__lunaBgOverride")) return;
       var style = document.createElement("style");
       style.id = "__lunaBgOverride";
-      style.innerHTML = css;
+      style.textContent = css;
       (document.head || document.documentElement).appendChild(style);
     }
     applyStyle();
