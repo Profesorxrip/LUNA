@@ -1434,7 +1434,11 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
     outlineStyle: "none",
   } as any,
-  gridScreen: { flex: 1, marginTop: -20, marginHorizontal: -20 },
+  // marginBottom: altbarin ARKASINDAN video gecsin istegi (bkz. DiscoverScreen
+  // ile ayni davranis) - negatif deger, playlist scroll kutusunun gercek
+  // ekran altina kadar (altbarin GERISINE) uzanmasini sagliyor, yoksa kutu
+  // altbardan once duruyor ve hicbir video onun arkasina gecemiyordu.
+  gridScreen: { flex: 1, marginTop: -20, marginHorizontal: -20, marginBottom: -150 },
   gridInset: { paddingHorizontal: 20 },
   playlistScroll: { flex: 1 },
   list: { flexDirection: "row", flexWrap: "wrap" },
@@ -1447,7 +1451,7 @@ const styles = StyleSheet.create({
   },
   playlistTabDivider: { height: 1 },
   playlistTabBtn: { padding: 6 },
-  playlistContent: { paddingTop: 4, paddingBottom: 24 },
+  playlistContent: { paddingTop: 4, paddingBottom: 0 },
   playlistVideoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10 },
   playlistVideoThumb: {
     width: 150,
