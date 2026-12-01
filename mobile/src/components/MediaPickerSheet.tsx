@@ -1135,20 +1135,24 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
               ) : (
                 <View>
                   {activePlaylistItems.map((item, index) => {
-                    // Netflix/Disney+/HBO Max gibi DRM'li WebView
-                    // platformlarindan GERCEK bir kapak resmi cekilemiyor
-                    // (bkz. DrmWebViewPlayer.tsx aciklamalari) - bu yuzden
-                    // mediaCoverUrl bu videolarda hep bos kalip kutu
-                    // tamamen KARANLIK/BOS gorunuyordu (kullanici: "videoların
-                    // kapak resmi yok"). Artik kapak yoksa bunun yerine
-                    // platformun KENDI rozeti (ayni satirdaki kucuk rozetle
-                    // AYNI kaynak, sadece buyutulmus) kutunun ortasinda
-                    // gosteriliyor - en azindan hangi platform oldugu
-                    // gorsel olarak belli oluyor.
                     const badge =
                       item.mediaType && item.mediaUrl
                         ? badgeInfoForSource({ type: item.mediaType as SourceType, url: item.mediaUrl, coverUrl: item.mediaCoverUrl || undefined })
                         : null;
+                    // mediaCoverUrl sadece host'un ELLE yapistirdigi bir
+                    // kapaksa doluyor (bkz. MediaSource.coverUrl) - YouTube
+                    // videolarinda ise bu HIC gerekmez, YouTube'un KENDI
+                    // herkese acik thumbnail'i video id'den (mediaUrl)
+                    // dogrudan URETILEBILIR (RoomScreen.tsx'teki "su an
+                    // oynatiliyor" kapagiyla AYNI kaynak/desen). Sadece
+                    // gercekten hicbir kapagin mumkun olmadigi DRM'li
+                    // platformlarda (Netflix/Disney+/HBO Max vb.) platformun
+                    // kendi rozeti gosteriliyor.
+                    const coverUrl =
+                      item.mediaCoverUrl ||
+                      (item.mediaType === "youtube" && item.mediaUrl
+                        ? `https://img.youtube.com/vi/${item.mediaUrl}/hqdefault.jpg`
+                        : null);
                     return (
                     <Fragment key={item.eventId}>
                       {index > 0 && <View style={styles.playlistVideoDivider} />}
@@ -1157,8 +1161,8 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
                         onPress={() => selectHistoryItem(item)}
                       >
                         <View style={styles.playlistVideoThumb}>
-                          {item.mediaCoverUrl ? (
-                            <Image source={{ uri: item.mediaCoverUrl }} style={styles.playlistVideoThumbImage} />
+                          {coverUrl ? (
+                            <Image source={{ uri: coverUrl }} style={styles.playlistVideoThumbImage} />
                           ) : (
                             !!badge && <PlatformBadge platform={badge.key} faviconUrl={badge.faviconUrl} size={36} />
                           )}
