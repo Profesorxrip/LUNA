@@ -8,7 +8,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -289,7 +288,6 @@ function QuickSiteFavicon({ domain }: { domain: string }) {
  * olarak kalir. */
 export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVideosFor, embedded, onModeChange }: Props) {
   const { t, i18n } = useTranslation();
-  const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>("grid");
 
@@ -358,12 +356,6 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
   const [pinnedPlaylistEventIds, setPinnedPlaylistEventIds] = useState<Set<string>>(new Set());
   const [playlistMenuTarget, setPlaylistMenuTarget] = useState<string | null>(null);
   const [playlistMenuShowAddTo, setPlaylistMenuShowAddTo] = useState(false);
-  // Kullanici: "altta kalan bir videonun 3 noktasına basınca kutuyu tam
-  // göremiyorum" - menu her zaman butonun ALTINA aciliyordu, listenin
-  // sonlarindaki bir satirda ekran disina tasiyordu. Basilan noktanin
-  // ekrandaki Y konumuna (pageY) gore, altta menunun tamamina yetecek yer
-  // yoksa menu YUKARI dogru aciliyor (bkz. renderPlaylistItemMenu).
-  const [playlistMenuOpenUpward, setPlaylistMenuOpenUpward] = useState(false);
   // Bir sekmenin ikonuna o sekme ZATEN ACIKKEN tekrar basilinca acilan kucuk
   // kutu - "Playlist'i Oynat" ve "Sifirla" secenekleri. Muzik'te "Oynat" en
   // son kaldigimiz yerden/basa donerek devam eder (bkz.
@@ -610,17 +602,16 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
     handleClose();
   }
 
-  // Playlist kartlarindaki uc nokta menusu - UserProfileScreen.tsx
-  // renderVideoMenu ile AYNI gorunum/konumlandirma (bkz. styles.visibilityMenu/
-  // visibilityMenuRow), sadece "Gorunurluk Degistir" satiri YOK (kullanicinin
-  // acik istegi - bu ekranda gorunurluk kavrami gecerli degil).
+  // Playlist kartlarindaki uc nokta menusu - artik butonun yanina ACILAN
+  // kucuk bir dropdown DEGIL, ortalanmis (yukseklik+genislik) bir Modal:
+  // videonun ismi en ustte, kutu disindaki herhangi bir yere (karanlik
+  // arka plana) basinca kapanir (kullanicinin acik istegi).
   function renderPlaylistItemMenu(item: HistoryItem) {
     const open = playlistMenuTarget === item.eventId;
     const isPinned = pinnedPlaylistEventIds.has(item.eventId);
     function closeMenu() {
       setPlaylistMenuTarget(null);
       setPlaylistMenuShowAddTo(false);
-      setPlaylistMenuOpenUpward(false);
     }
     return (
       <View style={styles.playlistMenuAnchor}>
@@ -631,10 +622,6 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
             if (open) {
               closeMenu();
             } else {
-              // Menu (ana liste + "Playlist'e ekle" alt listesi dahil) en
-              // fazla ~230px yer kaplayabiliyor - basilan noktadan ekranin
-              // altina kalan mesafe bundan azsa yukari aciliyor.
-              setPlaylistMenuOpenUpward(windowHeight - e.nativeEvent.pageY < 230);
               setPlaylistMenuTarget(item.eventId);
               setPlaylistMenuShowAddTo(false);
             }
@@ -642,9 +629,13 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
         >
           <Icon name="moreHoriz" size={18} color={theme.textMuted} />
         </TouchableOpacity>
-        {open && (
-          <View style={[styles.playlistMenuPopup, playlistMenuOpenUpward && styles.playlistMenuPopupUpward]}>
-            {!playlistMenuShowAddTo ? (
+        <Modal visible={open} transparent animationType="fade" onRequestClose={closeMenu}>
+          <TouchableOpacity style={styles.playlistMenuBackdrop} activeOpacity={1} onPress={closeMenu}>
+            <TouchableOpacity style={styles.playlistMenuPopup} activeOpacity={1} onPress={(e) => e.stopPropagation()}>
+              <Text style={styles.playlistMenuTitle} numberOfLines={2}>
+                {item.mediaLabel}
+              </Text>
+              {!playlistMenuShowAddTo ? (
               <>
                 <TouchableOpacity
                   style={styles.playlistMenuRow}
@@ -718,8 +709,9 @@ export default function MediaPickerSheet({ visible, onClose, onSelect, relatedVi
                 </TouchableOpacity>
               ))
             )}
-          </View>
-        )}
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </Modal>
       </View>
     );
   }
@@ -1477,26 +1469,33 @@ const styles = StyleSheet.create({
   playlistVideoMeta: { color: "#9A8F80", fontSize: 11, fontWeight: "700", marginTop: 2 },
   playlistVideoDivider: { height: 1, backgroundColor: "#141414", marginVertical: 4, marginHorizontal: -20 },
   playlistMenuAnchor: { position: "relative" },
+  // Kullanici: "kutu dışında herhangi bir yere bastığımızda kaybolmalı" -
+  // tam ekran, yari saydam karanlik bir arka plan; icerigi hem yatayda hem
+  // dikeyde ortalar (bkz. renderPlaylistItemMenu - Modal icindeki backdrop).
+  playlistMenuBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  // Artik butona ANKRAJLI bir dropdown DEGIL - ekranin ortasinda duran,
+  // kendi icerigine gore boyutlanan (yukseklik+genislik) bir kutu.
   playlistMenuPopup: {
-    position: "absolute",
-    top: "100%",
-    right: 0,
-    marginTop: 8,
     backgroundColor: "#15202B",
     borderRadius: 14,
     paddingVertical: 4,
-    minWidth: 190,
-    zIndex: 10,
+    minWidth: 220,
+    maxWidth: "80%",
     overflow: "hidden",
   },
-  // Listenin sonlarindaki bir videoda menu asagi acilirsa ekran disina
-  // tasardi - bu durumda playlistMenuPopup'un "top"unu iptal edip yerine
-  // butonun USTUNE acilan bu varyant uygulanir (bkz. renderPlaylistItemMenu).
-  playlistMenuPopupUpward: {
-    top: undefined,
-    bottom: "100%",
-    marginTop: 0,
-    marginBottom: 8,
+  // Kullanici: "üstünde videonun ismi de yazmalı".
+  playlistMenuTitle: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 10,
   },
   // Muzik sekmesi ikonu EKRANIN SOLUNA yakin dursun diye - sag kenara
   // yaslanan playlistMenuPopup burada EKRAN DISINA taserdi, bu yuzden
