@@ -108,7 +108,7 @@ const ANDROID_CHROME_USER_AGENT =
 const YOUTUBE_PAGE_BG_JS = `
 (function () {
   try {
-    var css = "html, body { background: ${theme.bg} !important; background-color: ${theme.bg} !important; }";
+    var css = "html, body { background: linear-gradient(180deg, #122238 0%, #0f1d30 12%, #0d1828 25%, #0b1422 37%, #09111c 50%, #070e17 62%, #060b12 75%, #05090f 87%, #04070c 100%) !important; background-attachment: fixed !important; }";
     function applyStyle() {
       if (document.getElementById("__lunaBgOverride")) return;
       var style = document.createElement("style");
