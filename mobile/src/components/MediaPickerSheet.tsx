@@ -1219,8 +1219,15 @@ export default function MediaPickerSheet({
           <View style={styles.youtubeContainer}>
             <WebView
               source={{
-                uri: relatedVideosFor ? `https://m.youtube.com/watch?v=${relatedVideosFor}` : "https://m.youtube.com",
+                // m.youtube.com (mobil site), hesaba girilmemisse VE izleme
+                // gecmisi yoksa "Baslamak icin arama yapin" bos ekranini
+                // gosteriyordu - www.youtube.com (masaustu/tam site) +
+                // gercek bir tarayici user-agent'i (asagida) ile giris
+                // yapilmasa BILE herkese acik trend/onerilen video akisi
+                // (Rave'deki gibi) gosteriliyor.
+                uri: relatedVideosFor ? `https://www.youtube.com/watch?v=${relatedVideosFor}` : "https://www.youtube.com",
               }}
+              userAgent={ANDROID_CHROME_USER_AGENT}
               style={styles.webview}
               onNavigationStateChange={(navState) => handleYouTubeNavigation(navState.url)}
               javaScriptEnabled
