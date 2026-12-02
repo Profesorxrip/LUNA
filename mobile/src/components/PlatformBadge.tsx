@@ -25,6 +25,7 @@ const BADGES: Partial<Record<PlatformKey, { source: any; ratio: number }>> = {
   web: { source: require("../../assets/logos/web.png"), ratio: 5.737 },
   spotify: { source: require("../../assets/badges/spotify.png"), ratio: 1.0 },
   crunchyroll: { source: require("../../assets/badges/crunchyroll.png"), ratio: 1.0 },
+  vk: { source: require("../../assets/badges/vk.png"), ratio: 1.0 },
 };
 
 /** Bir rozetin GERCEK en/boy orani (bkz. asagidaki olcekleme) - rozeti bir

@@ -40,6 +40,7 @@ export const EXTERNAL_PLATFORMS: {
   { key: "icloud", label: "iCloud", url: "https://www.icloud.com", logo: "icloud" },
   { key: "spotify", label: "Spotify", url: "https://open.spotify.com", logo: "spotify" },
   { key: "crunchyroll", label: "Crunchyroll", url: "https://www.crunchyroll.com", logo: "crunchyroll" },
+  { key: "vk", label: "VK Video", url: "https://vkvideo.ru", logo: "vk" },
   { key: "x", label: "X", url: "https://www.x.com", logo: "x" },
 ];
 
