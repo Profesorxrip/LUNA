@@ -270,6 +270,7 @@ function getAllItems(t: (key: string) => string): GridItem[] {
     { key: "web", label: "Web", logo: "web" },
     ext("drive"),
     ext("icloud"),
+    ext("spotify"),
     // X icin ayri bir kart YOK - zaten "Web" ile x.com linki yapistirilinca
     // ayni sekilde acilabiliyor (EXTERNAL_PLATFORMS'ta "x" hala duruyor, o
     // sayede Web'den girilen bir X linki de dogru rozet/logo ile eslesiyor,
