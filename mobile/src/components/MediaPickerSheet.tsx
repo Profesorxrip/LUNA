@@ -49,6 +49,7 @@ const GRID_LOGO_SOURCES: Record<string, any> = {
   web: require("../../assets/logos-grid/web.png"),
   webText: require("../../assets/logos-grid/web-text.png"),
   spotify: require("../../assets/logos-grid/spotify.png"),
+  crunchyroll: require("../../assets/logos-grid/crunchyroll.png"),
 };
 
 interface Props {
@@ -273,6 +274,7 @@ function getAllItems(t: (key: string) => string): GridItem[] {
     ext("drive"),
     ext("icloud"),
     ext("spotify"),
+    ext("crunchyroll"),
     // X icin ayri bir kart YOK - zaten "Web" ile x.com linki yapistirilinca
     // ayni sekilde acilabiliyor (EXTERNAL_PLATFORMS'ta "x" hala duruyor, o
     // sayede Web'den girilen bir X linki de dogru rozet/logo ile eslesiyor,

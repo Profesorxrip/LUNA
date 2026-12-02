@@ -13,6 +13,7 @@ export type PlatformKey =
   | "web"
   | "icloud"
   | "spotify"
+  | "crunchyroll"
   | "gecmis"
   | "begenilenler";
 
@@ -46,6 +47,7 @@ const REAL_LOGOS: Record<PlatformKey, { source: any; ratio: number; heightScale?
   hbomax: { source: require("../../assets/logos/hbomax.png"), ratio: 5.2429 },
   icloud: { source: require("../../assets/logos/icloud.png"), ratio: 5.4164 },
   spotify: { source: require("../../assets/logos/spotify.png"), ratio: 4.782 },
+  crunchyroll: { source: require("../../assets/logos/crunchyroll.png"), ratio: 588 / 330 },
   // Gercek marka logosu olmadigi icin dahili yazi-logolar - kullanicinin
   // gonderdigi referans tabela fotolarindan ("HISTORY"/"LIKES" yazisi +
   // sparkle yildizlar) dogrudan cikarilip beyaza cevrilmis.
