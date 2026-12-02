@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Dimensions,
   Image,
   Modal,
   ScrollView,
@@ -47,6 +48,7 @@ const GRID_LOGO_SOURCES: Record<string, any> = {
   drive: require("../../assets/logos-grid/drive.png"),
   web: require("../../assets/logos-grid/web.png"),
   webText: require("../../assets/logos-grid/web-text.png"),
+  spotify: require("../../assets/logos-grid/spotify.png"),
 };
 
 interface Props {
@@ -518,6 +520,13 @@ export default function MediaPickerSheet({
     () => getAllItems(t).filter((i) => i.label.toLowerCase().includes(search.trim().toLowerCase())),
     [search, t]
   );
+  // Her sayfa 3x3 = 9 kart; sayfalar yatay kaydirilir (ilk sayfa eskisiyle AYNI gorunur).
+  const gridPages = useMemo(() => {
+    const pages: GridItem[][] = [];
+    for (let i = 0; i < visibleItems.length; i += 9) pages.push(visibleItems.slice(i, i + 9));
+    return pages;
+  }, [visibleItems]);
+  const [gridWidth, setGridWidth] = useState(() => Dimensions.get("window").width - 40);
 
   function reset() {
     setMode("grid");
@@ -965,8 +974,15 @@ export default function MediaPickerSheet({
                 />
               </LinearGradient>
             </LinearGradient>
-            <View style={styles.list}>
-              {visibleItems.map((item, index) => {
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
+            >
+              {gridPages.map((page, pageIndex) => (
+                <View key={pageIndex} style={[styles.list, { width: gridWidth }]}>
+              {page.map((item, index) => {
                 const row = Math.floor(index / 3);
                 return (
                   <TouchableOpacity
@@ -1015,7 +1031,9 @@ export default function MediaPickerSheet({
                   </TouchableOpacity>
                 );
               })}
-            </View>
+                </View>
+              ))}
+            </ScrollView>
 
             <View
               style={[
