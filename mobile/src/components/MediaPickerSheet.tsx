@@ -233,17 +233,14 @@ ${APP_PROMO_DISMISS_JS}
 (function () {
   if (window.__lunaVideoDetect) return;
   window.__lunaVideoDetect = true;
-  function check() {
-    if (document.querySelector('video')) {
+  // Sayfada <video> elemani GORUNMESI yetmez (cogu sitede onizleme/otomatik
+  // oynatilan sessiz video sayfa acilir acilmaz olusur) - host GERCEKTEN
+  // oynat'a basinca (play olayi) secim yapilir.
+  document.addEventListener('play', function (e) {
+    if (e.target && e.target.tagName === 'VIDEO') {
       window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'videoDetected' }));
-      return true;
     }
-    return false;
-  }
-  if (!check()) {
-    var obs = new MutationObserver(function () { if (check()) obs.disconnect(); });
-    obs.observe(document.documentElement, { childList: true, subtree: true });
-  }
+  }, true);
   true;
 })();
 `;
