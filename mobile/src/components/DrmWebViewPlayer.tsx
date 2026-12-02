@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { StyleSheet, View, ActivityIndicator, Text, TouchableOpacity } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
+import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
 import { theme } from "../theme";
 import { openPlatformApp, platformForUrl } from "../utils/media";
 
@@ -148,12 +149,13 @@ const APP_PROMO_DISMISS_JS = `
 const INJECTED_JS = `
 ${USER_AGENT_DATA_PATCH_JS}
 ${APP_PROMO_DISMISS_JS}
+${VIDEO_BRIDGE_JS}
 (function () {
   if (window.__lunaInstalled) return;
   window.__lunaInstalled = true;
 
   function post(msg) {
-    window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+    window.__lunaSendUp(msg);
   }
 
   var video = null;
@@ -184,22 +186,21 @@ ${APP_PROMO_DISMISS_JS}
   }
 
   function scan() {
-    var found = document.querySelector("video");
-    if (found) attach(found);
+    var found = window.__lunaPickVideo();
+    if (found && found !== video) attach(found);
   }
   scan();
-  new MutationObserver(function () { scan(); }).observe(document.body || document.documentElement, {
-    childList: true,
-    subtree: true,
-  });
+  setInterval(scan, 1000);
 
-  var lastUrl = location.href;
-  setInterval(function () {
-    if (location.href !== lastUrl) {
-      lastUrl = location.href;
-      post({ type: "urlChange", url: location.href });
-    }
-  }, 1000);
+  if (window === window.top) {
+    var lastUrl = location.href;
+    setInterval(function () {
+      if (location.href !== lastUrl) {
+        lastUrl = location.href;
+        post({ type: "urlChange", url: location.href });
+      }
+    }, 1000);
+  }
 
   // RN tarafindan "window.postMessage" ile gonderilen uzaktan komutlari
   // uygula (play/pause/seek) - bkz. asagidaki injectJavaScript cagrilari.
@@ -215,7 +216,7 @@ ${APP_PROMO_DISMISS_JS}
     } catch (err) {}
   }
 
-  post({ type: "ready" });
+  if (window === window.top) post({ type: "ready" });
   true;
 })();
 `;
@@ -329,6 +330,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
           ref={webviewRef}
           source={source}
           injectedJavaScriptBeforeContentLoaded={INJECTED_JS}
+          injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
           onMessage={handleMessage}
           javaScriptEnabled
           domStorageEnabled

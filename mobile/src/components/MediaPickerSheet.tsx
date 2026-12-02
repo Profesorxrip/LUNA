@@ -23,6 +23,7 @@ import { theme } from "../theme";
 import { badgeInfoForSource, EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta } from "../utils/youtube";
+import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
 import Icon from "./Icon";
 import AppBackground from "./AppBackground";
 import { showAlert } from "./CustomAlert";
@@ -230,32 +231,15 @@ const APP_PROMO_DISMISS_JS = `
 const EXTERNAL_VIDEO_DETECT_JS = `
 ${USER_AGENT_DATA_PATCH_JS}
 ${APP_PROMO_DISMISS_JS}
+${VIDEO_BRIDGE_JS}
 (function () {
   if (window.__lunaVideoDetect) return;
   window.__lunaVideoDetect = true;
-  // Sayfada <video> elemani GORUNMESI yetmez (onizleme/sessiz otomatik video
-  // sayfa acilir acilmaz olusur). "play" olayi dinlemek de yetmedi: bircok site
-  // videoyu shadow DOM icinde oynatiyor, play olayi oradan belgeye ulasmiyor.
-  // Bu yuzden periyodik olarak shadow root'lar dahil TUM video elemanlarina
-  // bakiliyor; biri GERCEKTEN oynuyorsa (paused=false, zaman ilerliyor) secim
-  // yapilip kontrol duruyor.
-  function allVideos(root, out) {
-    var list = root.querySelectorAll('video');
-    for (var i = 0; i < list.length; i++) out.push(list[i]);
-    var all = root.querySelectorAll('*');
-    for (var j = 0; j < all.length; j++) {
-      if (all[j].shadowRoot) allVideos(all[j].shadowRoot, out);
-    }
-    return out;
-  }
   var timer = setInterval(function () {
-    var vids = allVideos(document, []);
-    for (var k = 0; k < vids.length; k++) {
-      if (!vids[k].paused && vids[k].currentTime > 0.2) {
-        clearInterval(timer);
-        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'videoDetected' }));
-        return;
-      }
+    var v = window.__lunaPickVideo();
+    if (v && !v.paused && v.currentTime > 0.2) {
+      clearInterval(timer);
+      window.__lunaSendUp(JSON.stringify({ type: 'videoDetected' }));
     }
   }, 500);
   true;
