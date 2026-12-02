@@ -520,13 +520,14 @@ export default function MediaPickerSheet({
     () => getAllItems(t).filter((i) => i.label.toLowerCase().includes(search.trim().toLowerCase())),
     [search, t]
   );
-  // Her sayfa 3x3 = 9 kart; sayfalar yatay kaydirilir (ilk sayfa eskisiyle AYNI gorunur).
-  const gridPages = useMemo(() => {
-    const pages: GridItem[][] = [];
-    for (let i = 0; i < visibleItems.length; i += 9) pages.push(visibleItems.slice(i, i + 9));
-    return pages;
+  // Her SUTUN dikey 3 kart; yatay kaydirma sutun sutun ilerler (ekranda 3 sutun, son sutunda en fazla 2 bos hucre).
+  const gridColumns = useMemo(() => {
+    const columns: GridItem[][] = [];
+    for (let i = 0; i < visibleItems.length; i += 3) columns.push(visibleItems.slice(i, i + 3));
+    return columns;
   }, [visibleItems]);
   const [gridWidth, setGridWidth] = useState(() => Dimensions.get("window").width - 40);
+  const gridColW = gridWidth / 3;
 
   function reset() {
     setMode("grid");
@@ -976,19 +977,21 @@ export default function MediaPickerSheet({
             </LinearGradient>
             <ScrollView
               horizontal
-              pagingEnabled
+              snapToInterval={gridColW}
+              decelerationRate="fast"
               showsHorizontalScrollIndicator={false}
               onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
             >
-              {gridPages.map((page, pageIndex) => (
-                <View key={pageIndex} style={[styles.list, { width: gridWidth }]}>
-              {page.map((item, index) => {
-                const row = Math.floor(index / 3);
+              {gridColumns.map((column, columnIndex) => (
+                <View key={columnIndex} style={{ width: gridColW }}>
+              {column.map((item, index) => {
+                const row = index;
                 return (
                   <TouchableOpacity
                     key={item.key}
                     style={[
                       styles.listItem,
+                      { width: gridColW },
                       { paddingTop: row === 0 ? 1 : 4.5, paddingBottom: row === 2 ? 6 : 4.5 },
                     ]}
                     onPress={() => selectItem(item.key)}
