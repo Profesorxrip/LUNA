@@ -233,14 +233,31 @@ ${APP_PROMO_DISMISS_JS}
 (function () {
   if (window.__lunaVideoDetect) return;
   window.__lunaVideoDetect = true;
-  // Sayfada <video> elemani GORUNMESI yetmez (cogu sitede onizleme/otomatik
-  // oynatilan sessiz video sayfa acilir acilmaz olusur) - host GERCEKTEN
-  // oynat'a basinca (play olayi) secim yapilir.
-  document.addEventListener('play', function (e) {
-    if (e.target && e.target.tagName === 'VIDEO') {
-      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'videoDetected' }));
+  // Sayfada <video> elemani GORUNMESI yetmez (onizleme/sessiz otomatik video
+  // sayfa acilir acilmaz olusur). "play" olayi dinlemek de yetmedi: bircok site
+  // videoyu shadow DOM icinde oynatiyor, play olayi oradan belgeye ulasmiyor.
+  // Bu yuzden periyodik olarak shadow root'lar dahil TUM video elemanlarina
+  // bakiliyor; biri GERCEKTEN oynuyorsa (paused=false, zaman ilerliyor) secim
+  // yapilip kontrol duruyor.
+  function allVideos(root, out) {
+    var list = root.querySelectorAll('video');
+    for (var i = 0; i < list.length; i++) out.push(list[i]);
+    var all = root.querySelectorAll('*');
+    for (var j = 0; j < all.length; j++) {
+      if (all[j].shadowRoot) allVideos(all[j].shadowRoot, out);
     }
-  }, true);
+    return out;
+  }
+  var timer = setInterval(function () {
+    var vids = allVideos(document, []);
+    for (var k = 0; k < vids.length; k++) {
+      if (!vids[k].paused && vids[k].currentTime > 0.2) {
+        clearInterval(timer);
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'videoDetected' }));
+        return;
+      }
+    }
+  }, 500);
   true;
 })();
 `;
@@ -1298,6 +1315,7 @@ export default function MediaPickerSheet({
               style={styles.webview}
               userAgent={ANDROID_CHROME_USER_AGENT}
               injectedJavaScriptBeforeContentLoaded={EXTERNAL_VIDEO_DETECT_JS}
+              injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
               onNavigationStateChange={(navState) => {
                 externalCurrentUrlRef.current = navState.url;
               }}
@@ -1352,6 +1370,7 @@ export default function MediaPickerSheet({
               source={{ uri: webCurrentUrl! }}
               style={styles.webview}
               injectedJavaScriptBeforeContentLoaded={EXTERNAL_VIDEO_DETECT_JS}
+              injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
               onNavigationStateChange={handleWebNavChange}
               onMessage={(event) => {
                 try {
