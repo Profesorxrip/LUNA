@@ -162,6 +162,9 @@
     "undo": "تراجع",
     "removedFriendUndoMessage": "تمت إزالة {{name}} من الأصدقاء.",
     "declinedUndoMessage": "تم رفض طلب {{name}}.",
+    "acceptedUndoMessage": "تم قبول طلب {{name}}.",
+    "requestSentUndoMessage": "تم إرسال طلب إلى {{name}}.",
+    "requestCancelledUndoMessage": "تم إلغاء الطلب المرسل إلى {{name}}.",
     "unblockConfirmTitle": "إلغاء الحظر",
     "unblockConfirmBody": "هل أنت متأكد أنك تريد إلغاء حظر هذا الشخص؟"
   },

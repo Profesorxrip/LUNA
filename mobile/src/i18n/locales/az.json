@@ -162,6 +162,9 @@
     "undo": "Geri al",
     "removedFriendUndoMessage": "{{name}} dostluqdan çıxarıldı.",
     "declinedUndoMessage": "{{name}} istifadəçisinin sorğusu rədd edildi.",
+    "acceptedUndoMessage": "{{name}} istifadəçisinin sorğusu qəbul edildi.",
+    "requestSentUndoMessage": "{{name}} istifadəçisinə sorğu göndərildi.",
+    "requestCancelledUndoMessage": "{{name}} istifadəçisinə göndərilən sorğu ləğv edildi.",
     "unblockConfirmTitle": "Blokdan Çıxar",
     "unblockConfirmBody": "Bu şəxsin blokunu götürmək istədiyinə əminsən?"
   },

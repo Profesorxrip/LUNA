@@ -162,6 +162,9 @@
     "undo": "Отменить",
     "removedFriendUndoMessage": "{{name}} удалён(а) из друзей.",
     "declinedUndoMessage": "Запрос от {{name}} отклонён.",
+    "acceptedUndoMessage": "Запрос от {{name}} принят.",
+    "requestSentUndoMessage": "Запрос отправлен {{name}}.",
+    "requestCancelledUndoMessage": "Запрос для {{name}} отменён.",
     "unblockConfirmTitle": "Разблокировать",
     "unblockConfirmBody": "Ты уверен(а), что хочешь разблокировать этого человека?"
   },

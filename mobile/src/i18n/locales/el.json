@@ -162,6 +162,9 @@
     "undo": "Αναίρεση",
     "removedFriendUndoMessage": "Ο/Η {{name}} αφαιρέθηκε από τους φίλους.",
     "declinedUndoMessage": "Το αίτημα του/της {{name}} απορρίφθηκε.",
+    "acceptedUndoMessage": "Το αίτημα του/της {{name}} έγινε αποδεκτό.",
+    "requestSentUndoMessage": "Το αίτημα στάλθηκε στον/στην {{name}}.",
+    "requestCancelledUndoMessage": "Το αίτημα προς τον/την {{name}} ακυρώθηκε.",
     "unblockConfirmTitle": "Άρση αποκλεισμού",
     "unblockConfirmBody": "Είσαι σίγουρος/η ότι θέλεις να άρεις τον αποκλεισμό αυτού του ατόμου;"
   },

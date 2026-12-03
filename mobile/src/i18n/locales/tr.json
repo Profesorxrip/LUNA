@@ -162,6 +162,9 @@
     "undo": "Geri Al",
     "removedFriendUndoMessage": "{{name}} arkadaşlıktan çıkarıldı.",
     "declinedUndoMessage": "{{name}} kullanıcısının isteği reddedildi.",
+    "acceptedUndoMessage": "{{name}} kullanıcısının isteği onaylandı.",
+    "requestSentUndoMessage": "{{name}} kullanıcısına istek gönderildi.",
+    "requestCancelledUndoMessage": "{{name}} kullanıcısına gönderilen istek iptal edildi.",
     "unblockConfirmTitle": "Engeli Kaldır",
     "unblockConfirmBody": "Bu kişinin engelini kaldırmak istediğinize emin misiniz?"
   },

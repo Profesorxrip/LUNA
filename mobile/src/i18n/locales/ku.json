@@ -162,6 +162,9 @@
     "undo": "Vegerîne",
     "removedFriendUndoMessage": "{{name}} ji hevaltiyê hat derxistin.",
     "declinedUndoMessage": "Daxwaza {{name}} hat red kirin.",
+    "acceptedUndoMessage": "Daxwaza {{name}} hat pejirandin.",
+    "requestSentUndoMessage": "Daxwaz ji {{name}} re hat şandin.",
+    "requestCancelledUndoMessage": "Daxwaza ji {{name}} re hat betal kirin.",
     "unblockConfirmTitle": "Astengê Rake",
     "unblockConfirmBody": "Tu bawer î ku dixwazî astengê vî kesî rakî?"
   },

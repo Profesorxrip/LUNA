@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, Animated, PanResponder } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { ChevronLeft, CircleArrowDown, Users, UserGroup, Clock, Bell } from "lucide-react-native";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
-import { getSocket, FriendUser, RecentRoommate, DMMessage } from "../services/socket";
+import { getSocket, FriendUser, RecentRoommate } from "../services/socket";
 import { theme } from "../theme";
 import AppBackground from "../components/AppBackground";
 import Avatar from "../components/Avatar";
@@ -92,17 +92,6 @@ const ACCENT = "#0EA5E9";
 const TEXT = "#F5F0E6";
 const MUTED = "#9A8F80";
 
-function relativeTime(ts: number, t: (key: string, opts?: any) => string): string {
-  const diffMs = Date.now() - ts;
-  const min = Math.floor(diffMs / 60000);
-  if (min < 1) return t("friends.justNow");
-  if (min < 60) return t("friends.minutesAgo", { count: min });
-  const hour = Math.floor(min / 60);
-  if (hour < 24) return t("friends.hoursAgo", { count: hour });
-  const day = Math.floor(hour / 24);
-  return t("friends.daysAgo", { count: day });
-}
-
 /** Rave'in "Arkadaslar" ekraninin yapisinin bir kopyasi - Discover'daki
  * cark/kesif basligini paylasir, altta 3 sekmeli (Arkadaslar / Son
  * Zamanlarda / Engellendi) bir liste - LUNA'nin siyah/yesil temasiyla.
@@ -126,7 +115,7 @@ export default function FriendsScreen({
   hideFriendActions = false,
   onOpenGroup,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const socket = getSocket();
   // hideInviteExtras modunda (VoiceCallScreen "Arama Ekle") basliga - diger
   // basliklarin (UserProfileScreen.tsx "Gönderi Oluştur" vb.) kullandigi
@@ -160,7 +149,6 @@ export default function FriendsScreen({
   const [incoming, setIncoming] = useState<FriendUser[]>([]);
   const [blocked, setBlocked] = useState<FriendUser[]>([]);
   const [recentRoommates, setRecentRoommates] = useState<RecentRoommate[]>([]);
-  const [previews, setPreviews] = useState<Record<string, DMMessage | null>>({});
   const [loading, setLoading] = useState(true);
   // "Son Zamanlarda" sekmesinde bu oturumda istek gonderilen kullanicilar -
   // sunucu bize ayrica "giden istekler" listesi dondurmedigi icin (bkz.
@@ -186,7 +174,8 @@ export default function FriendsScreen({
   // penceresi aciliyor; bu surede "Geri Al"a basilirsa sunucuya HICBIR SEY
   // gonderilmeden satir geri gelir, basilmazsa sure dolunca gercek istek
   // (friend:remove / friend:respond) gonderilir.
-  const [undoBanner, setUndoBanner] = useState<{ message: string; onUndo: () => void } | null>(null);
+  const [undoBanner, setUndoBanner] = useState<{ id: number; message: string; onUndo: () => void } | null>(null);
+  const undoIdRef = useRef(0);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingCommitRef = useRef<(() => void) | null>(null);
 
@@ -210,7 +199,9 @@ export default function FriendsScreen({
       setUndoBanner(null);
       onCommit();
     }, 4000);
+    undoIdRef.current += 1;
     setUndoBanner({
+      id: undoIdRef.current,
       message,
       onUndo: () => {
         if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
@@ -222,6 +213,17 @@ export default function FriendsScreen({
     });
   }
 
+  // Geri Al kutusu saga kaydirilarak kapatilinca islem 4 sn beklenmeden
+  // HEMEN gerceklesir (geri alma sansindan vazgecilmis sayilir).
+  function dismissUndo() {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = null;
+    const commit = pendingCommitRef.current;
+    pendingCommitRef.current = null;
+    setUndoBanner(null);
+    commit?.();
+  }
+
   const refresh = useCallback(() => {
     socket.emit("friends:list", {}, (res: any) => {
       setLoading(false);
@@ -230,11 +232,6 @@ export default function FriendsScreen({
       setIncoming(res.incoming);
       setBlocked(res.blocked);
       setRecentRoommates(res.recentRoommates || []);
-      res.friends.forEach((f: FriendUser) => {
-        socket.emit("dm:preview", { withUserId: f.userId }, (r: any) => {
-          if (r?.ok) setPreviews((prev) => ({ ...prev, [f.userId]: r.lastMessage }));
-        });
-      });
     });
   }, []);
 
@@ -254,8 +251,21 @@ export default function FriendsScreen({
     };
   }, [refresh]);
 
+  // Onayla da Reddet gibi 4 sn "Geri Al" sansi veriyor: istek listeden
+  // hemen kalkip arkadaslara eklenir, sunucuya ancak sure dolunca gider.
   function accept(fromUserId: string) {
-    socket.emit("friend:respond", { fromUserId, accept: true }, () => refresh());
+    const target = incoming.find((f) => f.userId === fromUserId);
+    if (!target) return;
+    setIncoming((prev) => prev.filter((f) => f.userId !== fromUserId));
+    setFriends((prev) => (prev.some((f) => f.userId === fromUserId) ? prev : [target, ...prev]));
+    scheduleUndo(
+      t("friends.acceptedUndoMessage", { name: target.name }),
+      () => {
+        setFriends((prev) => prev.filter((f) => f.userId !== fromUserId));
+        setIncoming((prev) => [target, ...prev]);
+      },
+      () => socket.emit("friend:respond", { fromUserId, accept: true }, () => refresh())
+    );
   }
 
   function decline(fromUserId: string) {
@@ -281,6 +291,42 @@ export default function FriendsScreen({
         showAlert(t("friends.requestFailedTitle"), t("friends.requestFailedBody"));
       }
     });
+  }
+
+  // Son Zamanlarda'daki "Arkadas Ekle" / "Iptal Et" butonlari da Reddet ve
+  // Onayla gibi 4 sn "Geri Al" sansi veriyor: buton hemen degisir, istek
+  // sunucuya ancak sure dolunca gider.
+  function sendFriendRequestWithUndo(target: { userId: string; name: string }) {
+    const { userId } = target;
+    const removeSent = () =>
+      setSentRequests((prev) => {
+        const next = new Set(prev);
+        next.delete(userId);
+        return next;
+      });
+    setSentRequests((prev) => new Set(prev).add(userId));
+    scheduleUndo(t("friends.requestSentUndoMessage", { name: target.name }), removeSent, () =>
+      socket.emit("friend:request", { toUserId: userId }, (res: any) => {
+        if (!res?.ok) {
+          removeSent();
+          showAlert(t("friends.requestFailedTitle"), t("friends.requestFailedBody"));
+        }
+      })
+    );
+  }
+
+  function cancelSentRequestWithUndo(target: { userId: string; name: string }) {
+    const { userId } = target;
+    setSentRequests((prev) => {
+      const next = new Set(prev);
+      next.delete(userId);
+      return next;
+    });
+    scheduleUndo(
+      t("friends.requestCancelledUndoMessage", { name: target.name }),
+      () => setSentRequests((prev) => new Set(prev).add(userId)),
+      () => socket.emit("friend:cancel", { toUserId: userId }, () => {})
+    );
   }
 
   function cancelSentRequest(toUserId: string, onDone?: () => void) {
@@ -385,10 +431,16 @@ export default function FriendsScreen({
   // sadece yazi ve onPress degisiyor.
   function renderActionPill(label: string, onPress: () => void, compact = false) {
     return (
-      <TouchableOpacity style={styles.removeFriendPillButton} onPress={onPress}>
+      <TouchableOpacity
+        style={styles.removeFriendPillButton}
+        onPress={onPress}
+        // onLongPress verilmezse basili tutup birakmak onPress'i tetikliyor;
+        // bos fonksiyon basili tutmayi TUM pill butonlarinda etkisiz yapar.
+        onLongPress={() => {}}
+      >
         <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.removeFriendPillBorder}>
           <View style={[styles.removeFriendPillInner, compact && styles.removeFriendPillInnerCompact]}>
-            <Text style={styles.removeFriendPillText}>{label.toUpperCase()}</Text>
+            <Text style={styles.removeFriendPillText}>{label.toLocaleUpperCase(i18n.language)}</Text>
           </View>
         </LinearGradient>
       </TouchableOpacity>
@@ -679,7 +731,6 @@ export default function FriendsScreen({
           }
           ListEmptyComponent={loading ? <LoadingView /> : <Text style={styles.emptyText}>{t("friends.noFriendsYet")}</Text>}
           renderItem={({ item }) => {
-            const preview = previews[item.userId];
             const isSelected = selected.has(item.userId);
             return (
               <TouchableOpacity
@@ -687,19 +738,20 @@ export default function FriendsScreen({
                 onPress={() =>
                   effectiveInviteMode
                     ? toggleSelect(item.userId)
-                    : onOpenDM({ userId: item.userId, name: item.name, handle: item.handle ?? undefined })
+                    : onOpenParticipant({ userId: item.userId, name: item.name, handle: item.handle ?? undefined })
                 }
-                onLongPress={() => !effectiveInviteMode && openProfileCard({ ...item, isFriend: true })}
+                // Basili tutmak bilerek HICBIR SEY yapmiyor - onLongPress hic
+                // verilmezse parmak kalkinca normal "bas" (onPress) gibi
+                // calisip profili aciyordu.
+                onLongPress={() => {}}
               >
                 <Avatar name={item.name} avatarUrl={item.avatarUrl} size={48} isFriend />
                 <View style={styles.rowText}>
-                  <Text style={styles.rowName}>{item.name}</Text>
-                  {preview && !effectiveInviteMode ? (
-                    <Text style={styles.rowPreview} numberOfLines={1}>
-                      {preview.text} · {relativeTime(preview.createdAt, t)}
+                  <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
+                  {!!item.handle && (
+                    <Text style={styles.rowHandle} numberOfLines={1}>
+                      @{item.handle}
                     </Text>
-                  ) : (
-                    !!item.handle && <Text style={styles.rowHandle}>@{item.handle}</Text>
                   )}
                 </View>
                 {!effectiveInviteMode && !hideFriendActions && renderActionPill(t("profileOptions.removeFriend"), () => removeFriendFromCard(item))}
@@ -733,11 +785,11 @@ export default function FriendsScreen({
                       ? toggleSelect(item.userId)
                       : onOpenParticipant({ userId: item.userId, name: item.name, handle: item.handle ?? undefined })
                   }
-                  onLongPress={() => !effectiveInviteMode && openProfileCard({ ...item, isFriend: friendIds.has(item.userId) })}
+                  onLongPress={() => {}}
                 >
                   <Avatar name={item.name} avatarUrl={item.avatarUrl} size={48} isFriend={friendIds.has(item.userId)} />
                   <View style={styles.rowText}>
-                    <Text style={styles.rowName}>{item.name}</Text>
+                    <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
                     {!!item.handle && (
                       <Text style={styles.rowHandle} numberOfLines={1}>
                         @{item.handle}
@@ -754,8 +806,8 @@ export default function FriendsScreen({
                   {friendIds.has(item.userId)
                     ? renderActionPill(t("profileOptions.removeFriend"), () => removeFriendFromCard(item))
                     : sentRequests.has(item.userId)
-                    ? renderActionPill(t("friends.cancelRequestShort"), () => cancelSentRequest(item.userId))
-                    : renderActionPill(t("profileOptions.addFriend"), () => sendFriendRequest(item.userId))}
+                    ? renderActionPill(t("friends.cancelRequestShort"), () => cancelSentRequestWithUndo(item))
+                    : renderActionPill(t("profileOptions.addFriend"), () => sendFriendRequestWithUndo(item))}
                   {effectiveInviteMode && (
                     <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
                       <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
@@ -782,17 +834,23 @@ export default function FriendsScreen({
           ListEmptyComponent={loading ? <LoadingView /> : <Text style={styles.emptyText}>{t("friends.noPendingRequests")}</Text>}
           renderItem={({ item }) => (
             <View style={styles.row}>
-              <Avatar name={item.name} avatarUrl={item.avatarUrl} size={48} />
-              <View style={styles.rowText}>
-                <Text style={styles.rowName} numberOfLines={1}>
-                  {item.name}
-                </Text>
-                {!!item.handle && (
-                  <Text style={styles.rowHandle} numberOfLines={1}>
-                    @{item.handle}
+              <TouchableOpacity
+                style={styles.rowMain}
+                onPress={() => onOpenParticipant({ userId: item.userId, name: item.name, handle: item.handle ?? undefined })}
+                onLongPress={() => {}}
+              >
+                <Avatar name={item.name} avatarUrl={item.avatarUrl} size={48} />
+                <View style={styles.rowText}>
+                  <Text style={styles.rowName} numberOfLines={1}>
+                    {item.name}
                   </Text>
-                )}
-              </View>
+                  {!!item.handle && (
+                    <Text style={styles.rowHandle} numberOfLines={1}>
+                      @{item.handle}
+                    </Text>
+                  )}
+                </View>
+              </TouchableOpacity>
               <View style={styles.requestActions}>
                 {/* Eskiden KUCUK, ciplak X/tik ikonlariydi - artik Arkadaslar/
                     Son Zamanlarda'daki AYNI gradyan pill buton (renderActionPill),
@@ -820,8 +878,8 @@ export default function FriendsScreen({
               <View style={styles.row}>
                 <Avatar name={item.name} avatarUrl={item.avatarUrl} size={48} />
                 <View style={styles.rowText}>
-                  <Text style={styles.rowName}>{item.name}</Text>
-                  {!!item.handle && <Text style={styles.rowHandle}>@{item.handle}</Text>}
+                  <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
+                  {!!item.handle && <Text style={styles.rowHandle} numberOfLines={1}>@{item.handle}</Text>}
                 </View>
                 {inviteMode ? (
                   <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
@@ -932,19 +990,66 @@ export default function FriendsScreen({
           Navigator'da sekme cubugunu ICERMEDIGI icin) 20px ustunde, profildeki
           "..." menusuyle (visibilityMenu, #15202B) AYNI renkte. */}
       {undoBanner && (
-        <View style={styles.undoBanner}>
-          {/* Kullanicinin gonderdigi referans gorselden cikarilmis ikon
-              (bkz. CustomIcons.tsx UndoArrowIcon) - mesajin hemen solunda. */}
-          <Icon name="undoArrow" size={18} color={TEXT} />
-          <Text style={styles.undoBannerText} numberOfLines={1}>
-            {undoBanner.message}
-          </Text>
-          <TouchableOpacity onPress={undoBanner.onUndo} hitSlop={8}>
-            <Text style={styles.undoBannerAction}>{t("friends.undo")}</Text>
-          </TouchableOpacity>
-        </View>
+        <SwipeableUndoBanner
+          key={undoBanner.id}
+          message={undoBanner.message}
+          undoLabel={t("friends.undo")}
+          onUndo={undoBanner.onUndo}
+          onDismiss={dismissUndo}
+        />
       )}
     </View>
+  );
+}
+
+// Geri Al kutusu - saga kaydirinca kapanir. Yeterince kaydirilmazsa
+// (80px'ten az ve hizli bir firlatma degilse) yerine geri yaylanir.
+function SwipeableUndoBanner({
+  message,
+  undoLabel,
+  onUndo,
+  onDismiss,
+}: {
+  message: string;
+  undoLabel: string;
+  onUndo: () => void;
+  onDismiss: () => void;
+}) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+  const pan = useRef(
+    PanResponder.create({
+      // Sadece belirgin YATAY kaydirmada devreye girer; "Geri Al"a dokunmak
+      // normal sekilde calismaya devam eder.
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+      // Parmak yazinin/ikonun ustunden baslasa da kaydirmayi kutu yakalasin.
+      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+      onPanResponderMove: (_, g) => translateX.setValue(Math.max(0, g.dx)),
+      onPanResponderRelease: (_, g) => {
+        if (g.dx > 80 || g.vx > 0.5) {
+          Animated.timing(translateX, { toValue: 500, duration: 180, useNativeDriver: true }).start(() => dismissRef.current());
+        } else {
+          Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+        }
+      },
+      onPanResponderTerminate: () => Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start(),
+    })
+  ).current;
+  const opacity = translateX.interpolate({ inputRange: [0, 250], outputRange: [1, 0], extrapolate: "clamp" });
+
+  return (
+    <Animated.View style={[styles.undoBanner, { transform: [{ translateX }], opacity }]} {...pan.panHandlers}>
+      {/* Kullanicinin gonderdigi referans gorselden cikarilmis ikon
+          (bkz. CustomIcons.tsx UndoArrowIcon) - mesajin hemen solunda. */}
+      <Icon name="undoArrow" size={18} color={TEXT} />
+      <Text style={styles.undoBannerText} numberOfLines={1}>
+        {message}
+      </Text>
+      <TouchableOpacity onPress={onUndo} hitSlop={8}>
+        <Text style={styles.undoBannerAction}>{undoLabel}</Text>
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 
@@ -1027,8 +1132,11 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   tabIconBtn: { padding: 6 },
-  tabIconDivider: { height: 1, marginBottom: 4 },
-  listContent: { paddingHorizontal: 16, paddingBottom: 100 },
+  tabIconDivider: { height: 1 },
+  // Ust sekme cizgisinin altindaki bosluk kaldirildi: ilk satirin kendi
+  // 12px ust bosluguna (row.paddingVertical) da -12 ile geri cekiliyor,
+  // boylece ilk kisi cizginin hemen altindan basliyor.
+  listContent: { paddingHorizontal: 16, paddingBottom: 100, marginTop: -12 },
   emptyText: { color: MUTED, textAlign: "center", marginTop: 60, fontSize: 14 },
   row: {
     flexDirection: "row",
@@ -1058,7 +1166,6 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   rowName: { color: TEXT, fontSize: 14, fontWeight: "700" },
   rowHandle: { color: MUTED, fontSize: 12, fontWeight: "500", lineHeight: 16, marginTop: 2 },
-  rowPreview: { color: MUTED, fontSize: 12, fontWeight: "500", lineHeight: 16, marginTop: 2 },
   // UserProfileScreen.tsx'teki "Takip Et" pill'iyle (pillGradientBorder/
   // pillInner) AYNI mavi-beyaz gradyan cerceve deseni - satira sigsin diye
   // kucultulmus olcekte.

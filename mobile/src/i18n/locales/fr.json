@@ -162,6 +162,9 @@
     "undo": "Annuler",
     "removedFriendUndoMessage": "{{name}} a été retiré(e) des amis.",
     "declinedUndoMessage": "La demande de {{name}} a été refusée.",
+    "acceptedUndoMessage": "La demande de {{name}} a été acceptée.",
+    "requestSentUndoMessage": "Demande envoyée à {{name}}.",
+    "requestCancelledUndoMessage": "La demande envoyée à {{name}} a été annulée.",
     "unblockConfirmTitle": "Débloquer",
     "unblockConfirmBody": "Veux-tu vraiment débloquer cette personne ?"
   },

@@ -162,6 +162,9 @@
     "undo": "Rückgängig",
     "removedFriendUndoMessage": "{{name}} wurde aus den Freunden entfernt.",
     "declinedUndoMessage": "Die Anfrage von {{name}} wurde abgelehnt.",
+    "acceptedUndoMessage": "Die Anfrage von {{name}} wurde angenommen.",
+    "requestSentUndoMessage": "Anfrage an {{name}} gesendet.",
+    "requestCancelledUndoMessage": "Anfrage an {{name}} wurde zurückgezogen.",
     "unblockConfirmTitle": "Blockierung aufheben",
     "unblockConfirmBody": "Möchtest du die Blockierung dieser Person wirklich aufheben?"
   },

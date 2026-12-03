@@ -44,7 +44,7 @@ export default function Avatar({ name, size = 28, avatarUrl, isFriend = false, r
           ortalı mı" sorusu, eski sabit marginTop:-1 butun boyutlarda
           AYNI -0.5px'lik tutarli bir kaymaya sebep oluyordu). */}
       <Text style={[styles.text, fontsLoaded && styles.textFontLoaded, { fontSize: size * 0.45 }]}>
-        {name.trim().charAt(0).toUpperCase() || "?"}
+        {(Array.from(name.trim())[0] ?? "").toUpperCase() || "?"}
       </Text>
     </View>
   );

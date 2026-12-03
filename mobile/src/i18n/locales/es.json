@@ -162,6 +162,9 @@
     "undo": "Deshacer",
     "removedFriendUndoMessage": "{{name}} eliminado de tus amigos.",
     "declinedUndoMessage": "Se rechazó la solicitud de {{name}}.",
+    "acceptedUndoMessage": "Se aceptó la solicitud de {{name}}.",
+    "requestSentUndoMessage": "Solicitud enviada a {{name}}.",
+    "requestCancelledUndoMessage": "Se canceló la solicitud enviada a {{name}}.",
     "unblockConfirmTitle": "Desbloquear",
     "unblockConfirmBody": "¿Seguro que quieres desbloquear a esta persona?"
   },
