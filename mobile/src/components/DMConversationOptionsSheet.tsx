@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Pin, PinOff, Bell, BellOff, Archive, ArchiveRestore, Circle, Check, Trash } from "lucide-react-native";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
+import { upper } from "../utils/upper";
 
 export interface DMConversationOptionsTarget {
   peerId: string;
@@ -110,7 +111,7 @@ export default function DMConversationOptionsSheet({
                 <Image source={{ uri: target.avatarUrl }} style={styles.photo} />
               ) : (
                 <View style={[styles.photo, styles.photoPlaceholder, { backgroundColor: colorForName(target.name) }]}>
-                  <Text style={styles.photoInitial}>{target.name.trim().charAt(0).toUpperCase() || "?"}</Text>
+                  <Text style={styles.photoInitial}>{upper(target.name.trim().charAt(0)) || "?"}</Text>
                 </View>
               )}
               <Text style={styles.name} numberOfLines={1}>
@@ -136,7 +137,7 @@ export default function DMConversationOptionsSheet({
                           numberOfLines={1}
                           adjustsFontSizeToFit
                         >
-                          {row.label}
+                          {upper(row.label)}
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -189,7 +190,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     fontWeight: "700",
     letterSpacing: 0.5,
-    textTransform: "uppercase",
     textAlign: "left",
     textAlignVertical: "center",
     includeFontPadding: false,

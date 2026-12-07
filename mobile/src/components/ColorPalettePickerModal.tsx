@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LinearGradient } from "expo-linear-gradient";
 import { theme } from "../theme";
 import { clamp, hsvToRgb, rgbToHex, hexToRgb, rgbToHsv, hexToHsv, STICKER_COLORS } from "../utils/colorMath";
+import { upper } from "../utils/upper";
 
 /** Gokkusagi dugmesiyle acilan GERCEK HSV renk secici (doygunluk/parlaklik
  * karesi + ton cubugu + hex girisi + hizli renk listesi) - SendMediaSheet
@@ -144,7 +145,7 @@ export default function ColorPalettePickerModal({
 
           <LinearGradient colors={["#FFFFFF", "#38BDF8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.paletteDoneGradientBorder}>
             <TouchableOpacity style={styles.paletteDoneBtnDark} onPress={onClose}>
-              <Text style={styles.paletteDoneBtnDarkText}>{t("sendMedia.colorPaletteDone")}</Text>
+              <Text style={styles.paletteDoneBtnDarkText}>{upper(t("sendMedia.colorPaletteDone"))}</Text>
             </TouchableOpacity>
           </LinearGradient>
         </TouchableOpacity>
@@ -210,5 +211,5 @@ const styles = StyleSheet.create({
   paletteQuickRow: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 20 },
   paletteDoneGradientBorder: { borderRadius: 10, padding: 2 },
   paletteDoneBtnDark: { backgroundColor: "#000000", borderRadius: 8, paddingVertical: 14, alignItems: "center" },
-  paletteDoneBtnDarkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2, textTransform: "uppercase" },
+  paletteDoneBtnDarkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2 },
 });

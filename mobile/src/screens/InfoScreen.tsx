@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import Icon from "../components/Icon";
+import { upper } from "../utils/upper";
 
 export interface InfoSection {
   heading?: string;
@@ -28,7 +29,7 @@ export default function InfoScreen({ title, sections, onBack }: Props) {
           <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.backTouch}>
             <Icon name="chevronLeft" size={22} color="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={[styles.titleCentered, fontsLoaded && styles.titleCenteredFontLoaded]}>{title}</Text>
+          <Text style={[styles.titleCentered, fontsLoaded && styles.titleCenteredFontLoaded]}>{upper(title)}</Text>
           <View style={styles.headerSpacer} />
         </View>
       )}

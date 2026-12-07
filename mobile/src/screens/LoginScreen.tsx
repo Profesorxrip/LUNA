@@ -23,6 +23,7 @@ import { GoogleIcon } from "../components/SocialAuthIcons";
 import AppBackground from "../components/AppBackground";
 import { LANGUAGES, setAppLanguage, LanguageCode } from "../i18n";
 import LunaLogo from "../components/LunaLogo";
+import { upper } from "../utils/upper";
 import TermsScreen from "./TermsScreen";
 import PrivacyScreen from "./PrivacyScreen";
 
@@ -184,7 +185,7 @@ export default function LoginScreen() {
       <LunaLogo width={280} style={styles.logoWrap} />
 
       <Text style={[styles.tagline, fontsLoaded && styles.taglineFontLoaded]}>
-        {t("login.tagline")}
+        {upper(t("login.tagline"))}
       </Text>
 
       <View style={[styles.providerRow, emailStep !== "closed" && styles.providerRowCompact]}>
@@ -420,11 +421,13 @@ const styles = StyleSheet.create({
   },
   languageButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
   languageOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 32 },
-  languageSheet: { backgroundColor: "#15202B", borderRadius: 18, paddingVertical: 8, maxHeight: 420, overflow: "hidden" },
+  languageSheet: { backgroundColor: "#15202B", borderRadius: 18, paddingVertical: 8, maxHeight: 536, overflow: "hidden" },
   // maxHeight burada (SADECE disaridaki kapta degil) olmali - yoksa
   // ScrollView kendi kaydirilabilir alanini hic kurmuyor, disaridaki
   // overflow:hidden icerigi kirpiyor ama kaydirma calismiyordu.
-  languageScroll: { maxHeight: 404 },
+  // 10 dilin tamami sigsin diye (son satir yarim kesik kaliyordu) 404'ten
+  // 520'ye cikarildi.
+  languageScroll: { maxHeight: 520 },
   languageRow: {
     flexDirection: "row",
     alignItems: "center",

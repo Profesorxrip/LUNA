@@ -18,6 +18,7 @@ import { DMPeer } from "./DMScreen";
 import { GroupPeer } from "./GroupChatScreen";
 import { supabase } from "../services/supabase";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
+import { upper } from "../utils/upper";
 
 interface Props {
   onBack: () => void;
@@ -440,7 +441,7 @@ export default function FriendsScreen({
       >
         <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.removeFriendPillBorder}>
           <View style={[styles.removeFriendPillInner, compact && styles.removeFriendPillInnerCompact]}>
-            <Text style={styles.removeFriendPillText}>{label.toLocaleUpperCase(i18n.language)}</Text>
+            <Text style={styles.removeFriendPillText}>{upper(label, i18n.language)}</Text>
           </View>
         </LinearGradient>
       </TouchableOpacity>
@@ -594,7 +595,7 @@ export default function FriendsScreen({
             </View>
           </TouchableOpacity>
           <Text style={[styles.editHeaderTitle, headerFontLoaded && styles.editHeaderTitleFontLoaded]}>
-            {groupPickerActive ? t("friends.selectMembersTitle") : headerTitle ?? t("friends.addToCallTitle")}
+            {upper(groupPickerActive ? t("friends.selectMembersTitle") : headerTitle ?? t("friends.addToCallTitle"))}
           </Text>
           {headerSendButton && selected.size > 0 ? (
             <TouchableOpacity
@@ -925,11 +926,13 @@ export default function FriendsScreen({
                 onPress={() => (groupPickerActive ? setGroupInfoVisible(true) : onSendInvites?.(Array.from(selected)))}
               >
                 <Text style={styles.inviteButtonDarkText}>
-                  {groupPickerActive
-                    ? t("friends.groupNextButton", { count: selected.size })
-                    : confirmButtonLabel
-                    ? confirmButtonLabel(selected.size)
-                    : t("friends.sendInvites", { count: selected.size })}
+                  {upper(
+                    groupPickerActive
+                      ? t("friends.groupNextButton", { count: selected.size })
+                      : confirmButtonLabel
+                      ? confirmButtonLabel(selected.size)
+                      : t("friends.sendInvites", { count: selected.size })
+                  )}
                 </Text>
               </TouchableOpacity>
             </LinearGradient>
@@ -1247,7 +1250,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: "center",
   },
-  inviteButtonDarkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2, textTransform: "uppercase" },
+  inviteButtonDarkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2 },
   // UserProfileScreen.tsx'teki visibilityMenu (profildeki "..." menusu) ile
   // AYNI renk (#15202B) - kullanicinin "profildeki 3 noktaya basinca acilan
   // kutunun renginde olsun" istegi.

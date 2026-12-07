@@ -12,6 +12,7 @@ import LoadingView from "../components/LoadingView";
 import PlatformBadge, { badgeAspectRatio } from "../components/PlatformBadge";
 import type { PlatformKey } from "../components/PlatformLogo";
 import { triggerHaptic } from "../utils/haptics";
+import { upper } from "../utils/upper";
 
 interface Props {
   onBack: () => void;
@@ -261,7 +262,7 @@ function DailyHoursChart({
 
   return (
     <View style={chartStyles.wrap}>
-      <Text style={chartStyles.title}>{t("userProfile.dailyHoursChart")}</Text>
+      <Text style={chartStyles.title}>{upper(t("userProfile.dailyHoursChart"))}</Text>
 
       <View style={chartStyles.tabsRow}>
         {RANGES.map((r) => {
@@ -423,7 +424,7 @@ function BreakdownDonutChart({
 
   return (
     <View style={chartStyles.wrap}>
-      <Text style={chartStyles.title}>{title}</Text>
+      <Text style={chartStyles.title}>{upper(title)}</Text>
       <View style={donutStyles.row}>
         <View style={donutStyles.svgWrap}>
           <Svg width={DONUT_SIZE} height={DONUT_SIZE}>
@@ -574,7 +575,7 @@ const donutStyles = StyleSheet.create({
 
 const chartStyles = StyleSheet.create({
   wrap: { marginTop: 20, paddingTop: 18 },
-  title: { color: "rgba(255,255,255,0.65)", fontSize: 12.5, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", marginBottom: 14 },
+  title: { color: "rgba(255,255,255,0.65)", fontSize: 12.5, fontWeight: "700", letterSpacing: 1, marginBottom: 14 },
   tabsRow: { flexDirection: "row", gap: 6, marginBottom: 12 },
   tab: { flex: 1, paddingVertical: 7, borderRadius: 10, alignItems: "center", backgroundColor: "rgba(255,255,255,0.06)" },
   tabActive: { backgroundColor: "#FFFFFF" },
@@ -702,7 +703,7 @@ export default function StatsScreen({ onBack }: Props) {
         <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.backTouch}>
           <Icon name="chevronLeft" size={22} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{t("profile.statsTitle")}</Text>
+        <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("profile.statsTitle"))}</Text>
         <View style={styles.headerSpacer} />
       </View>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>

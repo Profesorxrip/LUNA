@@ -1,6 +1,7 @@
 import { Image, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFonts, Inter_700Bold } from "@expo-google-fonts/inter";
+import { upper } from "../utils/upper";
 
 const COLORS = ["#F97316", "#10B981", "#3B82F6", "#EC4899", "#EAB308", "#8B5CF6", "#14B8A6"];
 
@@ -44,7 +45,7 @@ export default function Avatar({ name, size = 28, avatarUrl, isFriend = false, r
           ortalı mı" sorusu, eski sabit marginTop:-1 butun boyutlarda
           AYNI -0.5px'lik tutarli bir kaymaya sebep oluyordu). */}
       <Text style={[styles.text, fontsLoaded && styles.textFontLoaded, { fontSize: size * 0.45 }]}>
-        {(Array.from(name.trim())[0] ?? "").toUpperCase() || "?"}
+        {upper(Array.from(name.trim())[0] ?? "") || "?"}
       </Text>
     </View>
   );

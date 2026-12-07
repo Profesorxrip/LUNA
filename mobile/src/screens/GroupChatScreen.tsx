@@ -12,6 +12,7 @@ import {
   Platform,
   ActivityIndicator,
   Modal,
+  Linking,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
@@ -84,8 +85,10 @@ import { getRecentMusic, addRecentMusic } from "../utils/recentMusic";
 import FriendsScreen from "./FriendsScreen";
 import { getSocket, GroupMessage, GroupReply, GroupPinnedMessage, GroupDetail, GroupMember } from "../services/socket";
 import { formatMessageTime } from "../utils/time";
+import { splitLinks, isEmojiOnly } from "../utils/messageText";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { uploadWithProgress } from "../utils/uploadWithProgress";
+import { upper } from "../utils/upper";
 import { supabase } from "../services/supabase";
 
 const BUBBLE_MINE_COLOR = "#2E799E";
@@ -367,8 +370,24 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, onTa
               <>
                 <ChatImageBubble uri={item.mediaUrl} isAdult={item.isAdult} size={280} senderName={item.fromName} sentAt={item.createdAt} onReply={onReply} />
               </>
+            ) : isEmojiOnly(item.text) ? (
+              <Text style={styles.bubbleTextEmojiOnly}>{item.text}</Text>
             ) : (
-              <Text style={styles.bubbleText}>{item.text}</Text>
+              <Text style={styles.bubbleText}>
+                {splitLinks(item.text).map((part, i) =>
+                  part.url ? (
+                    <Text
+                      key={i}
+                      style={[styles.bubbleLink, isMine && styles.bubbleLinkMine]}
+                      onPress={() => Linking.openURL(part.url!).catch(() => {})}
+                    >
+                      {part.text}
+                    </Text>
+                  ) : (
+                    part.text
+                  )
+                )}
+              </Text>
             )}
             {hasMediaCaption && <Text style={styles.mediaCaption}>{item.text}</Text>}
             {!isViewOnceBadgeRow && !isVoiceConsumedBadgeRow && (
@@ -1857,7 +1876,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                         setEmojiPanelVisible(false);
                       }}
                     />
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginLeft: -33 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <TouchableOpacity
                         onPress={() => {
                           Keyboard.dismiss();
@@ -2084,7 +2103,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               style={[styles.reportSubmitGradientBorder, !reportReason.trim() && styles.reportSubmitBtnDisabled]}
             >
               <TouchableOpacity style={styles.reportSubmitBtnDark} onPress={submitReport} disabled={!reportReason.trim()}>
-                <Text style={styles.reportSubmitBtnDarkText}>{t("dm.reportSend")}</Text>
+                <Text style={styles.reportSubmitBtnDarkText}>{upper(t("dm.reportSend"))}</Text>
               </TouchableOpacity>
             </LinearGradient>
           </TouchableOpacity>
@@ -2227,6 +2246,10 @@ const styles = StyleSheet.create({
   bubbleMine: { backgroundColor: BUBBLE_MINE_COLOR },
   bubbleTheirs: { backgroundColor: "#1E293B" },
   bubbleText: { color: TEXT, fontSize: 16, lineHeight: 21 },
+  // DMScreen.tsx ile AYNI: tek emojilik mesaj buyuk, baglantilar tiklanabilir.
+  bubbleTextEmojiOnly: { color: TEXT, fontSize: 40, lineHeight: 48 },
+  bubbleLink: { color: "#7DD3FC", textDecorationLine: "underline" },
+  bubbleLinkMine: { color: "#FFFFFF" },
   mediaCaption: { color: TEXT, fontSize: 14, marginTop: 6, paddingHorizontal: 2 },
   deletedRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 2 },
   deletedText: { fontSize: 14, fontStyle: "italic" },
@@ -2307,8 +2330,9 @@ const styles = StyleSheet.create({
   inputBar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 15 },
   inputBarWithReply: { alignItems: "flex-end" },
   inputBarLockedWrap: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
-  inputPill: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#15202B", borderRadius: 27.5, paddingLeft: 14, paddingRight: 10 },
-  inputPillNormal: { height: 55 },
+  inputPill: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#15202B", borderRadius: 24, paddingLeft: 14, paddingRight: 10 },
+  // DMScreen.tsx ve oda ekraniyla AYNI: kutu ve yuvarlak buton 48px.
+  inputPillNormal: { height: 48 },
   inputPillWithReply: { flexDirection: "column", alignItems: "stretch", paddingLeft: 0, paddingRight: 0, paddingBottom: 0 },
   recordingPill: { flexDirection: "row", alignItems: "center", gap: 10 },
   recordingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D4F" },
@@ -2317,8 +2341,8 @@ const styles = StyleSheet.create({
   recordCancelHintText: { color: MUTED, fontSize: 13, fontWeight: "500" },
   recordLockHintWrap: {
     position: "absolute",
-    right: 19.5,
-    bottom: 84,
+    right: 16,
+    bottom: 77,
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -2350,9 +2374,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#55555A",
   },
   recordPausePillText: { color: TEXT, fontSize: 14, fontWeight: "600" },
-  inputIconsRow: { height: 55, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 14, paddingRight: 10, marginLeft: -15 },
-  input: { flex: 1, color: TEXT, fontSize: 14, paddingTop: 7, paddingBottom: 6, outlineWidth: 0, outlineStyle: "none" } as any,
-  inputRoundBtn: { width: 55, height: 55, borderRadius: 27.5, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  // flex:1 + minWidth:0 - satir kutudan tasip atac/kamerayi mikrofonun ustune itmesin.
+  inputIconsRow: { flex: 1, minWidth: 0, height: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 14, paddingRight: 10, marginLeft: -15 },
+  input: { flex: 1, minWidth: 0, color: TEXT, fontSize: 14, paddingTop: 7, paddingBottom: 6, outlineWidth: 0, outlineStyle: "none" } as any,
+  inputRoundBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   replyPreviewCard: {
     flexDirection: "row",
     alignItems: "stretch",
@@ -2443,5 +2468,5 @@ const styles = StyleSheet.create({
   reportSubmitGradientBorder: { alignSelf: "stretch", borderRadius: 10, padding: 2, marginTop: 14 },
   reportSubmitBtnDisabled: { opacity: 0.4 },
   reportSubmitBtnDark: { backgroundColor: "#000000", borderRadius: 8, paddingVertical: 14, alignItems: "center" },
-  reportSubmitBtnDarkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2, textTransform: "uppercase" },
+  reportSubmitBtnDarkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2 },
 });

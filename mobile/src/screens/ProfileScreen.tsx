@@ -36,6 +36,7 @@ import { isHapticsEnabled, setHapticsEnabled, triggerHaptic } from "../utils/hap
 import { isMuteOnOtherAudioEnabled, setMuteOnOtherAudioEnabled } from "../utils/audioSettings";
 import { isHideLocationEnabled, setHideLocationEnabled } from "../utils/locationSettings";
 import { LANGUAGES, setAppLanguage, LanguageCode } from "../i18n";
+import { upper } from "../utils/upper";
 
 const SUPPORT_EMAIL = "destek@luna.app";
 const ROW_ICON_COLOR = "#FFFFFF";
@@ -426,7 +427,7 @@ export default function ProfileScreen({
 
         <LinearGradient colors={["#FFFFFF", "#38BDF8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.signOutGradientBorder}>
           <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
-            <Text style={styles.signOutText}>{t("profile.signOutTitle")}</Text>
+            <Text style={styles.signOutText}>{upper(t("profile.signOutTitle"))}</Text>
           </TouchableOpacity>
         </LinearGradient>
       </ScrollView>
@@ -483,7 +484,16 @@ export default function ProfileScreen({
               languageAnchor && { top: languageAnchor.top, right: languageAnchor.right },
             ]}
           >
-            <ScrollView style={styles.languageSheetScroll}>
+            {/* Liste 10 dilin TAMAMINI gosterecek kadar uzun; ekranin altina
+                sigmiyorsa kalan alana kadar kisalip kaydirilabilir olur
+                (son satir yarim kesik gorunmesin). */}
+            <ScrollView
+              style={[
+                styles.languageSheetScroll,
+                languageAnchor && { maxHeight: Math.max(200, Dimensions.get("window").height - languageAnchor.top - 40) },
+              ]}
+              persistentScrollbar
+            >
               {LANGUAGES.map((lang) => (
                 <TouchableOpacity
                   key={lang.code}
@@ -507,7 +517,7 @@ export default function ProfileScreen({
       >
         <TouchableOpacity style={styles.optionOverlay} activeOpacity={1} onPress={() => setDiagnosticsVisible(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.diagnosticsCard}>
-            <Text style={styles.diagnosticsTitle}>{t("profile.diagnosticsTitle").toUpperCase()}</Text>
+            <Text style={styles.diagnosticsTitle}>{upper(t("profile.diagnosticsTitle"))}</Text>
             {diagnostics.map((r) => (
               <View key={r.label} style={styles.diagnosticsRow}>
                 <Text style={styles.diagnosticsLabel}>{r.label}</Text>
@@ -533,7 +543,7 @@ export default function ProfileScreen({
 function SectionHeader({ title, fontsLoaded }: { title: string; fontsLoaded: boolean }) {
   return (
     <View style={styles.sectionHeader}>
-      <Text style={[styles.sectionHeaderText, fontsLoaded && styles.sectionHeaderTextFontLoaded]}>{title}</Text>
+      <Text style={[styles.sectionHeaderText, fontsLoaded && styles.sectionHeaderTextFontLoaded]}>{upper(title)}</Text>
     </View>
   );
 }
@@ -636,7 +646,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
-  sectionHeaderText: { color: "rgba(255,255,255,0.65)", fontSize: 12.5, fontWeight: "700", letterSpacing: 1.2, textTransform: "uppercase" },
+  sectionHeaderText: { color: "rgba(255,255,255,0.65)", fontSize: 12.5, fontWeight: "700", letterSpacing: 1.2 },
   sectionHeaderTextFontLoaded: {
     fontFamily: "BebasNeue_400Regular",
     fontWeight: "400",
@@ -686,7 +696,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#1C1C1C",
   },
-  languageSheetScroll: { maxHeight: 360 },
+  languageSheetScroll: { maxHeight: 520 },
   optionRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -734,5 +744,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: "center",
   },
-  signOutText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800", letterSpacing: 0.2, textTransform: "uppercase" },
+  signOutText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800", letterSpacing: 0.2 },
 });

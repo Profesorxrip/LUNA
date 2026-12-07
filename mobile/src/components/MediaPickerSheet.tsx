@@ -32,7 +32,9 @@ import { addToBlankPlaylist, clearBlankPlaylist, getBlankPlaylistUrls } from "..
 import { clearWatchedMedia, getWatchedMediaUrls } from "../utils/watchedMedia";
 import { getLastPlayedMusicUrl, getNextMusicTrackUrl, resetLastPlayedMusicUrl, setLastPlayedMusicUrl } from "../utils/musicPlaylistPosition";
 import { timeAgo } from "../utils/timeAgo";
+import { locativeSuffix } from "../utils/turkishSuffix";
 import { getTopWebVisits, recordWebVisit, updateWebVisitTitle } from "../utils/webVisitHistory";
+import { upper } from "../utils/upper";
 
 // Platform secme grid'indeki BEYAZ kartlarda kullanilan gercek renkli marka
 // logolari - PlatformLogo.tsx'teki SEFFAF/beyaz-siluet setinden (Discover/
@@ -1335,7 +1337,7 @@ export default function MediaPickerSheet({
                 if (platform) openPlatformApp(platform);
               }}
             >
-              <Text style={styles.externalEscapeBtnText}>{t("mediaPicker.openInApp", { label: externalPlatform.label })}</Text>
+              <Text style={styles.externalEscapeBtnText}>{t("mediaPicker.openInApp", { label: externalPlatform.label, suffix: locativeSuffix(externalPlatform.label) })}</Text>
             </TouchableOpacity>
           </View>
         ) : webBrowsing ? (
@@ -1398,7 +1400,7 @@ export default function MediaPickerSheet({
                 />
               </View>
               <View style={styles.quickSitesCard}>
-                <Text style={styles.quickSitesTitle}>{t("mediaPicker.quickSitesTitle")}</Text>
+                <Text style={styles.quickSitesTitle}>{upper(t("mediaPicker.quickSitesTitle"))}</Text>
                 <View style={styles.quickSitesRow}>
                   {quickSites.map((site) => (
                     <TouchableOpacity
@@ -1713,7 +1715,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     letterSpacing: 0.6,
-    textTransform: "uppercase",
   },
   quickSitesCard: {
     alignSelf: "stretch",

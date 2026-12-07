@@ -28,6 +28,7 @@ import Icon from "../components/Icon";
 import { VoiceOnceRingIcon } from "../components/CustomIcons";
 import LoadingView from "../components/LoadingView";
 import DMConversationOptionsSheet, { DMConversationOptionsTarget } from "../components/DMConversationOptionsSheet";
+import { upper } from "../utils/upper";
 import FriendsScreen from "./FriendsScreen";
 import { DMPeer } from "./DMScreen";
 import { GroupPeer } from "./GroupChatScreen";
@@ -563,7 +564,7 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
             </View>
           </TouchableOpacity>
           <Text style={[styles.archiveHeaderTitle, headerFontLoaded && styles.archiveHeaderTitleFontLoaded]}>
-            {t("dmList.archiveEntryLabel")}
+            {upper(t("dmList.archiveEntryLabel"))}
           </Text>
           <View style={styles.archiveHeaderSideButton} />
         </View>
@@ -786,6 +787,9 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
+    // Yaninda "+" dugmesi oldugu icin kutu daha dar - minWidth:0 olmadan
+    // yazi alani buyutec ikonunu sikistirip kucultuyordu.
+    minWidth: 0,
     color: "#FFFFFF",
     fontSize: 15,
     paddingVertical: 0,

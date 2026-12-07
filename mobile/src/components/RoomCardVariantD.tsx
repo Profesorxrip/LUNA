@@ -6,6 +6,7 @@ import { theme } from "../theme";
 import PlatformBadge from "./PlatformBadge";
 import AdultBadge from "./AdultBadge";
 import { badgeInfoForSource, coverUrlForSource } from "../utils/media";
+import { upper } from "../utils/upper";
 
 // Duz tek renk yerine HAFIF bir degrade - profesyonel uygulamalardaki
 // (Slack/Discord tarzi) avatar placeholder'lara benzer bir derinlik/canlilik
@@ -137,7 +138,7 @@ export default function RoomCardVariantD({
                       end={{ x: 1, y: 1 }}
                       style={styles.avatarGradient}
                     >
-                      <Text style={styles.avatarInitial}>{p.name.charAt(0).toUpperCase()}</Text>
+                      <Text style={styles.avatarInitial}>{upper(p.name.charAt(0))}</Text>
                     </LinearGradient>
                   );
                   return (

@@ -7,6 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Icon from "./Icon";
 import Avatar, { colorForName } from "./Avatar";
 import { supabase } from "../services/supabase";
+import { upper } from "../utils/upper";
 
 const TEXT = "#F5F0E6";
 const MUTED = "#9A8F80";
@@ -128,7 +129,7 @@ export default function PostCard({
           {avatarUrl ? <Image source={{ uri: avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatarInitial}>{initial}</Text>}
         </View>
         <View style={styles.headerText}>
-          <Text style={styles.name}>{name.toUpperCase()}</Text>
+          <Text style={styles.name}>{upper(name)}</Text>
           <View style={styles.metaRow}>
             <Text style={styles.meta}>@{handle.toUpperCase()}</Text>
             {visibility === "public" ? (

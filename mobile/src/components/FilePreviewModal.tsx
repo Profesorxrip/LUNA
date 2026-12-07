@@ -6,6 +6,7 @@ import { CircleArrowDown, HardDrive, FaceGrinning, Send } from "lucide-react-nat
 import { fileIconFor, formatFileSize } from "../utils/format";
 import type { PickedFileAsset, RecentFileEntry } from "../utils/recentFiles";
 import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";
+import { upper } from "../utils/upper";
 
 const EMOJI_QUICK = ["😀", "😂", "😍", "😎", "🥳", "😢", "😮", "🔥", "❤️", "👍", "🙏", "🎉", "😡", "😴", "🤔", "👀"];
 
@@ -197,7 +198,7 @@ export default function FilePreviewModal({
 
             {recentFiles.length > 0 && (
               <>
-                <Text style={styles.sectionLabel}>{recentSectionLabel ?? t("dm.fileRecentSection")}</Text>
+                <Text style={styles.sectionLabel}>{upper(recentSectionLabel ?? t("dm.fileRecentSection"))}</Text>
                 <FlatList
                   data={recentFiles}
                   keyExtractor={(item) => item.uri}
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   storageBtnText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
-  sectionLabel: { color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 },
+  sectionLabel: { color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: "700", letterSpacing: 0.5, marginBottom: 8 },
   recentRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   recentIconWrap: {
     width: 38,

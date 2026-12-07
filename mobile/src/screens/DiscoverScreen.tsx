@@ -24,6 +24,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { getHiddenRoomCodes } from "../utils/hiddenRooms";
 import ProfileOptionsSheet, { ProfileOptionsTarget } from "../components/ProfileOptionsSheet";
 import { showAlert } from "../components/CustomAlert";
+import { upper } from "../utils/upper";
 
 interface Props {
   onJoinRoom: (room: RoomState) => void;
@@ -289,7 +290,7 @@ export default function DiscoverScreen({
           ) : (
             <View style={styles.emptyState}>
               <Text style={[styles.emptyTitle, fontsLoaded && styles.emptyTitleFontLoaded]}>
-                {trimmedSearch ? t("discover.noSearchResultsTitle") : t("discover.noRoomsYetTitle")}
+                {upper(trimmedSearch ? t("discover.noSearchResultsTitle") : t("discover.noRoomsYetTitle"))}
               </Text>
               <Text style={styles.emptyBody}>
                 {trimmedSearch ? t("discover.noSearchResultsBody") : t("discover.noRoomsYetBody")}
@@ -307,7 +308,7 @@ export default function DiscoverScreen({
             ) : (
               <Icon name={section.icon} size={20} color={theme.textMuted} />
             )}
-            <Text style={styles.sectionHeader}>{section.title}</Text>
+            <Text style={styles.sectionHeader}>{upper(section.title)}</Text>
           </View>
         )}
         renderItem={({ item: row }) => (
@@ -392,7 +393,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     letterSpacing: 1,
-    textTransform: "uppercase",
   },
   row: { flexDirection: "row" },
   emptyState: { alignItems: "center", marginTop: 72, paddingHorizontal: 32 },
@@ -402,7 +402,6 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     fontSize: 22,
     letterSpacing: 0.6,
-    textTransform: "uppercase",
   },
   emptyBody: {
     color: theme.textMuted,

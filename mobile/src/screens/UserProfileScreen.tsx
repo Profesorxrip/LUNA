@@ -39,6 +39,19 @@ import AppBackground from "../components/AppBackground";
 import PremiumBadge from "../components/PremiumBadge";
 import Avatar, { colorForName } from "../components/Avatar";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
+import { upper } from "../utils/upper";
+import {
+  NAME_MAX,
+  HANDLE_MAX,
+  cleanHandle,
+  handleError,
+  maskBirthdayInput,
+  isoToBirthdayInput,
+  birthdayInputToIso,
+  birthdayError,
+  formatBirthday,
+  isProfileComplete,
+} from "../utils/profileRequirements";
 
 interface Props {
   own?: boolean;
@@ -176,6 +189,9 @@ interface Post {
 /** "Vinil Kayıt" konsepti - kartelanın (bkz. tasarım oturumu) ilk seçeneği,
  * kullanıcının kendi profili (own) ve başkasının profili (!own) icin
  * ortak bir govde uzerinde farkli baslik/aksiyon satiri gosterir. */
+// Gorunen isim ve kullanici adi (handle) sinirlari - Supabase tarafinda da
+// ayni kural var (bkz. supabase/migrations/0056_profile_name_handle_limits.sql).
+
 export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, onOpenRoomPreview, onOpenRoom, onOpenSettings }: Props) {
   const { t, i18n } = useTranslation();
   // Engellenenler/Gizlilik ekranlarindaki BASLIKLA AYNI (Bebas Neue) -
@@ -285,6 +301,19 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [profileLocation, setProfileLocation] = useState("");
   const [birthday, setBirthday] = useState("");
+  // Profili Duzenle'deki dogum tarihi kutusu "GG.AA.YYYY" olarak yaziliyor,
+  // veritabaninda ise "YYYY-MM-DD" (birthday state'i) olarak duruyor.
+  const [birthdayInput, setBirthdayInput] = useState("");
+  // Isim/kullanici adi/dogum tarihi ZORUNLU: ilk giriste (ya da biri
+  // eksikse) Profili Duzenle sayfasi kapatilamaz sekilde acilir, sadece
+  // "Kaydet ve devam et" ile cikilir (bkz. utils/profileRequirements.ts).
+  const [mustComplete, setMustComplete] = useState(false);
+  const [completeSaving, setCompleteSaving] = useState(false);
+  const [showRequiredErrors, setShowRequiredErrors] = useState(false);
+  const [handleTaken, setHandleTaken] = useState(false);
+  // Son KAYDEDILMIS degerler - gecersiz bir degerle kutudan cikilinca
+  // (bos isim, alinmis kullanici adi...) buna geri donuluyor.
+  const savedRequiredRef = useRef({ name: "", handle: "", birthday: "" });
   const [topTab, setTopTab] = useState<"posts" | "tagged" | "history" | "liked">("posts");
   const [taggedPosts, setTaggedPosts] = useState<Post[]>([]);
   // Tam ekran "Profili Duzenle" sayfasi - PROFILI DUZENLE butonuyla acilir,
@@ -367,7 +396,20 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         )
         .eq("id", userId)
         .maybeSingle()
-        .then(({ data: profile }) => {
+        .then(({ data: profile, error }) => {
+          if (error) return;
+          savedRequiredRef.current = {
+            name: profile?.name || "",
+            handle: profile?.handle || "",
+            birthday: profile?.birthday || "",
+          };
+          setBirthdayInput(isoToBirthdayInput(profile?.birthday || ""));
+          if (!isProfileComplete(profile)) {
+            if (!profile?.name) setName("");
+            if (!profile?.handle) setHandle("");
+            setMustComplete(true);
+            setEditProfileVisible(true);
+          }
           if (!profile) return;
           if (profile.name) setName(profile.name);
           if (profile.handle) setHandle(profile.handle);
@@ -576,6 +618,23 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     });
   }
 
+  // Arkadas olunan kiside "Takip Et"in karsiligi "Takipten Cik" - onay
+  // istenir, onaylaninca arkadaslik kaldirilir (Arkadaslar ekranindaki
+  // "Arkadasi sil" ile ayni sunucu olayi).
+  function confirmUnfollow() {
+    showAlert(t("userProfile.unfollowTitle"), t("userProfile.unfollowBody", { name }), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("userProfile.unfollowUser"),
+        style: "destructive",
+        onPress: () =>
+          getSocket().emit("friend:remove", { userId: peerUserId }, (res: any) => {
+            if (res?.ok) setFriendStatus("none");
+          }),
+      },
+    ]);
+  }
+
   function cancelFriendRequest() {
     getSocket().emit("friend:cancel", { toUserId: peerUserId }, () => setFriendStatus("none"));
   }
@@ -605,7 +664,124 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
   async function persistField(field: EditableField, value: string) {
     if (!own || !myUserId) return;
+    if (field === "name" || field === "handle" || field === "birthday") {
+      // Zorunlu alanlar: ilk doldurmada sadece "Kaydet ve devam et" ile
+      // (hepsi birlikte) kaydediliyor; sonradan da bos/gecersiz bir deger
+      // kaydedilmiyor, son kaydedilen degere geri donuluyor.
+      if (mustComplete) return;
+      const saved = savedRequiredRef.current;
+      if (field === "name") {
+        const trimmed = value.trim();
+        if (!trimmed) {
+          setName(saved.name);
+          return;
+        }
+        if (trimmed === saved.name) return;
+        const { error } = await supabase.from("profiles").update({ name: trimmed }).eq("id", myUserId);
+        if (error) {
+          setName(saved.name);
+          showAlert(t("userProfile.saveFailed"));
+          return;
+        }
+        saved.name = trimmed;
+        setName(trimmed);
+        return;
+      }
+      if (field === "handle") {
+        if (value === saved.handle) return;
+        const err = handleError(value);
+        if (err) {
+          setHandle(saved.handle);
+          showAlert(t(err === "tooShort" ? "userProfile.handleTooShort" : "userProfile.requiredField"));
+          return;
+        }
+        if (await isHandleTaken(value)) {
+          setHandle(saved.handle);
+          showAlert(t("userProfile.handleTaken"));
+          return;
+        }
+        const { error } = await supabase.from("profiles").update({ handle: value }).eq("id", myUserId);
+        if (error) {
+          setHandle(saved.handle);
+          showAlert(t(error.code === "23505" ? "userProfile.handleTaken" : "userProfile.saveFailed"));
+          return;
+        }
+        saved.handle = value;
+        return;
+      }
+      // birthday: value "GG.AA.YYYY" bicimindeki kutu metni
+      const iso = value ? birthdayInputToIso(value) : "";
+      const err = birthdayError(iso);
+      if (err) {
+        setBirthdayInput(isoToBirthdayInput(saved.birthday));
+        showAlert(t(birthdayErrorKey(err)));
+        return;
+      }
+      if (iso === saved.birthday) return;
+      const { error } = await supabase.from("profiles").update({ birthday: iso }).eq("id", myUserId);
+      if (error) {
+        setBirthdayInput(isoToBirthdayInput(saved.birthday));
+        showAlert(t("userProfile.saveFailed"));
+        return;
+      }
+      saved.birthday = iso!;
+      setBirthday(iso!);
+      return;
+    }
     await supabase.from("profiles").update({ [field]: value || null }).eq("id", myUserId);
+  }
+
+  async function isHandleTaken(value: string): Promise<boolean> {
+    if (!myUserId) return false;
+    const { data } = await supabase.from("profiles").select("id").eq("handle", value).neq("id", myUserId).limit(1);
+    return Boolean(data && data.length > 0);
+  }
+
+  function birthdayErrorKey(err: "required" | "invalid" | "tooYoung"): string {
+    return err === "required"
+      ? "userProfile.requiredField"
+      : err === "tooYoung"
+        ? "userProfile.birthdayTooYoung"
+        : "userProfile.birthdayInvalid";
+  }
+
+  const birthdayIsoFromInput = birthdayInput ? birthdayInputToIso(birthdayInput) : "";
+  const nameErr = name.trim() ? null : "required";
+  const handleErr = handleError(handle);
+  const birthdayErr = birthdayError(birthdayIsoFromInput);
+  const requiredValid = !nameErr && !handleErr && !birthdayErr;
+
+  // Zorunlu profil sayfasindaki "Kaydet ve devam et" - uc alani BIRLIKTE
+  // kaydeder, basariliysa sayfa kapanir.
+  async function saveRequiredProfile() {
+    if (completeSaving || !myUserId) return;
+    setShowRequiredErrors(true);
+    if (!requiredValid) return;
+    setCompleteSaving(true);
+    try {
+      if (await isHandleTaken(handle)) {
+        setHandleTaken(true);
+        return;
+      }
+      const trimmedName = name.trim();
+      const { error } = await supabase
+        .from("profiles")
+        .update({ name: trimmedName, handle, birthday: birthdayIsoFromInput })
+        .eq("id", myUserId);
+      if (error) {
+        if (error.code === "23505") setHandleTaken(true);
+        else showAlert(t("userProfile.saveFailed"));
+        return;
+      }
+      savedRequiredRef.current = { name: trimmedName, handle, birthday: birthdayIsoFromInput! };
+      setName(trimmedName);
+      setBirthday(birthdayIsoFromInput!);
+      setMustComplete(false);
+      setShowRequiredErrors(false);
+      setEditProfileVisible(false);
+    } finally {
+      setCompleteSaving(false);
+    }
   }
 
   function toggleFieldEdit(field: EditableField) {
@@ -1286,7 +1462,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     );
   }
 
-  const initial = name.charAt(0).toUpperCase();
+  const initial = upper(name.charAt(0));
   const historyListBase =
     historyTab === "liked" ? likedHistory : historyTab === "best" ? [...history].sort((a, b) => b.participantCount - a.participantCount) : history;
   // "Sabitle" ile sabitlenen kayitlar - digerlerinin aralarindaki sirayi
@@ -1400,6 +1576,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               style={styles.nameInputLeft}
               value={name}
               onChangeText={setName}
+              maxLength={NAME_MAX}
               autoFocus
               onSubmitEditing={() => closeFieldEdit("name", name)}
               onBlur={() => closeFieldEdit("name", name)}
@@ -1407,7 +1584,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           ) : (
             <View style={[styles.nameRow, moreMenuOpen && { zIndex: 20 }]}>
               <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("name")} style={styles.nameRowLeft}>
-                <Text style={styles.name}>{name.toUpperCase()}</Text>
+                <Text style={styles.name} numberOfLines={1}>{upper(name)}</Text>
                 {isPremium && <PremiumBadge size={19} />}
               </TouchableOpacity>
               {!own && (
@@ -1463,7 +1640,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               <TextInput
                 style={styles.handleInput}
                 value={handle}
-                onChangeText={(v) => setHandle(v.toLowerCase())}
+                onChangeText={(v) => setHandle(cleanHandle(v))}
+                maxLength={HANDLE_MAX}
                 autoFocus
                 onSubmitEditing={() => closeFieldEdit("handle", handle)}
                 onBlur={() => closeFieldEdit("handle", handle)}
@@ -1474,7 +1652,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("handle")}>
               <View style={[styles.handleRow, { alignItems: "flex-start", gap: 0 }]}>
                 <Text style={[styles.handle, styles.handleAtNudge]}>@</Text>
-                <Text style={styles.handle}>{handle.toUpperCase()}</Text>
+                <Text style={[styles.handle, styles.handleText]} numberOfLines={1}>{handle.toUpperCase()}</Text>
               </View>
             </TouchableOpacity>
           )}
@@ -1526,7 +1704,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 <View style={styles.metaIconNudge}>
                   <Icon name="pin" size={14} color={MUTED} />
                 </View>
-                <Text style={styles.metaText}>{profileLocation.toUpperCase()}</Text>
+                <Text style={styles.metaText}>{upper(profileLocation)}</Text>
               </TouchableOpacity>
             )
           )}
@@ -1540,27 +1718,15 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             </View>
           )}
 
-          {editingField === "birthday" ? (
-            <View style={styles.metaRow}>
+          {/* Dogum tarihi "GG.AA.YYYY" maskesi ve yas kontrolu istedigi icin
+              satir icinde degil, Profili Duzenle sayfasinda duzenleniyor. */}
+          {!!birthday && (
+            <TouchableOpacity disabled={!own} onPress={() => setEditProfileVisible(true)} style={styles.metaRow}>
               <Gift size={14} color={MUTED} />
-              <TextInput
-                style={styles.metaInput}
-                value={birthday}
-                onChangeText={setBirthday}
-                autoFocus
-                onSubmitEditing={() => closeFieldEdit("birthday", birthday)}
-                onBlur={() => closeFieldEdit("birthday", birthday)}
-                placeholder={t("userProfile.birthdayPlaceholder")}
-                placeholderTextColor={MUTED}
-              />
-            </View>
-          ) : (
-            birthday && (
-              <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("birthday")} style={styles.metaRow}>
-                <Gift size={14} color={MUTED} />
-                <Text style={[styles.metaText, { marginTop: 3 }]}>{t("userProfile.birthdayOn", { date: birthday })}</Text>
-              </TouchableOpacity>
-            )
+              <Text style={[styles.metaText, { marginTop: 3 }]}>
+                {t("userProfile.birthdayOn", { date: formatBirthday(birthday, i18n.language) })}
+              </Text>
+            </TouchableOpacity>
           )}
         </View>
 
@@ -1569,14 +1735,14 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             <TouchableOpacity style={styles.pillOutlineButton} onPress={() => placeholder(t("userProfile.share"))}>
               <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pillGradientBorder}>
                 <View style={styles.pillInner}>
-                  <Text style={styles.pillOutlineButtonText}>{t("userProfile.share").toUpperCase()}</Text>
+                  <Text style={styles.pillOutlineButtonText}>{upper(t("userProfile.share"))}</Text>
                 </View>
               </LinearGradient>
             </TouchableOpacity>
             <TouchableOpacity style={styles.pillOutlineButton} onPress={() => setEditProfileVisible(true)}>
               <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pillGradientBorder}>
                 <View style={styles.pillInner}>
-                  <Text style={styles.pillOutlineButtonText}>{t("userProfile.editProfile").toUpperCase()}</Text>
+                  <Text style={styles.pillOutlineButtonText}>{upper(t("userProfile.editProfile"))}</Text>
                 </View>
               </LinearGradient>
             </TouchableOpacity>
@@ -1593,23 +1759,23 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             >
               <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pillGradientBorder}>
                 <View style={styles.pillInner}>
-                  <Text style={styles.pillOutlineButtonText}>{t("userProfile.message").toUpperCase()}</Text>
+                  <Text style={styles.pillOutlineButtonText}>{upper(t("userProfile.message"))}</Text>
                 </View>
               </LinearGradient>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.pillOutlineButton}
-              onPress={friendStatus === "pending" ? cancelFriendRequest : friendStatus === "friends" ? undefined : sendFriendRequest}
+              onPress={friendStatus === "pending" ? cancelFriendRequest : friendStatus === "friends" ? confirmUnfollow : sendFriendRequest}
             >
               <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pillGradientBorder}>
                 <View style={styles.pillInner}>
                   <Text style={styles.pillOutlineButtonText}>
-                    {(friendStatus === "friends"
-                      ? t("userProfile.alreadyFriends")
+                    {upper(friendStatus === "friends"
+                      ? t("userProfile.unfollowUser")
                       : friendStatus === "pending"
                       ? t("userProfile.cancelRequest")
                       : t("userProfile.followUser")
-                    ).toUpperCase()}
+                    )}
                   </Text>
                 </View>
               </LinearGradient>
@@ -1688,7 +1854,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           <>
             {canViewSection(postsVisibility) ? (
               posts.length === 0 ? (
-                <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t("userProfile.noPosts")}</Text>
+                <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t(own ? "userProfile.noPosts" : "userProfile.noPostsOther")}</Text>
               ) : (
                 <View>
                   {postsSorted.map((post, i) => (
@@ -1697,7 +1863,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                       <PostCard
                         postId={post.id}
                         avatarUrl={profileCache[post.userId]?.avatarUrl || avatarUrl}
-                        initial={(profileCache[post.userId]?.name || name).charAt(0).toUpperCase()}
+                        initial={upper((profileCache[post.userId]?.name || name).charAt(0))}
                         name={profileCache[post.userId]?.name || name}
                         handle={profileCache[post.userId]?.handle || handle}
                         dateTimeLabel={formatDateTime(post.createdAt, i18n.language)}
@@ -1725,7 +1891,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 </View>
               )
             ) : (
-              <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t("userProfile.noPosts")}</Text>
+              <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t(own ? "userProfile.noPosts" : "userProfile.noPostsOther")}</Text>
             )}
           </>
         )}
@@ -1741,7 +1907,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   <PostCard
                     postId={post.id}
                     avatarUrl={profileCache[post.userId]?.avatarUrl || ""}
-                    initial={(profileCache[post.userId]?.name || "?").charAt(0).toUpperCase()}
+                    initial={upper((profileCache[post.userId]?.name || "?").charAt(0))}
                     name={profileCache[post.userId]?.name || "—"}
                     handle={profileCache[post.userId]?.handle || ""}
                     dateTimeLabel={formatDateTime(post.createdAt, i18n.language)}
@@ -1772,7 +1938,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         {topTab === "history" && canViewSection(historyVisibility) && (
           <>
             {historyList.length === 0 ? (
-              <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t("userProfile.noJoinedRooms")}</Text>
+              <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t(own ? "userProfile.noJoinedRooms" : "userProfile.noJoinedRoomsOther")}</Text>
             ) : (
               <View style={styles.videoGrid}>
                 {historyList.map((item, i) => {
@@ -1910,7 +2076,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               </View>
             </TouchableOpacity>
             <Text style={[styles.editHeaderTitle, editHeaderFontLoaded && styles.editHeaderTitleFontLoaded]}>
-              {t("userProfile.newPost")}
+              {upper(t("userProfile.newPost"))}
             </Text>
             <TouchableOpacity
               onPress={submitPost}
@@ -1952,12 +2118,12 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   <Users size={16} color="#FFFFFF" />
                 )}
                 <Text style={styles.composerVisibilityPillText}>
-                  {(composerVisibility === "public"
+                  {upper(composerVisibility === "public"
                     ? t("userProfile.visibilityPublic")
                     : composerVisibility === "private"
                     ? t("userProfile.visibilityPrivate")
                     : t("userProfile.visibilityFriends")
-                  ).toUpperCase()}
+                  )}
                 </Text>
                 <View style={{ marginTop: 1 }}>
                   <ChevronDown size={14} color="#FFFFFF" />
@@ -2175,7 +2341,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               })
             )}
             <TouchableOpacity style={styles.sheetRow} onPress={() => setComposerTagPickerVisible(false)}>
-              <Text style={[styles.sheetRowText, styles.tagPickerDoneText]}>{t("userProfile.tagPeopleDone").toLocaleUpperCase("tr")}</Text>
+              <Text style={[styles.sheetRowText, styles.tagPickerDoneText]}>{upper(t("userProfile.tagPeopleDone"))}</Text>
             </TouchableOpacity>
           </TouchableOpacity>
         </TouchableOpacity>
@@ -2191,7 +2357,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, styles.pollBuilderCard]}>
             <View style={[styles.sheetHandle, { alignSelf: "center" }]} />
             <Text style={[styles.pollBuilderTitleText, editHeaderFontLoaded && styles.pollBuilderTitleTextFontLoaded]}>
-              {t("userProfile.pollBuilderTitle")}
+              {upper(t("userProfile.pollBuilderTitle"))}
             </Text>
             <TextInput
               style={styles.pollQuestionInput}
@@ -2307,27 +2473,36 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       <Modal
         visible={editProfileVisible}
         animationType="slide"
-        onRequestClose={() => setEditProfileVisible(false)}
+        onRequestClose={() => {
+          if (!mustComplete) setEditProfileVisible(false);
+        }}
         statusBarTranslucent
       >
         <View style={styles.editScreen}>
           <AppBackground />
           <ScrollView contentContainerStyle={styles.editScrollContent} keyboardShouldPersistTaps="handled">
             <View style={styles.editHeader}>
-              <TouchableOpacity onPress={() => setEditProfileVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
-                <View style={{ transform: [{ rotate: "90deg" }] }}>
-                  <CircleArrowDown size={22} color="#FFFFFF" />
-                </View>
-              </TouchableOpacity>
+              {mustComplete ? (
+                <View style={styles.editHeaderSideButton} />
+              ) : (
+                <TouchableOpacity onPress={() => setEditProfileVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
+                  <View style={{ transform: [{ rotate: "90deg" }] }}>
+                    <CircleArrowDown size={22} color="#FFFFFF" />
+                  </View>
+                </TouchableOpacity>
+              )}
               <Text style={[styles.editHeaderTitle, editHeaderFontLoaded && styles.editHeaderTitleFontLoaded]}>
-                {t("userProfile.editProfile")}
+                {upper(t("userProfile.editProfile"))}
               </Text>
+              {/* Zorunlu doldurmada (ilk giris) bu buton "Kaydet ve devam et":
+                  alanlar gecerli degilse soluk, basilinca hatalar gosterilir. */}
               <TouchableOpacity
-                onPress={() => placeholder(t("userProfile.editProfile"))}
+                onPress={mustComplete ? saveRequiredProfile : () => placeholder(t("userProfile.editProfile"))}
                 hitSlop={10}
-                style={styles.editHeaderSideButton}
+                style={[styles.editHeaderSideButton, mustComplete && !requiredValid && styles.completeSaveButtonDisabled]}
+                accessibilityLabel={mustComplete ? t("userProfile.completeProfileSave") : undefined}
               >
-                <CircleArrowDown size={22} color="#FFFFFF" />
+                {completeSaving ? <ActivityIndicator color="#fff" /> : <CircleArrowDown size={22} color="#FFFFFF" />}
               </TouchableOpacity>
             </View>
 
@@ -2358,35 +2533,69 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               </TouchableOpacity>
             </View>
 
+            {mustComplete && (
+              <Text style={styles.completeProfileInfo}>{t("userProfile.completeProfileInfo")}</Text>
+            )}
+
             <View style={styles.editFieldsWrap}>
               <View style={styles.editField}>
-                <Text style={styles.editFieldLabel}>{t("userProfile.editProfileDisplayName").toUpperCase()}</Text>
+                <Text style={styles.editFieldLabel}>
+                  {upper(t("userProfile.editProfileDisplayName"))}
+                  <Text style={styles.requiredStar}> *</Text>
+                </Text>
                 <TextInput
                   style={styles.editFieldInput}
                   value={name}
                   onChangeText={setName}
+                  maxLength={NAME_MAX}
                   onBlur={() => persistField("name", name)}
                 />
                 <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.editFieldDivider} />
+                <View style={styles.editFieldFooter}>
+                  <Text style={styles.editFieldError}>
+                    {showRequiredErrors && nameErr ? t("userProfile.requiredField") : ""}
+                  </Text>
+                  <Text style={styles.editFieldCounter}>{`${name.length}/${NAME_MAX}`}</Text>
+                </View>
               </View>
 
               <View style={styles.editField}>
-                <Text style={styles.editFieldLabel}>{t("userProfile.editProfileUsername").toUpperCase()}</Text>
+                <Text style={styles.editFieldLabel}>
+                  {upper(t("userProfile.editProfileUsername"))}
+                  <Text style={styles.requiredStar}> *</Text>
+                </Text>
                 <View style={styles.editHandleRow}>
                   <Text style={styles.editHandleAt}>@</Text>
                   <TextInput
                     style={[styles.editFieldInput, { flex: 1 }]}
                     value={handle}
-                    onChangeText={(v) => setHandle(v.toLowerCase())}
+                    onChangeText={(v) => {
+                      setHandle(cleanHandle(v));
+                      setHandleTaken(false);
+                    }}
+                    maxLength={HANDLE_MAX}
                     autoCapitalize="none"
+                    autoCorrect={false}
                     onBlur={() => persistField("handle", handle)}
                   />
                 </View>
                 <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.editFieldDivider} />
+                <View style={styles.editFieldFooter}>
+                  <Text style={styles.editFieldError}>
+                    {handleTaken
+                      ? t("userProfile.handleTaken")
+                      : handleErr === "tooShort" && (showRequiredErrors || handle.length > 0)
+                        ? t("userProfile.handleTooShort")
+                        : showRequiredErrors && handleErr
+                          ? t("userProfile.requiredField")
+                          : ""}
+                  </Text>
+                  <Text style={styles.editFieldCounter}>{`${handle.length}/${HANDLE_MAX}`}</Text>
+                </View>
               </View>
 
               <View style={styles.editField}>
-                <Text style={styles.editFieldLabel}>{t("userProfile.editProfileBio").toUpperCase()}</Text>
+                <Text style={styles.editFieldLabel}>{upper(t("userProfile.editProfileBio"))}</Text>
                 <TextInput
                   style={[styles.editFieldInput, styles.editFieldInputBio]}
                   value={bio}
@@ -2401,7 +2610,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               </View>
 
               <View style={[styles.editField, { position: "relative", zIndex: locationVisibilityMenuOpen ? 20 : 1 }]}>
-                <Text style={styles.editFieldLabel}>{t("userProfile.editProfileLocation").toUpperCase()}</Text>
+                <Text style={styles.editFieldLabel}>{upper(t("userProfile.editProfileLocation"))}</Text>
                 <View style={styles.editHandleRow}>
                   <TextInput
                     style={[styles.editFieldInput, { flex: 1 }]}
@@ -2457,15 +2666,20 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               </View>
 
               <View style={[styles.editField, styles.editFieldLast, { position: "relative", zIndex: birthdayVisibilityMenuOpen ? 20 : 1 }]}>
-                <Text style={styles.editFieldLabel}>{t("userProfile.editProfileBirthday").toUpperCase()}</Text>
+                <Text style={styles.editFieldLabel}>
+                  {upper(t("userProfile.editProfileBirthday"))}
+                  <Text style={styles.requiredStar}> *</Text>
+                </Text>
                 <View style={styles.editHandleRow}>
                   <TextInput
                     style={[styles.editFieldInput, { flex: 1 }]}
-                    value={birthday}
-                    onChangeText={setBirthday}
-                    onBlur={() => persistField("birthday", birthday)}
-                    placeholder={t("userProfile.birthdayPlaceholder")}
+                    value={birthdayInput}
+                    onChangeText={(v) => setBirthdayInput(maskBirthdayInput(v))}
+                    onBlur={() => persistField("birthday", birthdayInput)}
+                    placeholder={t("userProfile.birthdayFormat")}
                     placeholderTextColor={MUTED}
+                    keyboardType="number-pad"
+                    maxLength={10}
                   />
                   <TouchableOpacity onPress={() => setBirthdayVisibilityMenuOpen((v) => !v)} hitSlop={8}>
                     {birthdayVisibility === "public" ? (
@@ -2510,6 +2724,13 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   </View>
                 )}
                 <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.editFieldDivider} />
+                <View style={styles.editFieldFooter}>
+                  <Text style={styles.editFieldError}>
+                    {birthdayErr && (showRequiredErrors || birthdayInput.length === 10)
+                      ? t(birthdayErrorKey(birthdayErr))
+                      : ""}
+                  </Text>
+                </View>
               </View>
             </View>
           </ScrollView>
@@ -2700,8 +2921,12 @@ const styles = StyleSheet.create({
   // supabase/migrations/0018_is_premium.sql - isim/parıltı rozetini yan
   // yana gostermek icin (bkz. isPremium).
   nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  nameRowLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
-  name: { color: TEXT, fontSize: 22, fontWeight: "800", letterSpacing: 0.3 },
+  // flexShrink + minWidth:0 - uzun isim ekranin disina tasmasin, HER ZAMAN
+  // tek satirda kalip "..." ile kesilsin ("..." menusu sagda yerinde kalir).
+  nameRowLeft: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 },
+  // lineHeight: "İ" noktalarinin ustte yeri olsun - yoksa 2 satira kesilen
+  // ismin gizli 3. satirindaki noktalar ismin altindan gorunuyordu.
+  name: { color: TEXT, fontSize: 22, lineHeight: 30, fontWeight: "800", letterSpacing: 0.3, flexShrink: 1 },
   nameInputLeft: {
     color: TEXT,
     fontSize: 24,
@@ -2714,6 +2939,15 @@ const styles = StyleSheet.create({
   } as any,
   handleRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   handle: { color: MUTED, fontSize: 14, fontWeight: "600", letterSpacing: 0.2 },
+  // Uzun handle tek satirda "..." ile kesilsin.
+  handleText: { flexShrink: 1 },
+  // Profili Duzenle'de isim/kullanici adi kutusunun altindaki "12/30" sayaci.
+  editFieldCounter: { color: MUTED, fontSize: 12, textAlign: "right", marginTop: 6 },
+  editFieldFooter: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, minHeight: 20 },
+  editFieldError: { flex: 1, color: "#FF6B81", fontSize: 12, marginTop: 6 },
+  requiredStar: { color: "#FF6B81" },
+  completeProfileInfo: { color: "#FFFFFF", opacity: 0.85, fontSize: 14, lineHeight: 20, textAlign: "center", paddingHorizontal: 32, marginTop: 16 },
+  completeSaveButtonDisabled: { opacity: 0.45 },
   // @ isareti bu fontta buyuk harflerin tepe yuksekligine gore kisa
   // ciziliyor (hemen hemen her fontta boyle) - harflerle tepeden
   // hizalansin diye yukari kaydiriliyor.

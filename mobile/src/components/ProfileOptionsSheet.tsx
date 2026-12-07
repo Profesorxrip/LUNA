@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { CircleArrowDown } from "lucide-react-native";
 import Icon from "./Icon";
 import type { IconName } from "./Icon";
+import { upper } from "../utils/upper";
 
 // DM/UserProfileScreen'deki ile AYNI sunucu degerleri (bkz. server/src/
 // social.ts FriendStatus) - "outgoing" = BEN istek attim (henuz kabul
@@ -311,7 +312,7 @@ export default function ProfileOptionsSheet({
               <Image source={{ uri: target.avatarUrl }} style={styles.photo} />
             ) : (
               <View style={[styles.photo, styles.photoPlaceholder, { backgroundColor: colorForName(target.name) }]}>
-                <Text style={styles.photoInitial}>{target.name.trim().charAt(0).toUpperCase() || "?"}</Text>
+                <Text style={styles.photoInitial}>{upper(target.name.trim().charAt(0)) || "?"}</Text>
               </View>
             )}
             <Text style={styles.name} numberOfLines={1}>
@@ -350,7 +351,7 @@ export default function ProfileOptionsSheet({
                       numberOfLines={1}
                       adjustsFontSizeToFit
                     >
-                      {row.label}
+                      {upper(row.label)}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -428,7 +429,6 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     fontFamily: "BebasNeue_400Regular",
     letterSpacing: 0.5,
-    textTransform: "uppercase",
     textAlign: "left",
     textAlignVertical: "center",
     includeFontPadding: false,

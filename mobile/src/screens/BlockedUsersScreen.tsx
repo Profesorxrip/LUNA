@@ -9,6 +9,7 @@ import Icon from "../components/Icon";
 import LoadingView from "../components/LoadingView";
 import { showAlert } from "../components/CustomAlert";
 import { triggerHaptic } from "../utils/haptics";
+import { upper } from "../utils/upper";
 
 interface Props {
   onBack: () => void;
@@ -62,7 +63,7 @@ export default function BlockedUsersScreen({ onBack }: Props) {
         <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.backTouch}>
           <Icon name="chevronLeft" size={22} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{t("profile.blockedTitle")}</Text>
+        <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("profile.blockedTitle"))}</Text>
         <View style={styles.headerSpacer} />
       </View>
       <FlatList
@@ -75,12 +76,12 @@ export default function BlockedUsersScreen({ onBack }: Props) {
             <Avatar name={item.name} avatarUrl={item.avatarUrl} size={48} />
             <View style={styles.rowText}>
               <Text style={styles.rowName}>{item.name}</Text>
-              {!!item.handle && <Text style={styles.rowHandle}>@{item.handle}</Text>}
+              {!!item.handle && <Text style={styles.rowHandle}>@{item.handle.toUpperCase()}</Text>}
             </View>
             <TouchableOpacity onPress={() => unblock(item.userId)} hitSlop={8}>
               <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.unblockGradientBorder}>
                 <View style={styles.unblockInner}>
-                  <Text style={styles.unblockButtonText}>{t("profileOptions.unblock").toUpperCase()}</Text>
+                  <Text style={styles.unblockButtonText}>{upper(t("profileOptions.unblock"))}</Text>
                 </View>
               </LinearGradient>
             </TouchableOpacity>
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
   rowText: { flex: 1 },
   rowName: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-  rowHandle: { color: MUTED, fontSize: 13, fontWeight: "500", marginTop: 2, textTransform: "uppercase" },
+  rowHandle: { color: MUTED, fontSize: 13, fontWeight: "500", marginTop: 2 },
   // UserProfileScreen.tsx'teki "Paylaş" butonuyla AYNI desen - mavi/beyaz
   // degrade "cerceve", ic kisim siyah dolgu.
   unblockGradientBorder: { borderRadius: 20, padding: 2 },

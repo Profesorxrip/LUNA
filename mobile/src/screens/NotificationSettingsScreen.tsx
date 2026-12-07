@@ -5,6 +5,7 @@ import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { UserPlus, MessageCircle, DoorOpen, Heart, Megaphone } from "lucide-react-native";
 import Icon from "../components/Icon";
 import { triggerHaptic } from "../utils/haptics";
+import { upper } from "../utils/upper";
 import {
   NotificationCategory,
   isNotificationCategoryEnabled,
@@ -54,7 +55,7 @@ export default function NotificationSettingsScreen({ onBack }: Props) {
         <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.backTouch}>
           <Icon name="chevronLeft" size={22} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{t("notifications.title")}</Text>
+        <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("notifications.title"))}</Text>
         <View style={styles.headerSpacer} />
       </View>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>

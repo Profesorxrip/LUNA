@@ -7,6 +7,7 @@ import { getEmojiCategories } from "../data/emojiCategories";
 import { searchEmojis } from "../data/emojiSearch";
 import Icon from "./Icon";
 import AppBackground from "./AppBackground";
+import { upper } from "../utils/upper";
 
 const COLS = 7;
 const HEADER_HEIGHT = 38;
@@ -77,7 +78,7 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose 
           <TouchableOpacity onPress={handleClose} hitSlop={10} style={styles.backTouch}>
             <Icon name="chevronLeft" size={24} color="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{t("emoji.quickReactionTitle")}</Text>
+          <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("emoji.quickReactionTitle"))}</Text>
           <Text style={styles.currentEmoji}>{selected}</Text>
         </View>
 
@@ -144,7 +145,7 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose 
             renderItem={({ item }) =>
               item.type === "header" ? (
                 <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionHeaderText}>{item.title}</Text>
+                  <Text style={styles.sectionHeaderText}>{upper(item.title)}</Text>
                 </View>
               ) : (
                 <View style={styles.emojiRow}>
@@ -229,7 +230,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1.2,
-    textTransform: "uppercase",
   },
   emojiRow: { flexDirection: "row", height: ROW_HEIGHT, alignItems: "center" },
   emojiCell: {

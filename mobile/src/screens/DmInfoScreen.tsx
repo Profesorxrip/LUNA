@@ -14,6 +14,7 @@ import { showAlert } from "../components/CustomAlert";
 import { formatMessageTime } from "../utils/time";
 import { formatDuration, formatFileSize, fileIconFor } from "../utils/format";
 import { downloadOrShareFile } from "../utils/fileDownload";
+import { upper } from "../utils/upper";
 import type { DMPeer } from "./DMScreen";
 
 interface Props {
@@ -316,7 +317,7 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
           </View>
         </TouchableOpacity>
         <Text style={[styles.headerTitle, titleFontLoaded && styles.headerTitleFontLoaded]}>
-          {t("dm.memberInfoTitle")}
+          {upper(t("dm.memberInfoTitle"))}
         </Text>
         <View style={styles.headerSpacer} />
       </View>

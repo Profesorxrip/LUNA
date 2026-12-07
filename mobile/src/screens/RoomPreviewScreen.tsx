@@ -19,7 +19,9 @@ import AdultBadge from "../components/AdultBadge";
 import FilledFriendsIcon from "../components/FilledFriendsIcon";
 import { badgeInfoForSource, coverUrlForSource } from "../utils/media";
 import { hideRoomFromDiscover } from "../utils/hiddenRooms";
+import { timeSuffix } from "../utils/turkishSuffix";
 import StaticTabBar, { TabKey } from "../navigation/StaticTabBar";
+import { upper } from "../utils/upper";
 
 interface Props {
   room: PublicRoomSummary;
@@ -220,7 +222,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
             </>
           )}
           <Text style={styles.statusDot}>•</Text>
-          <Text style={styles.statusText}>{t("roomPreview.openedAt", { time: formatOpenedTime(room.createdAtMs) })}</Text>
+          <Text style={styles.statusText}>{t("roomPreview.openedAt", { time: formatOpenedTime(room.createdAtMs), suffix: timeSuffix(formatOpenedTime(room.createdAtMs)) })}</Text>
         </View>
       </View>
 
@@ -261,7 +263,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
                       { backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] },
                     ]}
                   >
-                    <Text style={styles.participantAvatarInitial}>{item.name.charAt(0).toUpperCase()}</Text>
+                    <Text style={styles.participantAvatarInitial}>{upper(item.name.charAt(0))}</Text>
                   </View>
                 );
                 return isFriend ? (

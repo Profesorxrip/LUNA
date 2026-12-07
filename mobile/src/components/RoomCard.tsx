@@ -7,6 +7,7 @@ import { theme } from "../theme";
 import PlatformBadge from "./PlatformBadge";
 import AdultBadge from "./AdultBadge";
 import { badgeInfoForSource, coverUrlForSource } from "../utils/media";
+import { upper } from "../utils/upper";
 
 function sourceIcon(type: string): string {
   if (type === "hls" || type === "mp4") return "🎬";
@@ -89,7 +90,7 @@ export default function RoomCard({ room, friendIds = new Set(), onPress, onLongP
                   isFriend && styles.participantAvatarFriend,
                 ]}
               >
-                <Text style={styles.participantAvatarInitial}>{p.name.charAt(0).toUpperCase()}</Text>
+                <Text style={styles.participantAvatarInitial}>{upper(p.name.charAt(0))}</Text>
               </TouchableOpacity>
             );
           })}

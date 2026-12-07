@@ -5,7 +5,7 @@ const SECTIONS = [
   {
     heading: "Hangi verileri topluyoruz",
     body:
-      "Hesabını oluştururken e-posta adresini (veya Google hesabını) ve bir şifreyi Supabase üzerinden saklıyoruz. Profilinde doldurduğun isim, kullanıcı adı, biyografi ve profil fotoğrafı; katıldığın/oluşturduğun odalar, oda sohbeti ve özel mesajların (DM); arkadaşlık istekleri ve arkadaş listen; IP adresinden tahmin edilen ülke ve il bilgin (yalnızca \"yakınımdaki odalar\" özelliği için, Ayarlar'daki \"Konumu Gizle\" ile kapatabilirsin) de bizde tutulur.",
+      "Giriş yaparken kullandığın e-posta adresini ya da bağladığın hesabın (Google, Twitch, Spotify, GitHub veya X) temel bilgilerini (e-posta, ad, profil fotoğrafı) Supabase üzerinden saklıyoruz. LUNA'da şifre kullanılmaz: e-posta ile girişte adresine tek kullanımlık bir kod gönderilir, bu kod saklanmaz. Profilinde doldurduğun isim, kullanıcı adı, biyografi ve profil fotoğrafı; katıldığın/oluşturduğun odalar, oda sohbeti ve özel mesajların (DM); arkadaşlık istekleri ve arkadaş listen; IP adresinden tahmin edilen ülke ve il bilgin (yalnızca \"yakınımdaki odalar\" özelliği için, Ayarlar'daki \"Konumu Gizle\" ile kapatabilirsin) de bizde tutulur.",
   },
   {
     heading: "Verilerini nasıl kullanıyoruz",

@@ -25,6 +25,7 @@ import Avatar from "../components/Avatar";
 import { showAlert } from "../components/CustomAlert";
 import { theme } from "../theme";
 import type { FriendUser } from "../services/socket";
+import { upper } from "../utils/upper";
 
 type MenuMember = FriendUser & { isOnline?: boolean; isAdmin?: boolean };
 
@@ -169,7 +170,7 @@ export default function GroupInfoScreen({
             <CircleArrowDown size={22} color="#FFFFFF" />
           </View>
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, titleFontLoaded && styles.headerTitleFontLoaded]}>{t("friends.groupInfoTitle")}</Text>
+        <Text style={[styles.headerTitle, titleFontLoaded && styles.headerTitleFontLoaded]}>{upper(t("friends.groupInfoTitle"))}</Text>
         {readOnly && !onSave ? (
           <View style={styles.confirmTouch} />
         ) : (
@@ -272,7 +273,7 @@ export default function GroupInfoScreen({
                 <UserPlus size={16} color="#FFFFFF" />
                 <Text style={styles.addMemberText}>{t("friends.addMember")}</Text>
               </TouchableOpacity>
-              <Text style={styles.memberCountLabel}>{t("friends.groupMemberCount", { count: members.length })}</Text>
+              <Text style={styles.memberCountLabel}>{upper(t("friends.groupMemberCount", { count: members.length }))}</Text>
             </View>
             {members.map((item) => {
               const isCreatorRow = item.userId === creatorId;
@@ -285,11 +286,13 @@ export default function GroupInfoScreen({
                   </View>
                   {!!creatorId && (
                     <Text style={styles.rowRole}>
-                      {isCreatorRow
-                        ? t("friends.groupRoleCreator")
-                        : item.isAdmin
-                        ? t("friends.groupRoleAdmin")
-                        : t("friends.groupRoleMember")}
+                      {upper(
+                        isCreatorRow
+                          ? t("friends.groupRoleCreator")
+                          : item.isAdmin
+                          ? t("friends.groupRoleAdmin")
+                          : t("friends.groupRoleMember")
+                      )}
                     </Text>
                   )}
                   {!!creatorId && (
@@ -465,7 +468,6 @@ const styles = StyleSheet.create({
     color: theme.textMuted,
     fontSize: 12,
     fontWeight: "600",
-    textTransform: "uppercase",
     letterSpacing: 0.4,
     marginRight: 7,
   },
@@ -473,7 +475,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   rowName: { color: theme.text, fontSize: 14, fontWeight: "700" },
   rowHandle: { color: theme.textMuted, fontSize: 12, fontWeight: "500", lineHeight: 16, marginTop: 2 },
-  rowRole: { color: theme.textMuted, fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
+  rowRole: { color: theme.textMuted, fontSize: 12, fontWeight: "600", letterSpacing: 0.4 },
   rowMenuTouch: { paddingLeft: 10 },
   // Uye satirindaki uc noktanin actigi kucuk menu - GroupChatScreen.tsx/
   // DMScreen.tsx'teki ust-sag "menuCard" dropdown'uyla AYNI kompakt

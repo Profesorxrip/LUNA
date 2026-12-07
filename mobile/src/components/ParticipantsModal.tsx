@@ -9,6 +9,7 @@ import Icon from "./Icon";
 import CountryFlag from "./CountryFlag";
 import WaveFillIcon from "./WaveFillIcon";
 import { theme } from "../theme";
+import { upper } from "../utils/upper";
 
 // WaveFillIcon'un dalgali maskesi icin HAM PNG kaynaklari - CustomIcons.tsx'teki
 // RoomMicIcon ile AYNI anahat dosyasi + ic boslugu doldurulmus "solid" hali
@@ -239,11 +240,11 @@ export default function ParticipantsModal({
                       sahibi (host) burada "KURUCU", moderator ise "LIDER"
                       olarak gosterilir. */}
                   {item.isHost ? (
-                    <Text style={styles.roleLabel}>{t("room.participantsRoleHost")}</Text>
+                    <Text style={styles.roleLabel}>{upper(t("room.participantsRoleHost"))}</Text>
                   ) : item.isModerator ? (
-                    <Text style={styles.roleLabel}>{t("room.participantsRoleModerator")}</Text>
+                    <Text style={styles.roleLabel}>{upper(t("room.participantsRoleModerator"))}</Text>
                   ) : (
-                    <Text style={styles.roleLabel}>{t("room.participantsRoleMember")}</Text>
+                    <Text style={styles.roleLabel}>{upper(t("room.participantsRoleMember"))}</Text>
                   )}
                   {/* Mikrofon durumu - HERKES gorur (kim susturulmus/liderin
                       mikrofonu acik mi bilsin diye). Tiklayip degistirmek:
@@ -340,7 +341,7 @@ const styles = StyleSheet.create({
   name: { color: theme.text, fontSize: 14 },
   trailingGroup: { flexDirection: "row", alignItems: "center", gap: 10, transform: [{ translateX: 8 }] },
   // GroupInfoScreen.tsx'teki rowRole ile AYNI stil.
-  roleLabel: { color: theme.textMuted, fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
+  roleLabel: { color: theme.textMuted, fontSize: 12, fontWeight: "600", letterSpacing: 0.4 },
   handle: { color: theme.textMuted, fontSize: 12, marginTop: 1 },
   micBtn: { padding: 4 },
   // Mikrofon ikonuyla AYNI boyutta - SpeakingPulse (dalgalanma) bunu tam

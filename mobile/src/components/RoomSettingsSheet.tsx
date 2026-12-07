@@ -7,6 +7,7 @@ import Icon, { IconName } from "./Icon";
 import VerticalVolumeBar from "./VerticalVolumeBar";
 import Toggle from "./Toggle";
 import { theme } from "../theme";
+import { upper } from "../utils/upper";
 
 interface Props {
   visible: boolean;
@@ -309,7 +310,7 @@ export default function RoomSettingsSheet({
                     style={[styles.compactToggleLabel, !autoTranslateChat && { color: theme.textMuted }]}
                     numberOfLines={2}
                   >
-                    {t("roomSettings.autoTranslateLabel")}
+                    {upper(t("roomSettings.autoTranslateLabel"))}
                   </Text>
                   <View style={styles.compactToggleSwitch}>
                     <Toggle value={autoTranslateChat} onValueChange={onToggleAutoTranslate} disabled={!isHost} />
@@ -323,7 +324,7 @@ export default function RoomSettingsSheet({
                     style={[styles.compactToggleLabel, !hideAdultContent && { color: theme.textMuted }]}
                     numberOfLines={2}
                   >
-                    {t("roomSettings.hideAdultLabel")}
+                    {upper(t("roomSettings.hideAdultLabel"))}
                   </Text>
                   <View style={styles.compactToggleSwitch}>
                     <Toggle value={hideAdultContent} onValueChange={onToggleHideAdultContent} />
@@ -443,7 +444,6 @@ const styles = StyleSheet.create({
     color: theme.text,
     fontSize: 9,
     fontWeight: "700",
-    textTransform: "uppercase",
   },
   compactToggleSwitch: { transform: [{ scale: 0.6 }] },
 });

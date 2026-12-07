@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { showAlert } from "../components/CustomAlert";
 import { supabase } from "../services/supabase";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
+import { isProfileComplete } from "../utils/profileRequirements";
 import DiscoverScreen from "../screens/DiscoverScreen";
 import FriendsScreen from "../screens/FriendsScreen";
 import CreateRoomScreen from "../screens/CreateRoomScreen";
@@ -286,6 +287,39 @@ function AppSettingsRoute() {
 
 function MainTabsRoute() {
   const [tabBarHidden, setTabBarHidden] = useState(false);
+  // Isim/kullanici adi/dogum tarihi eksikse (ilk giris) uygulama Kesif
+  // yerine Profil sekmesiyle aciliyor - UserProfileScreen orada Profili
+  // Duzenle sayfasini kapatilamaz sekilde aciyor. Kontrol bitene kadar
+  // (en fazla 4 sn) sekmeler cizilmiyor ki once Kesif gorunup sonra
+  // Profil'e ziplamasin; hata olursa normal sekilde Kesif'le aciliyor.
+  const [initialTab, setInitialTab] = useState<"Discover" | "Profile" | null>(null);
+  useEffect(() => {
+    let done = false;
+    const finish = (tab: "Discover" | "Profile") => {
+      if (done) return;
+      done = true;
+      setInitialTab(tab);
+    };
+    const timer = setTimeout(() => finish("Discover"), 4000);
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getUser();
+        const userId = data.user?.id;
+        if (!userId) return finish("Discover");
+        const { data: profile, error } = await supabase
+          .from("profiles")
+          .select("name,handle,birthday")
+          .eq("id", userId)
+          .maybeSingle();
+        if (error) return finish("Discover");
+        finish(isProfileComplete(profile) ? "Discover" : "Profile");
+      } catch {
+        finish("Discover");
+      }
+    })();
+    return () => clearTimeout(timer);
+  }, []);
+  if (!initialTab) return null;
   return (
     <TabBarHiddenContext.Provider value={{ hidden: tabBarHidden, setHidden: setTabBarHidden }}>
       <Tab.Navigator
@@ -304,7 +338,7 @@ function MainTabsRoute() {
         // Sekme SIRASI (gorsel) degisti ama uygulama acilinca HALA Kesif'le
         // baslamasi gerekiyor - initialRouteName olmadan ilk <Tab.Screen>
         // (artik "Profile") varsayilan olurdu.
-        initialRouteName="Discover"
+        initialRouteName={initialTab}
       >
         <Tab.Screen name="Profile" component={MyProfileRoute} />
         <Tab.Screen name="Discover" component={DiscoverRoute} />

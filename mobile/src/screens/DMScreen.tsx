@@ -13,6 +13,7 @@ import {
   PanResponder,
   ActivityIndicator,
   Keyboard,
+  Linking,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
@@ -45,6 +46,8 @@ import CameraFilmstrip, { type FilmstripPickedAsset } from "../components/Camera
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { uploadWithProgress } from "../utils/uploadWithProgress";
 import { formatMessageTime } from "../utils/time";
+import { upper } from "../utils/upper";
+import { splitLinks, isEmojiOnly } from "../utils/messageText";
 import { formatDuration } from "../utils/format";
 import ChatImageBubble from "../components/ChatImageBubble";
 import PhotoGridBubble from "../components/PhotoGridBubble";
@@ -530,7 +533,25 @@ function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onRe
                 onShowInChat={onShowInChat}
               />
             ) : (
-              <Text style={styles.bubbleText}>{item.text}</Text>
+              isEmojiOnly(item.text) ? (
+                <Text style={styles.bubbleTextEmojiOnly}>{item.text}</Text>
+              ) : (
+                <Text style={styles.bubbleText}>
+                  {splitLinks(item.text).map((part, i) =>
+                    part.url ? (
+                      <Text
+                        key={i}
+                        style={[styles.bubbleLink, isMine && styles.bubbleLinkMine]}
+                        onPress={() => Linking.openURL(part.url!).catch(() => {})}
+                      >
+                        {part.text}
+                      </Text>
+                    ) : (
+                      part.text
+                    )
+                  )}
+                </Text>
+              )
             )}
             {!item.deletedForEveryone &&
               item.kind !== "voice" &&
@@ -987,6 +1008,19 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   useEffect(() => {
     if (messages.length) listRef.current?.scrollToEnd({ animated: true });
   }, [messages.length]);
+
+  // Sohbet ilk açıldığında en eski mesajda kalmasın: mesajlar yüklendikten
+  // sonraki ilk 1.5 sn boyunca liste boyutu her değiştiğinde (satırlar
+  // ölçüldükçe, resimler yüklendikçe) animasyonsuz olarak en alta inilir.
+  const initialScrollUntilRef = useRef(0);
+  useEffect(() => {
+    initialScrollUntilRef.current = 0;
+  }, [peer.userId]);
+  useEffect(() => {
+    if (!loading && messages.length && initialScrollUntilRef.current === 0) {
+      initialScrollUntilRef.current = Date.now() + 1500;
+    }
+  }, [loading, messages.length]);
 
   // Kilitli kayit cubugu acilinca (85px'ten 150px'e buyudugu icin) son
   // mesaj onun ALTINDA kalabiliyordu. IKI AYRI SORUN vardi: (1) cubuk
@@ -2262,6 +2296,11 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         data={displayItems}
         keyExtractor={(d) => (d.type === "single" ? d.message.id : d.id)}
         contentContainerStyle={[styles.listContent, recordingLocked && styles.listContentLocked]}
+        onContentSizeChange={() => {
+          if (Date.now() < initialScrollUntilRef.current) {
+            listRef.current?.scrollToOffset({ offset: 999999, animated: false });
+          }
+        }}
         onScrollToIndexFailed={(info) => {
           listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
           const id = pendingScrollMessageId.current;
@@ -2528,7 +2567,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                         setEmojiPanelVisible(false);
                       }}
                     />
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginLeft: -33 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <TouchableOpacity
                         onPress={() => {
                           Keyboard.dismiss();
@@ -2730,7 +2769,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               style={[styles.reportSubmitGradientBorder, !reportReason.trim() && styles.reportSubmitBtnDisabled]}
             >
               <TouchableOpacity style={styles.reportSubmitBtnDark} onPress={submitReport} disabled={!reportReason.trim()}>
-                <Text style={styles.reportSubmitBtnDarkText}>{t("dm.reportSend")}</Text>
+                <Text style={styles.reportSubmitBtnDarkText}>{upper(t("dm.reportSend"))}</Text>
               </TouchableOpacity>
             </LinearGradient>
           </TouchableOpacity>
@@ -3086,6 +3125,10 @@ const styles = StyleSheet.create({
   // Metin her zaman SOLA hizali - balonun kendisi zaten sag/sol tarafa
   // yaslanmis oluyor (WhatsApp'in gercek davranisi).
   bubbleText: { color: TEXT, fontSize: 16, lineHeight: 21 },
+  // Sadece tek emojiden oluşan mesajlar büyük görünsün.
+  bubbleTextEmojiOnly: { color: TEXT, fontSize: 40, lineHeight: 48 },
+  bubbleLink: { color: "#7DD3FC", textDecorationLine: "underline" },
+  bubbleLinkMine: { color: "#FFFFFF" },
   reactionBadgeRow: {
     position: "absolute",
     flexDirection: "row",
@@ -3321,12 +3364,14 @@ const styles = StyleSheet.create({
     // Profil ekranindaki kutularla AYNI koyu lacivert - kilitli kayit
     // cubuguyla (recordingLockedBar) AYNI renk, tutarlilik icin.
     backgroundColor: "#15202B",
-    borderRadius: 27.5,
+    borderRadius: 24,
     paddingLeft: 14,
     paddingRight: 10,
   },
-  // Cevap yokken pill sabit 55 yukseklikte (tek satir ikon sirasi).
-  inputPillNormal: { height: 55 },
+  // Cevap yokken pill sabit 48 yukseklikte (tek satir ikon sirasi) - oda
+  // ekranindaki (RoomScreen.tsx inputPill) mesaj kutusuyla AYNI yukseklik.
+  // Alt bosluk inputBar.paddingBottom'da, ona dokunulmadi.
+  inputPillNormal: { height: 48 },
   recordingPill: { flexDirection: "row", alignItems: "center", gap: 10 },
   recordingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D4F" },
   recordingTime: { color: TEXT, fontSize: 15, fontWeight: "600" },
@@ -3338,8 +3383,8 @@ const styles = StyleSheet.create({
   // birlikte kayar (bkz. recordDragY), WhatsApp'taki "kilitle" ipucu.
   recordLockHintWrap: {
     position: "absolute",
-    right: 19.5,
-    bottom: 84,
+    right: 16,
+    bottom: 77,
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -3359,7 +3404,11 @@ const styles = StyleSheet.create({
     paddingBottom: 0,
   },
   inputIconsRow: {
-    height: 55,
+    // flex:1 + minWidth:0 - satir pill'in genisligini asmasin; asarsa
+    // atac ve kamera pill'in disina (mikrofon dugmesinin ustune) tasiyordu.
+    flex: 1,
+    minWidth: 0,
+    height: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -3373,6 +3422,7 @@ const styles = StyleSheet.create({
   // gercek Android/iOS'ta zaten yok, sadece tarayici davranisi.
   input: {
     flex: 1,
+    minWidth: 0,
     color: TEXT,
     fontSize: 14,
     paddingTop: 7,
@@ -3381,9 +3431,10 @@ const styles = StyleSheet.create({
     outlineStyle: "none",
   } as any,
   inputRoundBtn: {
-    width: 55,
-    height: 55,
-    borderRadius: 27.5,
+    // RoomScreen.tsx inputRoundBtn ile AYNI boyut.
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
@@ -3570,5 +3621,5 @@ const styles = StyleSheet.create({
   reportSubmitGradientBorder: { alignSelf: "stretch", borderRadius: 10, padding: 2, marginTop: 14 },
   reportSubmitBtnDisabled: { opacity: 0.4 },
   reportSubmitBtnDark: { backgroundColor: "#000000", borderRadius: 8, paddingVertical: 14, alignItems: "center" },
-  reportSubmitBtnDarkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2, textTransform: "uppercase" },
+  reportSubmitBtnDarkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2 },
 });
