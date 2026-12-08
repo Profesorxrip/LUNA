@@ -5,12 +5,12 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Modal,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from "react-native";
+import Spinner from "../components/Spinner";
 import * as WebBrowser from "expo-web-browser";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
@@ -195,7 +195,7 @@ export default function LoginScreen() {
           disabled={loadingProvider !== null}
         >
           <View style={[styles.providerIconBox, styles.googleIconBox]}>
-            {loadingProvider === "google" ? <ActivityIndicator color="#1C1C1E" /> : <GoogleIcon size={32} />}
+            {loadingProvider === "google" ? <Spinner place="girisButonlari" color="#1C1C1E" /> : <GoogleIcon size={32} />}
           </View>
         </TouchableOpacity>
 
@@ -206,7 +206,7 @@ export default function LoginScreen() {
         >
           <View style={[styles.providerIconBox, styles.twitchIconBox]}>
             {loadingProvider === "twitch" ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <Spinner place="girisButonlari" />
             ) : (
               <FontAwesome5 name="twitch" size={30} color="#FFFFFF" />
             )}
@@ -220,7 +220,7 @@ export default function LoginScreen() {
         >
           <View style={[styles.providerIconBox, styles.spotifyIconBox]}>
             {loadingProvider === "spotify" ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <Spinner place="girisButonlari" />
             ) : (
               <FontAwesome5 name="spotify" size={34} color="#FFFFFF" />
             )}
@@ -234,7 +234,7 @@ export default function LoginScreen() {
         >
           <View style={[styles.providerIconBox, styles.githubIconBox]}>
             {loadingProvider === "github" ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <Spinner place="girisButonlari" />
             ) : (
               <FontAwesome5 name="github" size={32} color="#FFFFFF" />
             )}
@@ -248,7 +248,7 @@ export default function LoginScreen() {
         >
           <View style={[styles.providerIconBox, styles.xIconBox]}>
             {loadingProvider === "x" ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <Spinner place="girisButonlari" />
             ) : (
               <FontAwesome6 name="x-twitter" size={32} color="#FFFFFF" />
             )}
@@ -278,7 +278,7 @@ export default function LoginScreen() {
             />
             <TouchableOpacity style={styles.emailButton} onPress={sendEmailCode} disabled={emailLoading}>
               {emailLoading ? (
-                <ActivityIndicator color="#1C1C1E" />
+                <Spinner place="girisButonlari" color="#1C1C1E" />
               ) : (
                 <Text style={styles.emailButtonText}>{t("login.sendCode")}</Text>
               )}
@@ -302,7 +302,7 @@ export default function LoginScreen() {
               />
               <TouchableOpacity style={styles.emailButton} onPress={verifyEmailCode} disabled={emailLoading}>
                 {emailLoading ? (
-                  <ActivityIndicator color="#1C1C1E" />
+                  <Spinner place="girisButonlari" color="#1C1C1E" />
                 ) : (
                   <Text style={styles.emailButtonText}>{t("login.verify")}</Text>
                 )}

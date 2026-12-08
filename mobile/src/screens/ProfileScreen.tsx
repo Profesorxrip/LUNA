@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Modal, ActivityIndicator, Dimensions } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Modal, Dimensions } from "react-native";
+import Spinner from "../components/Spinner";
 import { LinearGradient } from "expo-linear-gradient";
 import * as StoreReview from "expo-store-review";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
@@ -522,7 +523,7 @@ export default function ProfileScreen({
               <View key={r.label} style={styles.diagnosticsRow}>
                 <Text style={styles.diagnosticsLabel}>{r.label}</Text>
                 {r.status === "pending" ? (
-                  <ActivityIndicator size="small" color="#0EA5E9" />
+                  <Spinner place="baglantiTesti" size="small" />
                 ) : (
                   <Text style={[styles.diagnosticsStatus, r.status === "ok" ? styles.diagnosticsOk : styles.diagnosticsFail]}>
                     {r.detail ?? (r.status === "ok" ? t("profile.diagnosticsSuccess") : t("profile.diagnosticsFail"))}

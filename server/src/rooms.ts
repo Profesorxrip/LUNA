@@ -1,5 +1,4 @@
 import { customAlphabet } from "nanoid";
-import { areNeighboringProvinces, normalizeProvince } from "./turkeyProvinces";
 
 // Oda kodlari icin: karistirilmasi kolay 0/O, 1/I gibi karakterler cikarildi.
 const generateRoomCode = customAlphabet("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 6);
@@ -65,9 +64,10 @@ export interface Participant {
 
 // Ayarlar ekranindaki "GIZLILIK" secenekleri:
 // - open: herkese acik, Discover'da herkese gorunur (mevcut varsayilan).
-// - nearby: sadece host ile AYNI ULKEDEKI kullanicilara gorunur/katilabilir -
-//   gercek GPS/konum entegrasyonumuz olmadigi icin IP tabanli ulke bilgisini
-//   (bkz. geoip.ts) kaba bir "yakinlik" olcusu olarak kullaniyoruz.
+// - nearby: odadaki HERHANGI bir katilimciya telefon GPS'ine gore en fazla
+//   NEARBY_RADIUS_KM (150 km) uzakliktaki kullanicilara gorunur/katilabilir
+//   (dunyanin her yerinde calisir). Konumu (GPS) kapali olan bu odalari ne
+//   gorebilir ne acabilir (bkz. isRoomNearby, index.ts "discover:location").
 // - friends: sadece host'un GERCEK arkadaslarina (friendships tablosu)
 //   gorunur/katilabilir.
 // - invite: Discover'da HIC gorunmez, sadece oda kodu/davet linkiyle
@@ -284,13 +284,58 @@ export function hostUserIdOf(room: Room): string | null {
   return room.participants.get(room.hostSocketId)?.userId ?? null;
 }
 
+export interface GpsPoint {
+  lat: number;
+  lng: number;
+}
+
+// "Yakindakiler" yaricapi (km).
+export const NEARBY_RADIUS_KM = 150;
+
+// Her baglantinin (socket) telefon GPS konumu - SADECE "Yakindakiler"
+// mesafe hesabi icin. Participant'a KONMUYOR cunku katilimci listesi oldugu
+// gibi odadaki herkese gonderiliyor (bkz. roomToPublicState) - boylece kimse
+// baskasinin konumunu goremez. Hicbir yerde kalici saklanmaz; baglanti
+// kopunca silinir.
+const socketGps = new Map<string, GpsPoint>();
+
+export function setSocketGps(socketId: string, gps: GpsPoint | null) {
+  if (gps) socketGps.set(socketId, gps);
+  else socketGps.delete(socketId);
+}
+
+export function getSocketGps(socketId: string): GpsPoint | null {
+  return socketGps.get(socketId) ?? null;
+}
+
+// Iki nokta arasi kus ucusu mesafe (km) - haversine.
+function distanceKm(a: GpsPoint, b: GpsPoint): number {
+  const R = 6371;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Odadaki HERHANGI bir katilimci verilen konuma en fazla NEARBY_RADIUS_KM
+ * uzakta mi? Konumu olmayan (null) taraf hicbir zaman "yakin" sayilmaz. */
+export function isRoomNearby(room: Room, gps: GpsPoint | null): boolean {
+  if (!gps) return false;
+  for (const p of room.participants.values()) {
+    const pGps = socketGps.get(p.socketId);
+    if (pGps && distanceKm(gps, pGps) <= NEARBY_RADIUS_KM) return true;
+  }
+  return false;
+}
+
 export interface DiscoverViewer {
   userId: string | null;
   country: string | null;
-  // "Yakindakiler" icin (bkz. hostCity) - viewer "Konumu Gizle"yi actiysa
-  // hep null gelir, bu durumda viewer "Yakindakiler" odalarini HIC GOREMEZ
-  // (kendi ili bilinmedigi icin eslestirilemiyor).
   city?: string | null;
+  // "Yakindakiler" icin bakanin telefon GPS konumu (bkz. getSocketGps) -
+  // yoksa (konum kapali/izin yok) "Yakindakiler" odalarini HIC GOREMEZ.
+  gps?: GpsPoint | null;
   friendIds: Set<string>;
   // Ayarlar ekranindaki "Yetiskin Icerigini Gizle" tercihi - aciksa 18+
   // isaretli odalar bu bakan icin Discover'da (kendi odasi haric) hic gorunmez.
@@ -310,19 +355,10 @@ function visibleToViewer(room: Room, viewer: DiscoverViewer): boolean {
       return true;
     case "invite":
       return false;
-    case "nearby": {
-      // Konumu Gizle'yi acan taraf (viewer ya da odadaki katilimci, farketmez)
-      // null city tasir - "yakindakiler" gizli konumlu kullanicilari hic
-      // yakalamaz. Sadece host'un degil, odadaki HERHANGI bir katilimcinin
-      // iline/komsu iline denk geliyorsan gorursun.
-      if (!viewer.city) return false;
-      const viewerCity = normalizeProvince(viewer.city);
-      return Array.from(room.participants.values()).some((p) => {
-        if (!p.city) return false;
-        const pCity = normalizeProvince(p.city);
-        return viewerCity === pCity || areNeighboringProvinces(viewerCity, pCity);
-      });
-    }
+    case "nearby":
+      // Sadece host'un degil, odadaki HERHANGI bir katilimciya 150 km
+      // icindeysen gorursun.
+      return isRoomNearby(room, viewer.gps ?? null);
     case "friends":
       // Sadece host'un degil, odadaki HERHANGI bir katilimcinin arkadasiysan
       // gorebilirsin - "arkadas cemberi" odadaki herkesin cemberi demek.
@@ -368,12 +404,13 @@ export interface DiscoverSections {
  *    GERCEK gizlilik tipinden BAGIMSIZ olarak burada (en son davet en
  *    ustte). Kendi odan ya da zaten "friends"/"nearby" ile normalde
  *    gorebilecegin bir oda olsa bile davetliysen SADECE burada gorunur
- *    (tekrar asagida de listelenmez).
+ *    (tekrar asagida de listelenmez). "Yetiskin icerigi gizle" aciksa
+ *    18+ odalara gelen davetler de gizlenir.
  * 2. "friends" - gizliligi "Arkadas Cemberi" olan ve icinde (sadece host
  *    degil, ODADAKI HERHANGI bir katilimci) gercek arkadasin olan odalar,
  *    en yeni acilan en ustte (oda acilma zamanina gore).
  * 3. "nearby" - gizliligi "Yakindakiler" ve odadaki HERHANGI bir
- *    katilimcinin iline/komsu iline denk gelen odalar, yine en yeni
+ *    katilimciya (GPS'e gore) en fazla 150 km uzaktaki odalar, yine en yeni
  *    acilan en ustte.
  * 4. "open" - gizliligi "Acik" olan odalar. Once icinde en az bir
  *    ARKADASIM olan odalar (aralarinda: bir arkadasimin EN SON o odaya
@@ -388,6 +425,8 @@ export function listPublicRooms(viewer: DiscoverViewer): DiscoverSections {
 
   for (const room of rooms.values()) {
     if (viewer.invitedCodes?.has(room.code)) {
+      // "Yetiskin icerigi gizle" acikken 18+ bir odaya davet de gorunmez.
+      if (room.isAdult && viewer.hideAdultContent) continue;
       invited.push(room);
       continue;
     }

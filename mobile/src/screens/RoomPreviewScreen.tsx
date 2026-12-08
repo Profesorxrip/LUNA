@@ -12,6 +12,7 @@ import { RoomMicIcon } from "../components/CustomIcons";
 import WaveFillIcon from "../components/WaveFillIcon";
 import CrownBadge from "../components/CrownBadge";
 import LunaLogo from "../components/LunaLogo";
+import RoomCover from "../components/RoomCover";
 import { showAlert } from "../components/CustomAlert";
 import LoadingView from "../components/LoadingView";
 import PlatformBadge from "../components/PlatformBadge";
@@ -176,11 +177,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
       </View>
 
       <TouchableOpacity style={styles.coverWrap} activeOpacity={0.9} onPress={onJoin}>
-        {coverUrl ? (
-          <Image source={{ uri: coverUrl }} style={styles.cover} />
-        ) : (
-          <View style={[styles.cover, styles.coverPlaceholder]} />
-        )}
+        <RoomCover coverUrl={coverUrl} style={styles.cover} logoWidth={210} />
         {room.isAdult && <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />}
         {platform && (
           <View style={styles.platformBadge}>

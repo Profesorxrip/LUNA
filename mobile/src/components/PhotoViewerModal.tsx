@@ -6,13 +6,13 @@ import {
   Animated,
   PanResponder,
   TouchableOpacity,
-  ActivityIndicator,
   StyleSheet,
   Platform,
   Dimensions,
   GestureResponderEvent,
   PanResponderGestureState,
 } from "react-native";
+import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert } from "lucide-react-native";
@@ -483,7 +483,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
           )}
           {loading && (
             <View style={[StyleSheet.absoluteFill, styles.loadingOverlay]} pointerEvents="none">
-              <ActivityIndicator color="#FFFFFF" size="large" />
+              <Spinner place="medyaAcilirken" size="large" />
             </View>
           )}
         </Animated.View>
@@ -510,7 +510,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                   }}
                 >
                   {downloading ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
+                    <Spinner place="indirme" size="small" />
                   ) : (
                     <CircleArrowDown size={16} color="#FFFFFF" />
                   )}

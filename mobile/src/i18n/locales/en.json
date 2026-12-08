@@ -166,7 +166,8 @@
     "requestSentUndoMessage": "Friend request sent to {{name}}.",
     "requestCancelledUndoMessage": "Request to {{name}} was cancelled.",
     "unblockConfirmTitle": "Unblock",
-    "unblockConfirmBody": "Are you sure you want to unblock this person?"
+    "unblockConfirmBody": "Are you sure you want to unblock this person?",
+    "noSearchResults": "No results found."
   },
   "dmList": {
     "title": "Messages",
@@ -517,7 +518,9 @@
     "showOriginal": "See original",
     "signInRequiredTitle": "Sign-in required",
     "signInRequiredBody": "You need to be signed in to send photos.",
-    "inviteScreenTitle": "Invite"
+    "inviteScreenTitle": "Invite",
+    "nearbyLocationTitle": "Location required",
+    "nearbyLocationBody": "To open a Nearby room, turn on your phone's location and allow LUNA to use it."
   },
   "backgroundInfo": {
     "title": "IS LUNA BEING STOPPED IN THE BACKGROUND?",
@@ -617,7 +620,7 @@
     "privacyFriends": "FRIENDS\nCIRCLE",
     "privacyInvite": "INVITE\nONLY",
     "privacyOpenDesc": "The room's door is open to everyone, no invite needed",
-    "privacyNearbyDesc": "Only people near you can find and join",
+    "privacyNearbyDesc": "Only people within 150 km of you can find and join (location required)",
     "privacyFriendsDesc": "The door is only open to people on your friends list",
     "privacyInviteDesc": "The door only opens for those with an invite (link/code)",
     "playbackLeader": "LEADER\nIN CHARGE",

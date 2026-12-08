@@ -166,7 +166,8 @@
     "requestSentUndoMessage": "Solicitud enviada a {{name}}.",
     "requestCancelledUndoMessage": "Se canceló la solicitud enviada a {{name}}.",
     "unblockConfirmTitle": "Desbloquear",
-    "unblockConfirmBody": "¿Seguro que quieres desbloquear a esta persona?"
+    "unblockConfirmBody": "¿Seguro que quieres desbloquear a esta persona?",
+    "noSearchResults": "No se encontraron resultados."
   },
   "dmList": {
     "title": "Mensajes",
@@ -462,7 +463,9 @@
     "showOriginal": "Ver original",
     "signInRequiredTitle": "Inicio de sesión requerido",
     "signInRequiredBody": "Debes haber iniciado sesión para enviar fotos.",
-    "inviteScreenTitle": "Invitar"
+    "inviteScreenTitle": "Invitar",
+    "nearbyLocationTitle": "Se necesita ubicación",
+    "nearbyLocationBody": "Para abrir una sala Cercana, activa la ubicación de tu teléfono y permite que LUNA la use."
   },
   "backgroundInfo": {
     "title": "¿SE ESTÁ DETENIENDO LUNA EN SEGUNDO PLANO?",
@@ -562,7 +565,7 @@
     "privacyFriends": "CÍRCULO\nDE AMIGOS",
     "privacyInvite": "SOLO CON\nINVITACIÓN",
     "privacyOpenDesc": "La puerta de la sala está abierta a todos, no se necesita invitación",
-    "privacyNearbyDesc": "Solo las personas cerca de ti pueden encontrarla y unirse",
+    "privacyNearbyDesc": "Solo personas a menos de 150 km de ti pueden encontrarla y unirse (requiere ubicación)",
     "privacyFriendsDesc": "La puerta solo está abierta para quienes están en tu lista de amigos",
     "privacyInviteDesc": "La puerta solo se abre para quienes tienen una invitación (enlace/código)",
     "playbackLeader": "EL LÍDER\nDECIDE",

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Animated } from "react-native";
+import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
+import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert, Play, Pause } from "lucide-react-native";
@@ -224,7 +225,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
                     handleDownload();
                   }}
                 >
-                  {downloading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <CircleArrowDown size={16} color="#FFFFFF" />}
+                  {downloading ? <Spinner place="indirme" size="small" /> : <CircleArrowDown size={16} color="#FFFFFF" />}
                   <Text style={styles.menuRowText}>İndir</Text>
                 </TouchableOpacity>
               )}

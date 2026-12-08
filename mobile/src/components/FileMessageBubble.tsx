@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import Spinner from "./Spinner";
 import { Download } from "lucide-react-native";
 import { showAlert } from "./CustomAlert";
 import { formatFileSize, fileIconFor } from "../utils/format";
@@ -45,7 +46,7 @@ export default function FileMessageBubble({ uri, fileName, fileSize, mimeType }:
     <TouchableOpacity style={styles.card} activeOpacity={0.8} onPress={handlePress} disabled={downloading}>
       <View style={styles.iconWrap}>
         {downloading ? (
-          <ActivityIndicator size="small" color={FILE_COLOR} />
+          <Spinner place="indirme" size="small" color={FILE_COLOR} />
         ) : (
           <>
             <Icon size={24} color={FILE_COLOR} />
@@ -64,7 +65,7 @@ export default function FileMessageBubble({ uri, fileName, fileSize, mimeType }:
         {!!fileSize && <Text style={styles.size}>{formatFileSize(fileSize)}</Text>}
       </View>
       {downloading ? (
-        <ActivityIndicator size="small" color="rgba(255,255,255,0.75)" />
+        <Spinner place="indirme" size="small" color="rgba(255,255,255,0.75)" />
       ) : downloaded ? null : (
         <Download size={18} color="rgba(255,255,255,0.6)" />
       )}

@@ -1,6 +1,11 @@
 import { Image, StyleSheet, View, ViewStyle, StyleProp } from "react-native";
 
 const ASPECT = 131 / 280;
+// Yildizsiz kopya (assets/lavin-icon-mark-nostars.png) - ust kismi (yildizlar)
+// kirpildigi icin daha basik; sadece "LUNA" yazisi kaliyor.
+const NO_STARS_ASPECT = 495 / 1815;
+const MARK = require("../../assets/lavin-icon-mark.png");
+const MARK_NO_STARS = require("../../assets/lavin-icon-mark-nostars.png");
 
 // LoginScreen.tsx'teki EDGE_SHADOW_OFFSETS ile AYNI teknik: logonun
 // etrafini saran, her yone kucuk mesafede kaydirilmis sonuk kopyalar
@@ -19,14 +24,19 @@ const EDGE_SHADOW_OFFSETS: [number, number][] = [
 interface Props {
   width?: number;
   style?: StyleProp<ViewStyle>;
+  /** Logonun rengi (varsayilan beyaz) - orn. RoomCover'daki lacivert kapakta koyu mavi */
+  color?: string;
+  /** true ise logonun ustundeki yildizlar olmadan, sadece "LUNA" yazisi */
+  noStars?: boolean;
 }
 
 /** LUNA logosu (beyaz siluet + yumusak kenar golgesi) - LoginScreen ve
  * SplashScreen arasinda PAYLASILAN tek kaynak, ikisi de birebir ayni
  * gorunsun diye (bkz. LoginScreen.tsx'teki eski logoWrap/logoMark/
  * logoShadow - buraya tasindi). */
-export default function LunaLogo({ width = 280, style }: Props) {
-  const height = width * ASPECT;
+export default function LunaLogo({ width = 280, style, color, noStars }: Props) {
+  const height = width * (noStars ? NO_STARS_ASPECT : ASPECT);
+  const source = noStars ? MARK_NO_STARS : MARK;
   const wrapWidth = width + 6;
   const wrapHeight = height + 6;
   return (
@@ -34,12 +44,16 @@ export default function LunaLogo({ width = 280, style }: Props) {
       {EDGE_SHADOW_OFFSETS.map(([dx, dy], i) => (
         <Image
           key={i}
-          source={require("../../assets/lavin-icon-mark.png")}
+          source={source}
           style={[styles.logoMark, styles.logoShadow, { width, height, top: 3 + dy, left: 3 + dx }]}
           resizeMode="contain"
         />
       ))}
-      <Image source={require("../../assets/lavin-icon-mark.png")} style={[styles.logoMark, { width, height }]} resizeMode="contain" />
+      <Image
+        source={source}
+        style={[styles.logoMark, { width, height }, color ? { tintColor: color } : null]}
+        resizeMode="contain"
+      />
     </View>
   );
 }

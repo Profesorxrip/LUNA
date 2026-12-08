@@ -166,7 +166,8 @@
     "requestSentUndoMessage": "Запрос отправлен {{name}}.",
     "requestCancelledUndoMessage": "Запрос для {{name}} отменён.",
     "unblockConfirmTitle": "Разблокировать",
-    "unblockConfirmBody": "Ты уверен(а), что хочешь разблокировать этого человека?"
+    "unblockConfirmBody": "Ты уверен(а), что хочешь разблокировать этого человека?",
+    "noSearchResults": "Ничего не найдено."
   },
   "dmList": {
     "title": "Сообщения",
@@ -462,7 +463,9 @@
     "showOriginal": "Показать оригинал",
     "signInRequiredTitle": "Требуется вход",
     "signInRequiredBody": "Чтобы отправлять фото, нужно войти в аккаунт.",
-    "inviteScreenTitle": "Пригласить"
+    "inviteScreenTitle": "Пригласить",
+    "nearbyLocationTitle": "Нужна геолокация",
+    "nearbyLocationBody": "Чтобы открыть комнату «Рядом», включи геолокацию на телефоне и разреши LUNA её использовать."
   },
   "backgroundInfo": {
     "title": "ОСТАНАВЛИВАЕТСЯ ЛИ LUNA В ФОНОВОМ РЕЖИМЕ?",
@@ -562,7 +565,7 @@
     "privacyFriends": "КРУГ\nДРУЗЕЙ",
     "privacyInvite": "ТОЛЬКО ПО\nПРИГЛАШЕНИЮ",
     "privacyOpenDesc": "Дверь комнаты открыта для всех, приглашение не нужно",
-    "privacyNearbyDesc": "Найти и войти могут только те, кто рядом с тобой",
+    "privacyNearbyDesc": "Найти и войти могут только те, кто в пределах 150 км от тебя (нужна геолокация)",
     "privacyFriendsDesc": "Дверь открыта только для тех, кто в списке твоих друзей",
     "privacyInviteDesc": "Дверь открывается только по приглашению (ссылка/код)",
     "playbackLeader": "РЕШАЕТ\nЛИДЕР",

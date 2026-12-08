@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { ChevronLeft, CircleArrowDown, Users, UserGroup, Clock, Bell } from "lucide-react-native";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSocket, FriendUser, RecentRoommate } from "../services/socket";
 import { theme } from "../theme";
 import AppBackground from "../components/AppBackground";
@@ -463,14 +464,118 @@ export default function FriendsScreen({
     });
   }
 
+  // Odadaki "Davet Et" ekrani (headerSendButton): altta ne sekme cubugu ne de
+  // "Davet At" butonu var - son kisinin altinda satirin kendi 12px boslugu
+  // (+ iPhone'un alt ev cubugu kadar) kalsin; normalde alttaki sekme
+  // cubugunun arkasinda kalmasin diye 100px.
+  const insets = useSafeAreaInsets();
   const query = search.trim().toLowerCase();
-  const filterList = <T extends { name: string; userId: string }>(list: T[]) =>
-    query ? list.filter((u) => u.name.toLowerCase().includes(query) || u.userId.toLowerCase().includes(query)) : list;
+  // Isimle ya da kullanici adiyla (basindaki "@" olsa da olmasa da) arar.
+  const filterList = <T extends { name: string; userId: string; handle?: string | null }>(list: T[]) => {
+    if (!query) return list;
+    const handleQuery = query.replace(/^@/, "");
+    return list.filter(
+      (u) =>
+        u.name.toLocaleLowerCase("tr").includes(query) ||
+        u.name.toLowerCase().includes(query) ||
+        (!!handleQuery && !!u.handle && u.handle.toLowerCase().includes(handleQuery)) ||
+        u.userId.toLowerCase().includes(query)
+    );
+  };
 
   const visibleFriends = filterList(friends).filter((f) => !inviteMode || !excludeUserIds.includes(f.userId));
   const visibleBlocked = filterList(blocked);
   const visibleRecentRoommates = filterList(recentRoommates);
   const visibleIncoming = filterList(incoming);
+
+  // Arama cubugu: listedeki kisilerin YANINDA tum kullanicilarda da arar
+  // (supabase/migrations/0057_search_users.sql). En az 2 harf yazilinca,
+  // yazmayi biraktiktan 300 ms sonra sorgulanir; eski sorgunun gec gelen
+  // cevabi yenisinin ustune yazilmasin diye sira numarasi tutuluyor.
+  const [globalResults, setGlobalResults] = useState<FriendUser[]>([]);
+  const [globalLoading, setGlobalLoading] = useState(false);
+  const globalSearchSeq = useRef(0);
+  const globalTerm = query.replace(/^@/, "");
+  useEffect(() => {
+    const seq = ++globalSearchSeq.current;
+    if (globalTerm.length < 2) {
+      setGlobalResults([]);
+      setGlobalLoading(false);
+      return;
+    }
+    setGlobalLoading(true);
+    const timer = setTimeout(async () => {
+      const { data, error } = await supabase.rpc("search_users", { q: globalTerm });
+      if (seq !== globalSearchSeq.current) return;
+      setGlobalLoading(false);
+      if (error || !Array.isArray(data)) {
+        setGlobalResults([]);
+        return;
+      }
+      setGlobalResults(
+        data.map((u: any) => ({ userId: u.id, name: u.name || "Kullanici", handle: u.handle ?? null, avatarUrl: u.avatar_url ?? null }))
+      );
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [globalTerm]);
+
+  // Arama sonucundaki diger kisiler (baslıksız, listenin devami gibi) - o sekmede zaten listelenen
+  // kisiler, arkadaslar (Arkadaslar sekmesinde zaten var) ve davet
+  // ekraninda odada olanlar tekrar gosterilmez.
+  function renderGlobalResults(localIds: string[]) {
+    if (globalTerm.length < 2) return null;
+    const shown = globalResults.filter(
+      (u) => !localIds.includes(u.userId) && !friendIds.has(u.userId) && !(effectiveInviteMode && excludeUserIds.includes(u.userId))
+    );
+    if (shown.length === 0) {
+      if (globalLoading) return <LoadingView />;
+      return localIds.length === 0 ? <Text style={styles.emptyText}>{t("friends.noSearchResults")}</Text> : null;
+    }
+    return (
+      <View>
+        {shown.map((item) => {
+          const isSelected = selected.has(item.userId);
+          return (
+            <View key={item.userId} style={styles.row}>
+              <TouchableOpacity
+                style={styles.rowMain}
+                onPress={() =>
+                  effectiveInviteMode
+                    ? toggleSelect(item.userId)
+                    : onOpenParticipant({ userId: item.userId, name: item.name, handle: item.handle ?? undefined })
+                }
+                onLongPress={() => {}}
+              >
+                <Avatar name={item.name} avatarUrl={item.avatarUrl} size={48} />
+                <View style={styles.rowText}>
+                  <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
+                  {!!item.handle && (
+                    <Text style={styles.rowHandle} numberOfLines={1}>
+                      @{item.handle}
+                    </Text>
+                  )}
+                </View>
+              </TouchableOpacity>
+              <View style={styles.rowActions}>
+                {!effectiveInviteMode &&
+                  !hideFriendActions &&
+                  (sentRequests.has(item.userId)
+                    ? renderActionPill(t("friends.cancelRequestShort"), () => cancelSentRequestWithUndo(item))
+                    : renderActionPill(t("profileOptions.addFriend"), () => sendFriendRequestWithUndo(item)))}
+                {effectiveInviteMode && (
+                  <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
+                    <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
+                      {isSelected && !hideInviteExtras && <Icon name="check" size={20} color="#04140D" />}
+                    </View>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    );
+  }
 
   // "Tumu" - SADECE o an acik olan sekmedeki (Arkadaslar/Son Zamanlarda/
   // Engellendi) kisileri isaretler/kaldirir - digerindeki secimlere
@@ -717,7 +822,7 @@ export default function FriendsScreen({
         <FlatList
           data={visibleFriends}
           keyExtractor={(f) => f.userId}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, headerSendButton && { paddingBottom: insets.bottom }]}
           ListHeaderComponent={
             allowCreateGroup && !groupPickerActive ? (
               <TouchableOpacity style={styles.row} onPress={() => setGroupPickerActive(true)}>
@@ -730,7 +835,8 @@ export default function FriendsScreen({
               </TouchableOpacity>
             ) : null
           }
-          ListEmptyComponent={loading ? <LoadingView /> : <Text style={styles.emptyText}>{t("friends.noFriendsYet")}</Text>}
+          ListEmptyComponent={loading ? <LoadingView /> : globalTerm.length >= 2 ? null : <Text style={styles.emptyText}>{t("friends.noFriendsYet")}</Text>}
+          ListFooterComponent={renderGlobalResults(visibleFriends.map((f) => f.userId))}
           renderItem={({ item }) => {
             const isSelected = selected.has(item.userId);
             return (
@@ -771,10 +877,11 @@ export default function FriendsScreen({
         <FlatList
           data={visibleRecentRoommates}
           keyExtractor={(f) => f.userId}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, headerSendButton && { paddingBottom: insets.bottom }]}
           ListEmptyComponent={
-            loading ? <LoadingView /> : <Text style={styles.emptyText}>{t("friends.noRecentRoommates")}</Text>
+            loading ? <LoadingView /> : globalTerm.length >= 2 ? null : <Text style={styles.emptyText}>{t("friends.noRecentRoommates")}</Text>
           }
+          ListFooterComponent={renderGlobalResults(visibleRecentRoommates.map((f) => f.userId))}
           renderItem={({ item }) => {
             const isSelected = selected.has(item.userId);
             return (
@@ -804,11 +911,15 @@ export default function FriendsScreen({
                       sekmesindeki AYNI pill butonu, duruma gore (zaten
                       arkadas / istek gonderilmis / hic istek yok) UC FARKLI
                       metinle gosteriliyor. */}
-                  {friendIds.has(item.userId)
-                    ? renderActionPill(t("profileOptions.removeFriend"), () => removeFriendFromCard(item))
-                    : sentRequests.has(item.userId)
-                    ? renderActionPill(t("friends.cancelRequestShort"), () => cancelSentRequestWithUndo(item))
-                    : renderActionPill(t("profileOptions.addFriend"), () => sendFriendRequestWithUndo(item))}
+                  {/* Davet/kisi secme ekranlarinda (inviteMode) sadece secme
+                      yuvarlagi gorunur - istek at/arkadasi sil butonu orada
+                      anlamsiz (Arkadaslar sekmesindeki gibi). */}
+                  {!effectiveInviteMode &&
+                    (friendIds.has(item.userId)
+                      ? renderActionPill(t("profileOptions.removeFriend"), () => removeFriendFromCard(item))
+                      : sentRequests.has(item.userId)
+                      ? renderActionPill(t("friends.cancelRequestShort"), () => cancelSentRequestWithUndo(item))
+                      : renderActionPill(t("profileOptions.addFriend"), () => sendFriendRequestWithUndo(item)))}
                   {effectiveInviteMode && (
                     <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
                       <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
@@ -831,13 +942,20 @@ export default function FriendsScreen({
         <FlatList
           data={visibleIncoming}
           keyExtractor={(f) => f.userId}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={loading ? <LoadingView /> : <Text style={styles.emptyText}>{t("friends.noPendingRequests")}</Text>}
-          renderItem={({ item }) => (
+          contentContainerStyle={[styles.listContent, headerSendButton && { paddingBottom: insets.bottom }]}
+          ListEmptyComponent={loading ? <LoadingView /> : globalTerm.length >= 2 ? null : <Text style={styles.emptyText}>{t("friends.noPendingRequests")}</Text>}
+          ListFooterComponent={renderGlobalResults(visibleIncoming.map((f) => f.userId))}
+          renderItem={({ item }) => {
+            const isSelected = selected.has(item.userId);
+            return (
             <View style={styles.row}>
               <TouchableOpacity
                 style={styles.rowMain}
-                onPress={() => onOpenParticipant({ userId: item.userId, name: item.name, handle: item.handle ?? undefined })}
+                onPress={() =>
+                  effectiveInviteMode
+                    ? toggleSelect(item.userId)
+                    : onOpenParticipant({ userId: item.userId, name: item.name, handle: item.handle ?? undefined })
+                }
                 onLongPress={() => {}}
               >
                 <Avatar name={item.name} avatarUrl={item.avatarUrl} size={48} />
@@ -859,11 +977,25 @@ export default function FriendsScreen({
                     istegi. Iki genis pill yan yana oldugu icin isim/kullanici
                     adi alani daralmisti - numberOfLines ile taskiyor/sarmiyor,
                     tasarsa "..." ile kesiliyor. */}
-                {renderActionPill(t("friends.declineRequest"), () => decline(item.userId), true)}
-                {renderActionPill(t("friends.acceptRequest"), () => accept(item.userId), true)}
+                {/* Davet/kisi secme ekranlarinda (inviteMode) reddet/onayla
+                    yerine sadece secme yuvarlagi - istek gonderen kisi de
+                    odaya davet edilebilsin. */}
+                {effectiveInviteMode ? (
+                  <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
+                    <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
+                      {isSelected && !hideInviteExtras && <Icon name="check" size={20} color="#04140D" />}
+                    </View>
+                  </TouchableOpacity>
+                ) : (
+                  <>
+                    {renderActionPill(t("friends.declineRequest"), () => decline(item.userId), true)}
+                    {renderActionPill(t("friends.acceptRequest"), () => accept(item.userId), true)}
+                  </>
+                )}
               </View>
             </View>
-          )}
+            );
+          }}
         />
       )}
 
@@ -871,7 +1003,7 @@ export default function FriendsScreen({
         <FlatList
           data={visibleBlocked}
           keyExtractor={(f) => f.userId}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, headerSendButton && { paddingBottom: insets.bottom }]}
           ListEmptyComponent={loading ? <LoadingView /> : <Text style={styles.emptyText}>{t("friends.noBlocked")}</Text>}
           renderItem={({ item }) => {
             const isSelected = selected.has(item.userId);
@@ -1136,10 +1268,9 @@ const styles = StyleSheet.create({
   },
   tabIconBtn: { padding: 6 },
   tabIconDivider: { height: 1 },
-  // Ust sekme cizgisinin altindaki bosluk kaldirildi: ilk satirin kendi
-  // 12px ust bosluguna (row.paddingVertical) da -12 ile geri cekiliyor,
-  // boylece ilk kisi cizginin hemen altindan basliyor.
-  listContent: { paddingHorizontal: 16, paddingBottom: 100, marginTop: -12 },
+  // Ust sekme cizgisiyle ilk kisinin avatari arasinda 12px bosluk - sadece
+  // satirin kendi ust boslugu (row.paddingVertical), ek bosluk yok.
+  listContent: { paddingHorizontal: 16, paddingBottom: 100 },
   emptyText: { color: MUTED, textAlign: "center", marginTop: 60, fontSize: 14 },
   row: {
     flexDirection: "row",

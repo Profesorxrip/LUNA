@@ -11,10 +11,10 @@ import {
   Modal,
   Animated,
   PanResponder,
-  ActivityIndicator,
   Keyboard,
   Linking,
 } from "react-native";
+import Spinner from "../components/Spinner";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import { MaterialCommunityIcons, MaterialIcons, Ionicons, SimpleLineIcons } from "@expo/vector-icons";
@@ -2473,7 +2473,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.inputRoundBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
-                {sendingVoice ? <ActivityIndicator size="small" color="#141210" /> : <Send size={20} color="#141210" />}
+                {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <Send size={20} color="#141210" />}
               </TouchableOpacity>
             </View>
           </View>

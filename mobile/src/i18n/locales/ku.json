@@ -166,7 +166,8 @@
     "requestSentUndoMessage": "Daxwaz ji {{name}} re hat şandin.",
     "requestCancelledUndoMessage": "Daxwaza ji {{name}} re hat betal kirin.",
     "unblockConfirmTitle": "Astengê Rake",
-    "unblockConfirmBody": "Tu bawer î ku dixwazî astengê vî kesî rakî?"
+    "unblockConfirmBody": "Tu bawer î ku dixwazî astengê vî kesî rakî?",
+    "noSearchResults": "Encam nehat dîtin."
   },
   "dmList": {
     "title": "Peyam",
@@ -462,7 +463,9 @@
     "showOriginal": "Orjînalê bibîne",
     "signInRequiredTitle": "Têketin pêwîst e",
     "signInRequiredBody": "Ji bo şandina wêneyan divê tu têketî bî.",
-    "inviteScreenTitle": "Vexwendin"
+    "inviteScreenTitle": "Vexwendin",
+    "nearbyLocationTitle": "Cih pêwîst e",
+    "nearbyLocationBody": "Ji bo vekirina odeyeke Nêzîk, cihê telefona xwe veke û destûrê bide LUNA ku bikar bîne."
   },
   "backgroundInfo": {
     "title": "MA LUNA LI PAŞ ÇAVAN TÊ RAWESTANDIN?",
@@ -562,7 +565,7 @@
     "privacyFriends": "DORA\nHEVALAN",
     "privacyInvite": "TENÊ BI\nVEXWENDINÊ",
     "privacyOpenDesc": "Derê odeyê ji hemûyan re vekirî ye, vexwendin ne hewce ye",
-    "privacyNearbyDesc": "Tenê kesên li dora te dikarin wê bibînin û tevlî bibin",
+    "privacyNearbyDesc": "Tenê kesên di nava 150 km de dikarin wê bibînin û tevlî bibin (cih pêwîst e)",
     "privacyFriendsDesc": "Derî tenê ji bo kesên di lîsteya te ya hevalan de vekirî ye",
     "privacyInviteDesc": "Derî tenê ji bo xwediyê vexwendinê (girêdan/kod) vedibe",
     "playbackLeader": "SEROK\nBIRYAR DIDE",

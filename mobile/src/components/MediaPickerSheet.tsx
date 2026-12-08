@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Dimensions,
   Image,
   Modal,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw } from "lucide-react-native";
@@ -1183,7 +1183,7 @@ export default function MediaPickerSheet({
               showsVerticalScrollIndicator={false}
             >
               {loadingPlaylist ? (
-                <ActivityIndicator color="#FFFFFF" size="small" style={styles.historyLoading} />
+                <Spinner place="medyaAcilirken" size="small" style={styles.historyLoading} />
               ) : activePlaylistItems.length === 0 ? (
                 <Text style={styles.historyEmptyText}>{t("mediaPicker.noPlaylistVideos")}</Text>
               ) : (
@@ -1249,7 +1249,7 @@ export default function MediaPickerSheet({
           <ScrollView style={styles.historyScreen} showsVerticalScrollIndicator={false}>
             <Text style={styles.title}>{mode === "liked" ? t("userProfile.tabLiked") : t("userProfile.tabHistory")}</Text>
             {loadingHistory ? (
-              <ActivityIndicator color="#FFFFFF" size="large" style={styles.historyLoading} />
+              <Spinner place="medyaAcilirken" size="large" style={styles.historyLoading} />
             ) : (mode === "liked" ? likedItems : historyItems).length === 0 ? (
               <Text style={styles.historyEmptyText}>
                 {mode === "liked" ? t("mediaPicker.noLikedVideos") : t("mediaPicker.noHistoryVideos")}
@@ -1289,7 +1289,7 @@ export default function MediaPickerSheet({
             />
             {loadingTitle && (
               <View style={styles.youtubeLoadingOverlay}>
-                <ActivityIndicator color="#FFFFFF" size="large" />
+                <Spinner place="medyaAcilirken" size="large" />
                 <Text style={styles.youtubeLoadingText}>{t("mediaPicker.loadingVideo")}</Text>
               </View>
             )}

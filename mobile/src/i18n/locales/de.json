@@ -166,7 +166,8 @@
     "requestSentUndoMessage": "Anfrage an {{name}} gesendet.",
     "requestCancelledUndoMessage": "Anfrage an {{name}} wurde zurückgezogen.",
     "unblockConfirmTitle": "Blockierung aufheben",
-    "unblockConfirmBody": "Möchtest du die Blockierung dieser Person wirklich aufheben?"
+    "unblockConfirmBody": "Möchtest du die Blockierung dieser Person wirklich aufheben?",
+    "noSearchResults": "Keine Ergebnisse gefunden."
   },
   "dmList": {
     "title": "Nachrichten",
@@ -462,7 +463,9 @@
     "showOriginal": "Original anzeigen",
     "signInRequiredTitle": "Anmeldung erforderlich",
     "signInRequiredBody": "Du musst angemeldet sein, um Fotos zu senden.",
-    "inviteScreenTitle": "Einladen"
+    "inviteScreenTitle": "Einladen",
+    "nearbyLocationTitle": "Standort erforderlich",
+    "nearbyLocationBody": "Um einen Raum unter „In der Nähe“ zu öffnen, schalte den Standort deines Handys ein und erlaube LUNA den Zugriff."
   },
   "backgroundInfo": {
     "title": "WIRD LUNA IM HINTERGRUND BEENDET?",
@@ -562,7 +565,7 @@
     "privacyFriends": "FREUNDES-\nKREIS",
     "privacyInvite": "NUR AUF\nEINLADUNG",
     "privacyOpenDesc": "Die Tür des Raums steht allen offen, keine Einladung nötig",
-    "privacyNearbyDesc": "Nur Leute in deiner Nähe können den Raum finden und beitreten",
+    "privacyNearbyDesc": "Nur Leute im Umkreis von 150 km können den Raum finden und beitreten (Standort erforderlich)",
     "privacyFriendsDesc": "Die Tür steht nur Personen auf deiner Freundesliste offen",
     "privacyInviteDesc": "Die Tür öffnet sich nur mit einer Einladung (Link/Code)",
     "playbackLeader": "LEITER\nBESTIMMT",

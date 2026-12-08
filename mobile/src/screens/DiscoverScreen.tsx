@@ -25,6 +25,7 @@ import { getHiddenRoomCodes } from "../utils/hiddenRooms";
 import ProfileOptionsSheet, { ProfileOptionsTarget } from "../components/ProfileOptionsSheet";
 import { showAlert } from "../components/CustomAlert";
 import { upper } from "../utils/upper";
+import { shareNearbyLocation } from "../utils/nearbyLocation";
 
 interface Props {
   onJoinRoom: (room: RoomState) => void;
@@ -46,9 +47,7 @@ const EMPTY_SECTIONS: DiscoverSections = { invited: [], friends: [], nearby: [],
 // degisiminde guncellensin diye bir fonksiyonla (sabit degil) uretiliyor.
 function getSectionTitles(t: (key: string) => string): { key: keyof DiscoverSections; title: string; icon: IconName }[] {
   return [
-    // Davetliler bolumu SIMDILIK gizli (kullanicinin acik istegi) - geri
-    // getirmek icin asagidaki satiri tekrar ekle:
-    // { key: "invited", title: t("discover.sectionInvited"), icon: "inviteKey" },
+    { key: "invited", title: t("discover.sectionInvited"), icon: "inviteKey" },
     { key: "friends", title: t("discover.sectionFriends"), icon: "people" },
     { key: "nearby", title: t("discover.sectionNearby"), icon: "radar" },
     { key: "open", title: t("discover.sectionOpen"), icon: "worldOpen" },
@@ -90,6 +89,10 @@ export default function DiscoverScreen({
   useFocusEffect(
     useCallback(() => {
       getHiddenRoomCodes().then(setHiddenCodes);
+      // "Yakindakiler" (150 km) icin konumu - izin onceden verildiyse -
+      // sessizce bildir (izin burada SORULMAZ); sunucu listeyi guncelleyip
+      // yeniden gonderir.
+      shareNearbyLocation(false);
     }, [])
   );
 
@@ -321,7 +324,7 @@ export default function DiscoverScreen({
                 onPress={() => joinByCode(item.code)}
                 onLongPress={() => onOpenRoomPreview(item)}
                 onOpenParticipant={onOpenParticipant}
-                onLongPressParticipant={openParticipantOptions}
+                onLongPressParticipant={() => onOpenRoomPreview(item)}
                 style={{ flex: 1 / numColumns }}
               />
             ))}

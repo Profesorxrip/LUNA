@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, Keyboard } from "react-native";
+import { Modal, View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Keyboard } from "react-native";
+import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { WebView } from "react-native-webview";
@@ -246,7 +247,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
               returnKeyType="search"
             />
             {searching ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <Spinner place="konum" size="small" />
             ) : searchQuery.length > 0 ? (
               <TouchableOpacity onPress={() => handleSearchChange("")} hitSlop={8}>
                 <X size={16} color="rgba(255,255,255,0.6)" />
@@ -273,7 +274,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
           )}
 
           <TouchableOpacity style={styles.recenterBtn} onPress={locateMe} hitSlop={8}>
-            {locatingMe ? <ActivityIndicator size="small" color="#FFFFFF" /> : <LocateFixed size={26} color="#FFFFFF" />}
+            {locatingMe ? <Spinner place="konum" size="small" /> : <LocateFixed size={26} color="#FFFFFF" />}
           </TouchableOpacity>
         </View>
       </View>

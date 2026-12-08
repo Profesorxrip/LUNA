@@ -166,7 +166,8 @@
     "requestSentUndoMessage": "{{name}} kullanıcısına istek gönderildi.",
     "requestCancelledUndoMessage": "{{name}} kullanıcısına gönderilen istek iptal edildi.",
     "unblockConfirmTitle": "Engeli Kaldır",
-    "unblockConfirmBody": "Bu kişinin engelini kaldırmak istediğinize emin misiniz?"
+    "unblockConfirmBody": "Bu kişinin engelini kaldırmak istediğinize emin misiniz?",
+    "noSearchResults": "Sonuç bulunamadı."
   },
   "dmList": {
     "title": "Mesajlar",
@@ -520,7 +521,9 @@
     "participantsRoleHost": "KURUCU",
     "participantsRoleModerator": "LİDER",
     "participantsRoleMember": "ÜYE",
-    "inviteScreenTitle": "Davet Et"
+    "inviteScreenTitle": "Davet Et",
+    "nearbyLocationTitle": "Konum gerekli",
+    "nearbyLocationBody": "Yakındakiler'e oda açmak için telefonunun konumunu açmalı ve LUNA'ya konum izni vermelisin."
   },
   "backgroundInfo": {
     "title": "LUNA ARKA PLANDA DURDURULUYOR MU?",
@@ -622,7 +625,7 @@
     "privacyFriends": "YALNIZCA\nARKADAŞ",
     "privacyInvite": "YALNIZCA\nDAVET",
     "privacyOpenDesc": "Odanın kapısı herkese açık, davetsiz de gelinir",
-    "privacyNearbyDesc": "Sadece senin civarındaki kullanıcılar bulup katılabilir",
+    "privacyNearbyDesc": "Sadece 150 km çevrendeki kullanıcılar bulup katılabilir (konum gerekir)",
     "privacyFriendsDesc": "Kapı yalnızca arkadaş listendekilere açık",
     "privacyInviteDesc": "Kapı sadece elinde davet anahtarı (link/kod) olana açılır",
     "playbackLeader": "KONTROL\nLİDER'DE",

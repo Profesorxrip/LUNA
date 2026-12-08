@@ -8,12 +8,12 @@ import {
   ScrollView,
   TextInput,
   Modal,
-  ActivityIndicator,
   Animated,
   Easing,
   Dimensions,
   PanResponder,
 } from "react-native";
+import Spinner from "../components/Spinner";
 import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, Music, Clapperboard, ListVideo, EllipsisVertical } from "lucide-react-native";
 import PostFrameIcon from "../components/PostFrameIcon";
 import PlatformBadge from "../components/PlatformBadge";
@@ -1557,7 +1557,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               <AppBackground />
             </View>
             {uploadingAvatar ? (
-              <ActivityIndicator color={ACCENT} />
+              <Spinner place="fotoYukleme" />
             ) : avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
             ) : (
@@ -2085,7 +2085,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               style={styles.editHeaderSideButton}
             >
               {postingBusy ? (
-                <ActivityIndicator color={ACCENT} size="small" />
+                <Spinner place="kaydetButonlari" size="small" />
               ) : (
                 <View style={{ transform: [{ rotate: "180deg" }] }}>
                   <CircleArrowDown size={22} color={composerHasContent() ? "#FFFFFF" : MUTED} />
@@ -2203,7 +2203,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 </View>
                 <View style={styles.composerLocationTextWrap}>
                   {composerLocationLoading ? (
-                    <ActivityIndicator color={ACCENT} size="small" />
+                    <Spinner place="konum" size="small" />
                   ) : (
                     <Text style={styles.composerLocationText} numberOfLines={2}>
                       {composerLocation || t("userProfile.locationUnavailable")}
@@ -2502,7 +2502,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 style={[styles.editHeaderSideButton, mustComplete && !requiredValid && styles.completeSaveButtonDisabled]}
                 accessibilityLabel={mustComplete ? t("userProfile.completeProfileSave") : undefined}
               >
-                {completeSaving ? <ActivityIndicator color="#fff" /> : <CircleArrowDown size={22} color="#FFFFFF" />}
+                {completeSaving ? <Spinner place="kaydetButonlari" /> : <CircleArrowDown size={22} color="#FFFFFF" />}
               </TouchableOpacity>
             </View>
 
@@ -2510,7 +2510,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               {bannerUrl && <Image source={{ uri: bannerUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
               {uploadingBanner && (
                 <View style={[StyleSheet.absoluteFill, styles.bannerUploadingOverlay]}>
-                  <ActivityIndicator color="#fff" />
+                  <Spinner place="fotoYukleme" />
                 </View>
               )}
               <TouchableOpacity style={styles.editBannerCameraButton} onPress={() => setBannerSheetVisible(true)}>

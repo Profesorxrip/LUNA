@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, View, Text, Image, TouchableOpacity, FlatList, ScrollView, StyleSheet, ActivityIndicator } from "react-native";
+import { Modal, View, Text, Image, TouchableOpacity, FlatList, ScrollView, StyleSheet } from "react-native";
+import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import * as MediaLibrary from "expo-media-library/legacy";
@@ -212,7 +213,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
 
         {loading ? (
           <View style={styles.centerFill}>
-            <ActivityIndicator color={theme.accent} size="large" />
+            <Spinner place="medyaAcilirken" size="large" />
           </View>
         ) : permissionDenied ? (
           <View style={styles.centerFill}>

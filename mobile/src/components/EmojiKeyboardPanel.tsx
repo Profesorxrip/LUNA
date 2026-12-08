@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import { View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, ActivityIndicator, PanResponder, useWindowDimensions } from "react-native";
+import { View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder, useWindowDimensions } from "react-native";
+import Spinner from "./Spinner";
 import type { ImageSourcePropType } from "react-native";
 import { Search, X, Smile, Plus } from "lucide-react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -388,7 +389,7 @@ function PackSwitcherAndGrid({
         <TouchableOpacity style={styles.createStickerCell} onPress={onCreate} disabled={creating}>
           <View style={styles.createStickerInner}>
             {creating ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <Spinner place="cikartmaGif" />
             ) : (
               <>
                 <Plus size={22} color="#FFFFFF" />
@@ -435,7 +436,7 @@ function GifMasonryGrid({
     <ScrollView style={styles.gifWrap} contentContainerStyle={styles.gifScrollContent}>
       <TouchableOpacity style={styles.gifAddButton} onPress={onCreate} disabled={creating}>
         {creating ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <Spinner place="cikartmaGif" />
         ) : (
           <>
             <Plus size={16} color="#FFFFFF" />

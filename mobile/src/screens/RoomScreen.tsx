@@ -14,9 +14,9 @@ import {
   useWindowDimensions,
   Modal,
   Keyboard,
-  ActivityIndicator,
   ScrollView,
 } from "react-native";
+import Spinner from "../components/Spinner";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
@@ -40,6 +40,7 @@ import NowPlayingBar from "../components/NowPlayingBar";
 import ParticipantsModal from "../components/ParticipantsModal";
 import FriendsScreen from "./FriendsScreen";
 import LunaLogo from "../components/LunaLogo";
+import RoomCover from "../components/RoomCover";
 import RoomSettingsSheet from "../components/RoomSettingsSheet";
 import VideoSettingsSheet from "../components/VideoSettingsSheet";
 import MessageOptionsSheet from "../components/MessageOptionsSheet";
@@ -79,6 +80,7 @@ import AdultBadge from "../components/AdultBadge";
 import { coverUrlForSource } from "../utils/media";
 import Icon, { IconName } from "../components/Icon";
 import { showAlert } from "../components/CustomAlert";
+import { shareNearbyLocation } from "../utils/nearbyLocation";
 import { isHideLocationEnabled } from "../utils/locationSettings";
 import { isMuteOnOtherAudioEnabled, setMuteOnOtherAudioEnabled } from "../utils/audioSettings";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
@@ -1591,8 +1593,14 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     });
   }
 
-  function changePrivacy(privacy: PrivacyLevel) {
-    socket.emit("room:settings", { privacy }, () => {});
+  // "Yakindakiler" (150 km) secilirse once telefonun konumu sunucuya
+  // bildirilmeli - konumu kapali/izin vermeyen biri Yakindakiler odasi acamaz.
+  async function changePrivacy(privacy: PrivacyLevel) {
+    const showLocationAlert = () => showAlert(t("room.nearbyLocationTitle"), t("room.nearbyLocationBody"));
+    if (privacy === "nearby" && !(await shareNearbyLocation(true))) return showLocationAlert();
+    socket.emit("room:settings", { privacy }, (res: any) => {
+      if (res?.error === "locationRequired") showLocationAlert();
+    });
   }
 
   function changePlaybackMode(playbackMode: PlaybackMode) {
@@ -2755,6 +2763,18 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
                   />
                 </View>
               )}
+              {/* Video yuklenirken (odada biri tamponlanirken) videonun
+                  ORTASINDA LUNA spinner'i - YouTube'un ustundeki kapak
+                  resminin de ustunde gorunur. */}
+              {room.playback.source && room.buffering.anyoneBuffering && !adultBlurActive && !videoHidden && (
+                <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]} pointerEvents="none">
+                  {/* Acik renkli video karelerinin ustunde de secilsin diye
+                      arkasinda yari saydam koyu bir yuvarlak. */}
+                  <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(5,8,15,0.55)", alignItems: "center", justifyContent: "center" }}>
+                    <Spinner place="videoYukleniyor" size={44} />
+                  </View>
+                </View>
+              )}
               {syncable && !videoHidden && (
                 <VideoControlsOverlay
                   isPlaying={room.playback.isPlaying}
@@ -2787,11 +2807,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
                       resmini bulanıklastiriyoruz - hareketli bir goruntu
                       bulanıklıkla bile kare kare sizdirabilir, sabit bir
                       kapak resmi daha guvenli VE daha az kaynak tuketir. */}
-                  {adultCoverUrl ? (
-                    <Image source={{ uri: adultCoverUrl }} style={StyleSheet.absoluteFill} />
-                  ) : (
-                    <View style={[StyleSheet.absoluteFill, styles.adultBlurFallbackBg]} />
-                  )}
+                  <RoomCover coverUrl={adultCoverUrl} style={StyleSheet.absoluteFill} logoWidth={210} />
                   <BlurView intensity={90} tint="dark" style={styles.adultBlurHint}>
                     <AdultBadge size={44} />
                     <Text style={styles.adultBlurText}>{t("room.adultWarning")}</Text>
@@ -2870,12 +2886,6 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             </View>
           </Animated.View>
 
-
-          {room.buffering.anyoneBuffering && (
-            <View style={styles.bufferingBanner}>
-              <Text style={styles.bufferingText}>{t("room.bufferingText", { names: room.buffering.names.join(", ") })}</Text>
-            </View>
-          )}
 
           {room.poll && (
             <View style={styles.pollBanner}>
@@ -3144,7 +3154,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         </View>
         <TouchableOpacity style={styles.inputRoundBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
           {uploadingImage ? (
-            <ActivityIndicator color="#141210" size="small" />
+            <Spinner place="gonderButonlari" size="small" color="#141210" />
           ) : (
             // Lucide'in "Send" (ucak kagidi) glifi viewBox icinde simetrik
             // DEGIL - gorsel agirligi hafifce sag-uste kayiyor (olcum:
@@ -3654,16 +3664,6 @@ const styles = StyleSheet.create({
   topIconDim: { opacity: 0.35 },
   // Kullanici: "luna logosunu 5 px yukarı kaydır".
   topBarLogoSlot: { width: 32, height: 32, justifyContent: "center", alignItems: "center", transform: [{ translateY: -5 }] },
-  bufferingBanner: {
-    marginHorizontal: 12,
-    marginTop: 6,
-    backgroundColor: "rgba(14,165,233,0.12)",
-    borderColor: theme.accent,
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 8,
-  },
-  bufferingText: { color: theme.accentBright, fontSize: 12 },
   pollBanner: {
     marginHorizontal: 12,
     marginTop: 6,

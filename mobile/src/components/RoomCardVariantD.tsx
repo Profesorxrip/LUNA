@@ -6,6 +6,7 @@ import { theme } from "../theme";
 import PlatformBadge from "./PlatformBadge";
 import AdultBadge from "./AdultBadge";
 import { badgeInfoForSource, coverUrlForSource } from "../utils/media";
+import RoomCover from "./RoomCover";
 import { upper } from "../utils/upper";
 
 // Duz tek renk yerine HAFIF bir degrade - profesyonel uygulamalardaki
@@ -39,9 +40,8 @@ interface Props {
   onPress?: () => void;
   onLongPress?: () => void;
   onOpenParticipant?: (peer: { userId: string; name: string }) => void;
-  // Bir katilimci avatarina BASILI TUTUNCA - kartin geri kalanindaki
-  // onLongPress'ten (oda onizlemesini acar) FARKLI olarak, o kisinin
-  // profil kartini (bkz. ProfileOptionsSheet.tsx) acar.
+  // Bir katilimci avatarina BASILI TUTUNCA cagrilir (Kesfet'te karta
+  // basili tutmakla AYNI sekilde oda onizlemesini acar).
   onLongPressParticipant?: (peer: { userId: string; name: string }) => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -81,7 +81,7 @@ export default function RoomCardVariantD({
       <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.accentBright, opacity: 0.45 }]} />
       <>
           <View style={styles.thumbSq}>
-            {coverUrl && <Image source={{ uri: coverUrl }} style={StyleSheet.absoluteFill} />}
+            <RoomCover coverUrl={coverUrl} style={StyleSheet.absoluteFill} logoWidth={116} />
             {badgeInfo && (
               <View style={styles.platformBadge}>
                 <PlatformBadge platform={badgeInfo.key} faviconUrl={badgeInfo.faviconUrl} size={16} />
@@ -119,7 +119,7 @@ export default function RoomCardVariantD({
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={[styles.avatarsRow, scrollW != null && { flex: undefined, width: scrollW }]}
+                style={scrollW != null ? { width: scrollW, flexGrow: 0, flexShrink: 0 } : styles.avatarsRow}
                 contentContainerStyle={styles.avatarsRowContent}
                 onLayout={(e) => {
                   if (scrollW != null) return;

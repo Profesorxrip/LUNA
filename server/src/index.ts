@@ -45,6 +45,9 @@ import {
   hostUserIdOf,
   setBuffering,
   setParticipantLocation,
+  setSocketGps,
+  getSocketGps,
+  isRoomNearby,
   isHost,
   MediaSource,
   PrivacyLevel,
@@ -248,7 +251,16 @@ const pollTimers = new Map<string, NodeJS.Timeout>();
 // verisi de kalici degil) - sunucu yeniden baslayinca sifirlanir, bu kabul
 // edilebilir (bkz. "room:invite"). Davet edilen kisi Discover'inda bu odayi
 // gizlilik tipinden BAGIMSIZ olarak "Davetliler" bolumunde gorur.
-const pendingInvites = new Map<string, Map<string, { invitedAtMs: number; fromName: string }>>();
+const pendingInvites = new Map<string, Map<string, { invitedAtMs: number; fromName: string; fromUserId: string }>>();
+
+// Engelleme yapilinca iki kisi arasindaki bekleyen oda davetleri (iki yonde
+// de) silinir - engellenen kisinin daveti Discover'da gorunmesin.
+function dropInvitesBetween(a: string, b: string) {
+  const toA = pendingInvites.get(a);
+  if (toA) for (const [code, info] of toA) if (info.fromUserId === b) toA.delete(code);
+  const toB = pendingInvites.get(b);
+  if (toB) for (const [code, info] of toB) if (info.fromUserId === a) toB.delete(code);
+}
 
 // Arkadaslar ekranindaki "Son Zamanlarda" sekmesi icin - biri bir odaya
 // girdiginde, o odada ZATEN olan diger GERCEK (userId'li) katilimcilarla
@@ -330,6 +342,7 @@ async function broadcastRoomsListTo(socketId: string) {
       userId: meta.userId,
       country: meta.country,
       city: meta.city,
+      gps: getSocketGps(socketId),
       friendIds,
       hideAdultContent: meta.hideAdultContent,
       invitedCodes: invitedCodesFor(meta.userId),
@@ -544,6 +557,22 @@ io.on("connection", (socket: Socket) => {
     ack?.(Date.now());
   });
 
+  // "Yakindakiler" icin telefonun GPS konumu (bkz. mobile
+  // utils/nearbyLocation.ts) - sadece hafizada, sadece 150 km mesafe
+  // hesabinda kullanilir, kimseye gonderilmez. null = konum kapandi.
+  socket.on("discover:location", async (data: { lat: number | null; lng: number | null }, ack) => {
+    if (!allow("discover:location", 20, 60_000)) return ack?.({ ok: false });
+    const lat = data?.lat ?? null;
+    const lng = data?.lng ?? null;
+    if (lat === null || lng === null) setSocketGps(socket.id, null);
+    else if (isFiniteNumber(lat, -90, 90) && isFiniteNumber(lng, -180, 180)) setSocketGps(socket.id, { lat, lng });
+    else return ack?.({ ok: false });
+    ack?.({ ok: true });
+    // Bir odadaysam baskalarinin "Yakindakiler"i de degisebilir.
+    if (currentRoomCode) broadcastRoomsList();
+    else await broadcastRoomsListTo(socket.id);
+  });
+
   socket.on("rooms:list", async (_data, ack) => {
     const friendIds = myUserId && myDb ? new Set((await listFriends(myDb, myUserId)).map((f) => f.userId)) : new Set<string>();
     ack?.(
@@ -551,6 +580,7 @@ io.on("connection", (socket: Socket) => {
         userId: myUserId,
         country: myCountry,
         city: myCity,
+        gps: getSocketGps(socket.id),
         friendIds,
         hideAdultContent: myHideAdultContent,
         invitedCodes: invitedCodesFor(myUserId),
@@ -871,6 +901,7 @@ io.on("connection", (socket: Socket) => {
       userId: myUserId,
       country: myCountry,
       city: myCity,
+      gps: getSocketGps(socket.id),
       friendIds,
       hideAdultContent: myHideAdultContent,
     });
@@ -935,7 +966,11 @@ io.on("connection", (socket: Socket) => {
   socket.on("friend:block", async ({ userId }: { userId: string }, ack) => {
     if (!requireAuth(ack) || !isNonEmptyString(userId, 200)) return ack?.({ ok: false });
     await blockUser(myDb!, userId);
+    dropInvitesBetween(myUserId!, userId);
     ack?.({ ok: true });
+    broadcastRoomsListTo(socket.id);
+    const blockedSocketId = getSocketIdForUser(userId);
+    if (blockedSocketId) broadcastRoomsListTo(blockedSocketId);
   });
 
   socket.on("friend:unblock", async ({ userId }: { userId: string }, ack) => {
@@ -2415,8 +2450,10 @@ io.on("connection", (socket: Socket) => {
       const hasFriendInRoom = Array.from(target.participants.values()).some((p) => p.userId && myFriendIds.has(p.userId));
       if (!hasFriendInRoom) return ack?.({ ok: false, error: "Bu oda sadece odadakilerin arkadaslarina acik." });
     } else if (target.privacy === "nearby" && !isHostIdentity) {
-      if (!myCountry || !target.hostCountry || myCountry !== target.hostCountry) {
-        return ack?.({ ok: false, error: "Bu oda sadece yakinindaki kullanicilara acik." });
+      // Discover'daki "Yakindakiler" kuraliyla AYNI: odadaki herhangi bir
+      // katilimciya 150 km icinde olmalisin (konumun kapaliysa katilamazsin).
+      if (!isRoomNearby(target, getSocketGps(socket.id))) {
+        return ack?.({ ok: false, error: "Bu oda sadece yakinindaki (150 km) kullanicilara acik." });
       }
     }
 
@@ -2469,6 +2506,7 @@ io.on("connection", (socket: Socket) => {
   });
 
   socket.on("disconnect", () => {
+    setSocketGps(socket.id, null);
     handleLeave();
     if (myUserId) {
       const result = endCallForUser(myUserId);
@@ -2705,6 +2743,10 @@ io.on("connection", (socket: Socket) => {
         return ack?.({ ok: false, error: "Gecersiz istek." });
       const room = getRoom(currentRoomCode);
       if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
+      // Konumu (GPS) bilinmeyen biri "Yakindakiler" odasi acamaz - client
+      // bu hatayi "konumunu ac" uyarisina cevirir (bkz. RoomScreen changePrivacy).
+      if (updates.privacy === "nearby" && !getSocketGps(socket.id))
+        return ack?.({ ok: false, error: "locationRequired" });
       const applied = updateRoomSettings(room, socket.id, updates, myCountry, myCity);
       if (!applied) return ack?.({ ok: false, error: "Sadece lider ayarlari degistirebilir." });
       if (updates.playbackMode && updates.playbackMode !== "vote") clearPollTimer(currentRoomCode);
@@ -2875,16 +2917,28 @@ io.on("connection", (socket: Socket) => {
     if (!currentRoomCode) return ack?.({ ok: false, error: "Bir odada degilsin." });
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
+    if (toUserId === myUserId) return ack?.({ ok: false });
+    // Kimin davet edebilecegini davet edilen kisinin Ayarlar'daki "Davetleri
+    // Kisitla" tercihi belirler (profiles.invite_restriction, bkz.
+    // 0013_invite_restriction.sql): "everyone" herkes, "friends" sadece
+    // arkadaslari, "none" hic kimse. Engelleme (iki yonde de) her zaman engel.
     const status = await getFriendStatus(myDb!, toUserId);
-    if (status !== "friends") return ack?.({ ok: false, error: "Sadece gercek arkadaslarini davet edebilirsin." });
-    if (!allow("room:invite", 20, 60_000)) return ack?.({ ok: false, error: "Cok fazla davet gonderdin, biraz bekle." });
+    if (status === "blocked") return ack?.({ ok: false, error: "Bu kisiyi davet edemezsin." });
+    const { data: target } = await myDb!.from("profiles").select("invite_restriction").eq("id", toUserId).maybeSingle();
+    const restriction = (target?.invite_restriction as string | undefined) || "everyone";
+    if (restriction === "none") return ack?.({ ok: false, error: "Bu kisi davet almiyor." });
+    if (restriction === "friends" && status !== "friends") {
+      return ack?.({ ok: false, error: "Bu kisi sadece arkadaslarindan davet aliyor." });
+    }
+    // Ayni kisiye dakikada en fazla 3 davet; farkli kisilere sinir yok.
+    if (!allow(`room:invite:${toUserId}`, 3, 60_000)) return ack?.({ ok: false, error: "Bu kisiye cok fazla davet gonderdin, biraz bekle." });
 
     let invites = pendingInvites.get(toUserId);
     if (!invites) {
       invites = new Map();
       pendingInvites.set(toUserId, invites);
     }
-    invites.set(currentRoomCode, { invitedAtMs: Date.now(), fromName: myName });
+    invites.set(currentRoomCode, { invitedAtMs: Date.now(), fromName: myName, fromUserId: myUserId! });
     ack?.({ ok: true });
 
     const peerSocketId = getSocketIdForUser(toUserId);

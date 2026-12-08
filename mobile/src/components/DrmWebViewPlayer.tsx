@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { StyleSheet, View, ActivityIndicator, Text, TouchableOpacity } from "react-native";
+import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
+import Spinner from "./Spinner";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
 import { theme } from "../theme";
@@ -363,7 +364,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
         />
         {loading && (
           <View style={styles.loadingOverlay} pointerEvents="none">
-            <ActivityIndicator color={theme.accent} size="large" />
+            <Spinner place="videoYukleniyor" size="large" />
           </View>
         )}
         {/* Kacis kapisi: WebView'de giris/oynatma sorun cikarirsa platformun

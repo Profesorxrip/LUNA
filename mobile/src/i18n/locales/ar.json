@@ -166,7 +166,8 @@
     "requestSentUndoMessage": "تم إرسال طلب إلى {{name}}.",
     "requestCancelledUndoMessage": "تم إلغاء الطلب المرسل إلى {{name}}.",
     "unblockConfirmTitle": "إلغاء الحظر",
-    "unblockConfirmBody": "هل أنت متأكد أنك تريد إلغاء حظر هذا الشخص؟"
+    "unblockConfirmBody": "هل أنت متأكد أنك تريد إلغاء حظر هذا الشخص؟",
+    "noSearchResults": "لا توجد نتائج."
   },
   "dmList": {
     "title": "الرسائل",
@@ -462,7 +463,9 @@
     "showOriginal": "عرض الأصل",
     "signInRequiredTitle": "تسجيل الدخول مطلوب",
     "signInRequiredBody": "يجب تسجيل الدخول لإرسال الصور.",
-    "inviteScreenTitle": "دعوة"
+    "inviteScreenTitle": "دعوة",
+    "nearbyLocationTitle": "الموقع مطلوب",
+    "nearbyLocationBody": "لفتح غرفة «القريبون»، شغّل موقع هاتفك واسمح لـ LUNA باستخدامه."
   },
   "backgroundInfo": {
     "title": "هل يتم إيقاف LUNA في الخلفية؟",
@@ -562,7 +565,7 @@
     "privacyFriends": "دائرة\nالأصدقاء",
     "privacyInvite": "بدعوة\nفقط",
     "privacyOpenDesc": "باب الغرفة مفتوح للجميع، لا حاجة لدعوة",
-    "privacyNearbyDesc": "فقط الأشخاص القريبون منك يمكنهم العثور عليها والانضمام",
+    "privacyNearbyDesc": "فقط الأشخاص ضمن 150 كم منك يمكنهم العثور عليها والانضمام (يتطلب الموقع)",
     "privacyFriendsDesc": "الباب مفتوح فقط لمن في قائمة أصدقائك",
     "privacyInviteDesc": "لا يُفتح الباب إلا لمن يملك دعوة (رابط/رمز)",
     "playbackLeader": "القائد\nيقرر",

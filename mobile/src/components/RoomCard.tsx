@@ -7,6 +7,7 @@ import { theme } from "../theme";
 import PlatformBadge from "./PlatformBadge";
 import AdultBadge from "./AdultBadge";
 import { badgeInfoForSource, coverUrlForSource } from "../utils/media";
+import RoomCover from "./RoomCover";
 import { upper } from "../utils/upper";
 
 function sourceIcon(type: string): string {
@@ -41,13 +42,7 @@ export default function RoomCard({ room, friendIds = new Set(), onPress, onLongP
   const coverUrl = coverUrlForSource(room.source);
   return (
     <TouchableOpacity style={[styles.card, style]} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}>
-      {coverUrl ? (
-        <Image source={{ uri: coverUrl }} style={styles.thumbnail} />
-      ) : (
-        <View style={[styles.thumbnail, styles.thumbnailPlaceholder]}>
-          <Text style={styles.thumbnailPlaceholderText}>{room.source ? sourceIcon(room.source.type) : "▶"}</Text>
-        </View>
-      )}
+      <RoomCover coverUrl={coverUrl} style={styles.thumbnail} logoWidth={124} />
       {/* 18+ isaretli odalarin kapak resmi - hideAdultContent kapali olsa bile
           (o zaten odayi tamamen gizliyor) kart burada GORUNUYORSA kapak hic
           acik sekilde gosterilmez, her zaman bulanik kalir. */}

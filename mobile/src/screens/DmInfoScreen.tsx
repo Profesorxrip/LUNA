@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Linking, useWindowDimensions } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Linking, useWindowDimensions } from "react-native";
+import Spinner from "../components/Spinner";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { LinearGradient } from "expo-linear-gradient";
@@ -186,7 +187,7 @@ function GenericFileRow({
       icon={<Icon size={18} color={FILE_COLOR} />}
       title={fileName}
       subtitle={`${message.fromName}${sizeLabel ? ` · ${sizeLabel}` : ""} · ${formatMessageTime(message.createdAt, language)}`}
-      trailing={downloading ? <ActivityIndicator size="small" color={theme.textMuted} /> : <Download size={16} color={theme.textMuted} />}
+      trailing={downloading ? <Spinner place="indirme" size="small" color={theme.textMuted} /> : <Download size={16} color={theme.textMuted} />}
       onShowInChat={onShowInChat}
       onPress={handlePress}
     />

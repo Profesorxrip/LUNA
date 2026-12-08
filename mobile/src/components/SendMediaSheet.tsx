@@ -7,13 +7,13 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   PanResponder,
   Animated,
   ScrollView,
 } from "react-native";
+import Spinner from "./Spinner";
 import { useTranslation } from "react-i18next";
 import { LinearGradient } from "expo-linear-gradient";
 import { captureRef } from "react-native-view-shot";
@@ -586,7 +586,7 @@ export default function SendMediaSheet({
             )}
             {busy && (
               <View style={styles.busyOverlay}>
-                <ActivityIndicator color="#FFFFFF" />
+                <Spinner place="gonderButonlari" />
               </View>
             )}
           </View>

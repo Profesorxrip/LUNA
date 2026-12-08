@@ -166,7 +166,8 @@
     "requestSentUndoMessage": "{{name}} istifadəçisinə sorğu göndərildi.",
     "requestCancelledUndoMessage": "{{name}} istifadəçisinə göndərilən sorğu ləğv edildi.",
     "unblockConfirmTitle": "Blokdan Çıxar",
-    "unblockConfirmBody": "Bu şəxsin blokunu götürmək istədiyinə əminsən?"
+    "unblockConfirmBody": "Bu şəxsin blokunu götürmək istədiyinə əminsən?",
+    "noSearchResults": "Nəticə tapılmadı."
   },
   "dmList": {
     "title": "Mesajlar",
@@ -462,7 +463,9 @@
     "showOriginal": "Orijinalı gör",
     "signInRequiredTitle": "Giriş tələb olunur",
     "signInRequiredBody": "Şəkil göndərmək üçün giriş etmiş olmalısan.",
-    "inviteScreenTitle": "Dəvət et"
+    "inviteScreenTitle": "Dəvət et",
+    "nearbyLocationTitle": "Məkan tələb olunur",
+    "nearbyLocationBody": "Yaxındakılar otağı açmaq üçün telefonunun məkanını aç və LUNA-ya məkan icazəsi ver."
   },
   "backgroundInfo": {
     "title": "LUNA ARXA FONDA DAYANDIRILIRMI?",
@@ -562,7 +565,7 @@
     "privacyFriends": "DOSTLAR\nDAİRƏSİ",
     "privacyInvite": "YALNIZ\nDƏVƏTLƏ",
     "privacyOpenDesc": "Otağın qapısı hamıya açıqdır, dəvət lazım deyil",
-    "privacyNearbyDesc": "Yalnız sənə yaxın istifadəçilər tapıb qoşula bilər",
+    "privacyNearbyDesc": "Yalnız 150 km ətrafındakı istifadəçilər tapıb qoşula bilər (məkan tələb olunur)",
     "privacyFriendsDesc": "Qapı yalnız dostlar siyahındakılara açıqdır",
     "privacyInviteDesc": "Qapı yalnız dəvət (link/kod) sahiblərinə açılır",
     "playbackLeader": "QƏRARI\nLİDER VERİR",
