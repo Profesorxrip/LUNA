@@ -2417,6 +2417,7 @@ io.on("connection", (socket: Socket) => {
           avatarUrl: profile?.avatarUrl ?? null,
           country: profile?.country ?? null,
           isHost: p.isHost,
+          isModerator: p.isModerator ?? false,
           muted: p.muted,
           camMuted: p.camMuted ?? false,
         };

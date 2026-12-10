@@ -263,6 +263,8 @@ export interface RoomParticipantDetail {
   avatarUrl: string | null;
   country: string | null;
   isHost: boolean;
+  // Odanin icindeki Uyeler listesindeki gibi "LIDER" etiketi icin.
+  isModerator?: boolean;
   // Sesli sohbetteki GERCEK susturma durumu (bkz. server/src/index.ts
   // room:participants, room:muteParticipant) - RoomPreviewScreen.tsx'teki
   // mikrofon ikonu bunu yansitir.

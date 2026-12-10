@@ -8,9 +8,10 @@ import { useTranslation } from "react-i18next";
 import { getSocket, PublicRoomSummary, RoomParticipantDetail } from "../services/socket";
 import { theme } from "../theme";
 import Icon from "../components/Icon";
-import { RoomMicIcon } from "../components/CustomIcons";
 import WaveFillIcon from "../components/WaveFillIcon";
-import CrownBadge from "../components/CrownBadge";
+import Avatar from "../components/Avatar";
+import MarqueeText from "../components/MarqueeText";
+import CountryFlag from "../components/CountryFlag";
 import LunaLogo from "../components/LunaLogo";
 import RoomCover from "../components/RoomCover";
 import { showAlert } from "../components/CustomAlert";
@@ -35,19 +36,9 @@ interface Props {
   onNavigateTab: (tab: TabKey) => void;
 }
 
-// Discover karti/RoomCardVariantD'deki canli AVATAR_GRADIENTS ile ayni
-// renk ailesi - katilimci avatarinin HEM dolgusu HEM de cercevesi bu
-// renkten (eskiden sadece kahverengi/yesil tonlarda, cercevesizdi).
-const AVATAR_COLORS = ["#6366F1", "#14B8A6", "#F472B6", "#FBBF24", "#38BDF8"];
-
-// WaveFillIcon'un dalgali maskesi icin HAM PNG kaynaklari (CustomIcons.tsx'teki
-// VideoIcon/RoomMicIcon ile AYNI dosyalar - bkz. o dosyadaki yorum, kullanicinin
-// gonderdigi referans gorselden piksel piksel cikarilmis siluetler).
-const VIDEO_ICON_SOURCE = require("../../assets/icons/video-camera.png");
+// Konusurken mikrofonun dalgali dolgusu icin (WaveFillIcon) - odadaki Uyeler
+// listesiyle (ParticipantsModal.tsx) AYNI dosyalar.
 const MIC_ICON_SOURCE = require("../../assets/icons/microphone.png");
-// Ic bosluklari (kamera govdesi/mikrofon ovali) doldurulmus "solid" halleri -
-// SADECE WaveFillIcon'un dalgasinin maskesi icin (bkz. o dosyadaki yorum).
-const VIDEO_ICON_FILLED_SOURCE = require("../../assets/icons/video-camera-filled.png");
 const MIC_ICON_FILLED_SOURCE = require("../../assets/icons/microphone-filled.png");
 
 function formatTime(totalSeconds: number): string {
@@ -65,26 +56,6 @@ function formatTime(totalSeconds: number): string {
 function formatOpenedTime(ms: number): string {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-// Kamera/mikrofon ikonu - KIRMIZI/GRI/BEYAZ 3 durum, konusuyorsa (speaking)
-// WaveFillIcon ile dalgali beyaz dolgu gosterilir (bkz. WaveFillIcon.tsx).
-// statusIconStack disaridan AYNI sabit kutu boyutunu (24x24) veriyor ki
-// konusma baslayip bitince satirdaki diger ikonlar KAYMASIN.
-function renderStatusIcon(
-  source: any,
-  filledSource: any,
-  staticIcon: React.ReactNode,
-  muted: boolean,
-  on: boolean | undefined,
-  speaking: boolean | undefined
-) {
-  const showWave = Boolean(speaking) && !muted && on;
-  return (
-    <View style={styles.statusIconStack}>
-      {showWave ? <WaveFillIcon size={24} source={source} filledSource={filledSource} /> : staticIcon}
-    </View>
-  );
 }
 
 export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticipant, onNavigateTab }: Props) {
@@ -191,12 +162,15 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
         )}
       </TouchableOpacity>
 
-      <Text style={styles.title} numberOfLines={2}>
+      {/* Uzun oda adlari kesilmesin - sigmazsa sola kayarak tamami gorunur. */}
+      <MarqueeText style={styles.title} containerStyle={styles.titleBox}>
         {room.title}
-      </Text>
+      </MarqueeText>
 
       <View style={styles.statusRow}>
-        <View style={styles.statusLeft}>
+        {/* Uzun dillerde (orn. Almanca) satir sigmazsa kesilmesin - oda adi
+            gibi sola kayarak tamami gorunur. */}
+        <MarqueeText containerStyle={{ flex: 1 }} style={styles.statusLeft}>
           {room.privacy === "friends" ? (
             <FilledFriendsIcon size={16} color={theme.textMuted} />
           ) : (
@@ -220,7 +194,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
           )}
           <Text style={styles.statusDot}>•</Text>
           <Text style={styles.statusText}>{t("roomPreview.openedAt", { time: formatOpenedTime(room.createdAtMs), suffix: timeSuffix(formatOpenedTime(room.createdAtMs)) })}</Text>
-        </View>
+        </MarqueeText>
       </View>
 
       <FlatList
@@ -235,80 +209,55 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
             <Text style={styles.emptyText}>{t("roomPreview.noParticipantInfo")}</Text>
           )
         }
-        renderItem={({ item, index }) => (
+        renderItem={({ item }) => (
+          // Odanin icindeki Uyeler listesiyle (ParticipantsModal.tsx) AYNI
+          // satir: avatar + isim/@handle + bayrak, sagda KURUCU/LIDER/UYE
+          // etiketi ve mikrofon durumu.
           <TouchableOpacity
             style={styles.participantRow}
             disabled={!item.userId}
             onPress={() => item.userId && onOpenParticipant({ userId: item.userId, name: item.name, handle: item.handle || undefined })}
           >
-            <View style={styles.avatarWrap}>
-              {/* Gercek arkadasimizsa (bkz. yukarida friendIds) RoomCardVariantD.tsx'teki
-                  (Discover'daki oda karti) GERCEK "arkadas halkasi" ile BIREBIR
-                  AYNI teknik - duz bir renk DEGIL, beyazdan maviye gecen bir
-                  degrade halka (TabBar/arama cubugu cercevesindeki AYNI motif).
-                  Daha once burada yanlislikla Avatar.tsx'teki (kullanilmayan)
-                  duz accentBright kenarligi taklit edilmisti. */}
-              {(() => {
-                const isFriend = Boolean(item.userId && friendIds.has(item.userId));
-                const content = item.avatarUrl ? (
-                  <Image source={{ uri: item.avatarUrl }} style={styles.participantAvatarInner} />
-                ) : (
-                  <View
-                    style={[
-                      styles.participantAvatarInner,
-                      styles.participantAvatarFallback,
-                      { backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] },
-                    ]}
-                  >
-                    <Text style={styles.participantAvatarInitial}>{upper(item.name.charAt(0))}</Text>
-                  </View>
-                );
-                return isFriend ? (
-                  <LinearGradient colors={["#FFFFFF", "#38BDF8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatarFriendRing}>
-                    <View style={styles.avatarFriendMask}>{content}</View>
-                  </LinearGradient>
-                ) : (
-                  <View style={styles.participantAvatar}>{content}</View>
-                );
-              })()}
-              {item.isHost && (
-                <View style={styles.hostBadge}>
-                  <CrownBadge size={26} />
-                </View>
-              )}
-            </View>
+            <Avatar
+              name={item.name}
+              avatarUrl={item.avatarUrl}
+              size={40}
+              isFriend={Boolean(item.userId && friendIds.has(item.userId))}
+            />
             <View style={styles.participantInfo}>
-              <Text style={styles.participantName}>{item.name}</Text>
-              {item.handle && <Text style={styles.participantHandle}>@{item.handle}</Text>}
+              <Text style={styles.participantName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              {!!item.handle && (
+                <Text style={styles.participantHandle} numberOfLines={1}>
+                  @{item.handle}
+                </Text>
+              )}
             </View>
-            <View style={styles.participantStatusIcons}>
-              {/* 3 durum - KIRMIZI: lider/moderator/kendisi izni kapatmis
-                  (camMuted/muted). GRI: izni kapali degil ama fiilen acik
-                  oldugu bilinmiyor (bkz. RoomParticipantDetail.micOn/camOn
-                  yorumu - sunucu bugun bunu hic doldurmuyor, bu yuzden
-                  pratikte hep gri). BEYAZ (+ konusuyorsa dalgalanma):
-                  micOn/camOn true geldiginde - ParticipantsModal.tsx'teki
-                  AYNI gorsel dil, sadece veri kaynagi farkli. */}
-              {renderStatusIcon(
-                VIDEO_ICON_SOURCE,
-                VIDEO_ICON_FILLED_SOURCE,
-                <Icon
-                  name={item.camMuted ? "videoOff" : "video"}
-                  size={24}
-                  color={item.camMuted ? theme.danger : item.camOn ? "#FFFFFF" : theme.textMuted}
-                />,
-                item.camMuted,
-                item.camOn,
-                item.camSpeaking
-              )}
-              {renderStatusIcon(
-                MIC_ICON_SOURCE,
-                MIC_ICON_FILLED_SOURCE,
-                <RoomMicIcon size={24} color={item.muted ? theme.danger : item.micOn ? "#FFFFFF" : theme.textMuted} />,
-                item.muted,
-                item.micOn,
-                item.micSpeaking
-              )}
+            <CountryFlag country={item.country} size={14} />
+            <View style={styles.trailingGroup}>
+              <Text style={styles.roleLabel}>
+                {upper(
+                  t(
+                    item.isHost
+                      ? "room.participantsRoleHost"
+                      : item.isModerator
+                        ? "room.participantsRoleModerator"
+                        : "room.participantsRoleMember"
+                  )
+                )}
+              </Text>
+              <View style={styles.micIconStack}>
+                {item.micSpeaking && !item.muted ? (
+                  <WaveFillIcon size={20} source={MIC_ICON_SOURCE} filledSource={MIC_ICON_FILLED_SOURCE} />
+                ) : (
+                  <Icon
+                    name={item.muted ? "micOff" : "micOutline"}
+                    size={20}
+                    color={item.muted ? theme.danger : item.micOn ? "#FFFFFF" : theme.textMuted}
+                  />
+                )}
+              </View>
             </View>
           </TouchableOpacity>
         )}
@@ -323,10 +272,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "transparent" },
   participantList: { flex: 1 },
   emptyText: { color: theme.textMuted, fontSize: 13, textAlign: "center", marginTop: 40 },
-  // paddingTop, lider rozetinin (hostBadge, top: -16) KIRPILMADAN tam
-  // gorunmesi icin - oncesinde ustte hic bosluk olmadigindan tacin yarisi
-  // listenin disina tasiyip kesiliyordu.
-  listContent: { paddingTop: 20, paddingBottom: 24 },
+  listContent: { paddingTop: 4, paddingBottom: 24 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -348,7 +294,8 @@ const styles = StyleSheet.create({
   coverPlaceholder: { backgroundColor: theme.surfaceAlt },
   platformBadge: { position: "absolute", top: 12, right: 12 },
   adultBadge: { position: "absolute", top: 12, left: 12 },
-  title: { color: theme.text, fontSize: 20, fontWeight: "700", marginHorizontal: 16, marginTop: 16 },
+  titleBox: { marginHorizontal: 16, marginTop: 16 },
+  title: { color: theme.text, fontSize: 20, fontWeight: "700" },
   statusRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -357,37 +304,25 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingBottom: 16,
   },
-  statusLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
-  statusText: { color: theme.textMuted, fontSize: 13 },
-  statusDot: { color: theme.textMuted, fontSize: 13 },
+  // Tum bilgiler (gizlilik • platform • durum • sure • acilis saati) tek
+  // satira sigsin diye bosluk/yazi biraz sikistirildi; daha uzun dillerde
+  // yine sigmazsa MarqueeText ile sola kayar.
+  statusLeft: { gap: 4 },
+  statusText: { color: theme.textMuted, fontSize: 12 },
+  statusDot: { color: theme.textMuted, fontSize: 12 },
+  // Odadaki Uyeler listesiyle (ParticipantsModal.tsx row/name/handle/
+  // roleLabel/micIconStack) AYNI olculer.
   participantRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    gap: 10,
   },
-  avatarWrap: { position: "relative" },
-  // Arkadas OLMAYAN katilimcilarda artik HICBIR cerceve yok (bkz. asagidaki
-  // avatarFriendRing - SADECE gercek arkadaslar o degrade halkayi tasir,
-  // digerleri duz/cercevesiz). Eskiden sira-rengi (AVATAR_COLORS) bir
-  // kenarlik vardi, kullanicinin istegi uzerine kaldirildi.
-  participantAvatar: { width: 48, height: 48, borderRadius: 24, overflow: "hidden" },
-  // Arkadas halkasi - RoomCardVariantD.tsx'teki avatarFriendRing/avatarFriendMask
-  // ile AYNI oran (padding 2, ic borderRadius disarinkinden 2 kucuk) - disaridaki
-  // degrade ile icerideki gercek avatar arasinda ince bir "halka" bosluk birakir.
-  avatarFriendRing: { width: 48, height: 48, borderRadius: 24, padding: 2 },
-  avatarFriendMask: { flex: 1, borderRadius: 22, overflow: "hidden" },
-  participantAvatarInner: { width: "100%", height: "100%" },
-  participantAvatarFallback: { alignItems: "center", justifyContent: "center" },
-  // Lider rozeti - CrownBadge.tsx, profil fotografinin TAM USTUNE (negatif top ile) oturur.
-  hostBadge: { position: "absolute", top: -18, left: 0, right: 0, alignItems: "center" },
-  participantAvatarInitial: { color: "#FFFFFF", fontSize: 18, fontWeight: "700" },
   participantInfo: { flex: 1 },
-  participantName: { color: theme.text, fontSize: 15, fontWeight: "600" },
-  participantHandle: { color: theme.textMuted, fontSize: 13, marginTop: 1 },
-  participantStatusIcons: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
-  // Ikonla AYNI boyut - SpeakingPulse (dalgalanma) bunu tam dolduracak
-  // sekilde cizilir (bkz. ParticipantsModal.tsx micIconStack ile AYNI fikir).
-  statusIconStack: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+  participantName: { color: theme.text, fontSize: 14 },
+  participantHandle: { color: theme.textMuted, fontSize: 12, marginTop: 1 },
+  trailingGroup: { flexDirection: "row", alignItems: "center", gap: 14 },
+  roleLabel: { color: theme.textMuted, fontSize: 12, fontWeight: "600", letterSpacing: 0.4 },
+  micIconStack: { width: 20, height: 20, alignItems: "center", justifyContent: "center" },
 });
