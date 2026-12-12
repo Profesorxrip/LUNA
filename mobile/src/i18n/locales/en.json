@@ -573,7 +573,13 @@
     "deleteRoomTitle": "Remove Room",
     "deleteRoomBody": "Remove this room from your Discover list? The room won't close, it'll just be hidden for you.",
     "remove": "Remove",
-    "roomReportedBody": "This room has been reported to our moderation team, thank you."
+    "roomReportedBody": "This room has been reported to our moderation team, thank you.",
+    "roomClosedTitle": "Room closed",
+    "roomClosedBody": "This room is no longer open.",
+    "cannotJoinTitle": "Couldn't join",
+    "cannotJoinBody": "You can no longer join this room.",
+    "reportConfirmTitle": "Report room",
+    "reportConfirmBody": "Are you sure you want to report this room to the moderation team?"
   },
   "mediaPicker": {
     "videoUnavailableBody": "This video can no longer be opened.",

@@ -576,7 +576,13 @@
     "deleteRoomTitle": "Odayı Sil",
     "deleteRoomBody": "Bu oda Keşfet listenden kaldırılsın mı? Oda kapanmaz, sadece senin için gizlenir.",
     "remove": "Kaldır",
-    "roomReportedBody": "Bu oda moderasyon ekibine iletildi, teşekkürler."
+    "roomReportedBody": "Bu oda moderasyon ekibine iletildi, teşekkürler.",
+    "roomClosedTitle": "Oda kapandı",
+    "roomClosedBody": "Bu oda artık açık değil.",
+    "cannotJoinTitle": "Odaya katılınamadı",
+    "cannotJoinBody": "Bu odaya artık katılamazsın.",
+    "reportConfirmTitle": "Odayı bildir",
+    "reportConfirmBody": "Bu odayı moderasyon ekibine bildirmek istediğine emin misin?"
   },
   "mediaPicker": {
     "videoUnavailableBody": "Bu video artık açılamıyor.",

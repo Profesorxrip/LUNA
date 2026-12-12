@@ -518,7 +518,13 @@
     "deleteRoomTitle": "Odeyê Rake",
     "deleteRoomBody": "Ev ode ji lîsteya te ya Vedîtinê were rakirin? Ode nayê girtin, tenê ji bo te were veşartin.",
     "remove": "Rake",
-    "roomReportedBody": "Ev ode ji tîma me ya moderasyonê re hat ragihandin, spas."
+    "roomReportedBody": "Ev ode ji tîma me ya moderasyonê re hat ragihandin, spas.",
+    "roomClosedTitle": "Ode girtî ye",
+    "roomClosedBody": "Ev ode êdî ne vekirî ye.",
+    "cannotJoinTitle": "Tevlîbûn nebû",
+    "cannotJoinBody": "Tu êdî nikarî tevlî vê odeyê bibî.",
+    "reportConfirmTitle": "Odeyê ragihîne",
+    "reportConfirmBody": "Tu bawer î ku dixwazî vê odeyê ji tîma moderasyonê re ragihînî?"
   },
   "mediaPicker": {
     "videoUnavailableBody": "Ev vîdyo êdî nayê vekirin.",

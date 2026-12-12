@@ -518,7 +518,13 @@
     "deleteRoomTitle": "إزالة الغرفة",
     "deleteRoomBody": "هل تريد إزالة هذه الغرفة من قائمة استكشافك؟ لن تُغلق الغرفة، ستُخفى عنك فقط.",
     "remove": "إزالة",
-    "roomReportedBody": "تم إبلاغ فريق الإشراف بهذه الغرفة، شكرًا لك."
+    "roomReportedBody": "تم إبلاغ فريق الإشراف بهذه الغرفة، شكرًا لك.",
+    "roomClosedTitle": "أُغلقت الغرفة",
+    "roomClosedBody": "هذه الغرفة لم تعد مفتوحة.",
+    "cannotJoinTitle": "تعذّر الانضمام",
+    "cannotJoinBody": "لم يعد بإمكانك الانضمام إلى هذه الغرفة.",
+    "reportConfirmTitle": "الإبلاغ عن الغرفة",
+    "reportConfirmBody": "هل أنت متأكد أنك تريد الإبلاغ عن هذه الغرفة لفريق الإشراف؟"
   },
   "mediaPicker": {
     "videoUnavailableBody": "لم يعد بالإمكان فتح هذا الفيديو.",

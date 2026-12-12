@@ -518,7 +518,13 @@
     "deleteRoomTitle": "Raum entfernen",
     "deleteRoomBody": "Diesen Raum aus deiner Entdecken-Liste entfernen? Der Raum wird nicht geschlossen, er wird nur für dich ausgeblendet.",
     "remove": "Entfernen",
-    "roomReportedBody": "Dieser Raum wurde an unser Moderationsteam gemeldet, danke."
+    "roomReportedBody": "Dieser Raum wurde an unser Moderationsteam gemeldet, danke.",
+    "roomClosedTitle": "Raum geschlossen",
+    "roomClosedBody": "Dieser Raum ist nicht mehr offen.",
+    "cannotJoinTitle": "Beitritt nicht möglich",
+    "cannotJoinBody": "Du kannst diesem Raum nicht mehr beitreten.",
+    "reportConfirmTitle": "Raum melden",
+    "reportConfirmBody": "Möchtest du diesen Raum wirklich dem Moderationsteam melden?"
   },
   "mediaPicker": {
     "videoUnavailableBody": "Dieses Video kann nicht mehr geöffnet werden.",

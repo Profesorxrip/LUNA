@@ -72,9 +72,8 @@ export type MainTabsParamList = {
 };
 
 export type RootStackParamList = {
-  // RoomPreviewScreen gibi Tab.Navigator'in DISINDAKI ekranlar buradan
-  // MainTabs'a DONERKEN hangi sekmeye gidilecegini de belirtebilsin diye
-  // (bkz. RoomPreviewRoute onNavigateTab) sadece "undefined" degil,
+  // Tab.Navigator'in DISINDAKI ekranlar buradan MainTabs'a DONERKEN hangi
+  // sekmeye gidilecegini de belirtebilsin diye sadece "undefined" degil,
   // MainTabsParamList'in kendi (opsiyonel) parametreleri kabul ediliyor.
   MainTabs: NavigatorScreenParams<MainTabsParamList>;
   // Uygulama ayarlari (ProfileScreen) - ARTIK bir sekme degil, sadece
@@ -722,14 +721,34 @@ function VideoCallRoute() {
 function RoomPreviewRoute() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<RootStackParamList, "RoomPreview">>();
+  const { t } = useTranslation();
+  // Kapaga hizlica iki kez basilinca odaya IKI katilma istegi gitmesin -
+  // istek surerken (ve basariyla odaya girilince) sonraki basislar yok sayilir.
+  const joiningRef = useRef(false);
   function joinRoomFromPreview() {
+    if (joiningRef.current) return;
+    joiningRef.current = true;
     // "name" gonderilmiyor - sunucu zaten identify olmus GERCEK kullanicinin
     // adini biliyor (myName), bunu client'in tekrar hesaplayip "Misafir" ile
     // EZMESINE gerek yok (eskiden tum katilimcilar yanlislikla "Misafir"
     // gorunuyordu, bkz. DiscoverScreen.tsx joinByCode ayni duzeltme).
-    getSocket().emit("room:join", { code: params.room.code }, (res: any) => {
-      if (res.ok) enterRoom(navigation, res.room);
-    });
+    getSocket()
+      .timeout(8000)
+      .emit("room:join", { code: params.room.code }, (err: any, res: any) => {
+        if (!err && res?.ok) return enterRoom(navigation, res.room);
+        joiningRef.current = false;
+        if (err) return showAlert(t("common.connectionIssueTitle"), t("common.connectionIssueBody"));
+        // Kesfet'te kart gorulup kapaga basilana kadar oda degisebilir:
+        // kapanmis olabilir ("Oda bulunamadi") ya da artik sana acik olmayabilir
+        // (gizlilik degisti, sana yakin/arkadasin olan kisi cikti vb.). Iki
+        // durumda da sessiz kalmak yerine uyarip Kesfet'e donuyoruz.
+        const closed = typeof res?.error === "string" && res.error.startsWith("Oda bulunamadi");
+        showAlert(
+          t(closed ? "roomPreview.roomClosedTitle" : "roomPreview.cannotJoinTitle"),
+          t(closed ? "roomPreview.roomClosedBody" : "roomPreview.cannotJoinBody"),
+          [{ text: t("common.ok"), onPress: () => navigation.goBack() }]
+        );
+      });
   }
   return (
     <RoomPreviewScreen
@@ -737,14 +756,6 @@ function RoomPreviewRoute() {
       onBack={() => navigation.goBack()}
       onJoin={joinRoomFromPreview}
       onOpenParticipant={(peer) => navigation.navigate("UserProfile", { own: false, peer })}
-      // Tab.Navigator'in DISINDAN (bkz. yukarisi) MainTabs'a, istenen sekmeyle
-      // geri donuyor - MainTabs zaten yiginda oldugu icin bu hem "geri" hem
-      // "sekme degistir" islevini TEK seferde gorur.
-      // "as never": react-navigation'in NavigatorScreenParams'i her sekme icin
-      // AYRI bir discriminated union uyesi uretiyor - "tab" bizim tarafimizda
-      // zaten TabKey (o 5 sekmeyle BIREBIR ayni) ile kisitli oldugu icin bu
-      // tur-guvenli bir atlama, gercek bir tip kacagi degil.
-      onNavigateTab={(tab) => navigation.navigate("MainTabs", { screen: tab } as never)}
     />
   );
 }

@@ -518,7 +518,13 @@
     "deleteRoomTitle": "Retirer le salon",
     "deleteRoomBody": "Retirer ce salon de ta liste Découvrir ? Le salon ne se fermera pas, il sera juste masqué pour toi.",
     "remove": "Retirer",
-    "roomReportedBody": "Ce salon a été signalé à notre équipe de modération, merci."
+    "roomReportedBody": "Ce salon a été signalé à notre équipe de modération, merci.",
+    "roomClosedTitle": "Salon fermé",
+    "roomClosedBody": "Ce salon n'est plus ouvert.",
+    "cannotJoinTitle": "Impossible de rejoindre",
+    "cannotJoinBody": "Tu ne peux plus rejoindre ce salon.",
+    "reportConfirmTitle": "Signaler le salon",
+    "reportConfirmBody": "Es-tu sûr de vouloir signaler ce salon à l'équipe de modération ?"
   },
   "mediaPicker": {
     "videoUnavailableBody": "Cette vidéo ne peut plus être ouverte.",

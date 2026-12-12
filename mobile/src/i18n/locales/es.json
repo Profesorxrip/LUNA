@@ -518,7 +518,13 @@
     "deleteRoomTitle": "Quitar sala",
     "deleteRoomBody": "¿Quitar esta sala de tu lista de Descubrir? La sala no se cerrará, solo se ocultará para ti.",
     "remove": "Quitar",
-    "roomReportedBody": "Esta sala ha sido reportada a nuestro equipo de moderación, gracias."
+    "roomReportedBody": "Esta sala ha sido reportada a nuestro equipo de moderación, gracias.",
+    "roomClosedTitle": "Sala cerrada",
+    "roomClosedBody": "Esta sala ya no está abierta.",
+    "cannotJoinTitle": "No se pudo unir",
+    "cannotJoinBody": "Ya no puedes unirte a esta sala.",
+    "reportConfirmTitle": "Denunciar sala",
+    "reportConfirmBody": "¿Seguro que quieres denunciar esta sala al equipo de moderación?"
   },
   "mediaPicker": {
     "videoUnavailableBody": "Este video ya no se puede abrir.",

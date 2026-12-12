@@ -518,7 +518,13 @@
     "deleteRoomTitle": "Otağı Sil",
     "deleteRoomBody": "Bu otaq Kəşf et siyahından silinsin? Otaq bağlanmır, yalnız sənin üçün gizlədilir.",
     "remove": "Sil",
-    "roomReportedBody": "Bu otaq moderasiya komandamıza bildirildi, təşəkkürlər."
+    "roomReportedBody": "Bu otaq moderasiya komandamıza bildirildi, təşəkkürlər.",
+    "roomClosedTitle": "Otaq bağlandı",
+    "roomClosedBody": "Bu otaq artıq açıq deyil.",
+    "cannotJoinTitle": "Otağa qoşulmaq olmadı",
+    "cannotJoinBody": "Artıq bu otağa qoşula bilməzsən.",
+    "reportConfirmTitle": "Otağı bildir",
+    "reportConfirmBody": "Bu otağı moderasiya komandasına bildirmək istədiyinə əminsən?"
   },
   "mediaPicker": {
     "videoUnavailableBody": "Bu video artıq açıla bilmir.",

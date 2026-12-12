@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { TriangleAlert, Trash } from "lucide-react-native";
+import { TriangleAlert, Trash, CircleArrowDown } from "lucide-react-native";
 import { useFonts, Inter_700Bold } from "@expo-google-fonts/inter";
 import { useTranslation } from "react-i18next";
 import { getSocket, PublicRoomSummary, RoomParticipantDetail } from "../services/socket";
@@ -11,8 +11,6 @@ import Icon from "../components/Icon";
 import WaveFillIcon from "../components/WaveFillIcon";
 import Avatar from "../components/Avatar";
 import MarqueeText from "../components/MarqueeText";
-import CountryFlag from "../components/CountryFlag";
-import LunaLogo from "../components/LunaLogo";
 import RoomCover from "../components/RoomCover";
 import { showAlert } from "../components/CustomAlert";
 import LoadingView from "../components/LoadingView";
@@ -22,7 +20,7 @@ import FilledFriendsIcon from "../components/FilledFriendsIcon";
 import { badgeInfoForSource, coverUrlForSource } from "../utils/media";
 import { hideRoomFromDiscover } from "../utils/hiddenRooms";
 import { timeSuffix } from "../utils/turkishSuffix";
-import StaticTabBar, { TabKey } from "../navigation/StaticTabBar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { upper } from "../utils/upper";
 
 interface Props {
@@ -30,10 +28,6 @@ interface Props {
   onBack: () => void;
   onJoin: () => void;
   onOpenParticipant: (peer: { userId: string; name: string; handle?: string }) => void;
-  // Bu ekran Tab.Navigator'in DISINDA (bkz. RootNavigator.tsx RootStackParamList
-  // yorumu) - alttaki sekme cubugu burada STATIK olarak tekrar cizilip, bir
-  // sekmeye basilinca MainTabs'a (o sekmeye) donulmesi bu callback'le saglaniyor.
-  onNavigateTab: (tab: TabKey) => void;
 }
 
 // Konusurken mikrofonun dalgali dolgusu icin (WaveFillIcon) - odadaki Uyeler
@@ -58,7 +52,10 @@ function formatOpenedTime(ms: number): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticipant, onNavigateTab }: Props) {
+export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticipant }: Props) {
+  // Altta sekme cubugu yok - son katilimci iPhone'un alt ev cubugunun
+  // altinda kalmasin diye listenin altina o kadar bosluk.
+  const insets = useSafeAreaInsets();
   // AdultBadge (+18 rozeti) Inter_700Bold kullaniyor - bu ekran onu HICBIR
   // zaman yuklemiyordu, bu yuzden sistemin varsayilan (garip duran) fontuna
   // duşuyordu (bkz. DiscoverScreen.tsx'teki AYNI yukleme).
@@ -104,17 +101,43 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
     ]);
   }
 
+  // Bildir: once "emin misin" sorulur. Ayni oda bu ekranda bir kez
+  // bildirildikten sonra tekrar basmak YENI bir bildirim gondermez, gonderim
+  // surerken de ikinci basis yok sayilir.
+  const reportStateRef = useRef<"idle" | "sending" | "sent">("idle");
   function reportRoom() {
-    const host = participants.find((p) => p.isHost);
-    if (!host?.userId) return;
-    getSocket().emit(
-      "report:submit",
-      { targetUserId: host.userId, reason: `Oda bildirildi: ${room.code} - ${room.title}` },
-      (res: any) => {
-        if (res?.ok) showAlert(t("discover.reportedTitle"), t("roomPreview.roomReportedBody"));
-      }
-    );
+    if (reportStateRef.current === "sending") return;
+    if (reportStateRef.current === "sent") {
+      showAlert(t("discover.reportedTitle"), t("roomPreview.roomReportedBody"));
+      return;
+    }
+    showAlert(t("roomPreview.reportConfirmTitle"), t("roomPreview.reportConfirmBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("profileOptions.report"), style: "destructive", onPress: sendReport },
+    ]);
   }
+
+  function sendReport() {
+    const host = participants.find((p) => p.isHost);
+    const failed = () => {
+      reportStateRef.current = "idle";
+      showAlert(t("dm.reportFailedTitle"), t("dm.reportFailedBody"));
+    };
+    if (!host?.userId) return failed();
+    reportStateRef.current = "sending";
+    getSocket()
+      .timeout(8000)
+      .emit(
+        "report:submit",
+        { targetUserId: host.userId, reason: `Oda bildirildi: ${room.code} - ${room.title}` },
+        (err: any, res: any) => {
+          if (err || !res?.ok) return failed();
+          reportStateRef.current = "sent";
+          showAlert(t("discover.reportedTitle"), t("roomPreview.roomReportedBody"));
+        }
+      );
+  }
+
 
   const hasDuration = room.durationSeconds != null && room.durationSeconds > 0;
   const hasEnded = hasDuration && position >= room.durationSeconds!;
@@ -137,14 +160,23 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
 
   return (
     <View style={styles.screen}>
+      {/* Solda geri; sagda bildir + Kesfet'ten kaldir (cop kutusu). */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={reportRoom} hitSlop={10} style={styles.warningIconWrap}>
-          <TriangleAlert size={28} color="#FFFFFF" strokeWidth={1.8} />
+        {/* DM/Mesajlar ekranlarindaki AYNI geri ikonu - yuvarlak icindeki ok
+            (CircleArrowDown 90 derece dondurulup sola baktiriliyor). */}
+        <TouchableOpacity onPress={onBack} hitSlop={10}>
+          <View style={{ transform: [{ rotate: "90deg" }] }}>
+            <CircleArrowDown size={28} color="#FFFFFF" strokeWidth={1.8} />
+          </View>
         </TouchableOpacity>
-        <LunaLogo width={88} style={{ marginTop: -19 }} />
-        <TouchableOpacity onPress={confirmHideRoom} hitSlop={10} style={styles.trashIconWrap}>
-          <Trash size={28} color={theme.danger} strokeWidth={1.8} />
-        </TouchableOpacity>
+        <View style={styles.headerRight}>
+          <TouchableOpacity onPress={reportRoom} hitSlop={10} style={styles.warningIconWrap}>
+            <TriangleAlert size={28} color="#FFFFFF" strokeWidth={1.8} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={confirmHideRoom} hitSlop={10} style={styles.trashIconWrap}>
+            <Trash size={28} color={theme.danger} strokeWidth={1.8} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <TouchableOpacity style={styles.coverWrap} activeOpacity={0.9} onPress={onJoin}>
@@ -201,7 +233,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
         data={participants}
         keyExtractor={(item, i) => item.userId || `guest-${i}`}
         style={styles.participantList}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: 24 + insets.bottom }]}
         ListEmptyComponent={
           loadingParticipants ? (
             <LoadingView />
@@ -234,7 +266,6 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
                 </Text>
               )}
             </View>
-            <CountryFlag country={item.country} size={14} />
             <View style={styles.trailingGroup}>
               <Text style={styles.roleLabel}>
                 {upper(
@@ -262,7 +293,6 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
           </TouchableOpacity>
         )}
       />
-      <StaticTabBar activeTab="Discover" onSelect={onNavigateTab} />
     </View>
   );
 }
@@ -287,6 +317,7 @@ const styles = StyleSheet.create({
   // center" ile kutular ortalansa bile gozle bakinca gorsel agirlik merkezleri
   // ayni cizgide durmuyor. Ikisini ayni optik hizaya getirmek icin kucuk bir
   // duzeltme.
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 20 },
   warningIconWrap: { marginTop: -2 },
   trashIconWrap: { marginTop: -6 },
   coverWrap: { marginHorizontal: 16, borderRadius: 16, overflow: "hidden" },
