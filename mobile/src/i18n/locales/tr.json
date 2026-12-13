@@ -465,7 +465,8 @@
     "saveFailed": "Kaydedilemedi, tekrar dene",
     "unfollowUser": "Takipten Çık",
     "unfollowTitle": "Takipten çıkılsın mı?",
-    "unfollowBody": "{{name}} arkadaşlarından çıkarılacak."
+    "unfollowBody": "{{name}} arkadaşlarından çıkarılacak.",
+    "locationPickerTitle": "Konum Seç"
   },
   "room": {
     "kickedTitle": "Odadan atıldın",

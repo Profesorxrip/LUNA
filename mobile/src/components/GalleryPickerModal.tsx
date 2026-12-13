@@ -20,6 +20,9 @@ interface Props {
   onClose: () => void;
   onConfirm: (assets: GalleryPickedAsset[]) => void;
   maxSelection?: number;
+  // Profil gonderisi (UserProfileScreen) icin: sadece fotograflar listelenir
+  // (gonderiye video eklenemiyor). Verilmezse foto + video (mesajlar).
+  photosOnly?: boolean;
   // Sadece RoomScreen.tsx'ten verilir - bkz. LocationPickerModal'daki AYNI prop.
   roomAnchor?: RoomAnchor;
 }
@@ -41,7 +44,8 @@ const COLUMNS = 3;
  * vermiyor) - bu yuzden cagiran taraf (DMScreen.tsx pickImage) web'de bu
  * ekrani hic acmiyor, eski ImagePicker.launchImageLibraryAsync akisina
  * duser. */
-export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSelection = 10, roomAnchor }: Props) {
+export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSelection = 10, roomAnchor, photosOnly = false }: Props) {
+  const mediaTypes: MediaLibrary.MediaTypeValue[] = photosOnly ? ["photo"] : ["photo", "video"];
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [permissionDenied, setPermissionDenied] = useState(false);
@@ -86,7 +90,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
     const [page, albumList] = await Promise.all([
       MediaLibrary.getAssetsAsync({
         first: 60,
-        mediaType: ["photo", "video"],
+        mediaType: mediaTypes,
         sortBy: ["creationTime"],
       }),
       MediaLibrary.getAlbumsAsync({ includeSmartAlbums: true }),
@@ -105,7 +109,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
       first: 60,
       after: endCursorRef.current,
       album: selectedAlbumRef.current ?? undefined,
-      mediaType: ["photo", "video"],
+      mediaType: mediaTypes,
       sortBy: ["creationTime"],
     });
     setAssets((prev) => [...prev, ...page.assets]);
@@ -130,7 +134,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
     const page = await MediaLibrary.getAssetsAsync({
       first: 60,
       album: album ?? undefined,
-      mediaType: ["photo", "video"],
+      mediaType: mediaTypes,
       sortBy: ["creationTime"],
     });
     setAssets(page.assets);

@@ -410,7 +410,8 @@
     "saveFailed": "Не удалось сохранить, попробуй ещё раз",
     "unfollowUser": "Отписаться",
     "unfollowTitle": "Отписаться?",
-    "unfollowBody": "{{name}} будет удалён из друзей."
+    "unfollowBody": "{{name}} будет удалён из друзей.",
+    "locationPickerTitle": "Выбрать место"
   },
   "room": {
     "kickedTitle": "Тебя удалили",

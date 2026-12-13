@@ -12,9 +12,10 @@ import {
   Easing,
   Dimensions,
   PanResponder,
+  Platform,
 } from "react-native";
 import Spinner from "../components/Spinner";
-import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, Music, Clapperboard, ListVideo, EllipsisVertical } from "lucide-react-native";
+import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, Music, Clapperboard, ListVideo, EllipsisVertical, X } from "lucide-react-native";
 import PostFrameIcon from "../components/PostFrameIcon";
 import PlatformBadge from "../components/PlatformBadge";
 import { badgeInfoForSource } from "../utils/media";
@@ -34,6 +35,10 @@ import Icon from "../components/Icon";
 import { showAlert } from "../components/CustomAlert";
 import RoomCard from "../components/RoomCard";
 import PhotoViewerModal from "../components/PhotoViewerModal";
+import LocationPickerModal, { type PickedLocation } from "../components/LocationPickerModal";
+import PollComposerModal from "../components/PollComposerModal";
+import GalleryPickerModal, { type GalleryPickedAsset } from "../components/GalleryPickerModal";
+import PhotoCameraModal from "../components/PhotoCameraModal";
 import PostCard from "../components/PostCard";
 import AppBackground from "../components/AppBackground";
 import PremiumBadge from "../components/PremiumBadge";
@@ -192,6 +197,22 @@ interface Post {
 // Gorunen isim ve kullanici adi (handle) sinirlari - Supabase tarafinda da
 // ayni kural var (bkz. supabase/migrations/0056_profile_name_handle_limits.sql).
 
+// Gonderi olusturma ekranindaki onizlemelerin ortak cercevesi - etiket
+// kapsulundeki (eski composerTaggedPillGradientBorder) siyah ic + mavi->beyaz
+// gecisli 1px kenar.
+function PreviewFrame({ radius, style, children }: { radius: number; style?: any; children: React.ReactNode }) {
+  return (
+    <LinearGradient
+      colors={[ACCENT, "#FFFFFF"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={[{ borderRadius: radius, padding: 1, alignSelf: "flex-start" }, style]}
+    >
+      <View style={{ backgroundColor: "#000000", borderRadius: radius - 1, overflow: "hidden" }}>{children}</View>
+    </LinearGradient>
+  );
+}
+
 export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, onOpenRoomPreview, onOpenRoom, onOpenSettings }: Props) {
   const { t, i18n } = useTranslation();
   // Engellenenler/Gizlilik ekranlarindaki BASLIKLA AYNI (Bebas Neue) -
@@ -287,11 +308,13 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const [composerVisibilityMenuOpen, setComposerVisibilityMenuOpen] = useState(false);
   const [composerLocationFieldVisible, setComposerLocationFieldVisible] = useState(false);
   const [composerLocationLoading, setComposerLocationLoading] = useState(false);
+  const [composerLocationPickerVisible, setComposerLocationPickerVisible] = useState(false);
   const [composerPollBuilderVisible, setComposerPollBuilderVisible] = useState(false);
   const [composerPollQuestion, setComposerPollQuestion] = useState("");
   const [composerPollOptions, setComposerPollOptions] = useState<string[]>(["", ""]);
   const [composerPollOptionImages, setComposerPollOptionImages] = useState<(string | null)[]>([null, null]);
-  const [composerPollImageSheetTarget, setComposerPollImageSheetTarget] = useState<number | null>(null);
+  const [composerGalleryVisible, setComposerGalleryVisible] = useState(false);
+  const [composerCameraVisible, setComposerCameraVisible] = useState(false);
   // Avatarin icindeki "arkaplan penceresinin" kaydirmayla (scroll) birlikte
   // dogru hizada kalmasi icin - AppBackground sayfanin SABIT arkasinda
   // durur, ScrollView icerigi onun ONUNDE kayar.
@@ -1009,71 +1032,32 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     setComposerPollQuestion("");
     setComposerPollOptions(["", ""]);
     setComposerPollOptionImages([null, null]);
-    setComposerPollImageSheetTarget(null);
     setComposerVisible(true);
   }
 
-  function toggleComposerPollOption(index: number, value: string) {
-    setComposerPollOptions((prev) => prev.map((o, i) => (i === index ? value : o)));
-  }
-
-  function addComposerPollOption() {
-    setComposerPollOptions((prev) => (prev.length >= 4 ? prev : [...prev, ""]));
-    setComposerPollOptionImages((prev) => (prev.length >= 4 ? prev : [...prev, null]));
-  }
-
-  function removeComposerPollOption(index: number) {
-    setComposerPollOptions((prev) => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== index)));
-    setComposerPollOptionImages((prev) => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== index)));
-  }
-
-  function pickComposerPollOptionImage(index: number) {
-    setComposerPollImageSheetTarget(index);
-  }
-
-  function removeComposerPollOptionImage(index: number) {
-    setComposerPollOptionImages((prev) => prev.map((uri, i) => (i === index ? null : uri)));
-  }
-
-  async function takeComposerPollOptionPhoto() {
-    const index = composerPollImageSheetTarget;
-    setComposerPollImageSheetTarget(null);
-    if (index === null) return;
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      showAlert(t("dm.permissionRequiredTitle"), t("dm.cameraPermissionRequiredBody"));
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({ allowsEditing: true, aspect: [1, 1], quality: 0.8 });
-    if (result.canceled || !result.assets?.[0]) return;
-    setComposerPollOptionImages((prev) => prev.map((uri, i) => (i === index ? result.assets[0].uri : uri)));
-  }
-
-  async function pickComposerPollOptionPhotoFromGallery() {
-    const index = composerPollImageSheetTarget;
-    setComposerPollImageSheetTarget(null);
-    if (index === null) return;
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      showAlert(t("dm.permissionRequiredTitle"), t("dm.permissionRequiredBody"));
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-    if (result.canceled || !result.assets?.[0]) return;
-    setComposerPollOptionImages((prev) => prev.map((uri, i) => (i === index ? result.assets[0].uri : uri)));
-  }
-
-  function confirmComposerPoll() {
-    if (!composerHasValidPoll()) {
-      showAlert(t("userProfile.pollMinOptionsTitle"), t("userProfile.pollMinOptionsBody"));
-      return;
-    }
+  // PollComposerModal'in sag ustteki okuna basilinca - anket gonderiye eklenir
+  function handleComposerPollDone(question: string, options: string[], optionImages: (string | null)[]) {
+    setComposerPollQuestion(question);
+    setComposerPollOptions(options);
+    setComposerPollOptionImages(optionImages);
     setComposerPollBuilderVisible(false);
+  }
+
+  // Galeri ikonu: telefonda DMScreen'deki uygulama-ici galeri; web'de o
+  // galeri calismadigi icin (bkz. GalleryPickerModal) eski sistem secicisi.
+  function openComposerGallery() {
+    if (composerImages.length >= 2) return;
+    if (Platform.OS === "web") {
+      pickComposerImages();
+      return;
+    }
+    setComposerGalleryVisible(true);
+  }
+
+  function handleComposerGalleryPicked(picked: GalleryPickedAsset[]) {
+    setComposerGalleryVisible(false);
+    const uris = picked.filter((a) => a.type === "image").map((a) => a.uri);
+    if (uris.length) setComposerImages((prev) => [...prev, ...uris].slice(0, 2));
   }
 
   function removeComposerPoll() {
@@ -1082,41 +1066,43 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     setComposerPollOptionImages([null, null]);
   }
 
-  // Konum kutusu acildiginda cihazin GERCEK konumunu alip (RoomScreen.tsx
-  // showMap'teki AYNI izin akisi) expo-location'in cihaz-ici (agsiz)
-  // reverseGeocodeAsync'iyle okunabilir bir yer adina ceviriyoruz - ayri
-  // bir harita servisi/API anahtari gerekmiyor.
-  async function fetchComposerLocationLabel() {
+  // Kullanici: "konum isaretine basinca mesajlar kisminda konum gondere
+  // bastigimizda acilan konum secme sayfasi acilsin" - artik telefonun o
+  // anki konumunu otomatik almiyoruz; DMScreen'deki AYNI LocationPickerModal
+  // aciliyor (harita, pin, arama). Gonderiye sokak/kapi numarasi YAZILMAZ,
+  // sadece "ilce, il" (shortLabel) - gonderi herkese acik olabilir.
+  function openComposerLocationPicker() {
+    setComposerLocationPickerVisible(true);
+  }
+
+  async function handleComposerLocationPicked(loc: PickedLocation) {
+    setComposerLocationPickerVisible(false);
+    setComposerLocationFieldVisible(true);
+    if (loc.shortLabel) {
+      setComposerLocation(loc.shortLabel);
+      return;
+    }
+    // Kisa ad henuz gelmediyse (harita yeni kaydirildi / ag yok) koordinattan
+    // cihaz-ici reverseGeocodeAsync ile uret.
     setComposerLocationLoading(true);
     setComposerLocation("");
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) return;
-      const pos = await Location.getCurrentPositionAsync({});
-      const results = await Location.reverseGeocodeAsync({
-        latitude: pos.coords.latitude,
-        longitude: pos.coords.longitude,
-      });
+      const results = await Location.reverseGeocodeAsync({ latitude: loc.latitude, longitude: loc.longitude });
       const place = results[0];
       if (place) {
-        const label = [place.district || place.subregion, place.city || place.region]
-          .filter(Boolean)
-          .join(", ");
+        const label = [place.district || place.subregion, place.city || place.region].filter(Boolean).join(", ");
         setComposerLocation(label || place.country || "");
       }
     } catch {
-      // Konum alinamadi (izin reddedildi, GPS kapali vb.) - kutu bos kalir.
+      // yer adi bulunamadi - kutu "konum alinamadi" gosterir, gonderiye konum eklenmez
     } finally {
       setComposerLocationLoading(false);
     }
   }
 
-  function toggleComposerLocationBox() {
-    setComposerLocationFieldVisible((v) => {
-      const next = !v;
-      if (next) fetchComposerLocationLabel();
-      return next;
-    });
+  function removeComposerLocation() {
+    setComposerLocationFieldVisible(false);
+    setComposerLocation("");
   }
 
   async function pickComposerImages() {
@@ -1140,17 +1126,23 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     setComposerImages((prev) => prev.filter((u) => u !== uri));
   }
 
-  async function takeComposerPhoto() {
+  // Kamera ikonu: DMScreen'deki hizli kamera ekraninin AYNISI
+  // (PhotoCameraModal - sadece fotograf modu).
+  function openComposerCamera() {
     if (composerImages.length >= 2) return;
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      showAlert(t("dm.permissionRequiredTitle"), t("dm.cameraPermissionRequiredBody"));
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({ quality: 0.8 });
-    if (result.canceled || !result.assets?.[0]) return;
-    setComposerImages((prev) => [...prev, result.assets[0].uri].slice(0, 2));
+    setComposerCameraVisible(true);
   }
+
+  function handleComposerCameraPhoto(uri: string) {
+    setComposerCameraVisible(false);
+    setComposerImages((prev) => [...prev, uri].slice(0, 2));
+  }
+
+  function handleComposerCameraOpenGallery() {
+    setComposerCameraVisible(false);
+    openComposerGallery();
+  }
+
 
   function toggleComposerTag(userId: string) {
     setComposerTaggedIds((prev) => (prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]));
@@ -2176,99 +2168,86 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               placeholderTextColor={MUTED}
             />
 
+            {/* Kullanici: "fotograf anket konum etiket onizlemelerini bi
+                elden gecirsek, etiketinki guzel ama" - hepsi etiket
+                kapsulunun dilinde: siyah ic + mavi->beyaz gecisli kenar,
+                ayni X dugmesi, ayni sol hiza ve esit aralik. Sira: fotograflar
+                -> anket -> kapsuller (konum + etiketler). */}
             {composerImages.length > 0 && (
-              <View style={styles.composerImageRow}>
+              <View style={styles.pvImageRow}>
                 {composerImages.map((uri) => (
-                  <View key={uri} style={styles.composerImageWrap}>
-                    <Image source={{ uri }} style={styles.composerImage} />
-                    <TouchableOpacity style={styles.composerImageRemove} onPress={() => removeComposerImage(uri)}>
-                      <Text style={styles.composerImageRemoveText}>×</Text>
-                    </TouchableOpacity>
-                  </View>
+                  <PreviewFrame key={uri} radius={14}>
+                    <View style={styles.pvImageWrap}>
+                      <Image source={{ uri }} style={styles.pvImage} />
+                      <TouchableOpacity style={[styles.pvRemove, styles.pvRemoveOnImage]} onPress={() => removeComposerImage(uri)} hitSlop={8}>
+                        <X size={12} color="#FFFFFF" strokeWidth={3} />
+                      </TouchableOpacity>
+                    </View>
+                  </PreviewFrame>
                 ))}
               </View>
             )}
 
-            {composerLocationFieldVisible && (
-              <View style={styles.composerLocationBox}>
-                <View style={styles.composerLocationMapTile}>
-                  <Image
-                    source={require("../../assets/images/location-map-tile.png")}
-                    style={{ width: 60, height: 60, position: "absolute" }}
-                    resizeMode="contain"
-                  />
-                  <View style={{ zIndex: 1 }}>
-                    <MapPin size={28} color="#FFFFFF" />
-                  </View>
-                </View>
-                <View style={styles.composerLocationTextWrap}>
-                  {composerLocationLoading ? (
-                    <Spinner place="konum" size="small" />
-                  ) : (
-                    <Text style={styles.composerLocationText} numberOfLines={2}>
-                      {composerLocation || t("userProfile.locationUnavailable")}
-                    </Text>
-                  )}
-                </View>
-                <TouchableOpacity
-                  style={styles.composerLocationCloseButton}
-                  onPress={() => setComposerLocationFieldVisible(false)}
-                  hitSlop={8}
-                >
-                  <Text style={styles.composerImageRemoveText}>×</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
             {composerHasValidPoll() && !composerPollBuilderVisible && (
-              <View style={styles.composerPollPreviewBox}>
-                <View style={styles.composerPollPreviewIconWrap}>
-                  <ChartBar size={20} color="#FFFFFF" />
-                </View>
-                <View style={styles.composerLocationTextWrap}>
-                  <Text style={styles.composerLocationText} numberOfLines={1}>
-                    {composerPollQuestion}
-                  </Text>
-                  <Text style={styles.composerPollPreviewSubtext}>
-                    {composerValidPollOptions().length} seçenek
-                  </Text>
-                </View>
-                <View style={styles.composerPollPreviewActions}>
-                  <TouchableOpacity
-                    style={styles.composerPollPreviewActionButton}
-                    onPress={() => setComposerPollBuilderVisible(true)}
-                    hitSlop={8}
-                  >
-                    <Pencil size={14} color={MUTED} />
+              <PreviewFrame radius={16} style={[styles.pvSection, { alignSelf: "stretch" }]}>
+                <TouchableOpacity activeOpacity={0.8} onPress={() => setComposerPollBuilderVisible(true)} style={styles.pvPollCard}>
+                  <View style={styles.pvPollIcon}>
+                    <ChartBar size={18} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.pvPollQuestion} numberOfLines={1}>
+                      {composerPollQuestion}
+                    </Text>
+                    <Text style={styles.pvPollOptions} numberOfLines={1}>
+                      {composerValidPollOptions().join("  ·  ")}
+                    </Text>
+                  </View>
+                  <TouchableOpacity style={styles.pvRemove} onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
+                    <Pencil size={12} color="#FFFFFF" strokeWidth={2.5} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.composerPollPreviewActionButton} onPress={removeComposerPoll} hitSlop={8}>
-                    <Text style={[styles.composerImageRemoveText, { color: MUTED }]}>×</Text>
+                  <TouchableOpacity style={styles.pvRemove} onPress={removeComposerPoll} hitSlop={8}>
+                    <X size={12} color="#FFFFFF" strokeWidth={3} />
                   </TouchableOpacity>
-                </View>
-              </View>
+                </TouchableOpacity>
+              </PreviewFrame>
             )}
 
-            {composerTaggedIds.length > 0 && (
-              <View style={styles.composerTaggedPreviewRow}>
+            {(composerLocationFieldVisible || composerTaggedIds.length > 0) && (
+              <View style={[styles.pvChipRow, styles.pvSection]}>
+                {composerLocationFieldVisible && (
+                  <PreviewFrame radius={20}>
+                    <TouchableOpacity activeOpacity={0.8} onPress={openComposerLocationPicker} style={styles.pvChip}>
+                      <View style={styles.pvChipIcon}>
+                        <MapPin size={13} color="#FFFFFF" strokeWidth={2.5} />
+                      </View>
+                      {composerLocationLoading ? (
+                        <Spinner place="konum" size="small" />
+                      ) : (
+                        <Text style={styles.pvChipText} numberOfLines={1}>
+                          {composerLocation || t("userProfile.locationUnavailable")}
+                        </Text>
+                      )}
+                      <TouchableOpacity style={styles.pvRemove} onPress={removeComposerLocation} hitSlop={8}>
+                        <X size={12} color="#FFFFFF" strokeWidth={3} />
+                      </TouchableOpacity>
+                    </TouchableOpacity>
+                  </PreviewFrame>
+                )}
                 {composerTaggedIds.map((id) => {
                   const friend = composerFriends.find((f) => f.userId === id);
                   if (!friend) return null;
                   return (
-                    <LinearGradient
-                      key={id}
-                      colors={[ACCENT, "#FFFFFF"]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.composerTaggedPillGradientBorder}
-                    >
-                      <View style={styles.composerTaggedPill}>
-                        <Avatar name={friend.name} avatarUrl={friend.avatarUrl} size={20} />
-                        <Text style={styles.composerTaggedPillText}>{friend.name}</Text>
-                        <TouchableOpacity onPress={() => toggleComposerTag(id)} hitSlop={8}>
-                          <Text style={styles.composerTaggedPillRemoveText}>×</Text>
+                    <PreviewFrame key={id} radius={20}>
+                      <View style={styles.pvChip}>
+                        <Avatar name={friend.name} avatarUrl={friend.avatarUrl} size={22} />
+                        <Text style={styles.pvChipText} numberOfLines={1}>
+                          {friend.name}
+                        </Text>
+                        <TouchableOpacity style={styles.pvRemove} onPress={() => toggleComposerTag(id)} hitSlop={8}>
+                          <X size={12} color="#FFFFFF" strokeWidth={3} />
                         </TouchableOpacity>
                       </View>
-                    </LinearGradient>
+                    </PreviewFrame>
                   );
                 })}
               </View>
@@ -2277,20 +2256,19 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
           <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.composerBottomBarDivider} />
           <View style={styles.composerBottomBar}>
-            <TouchableOpacity onPress={pickComposerImages} disabled={composerImages.length >= 2} hitSlop={8}>
-              <ImageIcon size={26} color="#FFFFFF" />
+            {/* Kullanici: soldan 1. mesajlardaki gonder butonunun yanindaki
+                kamera ikonu, sagindaki galeri ikonu olsun (eski video
+                kamera gorunumlu ikonun yerine). */}
+            <TouchableOpacity onPress={openComposerCamera} disabled={composerImages.length >= 2} hitSlop={8}>
+              <Camera size={26} color="#FFFFFF" strokeWidth={2} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={takeComposerPhoto} disabled={composerImages.length >= 2} hitSlop={8}>
-              <Image
-                source={require("../../assets/icons/video-camera-bold.png")}
-                style={{ width: 22, height: 22, tintColor: "#FFFFFF" }}
-                resizeMode="contain"
-              />
+            <TouchableOpacity onPress={openComposerGallery} disabled={composerImages.length >= 2} hitSlop={8}>
+              <ImageIcon size={26} color="#FFFFFF" />
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
               <ChartBar size={26} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity onPress={toggleComposerLocationBox} hitSlop={8}>
+            <TouchableOpacity onPress={openComposerLocationPicker} hitSlop={8}>
               <MapPin size={24} color="#FFFFFF" />
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setComposerTagPickerVisible(true)} hitSlop={8}>
@@ -2299,6 +2277,13 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           </View>
         </View>
       </Modal>
+
+      <LocationPickerModal
+        visible={composerLocationPickerVisible}
+        title={t("userProfile.locationPickerTitle")}
+        onClose={() => setComposerLocationPickerVisible(false)}
+        onConfirm={handleComposerLocationPicked}
+      />
 
       <Modal
         visible={composerTagPickerVisible}
@@ -2347,122 +2332,41 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         </TouchableOpacity>
       </Modal>
 
-      <Modal
+      {/* Kullanici: "anket ve galeri ikonlarina basildiginda da mesaj
+          kismindaki acilan sayfa acilsin" - DMScreen'deki AYNI tam ekran
+          PollComposerModal, gonderi sinirlariyla (4 secenek, soru 140 /
+          secenek 60 karakter). Yeniden acilinca yazilan anket yerinde durur. */}
+      <PollComposerModal
         visible={composerPollBuilderVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setComposerPollBuilderVisible(false)}
-      >
-        <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setComposerPollBuilderVisible(false)}>
-          <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, styles.pollBuilderCard]}>
-            <View style={[styles.sheetHandle, { alignSelf: "center" }]} />
-            <Text style={[styles.pollBuilderTitleText, editHeaderFontLoaded && styles.pollBuilderTitleTextFontLoaded]}>
-              {upper(t("userProfile.pollBuilderTitle"))}
-            </Text>
-            <TextInput
-              style={styles.pollQuestionInput}
-              placeholder={t("userProfile.pollQuestionPlaceholder")}
-              placeholderTextColor={MUTED}
-              value={composerPollQuestion}
-              onChangeText={setComposerPollQuestion}
-              maxLength={140}
-            />
-            {composerPollOptions.map((opt, index) => (
-              <View key={index} style={styles.pollOptionRow}>
-                <TouchableOpacity onPress={() => pickComposerPollOptionImage(index)} style={styles.pollOptionImageButton}>
-                  {composerPollOptionImages[index] ? (
-                    <>
-                      <Image source={{ uri: composerPollOptionImages[index]! }} style={styles.pollOptionImage} />
-                      <TouchableOpacity
-                        style={styles.pollOptionImageRemove}
-                        onPress={() => removeComposerPollOptionImage(index)}
-                        hitSlop={8}
-                      >
-                        <Text style={[styles.composerImageRemoveText, { fontSize: 10, lineHeight: 11 }]}>×</Text>
-                      </TouchableOpacity>
-                    </>
-                  ) : (
-                    <Camera size={16} color={MUTED} />
-                  )}
-                </TouchableOpacity>
-                <TextInput
-                  style={styles.pollOptionInput}
-                  placeholder={t("userProfile.pollOptionPlaceholder", { index: index + 1 })}
-                  placeholderTextColor={MUTED}
-                  value={opt}
-                  onChangeText={(v) => toggleComposerPollOption(index, v)}
-                  maxLength={60}
-                />
-                {composerPollOptions.length > 2 && (
-                  <TouchableOpacity onPress={() => removeComposerPollOption(index)} hitSlop={8}>
-                    <Text style={styles.composerImageRemoveText}>×</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            ))}
-            {composerPollOptions.length < 4 && (
-              <TouchableOpacity style={styles.pollAddOptionButton} onPress={addComposerPollOption}>
-                <Icon name="plus" size={16} color="#FFFFFF" />
-                <Text style={styles.pollAddOptionText}>{t("userProfile.pollAddOption")}</Text>
-              </TouchableOpacity>
-            )}
-            <View style={styles.pollBuilderFooterRow}>
-              <LinearGradient
-                colors={[ACCENT, "#6B7280"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.pollBuilderAddGradientBorder}
-              >
-                <TouchableOpacity style={styles.pollBuilderAddButton} onPress={() => setComposerPollBuilderVisible(false)}>
-                  <Text style={[styles.pollBuilderAddText, styles.pollBuilderCancelTextColor]}>{t("common.cancel")}</Text>
-                </TouchableOpacity>
-              </LinearGradient>
-              <LinearGradient
-                colors={[ACCENT, "#FFFFFF"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.pollBuilderAddGradientBorder}
-              >
-                <TouchableOpacity style={styles.pollBuilderAddButton} onPress={confirmComposerPoll}>
-                  <Text style={styles.pollBuilderAddText}>{t("userProfile.pollAddButton")}</Text>
-                </TouchableOpacity>
-              </LinearGradient>
-            </View>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+        onCancel={() => setComposerPollBuilderVisible(false)}
+        onSend={handleComposerPollDone}
+        maxOptions={4}
+        questionMaxLength={140}
+        optionMaxLength={60}
+        initial={
+          composerHasValidPoll()
+            ? { question: composerPollQuestion, options: composerPollOptions, images: composerPollOptionImages }
+            : undefined
+        }
+      />
 
-      <Modal
-        visible={composerPollImageSheetTarget !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setComposerPollImageSheetTarget(null)}
-        statusBarTranslucent
-      >
-        <TouchableOpacity
-          style={styles.sheetOverlay}
-          activeOpacity={1}
-          onPress={() => setComposerPollImageSheetTarget(null)}
-        >
-          <DragToCloseSheet onClose={() => setComposerPollImageSheetTarget(null)}>
-            <TouchableOpacity activeOpacity={1} style={styles.sheetCard}>
-              <View style={styles.sheetHandle} />
-              <TouchableOpacity style={styles.sheetRow} onPress={takeComposerPollOptionPhoto}>
-                <Text style={styles.sheetRowText}>{t("userProfile.takePhoto")}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.sheetRow} onPress={pickComposerPollOptionPhotoFromGallery}>
-                <Text style={styles.sheetRowText}>{t("userProfile.bannerPhotoPick")}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.sheetRow, styles.sheetRowLast]}
-                onPress={() => setComposerPollImageSheetTarget(null)}
-              >
-                <Text style={[styles.sheetRowText, styles.sheetCancelText]}>{t("common.close")}</Text>
-              </TouchableOpacity>
-            </TouchableOpacity>
-          </DragToCloseSheet>
-        </TouchableOpacity>
-      </Modal>
+      {/* DMScreen'deki AYNI uygulama-ici galeri - gonderiye sadece fotograf
+          (video yok) ve en fazla 2 tane eklenebildigi icin photosOnly +
+          kalan hak kadar secim. */}
+      <PhotoCameraModal
+        visible={composerCameraVisible}
+        onClose={() => setComposerCameraVisible(false)}
+        onPhoto={handleComposerCameraPhoto}
+        onOpenGallery={handleComposerCameraOpenGallery}
+      />
+
+      <GalleryPickerModal
+        visible={composerGalleryVisible}
+        photosOnly
+        maxSelection={Math.max(1, 2 - composerImages.length)}
+        onClose={() => setComposerGalleryVisible(false)}
+        onConfirm={handleComposerGalleryPicked}
+      />
 
       {/* Tam ekran "Profili Duzenle" sayfasi - banner/pp/alanlar hepsi TEK
           sayfada, PROFILI DUZENLE butonuyla acilir. Alan duzenleme AYNI
@@ -3160,175 +3064,56 @@ const styles = StyleSheet.create({
   composerVisibilityPillText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800", letterSpacing: 0.5 },
   composerVisibilityMenuPos: { left: 10, right: "auto" },
   composerBody: { flex: 1, paddingHorizontal: 20 },
+  // Onizlemeler (bkz. PreviewFrame)
+  pvSection: { marginTop: 12 },
+  pvImageRow: { flexDirection: "row", gap: 10, marginTop: 12 },
+  pvImageWrap: { width: 98, height: 98 },
+  pvImage: { width: "100%", height: "100%" },
+  pvRemove: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#1F1F1F",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pvRemoveOnImage: { position: "absolute", top: 6, right: 6, backgroundColor: "rgba(0,0,0,0.65)" },
+  pvPollCard: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingLeft: 10, paddingRight: 12 },
+  pvPollIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pvPollQuestion: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  pvPollOptions: { color: MUTED, fontSize: 12, fontWeight: "600", marginTop: 2 },
+  pvChipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pvChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4, paddingLeft: 4, paddingRight: 4, maxWidth: 330 },
+  pvChipIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pvChipText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700", flexShrink: 1 },
   composerFullInput: {
     color: TEXT,
     fontSize: 17,
     fontWeight: "600",
     lineHeight: 24,
-    minHeight: 120,
+    minHeight: 48,
     padding: 0,
     marginTop: 5,
     outlineWidth: 0,
     outlineStyle: "none",
   } as any,
-  composerImageRow: { flexDirection: "row", gap: 8, marginTop: 16 },
-  composerImageWrap: { width: 90, height: 90, borderRadius: 12, overflow: "hidden" },
-  composerImage: { width: "100%", height: "100%" },
-  composerImageRemove: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.7)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  composerImageRemoveText: { color: TEXT, fontSize: 13, lineHeight: 14, fontWeight: "700" },
-  composerLocationBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "#000000",
-    borderWidth: 1,
-    borderColor: "#262626",
-    borderRadius: 8,
-    marginTop: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    position: "relative",
-  },
-  composerLocationTextWrap: { flex: 1 },
-  composerLocationText: { color: TEXT, fontSize: 14, fontWeight: "600" },
-  composerLocationCloseButton: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.12)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  composerLocationMapTile: {
-    width: 60,
-    height: 60,
-    borderWidth: 1,
-    borderColor: "#262626",
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  composerPollPreviewBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "#000000",
-    borderWidth: 1,
-    borderColor: "#262626",
-    borderRadius: 8,
-    marginTop: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    position: "relative",
-  },
-  composerPollPreviewIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#000000",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  composerPollPreviewSubtext: { color: MUTED, fontSize: 12, marginTop: 2 },
-  composerPollPreviewActions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  composerPollPreviewActionButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#262626",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pollBuilderCard: { width: "100%", alignItems: "stretch", paddingHorizontal: 20 },
-  pollBuilderTitleText: { color: TEXT, fontSize: 17, fontWeight: "800", textAlign: "center", marginBottom: 16 },
-  pollBuilderTitleTextFontLoaded: { fontFamily: "BebasNeue_400Regular", fontWeight: "400", fontSize: 22, letterSpacing: 1.4 },
-  pollQuestionInput: {
-    color: TEXT,
-    fontSize: 15,
-    fontWeight: "600",
-    backgroundColor: "#0A0F14",
-    borderWidth: 1,
-    borderColor: "#FFFFFF",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 14,
-  },
-  pollOptionRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 },
-  pollOptionImageButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#262626",
-    borderStyle: "dashed",
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "visible",
-  },
-  pollOptionImage: { width: 52, height: 52, borderRadius: 10 },
-  pollOptionImageRemove: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: "#000000",
-    borderWidth: 1,
-    borderColor: "#262626",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pollOptionInput: {
-    flex: 1,
-    color: TEXT,
-    fontSize: 14,
-    fontWeight: "600",
-    backgroundColor: "#0A0F14",
-    borderWidth: 1,
-    borderColor: "#FFFFFF",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  pollAddOptionButton: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: 2, marginBottom: 18 },
-  pollAddOptionText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
-  pollBuilderFooterRow: { flexDirection: "row", gap: 10, marginBottom: 6 },
-  pollBuilderAddGradientBorder: { flex: 1, borderRadius: 10, padding: 1 },
-  pollBuilderAddButton: { alignItems: "center", justifyContent: "center", paddingVertical: 11, borderRadius: 9, backgroundColor: "#000000" },
-  pollBuilderAddText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700", textAlign: "center" },
-  pollBuilderCancelTextColor: { color: MUTED },
   composerTaggedPreview: { color: ACCENT, fontSize: 13, marginTop: 12 },
-  composerTaggedPreviewRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12, marginLeft: -8 },
-  composerTaggedPillGradientBorder: { borderRadius: 20, padding: 1 },
-  composerTaggedPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#000000",
-    borderRadius: 19,
-    paddingVertical: 4,
-    paddingLeft: 5,
-    paddingRight: 5,
-  },
-  composerTaggedPillText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
-  composerTaggedPillRemoveText: { color: MUTED, fontSize: 16, fontWeight: "700", marginLeft: 2, marginTop: -2 },
   composerBottomBarDivider: { height: 1, width: "100%" },
   composerBottomBar: {
     flexDirection: "row",

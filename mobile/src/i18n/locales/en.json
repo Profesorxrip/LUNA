@@ -465,7 +465,8 @@
     "saveFailed": "Couldn't save, try again",
     "unfollowUser": "Unfollow",
     "unfollowTitle": "Unfollow?",
-    "unfollowBody": "{{name}} will be removed from your friends."
+    "unfollowBody": "{{name}} will be removed from your friends.",
+    "locationPickerTitle": "Choose Location"
   },
   "room": {
     "kickedTitle": "You were removed",

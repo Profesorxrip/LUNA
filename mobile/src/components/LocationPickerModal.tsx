@@ -12,6 +12,19 @@ export interface PickedLocation {
   latitude: number;
   longitude: number;
   label?: string;
+  // Kisa, herkese gosterilebilir yer adi ("Konak, İzmir") - sokak/kapi
+  // numarasi ICERMEZ. Profil gonderisinde (UserProfileScreen) bu kullanilir.
+  shortLabel?: string;
+}
+
+// Nominatim'in address alanlarindan "ilce, il" bicimli kisa ad uretir.
+type NominatimAddress = Record<string, string | undefined>;
+function shortLabelFrom(addr?: NominatimAddress): string | undefined {
+  if (!addr) return undefined;
+  const area = addr.county || addr.city_district || addr.district || addr.town || addr.suburb || addr.village;
+  const city = addr.province || addr.city || addr.state;
+  const parts = [area, city].filter((v, i, arr): v is string => !!v && arr.indexOf(v) === i);
+  return parts.length ? parts.join(", ") : addr.country;
 }
 
 interface Props {
@@ -23,12 +36,16 @@ interface Props {
   // donusur (bkz. RoomAnchoredSheet). DMScreen/GroupChatScreen'de (video
   // olmadigi icin) verilmez, eski davranis aynen korunur.
   roomAnchor?: RoomAnchor;
+  // Baslik - verilmezse mesajlardaki "Konum Gönder". Profil gonderisi
+  // ekrani "Konum Seç" verir.
+  title?: string;
 }
 
 interface SearchResult {
   display_name: string;
   lat: string;
   lon: string;
+  address?: NominatimAddress;
 }
 
 const DEFAULT_CENTER = { lat: 41.015137, lng: 28.97953 }; // Istanbul - GPS gelene kadar makul bir varsayilan
@@ -90,7 +107,7 @@ function buildMapHtml(center: { lat: number; lng: number }): string {
  * kaydirarak (merkezdeki sabit pin ile) istedigi noktayi secebilir,
  * ya da yer arayabilir; alttaki buton o an pinin gosterdigi konumu
  * gonderir. */
-export default function LocationPickerModal({ visible, onClose, onConfirm, roomAnchor }: Props) {
+export default function LocationPickerModal({ visible, onClose, onConfirm, roomAnchor, title }: Props) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const webviewRef = useRef<WebView>(null);
@@ -100,6 +117,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
   const [mapReady, setMapReady] = useState(false);
   const [center, setCenter] = useState(DEFAULT_CENTER);
   const [address, setAddress] = useState<string | null>(null);
+  const [shortLabel, setShortLabel] = useState<string | undefined>(undefined);
   const [locatingMe, setLocatingMe] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -108,6 +126,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
   useEffect(() => {
     if (!visible) return;
     setAddress(null);
+    setShortLabel(undefined);
     setSearchQuery("");
     setSearchResults([]);
     setMapReady(true);
@@ -149,6 +168,9 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
 
   function scheduleReverseGeocode(point: { lat: number; lng: number }) {
     if (reverseGeocodeTimer.current) clearTimeout(reverseGeocodeTimer.current);
+    // Harita kaydi: eski yerin kisa adi yeni noktaya ait degil, yenisi
+    // gelene kadar bosalt (hemen onaylanirsa cagiran taraf koordinattan uretir).
+    setShortLabel(undefined);
     reverseGeocodeTimer.current = setTimeout(async () => {
       try {
         const res = await fetch(
@@ -157,8 +179,10 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
         );
         const data = await res.json();
         setAddress(data?.display_name ?? null);
+        setShortLabel(shortLabelFrom(data?.address));
       } catch {
         setAddress(null);
+        setShortLabel(undefined);
       }
     }, 600);
   }
@@ -175,7 +199,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
     searchTimer.current = setTimeout(async () => {
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(text)}&limit=8`,
+          `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(text)}&limit=8`,
           { headers: { Accept: "application/json" } }
         );
         const data = await res.json();
@@ -196,11 +220,12 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
     setSearchResults([]);
     setCenter({ lat, lng });
     setAddress(result.display_name);
+    setShortLabel(shortLabelFrom(result.address));
     webviewRef.current?.postMessage(JSON.stringify({ type: "flyTo", lat, lng, zoom: 16 }));
   }
 
   function handleConfirm() {
-    onConfirm({ latitude: center.lat, longitude: center.lng, label: address ?? undefined });
+    onConfirm({ latitude: center.lat, longitude: center.lng, label: address ?? undefined, shortLabel });
   }
 
   const screenContent = (
@@ -211,7 +236,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
               <CircleArrowDown size={22} color="#FFFFFF" />
             </View>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>{t("dm.locationPickerTitle")}</Text>
+          <Text style={styles.headerTitle}>{title ?? t("dm.locationPickerTitle")}</Text>
           <TouchableOpacity style={styles.headerBtn} onPress={handleConfirm} hitSlop={10}>
             <View style={{ transform: [{ rotate: "180deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />

@@ -410,7 +410,8 @@
     "saveFailed": "Nehat tomarkirin, dîsa biceribîne",
     "unfollowUser": "Şopandinê rawestîne",
     "unfollowTitle": "Şopandin were rawestandin?",
-    "unfollowBody": "{{name}} dê ji hevalên te were derxistin."
+    "unfollowBody": "{{name}} dê ji hevalên te were derxistin.",
+    "locationPickerTitle": "Cih hilbijêre"
   },
   "room": {
     "kickedTitle": "Tu hatî derxistin",

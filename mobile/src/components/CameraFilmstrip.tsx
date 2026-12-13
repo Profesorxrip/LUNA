@@ -18,6 +18,8 @@ interface Props {
   // tiklama ile AYNI davranis: o TEK ogeyi dogrudan duzenleme/gonderme
   // ekranina gotursun.
   onPickAsset: (asset: FilmstripPickedAsset) => void;
+  // Profil gonderisi kamerasi (PhotoCameraModal) icin: sadece fotograflar.
+  photosOnly?: boolean;
 }
 
 const THUMB_SIZE = 64;
@@ -29,7 +31,7 @@ const DRAG_THRESHOLD = 36;
  * (bkz. DMScreen.tsx sheetHandle/sheetHandleTop) AYNI dilde bir hap
  * isareti var - asagi kaydirinca serit gizlenir, yukari kaydirinca
  * GERCEK galeri ekrani acilir. */
-export default function CameraFilmstrip({ visible, onOpenGallery, onPickAsset }: Props) {
+export default function CameraFilmstrip({ visible, onOpenGallery, onPickAsset, photosOnly = false }: Props) {
   const [assets, setAssets] = useState<MediaLibrary.Asset[]>([]);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -42,7 +44,7 @@ export default function CameraFilmstrip({ visible, onOpenGallery, onPickAsset }:
       if (!perm.granted || cancelled) return;
       const page = await MediaLibrary.getAssetsAsync({
         first: 30,
-        mediaType: ["photo", "video"],
+        mediaType: photosOnly ? ["photo"] : ["photo", "video"],
         sortBy: ["creationTime"],
       });
       if (!cancelled) setAssets(page.assets);

@@ -410,7 +410,8 @@
     "saveFailed": "Yadda saxlanılmadı, yenidən cəhd et",
     "unfollowUser": "İzləməni dayandır",
     "unfollowTitle": "İzləmə dayandırılsın?",
-    "unfollowBody": "{{name}} dostlarından çıxarılacaq."
+    "unfollowBody": "{{name}} dostlarından çıxarılacaq.",
+    "locationPickerTitle": "Məkan seç"
   },
   "room": {
     "kickedTitle": "Otaqdan çıxarıldın",

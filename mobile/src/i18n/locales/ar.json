@@ -410,7 +410,8 @@
     "saveFailed": "تعذّر الحفظ، حاول مرة أخرى",
     "unfollowUser": "إلغاء المتابعة",
     "unfollowTitle": "إلغاء المتابعة؟",
-    "unfollowBody": "ستتم إزالة {{name}} من أصدقائك."
+    "unfollowBody": "ستتم إزالة {{name}} من أصدقائك.",
+    "locationPickerTitle": "اختر الموقع"
   },
   "room": {
     "kickedTitle": "تمت إزالتك",

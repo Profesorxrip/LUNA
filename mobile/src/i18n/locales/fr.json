@@ -410,7 +410,8 @@
     "saveFailed": "Échec de l'enregistrement, réessaie",
     "unfollowUser": "Ne plus suivre",
     "unfollowTitle": "Ne plus suivre ?",
-    "unfollowBody": "{{name}} sera retiré de tes amis."
+    "unfollowBody": "{{name}} sera retiré de tes amis.",
+    "locationPickerTitle": "Choisir un lieu"
   },
   "room": {
     "kickedTitle": "Tu as été exclu(e)",

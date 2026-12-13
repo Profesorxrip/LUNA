@@ -410,7 +410,8 @@
     "saveFailed": "Η αποθήκευση απέτυχε, δοκίμασε ξανά",
     "unfollowUser": "Άρση ακολούθησης",
     "unfollowTitle": "Άρση ακολούθησης;",
-    "unfollowBody": "Ο/Η {{name}} θα αφαιρεθεί από τους φίλους σου."
+    "unfollowBody": "Ο/Η {{name}} θα αφαιρεθεί από τους φίλους σου.",
+    "locationPickerTitle": "Επιλογή τοποθεσίας"
   },
   "room": {
     "kickedTitle": "Αφαιρέθηκες",

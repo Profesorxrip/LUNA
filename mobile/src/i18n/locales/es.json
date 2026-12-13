@@ -410,7 +410,8 @@
     "saveFailed": "No se pudo guardar, inténtalo de nuevo",
     "unfollowUser": "Dejar de seguir",
     "unfollowTitle": "¿Dejar de seguir?",
-    "unfollowBody": "{{name}} se eliminará de tus amigos."
+    "unfollowBody": "{{name}} se eliminará de tus amigos.",
+    "locationPickerTitle": "Elegir ubicación"
   },
   "room": {
     "kickedTitle": "Fuiste expulsado/a",

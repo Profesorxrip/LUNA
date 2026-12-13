@@ -17,6 +17,13 @@ interface Props {
   onSend: (question: string, options: string[], optionImages: (string | null)[]) => void;
   // Sadece RoomScreen.tsx'ten verilir - bkz. LocationPickerModal'daki AYNI prop.
   roomAnchor?: RoomAnchor;
+  // Profil gonderisi (UserProfileScreen) icin: gonderi anketinin kendi
+  // sinirlari (4 secenek, soru 140 / secenek 60 karakter) ve yeniden
+  // acilinca daha once yazilan anket. Verilmezse mesajlardaki davranis.
+  maxOptions?: number;
+  questionMaxLength?: number;
+  optionMaxLength?: number;
+  initial?: { question: string; options: string[]; images: (string | null)[] };
 }
 
 const MAX_OPTIONS = 10;
@@ -39,7 +46,17 @@ const MUTED = "#9A8F80";
  * secenekleri sunan KENDI kucuk sheet'i (imageSheetTarget) acilir - "aralardaki
  * çizgiyi kaldır" istegiyle paylasilan showAlert'ten (satirlari cizgiyle ayiran,
  * TUM uygulamada kullanilan ortak bilesen) BILINCLI olarak AYRI tutuldu. */
-export default function PollComposerModal({ visible, sending = false, onCancel, onSend, roomAnchor }: Props) {
+export default function PollComposerModal({
+  visible,
+  sending = false,
+  onCancel,
+  onSend,
+  roomAnchor,
+  maxOptions = MAX_OPTIONS,
+  questionMaxLength = 300,
+  optionMaxLength = 100,
+  initial,
+}: Props) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [question, setQuestion] = useState("");
@@ -57,6 +74,11 @@ export default function PollComposerModal({ visible, sending = false, onCancel, 
       setOptions(["", ""]);
       setImages([null, null]);
       setImageSheetTarget(null);
+    } else if (initial && initial.options.length >= 2) {
+      // Gonderide daha once eklenmis anket duzenlenmek icin yeniden acildi
+      setQuestion(initial.question);
+      setOptions(initial.options.slice(0, maxOptions));
+      setImages(initial.options.slice(0, maxOptions).map((_, i) => initial.images[i] ?? null));
     }
   }, [visible]);
 
@@ -69,7 +91,7 @@ export default function PollComposerModal({ visible, sending = false, onCancel, 
     setOptions((prev) => prev.map((o, i) => (i === index ? text : o)));
   }
   function addOption() {
-    if (options.length >= MAX_OPTIONS) return;
+    if (options.length >= maxOptions) return;
     setOptions((prev) => [...prev, ""]);
     setImages((prev) => [...prev, null]);
   }
@@ -146,7 +168,7 @@ export default function PollComposerModal({ visible, sending = false, onCancel, 
             placeholder={t("dm.pollQuestionPlaceholder")}
             placeholderTextColor={MUTED}
             multiline
-            maxLength={300}
+            maxLength={questionMaxLength}
           />
 
           {options.map((opt, i) => (
@@ -169,7 +191,7 @@ export default function PollComposerModal({ visible, sending = false, onCancel, 
                 onChangeText={(text) => changeOption(i, text)}
                 placeholder={t("dm.pollOptionPlaceholder", { number: i + 1 })}
                 placeholderTextColor={MUTED}
-                maxLength={100}
+                maxLength={optionMaxLength}
               />
               {options.length > 2 && (
                 <TouchableOpacity style={styles.removeBtn} onPress={() => removeOption(i)} hitSlop={8}>
@@ -179,7 +201,7 @@ export default function PollComposerModal({ visible, sending = false, onCancel, 
             </View>
           ))}
 
-          {options.length < MAX_OPTIONS && (
+          {options.length < maxOptions && (
             <TouchableOpacity style={styles.addOptionBtn} onPress={addOption} activeOpacity={0.8}>
               <Plus size={16} color="#FFFFFF" />
               <Text style={styles.addOptionText}>{t("dm.pollAddOption")}</Text>
