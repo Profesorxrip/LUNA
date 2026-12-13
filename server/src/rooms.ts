@@ -182,8 +182,8 @@ export interface Room {
   // olmadigini yansitir (bkz. index.ts "voice:hostMicOpen"). Host mikrofonunu
   // actiginda (Ses: Acik) HERKES mikrofon acabilir, host kapattiginda/sesli
   // sohbetten ayrildiginda (Ses: Kapali) SADECE host acabilir - bu hem
-  // LiveKit token'inda (canPublish) hem zaten baglanmis olanlarin CANLI
-  // izninde (bkz. livekit.ts syncVoicePermissions) uygulanir.
+  // sesli sohbete katilirken hem mikrofonu acarken sunucuda kontrol edilir
+  // (bkz. index.ts "voice:join" / "voice:micState" / voiceForceMute).
   micOpenToAll: boolean;
   // "+18 icerik" isaretli bir odada, kendi tercihinde "Yetiskin Icerigini
   // Gizle" acik olan katilimcilarin "Atla" dedigi (socketId) kumesi -

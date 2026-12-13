@@ -1,3 +1,7 @@
+// ESKI LiveKit kodu - ARTIK KULLANILMIYOR. Oda ici sesli sohbet kendi
+// WebRTC sistemimize tasindi (bkz. index.ts "voice:*"), livekit-server-sdk
+// paketi kaldirildi. Dosya silinmedi, sadece derlemeden cikarildi
+// (bkz. tsconfig.json "exclude").
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
 
 const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || "";

@@ -39,14 +39,14 @@ interface Props {
   // her zaman serbesttir, o da ayni fonksiyonun icinde yonetiliyor).
   onToggleOwnMic: () => void;
   // Her katilimcinin (socketId -> boolean) O AN gercekten sesli sohbette
-  // mikrofonu ACIK mi - LiveKit'ten gelir (bkz. useVoiceChat.ts remoteMicOn),
+  // mikrofonu ACIK mi - sunucudaki "voice:micState" olayindan gelir (bkz. useVoiceChat.ts remoteMicOn),
   // sunucu bunu BILMEZ. "izni var ama acmamis" (gri) ile "izni var VE acik"
   // (beyaz) ayrimi icin kullanilir - zorla susturulmus (item.muted) olan
   // HER ZAMAN kirmizi, bu haritaya hic bakilmaz. Haritada olmayan/false olan
   // bir katilimci "kapali/bilinmiyor" sayilir (sesli sohbete hic baglanmamis
   // olabilir).
   micOnBySocket: Record<string, boolean>;
-  // O an KONUSAN (LiveKit "active speaker") katilimcilarin socketId listesi -
+  // O an KONUSAN (WebRTC ses seviyesiyle tespit edilen) katilimcilarin socketId listesi -
   // mikrofon ikonunun etrafindaki dalgalanma animasyonu icin (bkz.
   // SpeakingPulse). Sadece mikrofonu GERCEKTEN acik olanlar icin anlamli.
   speakingSocketIds: string[];
@@ -90,7 +90,7 @@ interface MicVisual {
 // susturuldu (item.muted). GRI ICI BOS mikrofon: izni var ama kendisi
 // henuz ACMAMIS/baglanmamis. BEYAZ ICI BOS mikrofon: acik ama su an
 // KONUSMUYOR. BEYAZ dolu + dalgali dolgu (bkz. WaveFillIcon): acik VE
-// LiveKit o an KONUSTUGUNU tespit etti (speakingSocketIds).
+// Ses seviyesi o an KONUSTUGUNU tespit etti (speakingSocketIds).
 function micVisual(item: Participant, micOnBySocket: Record<string, boolean>, speakingSocketIds: string[]): MicVisual {
   if (item.muted) return { name: "micOff", color: theme.danger, speaking: false };
   const on = Boolean(micOnBySocket[item.socketId]);

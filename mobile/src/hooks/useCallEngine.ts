@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { getSocket } from "../services/socket";
+import { ICE_SERVERS, getWebRTCGlobals } from "../utils/webrtc";
 import { GOOD_MS, MEDIUM_MS, type ConnectionQuality } from "./useConnectionQuality";
 import {
   generateCallKeyPair,
@@ -31,57 +32,8 @@ export interface IncomingCallInfo {
   existingMembers: ParticipantInfo[];
 }
 
-// Google'in HERKESE ACIK, ucretsiz STUN sunuculari - sadece cihazlarin
-// birbirinin GERCEK (NAT arkasindaki) adresini bulmasina yardim eder, ses/
-// goruntu bu sunuculardan GECMEZ (bkz. dosya basindaki aciklama).
-//
-// STUN tek basina simetrik NAT/kisitlayici firewall arkasindaki bazi
-// kullanicilarda (kurumsal ag, bazi mobil operatorler) P2P baglanti
-// KURULAMAMASINA yol acabilir - bu durumda WebRTC otomatik olarak bir TURN
-// sunucusuna DUSER (relay). Asagidaki Open Relay Project (metered.ca)
-// HERKESE ACIK, ucretsiz TURN sunuculari bunun icin eklendi. ONEMLI: TURN
-// sadece ZATEN SIFRELI (DTLS-SRTP, + web'de bizim ek AES-GCM kare
-// katmanimiz) UDP/TCP paketlerini olduğu gibi ILETIR - iceriklerini ASLA
-// cozemez/okuyamaz, yani "medya hicbir sunucudan GECMEZ" iddiamiz sadece
-// "P2P basarisiz olup TURN'e dusuldugunde o paket akisi ARTIK bir ucuncu
-// taraftan GEÇER (ama hep SIFRELI olarak)" seklinde incelir - icerik
-// GIZLILIGI bozulmaz. Bu sandbox'in agi disariya kapali oldugu icin
-// (stun.l.google.com'u bile test edemedigimiz ayni kisitlama) bu TURN
-// sunucularina GERCEK bir baglanti BURADAN test edilemedi - kullanicilarin
-// gercek cihazlarinda calisacaktir.
-const ICE_SERVERS = [
-  { urls: "stun:stun.l.google.com:19302" },
-  { urls: "stun:stun1.l.google.com:19302" },
-  { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-  { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-  {
-    urls: "turn:openrelay.metered.ca:443?transport=tcp",
-    username: "openrelayproject",
-    credential: "openrelayproject",
-  },
-];
-
-function getWebRTCGlobals(): { RTCPeerConnection: any; mediaDevices: any } | null {
-  if (Platform.OS === "web") {
-    const g = globalThis as any;
-    if (!g?.RTCPeerConnection || !g?.navigator?.mediaDevices) return null;
-    return { RTCPeerConnection: g.RTCPeerConnection, mediaDevices: g.navigator.mediaDevices };
-  }
-  // Native (telefon): LiveKit'in SFU'sunu KULLANMIYORUZ, sadece
-  // @livekit/react-native-webrtc paketinin ALTINDAKI ham WebRTC modulunu
-  // (zaten projede var olan "Odalar" sesli sohbet ozelligiyle AYNI paket) -
-  // bkz. useVoiceChat.ts'teki ayni "dinamik require" deseni: Expo Go'da
-  // native modul bulunmadigindan burasi hata firlatir, biz de yakalayip
-  // anlamli bir mesaj gosteririz.
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const rnWebrtc = require("@livekit/react-native-webrtc");
-    rnWebrtc.registerGlobals?.();
-    return { RTCPeerConnection: rnWebrtc.RTCPeerConnection, mediaDevices: rnWebrtc.mediaDevices };
-  } catch {
-    return null;
-  }
-}
+// ICE_SERVERS (STUN/TURN listesi) ve getWebRTCGlobals artik utils/webrtc.ts'te -
+// oda sesli sohbeti (useVoiceChat.ts) da AYNI altyapiyi kullaniyor.
 
 /** GERCEK (mockup DEGIL) coklu-kisi WebRTC arama motoru.
  *

@@ -55,7 +55,14 @@ import {
   POLL_DURATION_MS,
   Room,
 } from "./rooms";
-import { createVoiceToken, syncVoicePermissions } from "./livekit";
+// Oda ici sesli sohbet artik LiveKit KULLANMIYOR (bkz. "voice:*" olaylari
+// ve mobile/src/hooks/useVoiceChat.ts) - livekit.ts dosyasi yerinde duruyor
+// ama import edilmiyor.
+
+// Oda kodu -> (socketId -> mikrofon acik mi). Sadece SESLI SOHBETE bagli
+// olanlar burada; ses cihazlar arasi dogrudan (WebRTC) gider, sunucu sadece
+// kimin bagli oldugunu tutar ve SDP/ICE mesajlarini iletir.
+const voiceRooms = new Map<string, Map<string, { micOn: boolean }>>();
 import {
   openConversation,
   previewConversation,
@@ -536,6 +543,8 @@ function makeRateLimiter() {
 
 io.on("connection", (socket: Socket) => {
   let currentRoomCode: string | null = null;
+  // Bu socket su an hangi odanin SESLI SOHBETINE bagli (bkz. "voice:join").
+  let myVoiceRoom: string | null = null;
   let myUserId: string | null = null;
   let myName = "Misafir";
   let myDb: ReturnType<typeof clientForUser> | null = null;
@@ -2385,6 +2394,7 @@ io.on("connection", (socket: Socket) => {
         myCity,
         hostProfile?.handle ?? null
       );
+      voiceLeave();
       currentRoomCode = room.code;
       socket.join(room.code);
       ack?.({ ok: true, room: roomToPublicState(room) });
@@ -2516,6 +2526,7 @@ io.on("connection", (socket: Socket) => {
         }
       }
     }
+    voiceLeave();
     currentRoomCode = room.code;
     socket.join(room.code);
     ack?.({ ok: true, room: roomToPublicState(room) });
@@ -2573,6 +2584,7 @@ io.on("connection", (socket: Socket) => {
   });
 
   function handleLeave() {
+    voiceLeave();
     if (!currentRoomCode) return;
     // leaveRoom() katilimciyi room.participants'tan SILER - ismi/avatarini
     // "ayrildi" karti icin SILINMEDEN ONCE alalim (bkz. room:create/room:join
@@ -3515,15 +3527,14 @@ io.on("connection", (socket: Socket) => {
     const changed = setHostMicOpen(room, socket.id, open);
     if (!changed) return;
     broadcastRoom(currentRoomCode);
-    // Zaten sesli sohbete baglanmis olan (host haric) katilimcilarin CANLI
-    // LiveKit iznini de guncelliyoruz - aksi halde kilit sadece YENI
-    // baglananlar icin gecerli olurdu (bkz. livekit.ts syncVoicePermissions).
-    // Host'un AYRICA zorla sustugu biri (participant.muted) varsa, oda
-    // geneli acilsa bile o kisi YINE false kalmali.
-    const updates = Array.from(room.participants.entries())
-      .filter(([sid]) => sid !== room.hostSocketId)
-      .map(([sid, p]) => ({ socketId: sid, canPublish: open && !p.muted }));
-    syncVoicePermissions(currentRoomCode, updates).catch(() => {});
+    // Kilitlenince ZATEN sesli sohbette mikrofonu acik olan (host haric)
+    // herkesin mikrofonu kapatilir (bkz. voiceForceMute). Acilinca kimse
+    // otomatik acilmaz - herkes kendi mikrofonunu kendisi acar.
+    if (!open) {
+      for (const sid of room.participants.keys()) {
+        if (sid !== room.hostSocketId) voiceForceMute(currentRoomCode, sid);
+      }
+    }
     // Gizlilik/oynatma modu ile AYNI sekilde: Ayarlar panelindeki "Ses"
     // (mikrofon kilidi) degisince de sohbet akisina bildiri karti dusuyor
     // (bkz. RoomScreen.tsx "settings" render dali).
@@ -3556,10 +3567,9 @@ io.on("connection", (socket: Socket) => {
     if (!applied) return ack?.({ ok: false, error: "Bu islemi sadece lider/moderator yapabilir." });
     ack?.({ ok: true });
     broadcastRoom(currentRoomCode);
-    // Hedefin CANLI LiveKit iznini guncelle - susturuluyorsa HER ZAMAN
-    // false, geri aciliyorsa oda genel politikasina (micOpenToAll) doner.
-    const canPublish = !muted && room.micOpenToAll;
-    syncVoicePermissions(currentRoomCode, [{ socketId: targetSocketId, canPublish }]).catch(() => {});
+    // Susturulan kisi sesli sohbete bagliysa mikrofonu ANINDA kapatilir;
+    // geri acilinca kisi mikrofonu kendisi acar ("voice:micState" kontrolu).
+    if (muted) voiceForceMute(currentRoomCode, targetSocketId);
   });
 
   // Kamera ikonu (bkz. rooms.ts Participant.camMuted) - LUNA'da gercek bir
@@ -3591,20 +3601,92 @@ io.on("connection", (socket: Socket) => {
     broadcastRoom(currentRoomCode);
   });
 
-  socket.on("voice:token", async (_data, ack) => {
+  // ---- Oda ici sesli sohbet (kendi WebRTC sistemimiz, DM aramalariyla ayni) ----
+
+  // Bu socket'in konusma izni: host her zaman; digerleri sadece sesli
+  // sohbet herkese aciksa (micOpenToAll) VE host onu ayrica susturmadiysa.
+  function voiceCanPublish(code: string, sid: string): boolean {
+    const room = getRoom(code);
+    if (!room) return false;
+    if (isHost(room, sid)) return true;
+    return room.micOpenToAll && !room.participants.get(sid)?.muted;
+  }
+
+  // Bir kisinin mikrofonunu sunucu tarafinda kapatir: kisiye haber verir ve
+  // digerlerine "mikrofonu kapali" yayinlar.
+  function voiceForceMute(code: string, sid: string) {
+    const members = voiceRooms.get(code);
+    const m = members?.get(sid);
+    if (!members || !m) return;
+    io.to(sid).emit("voice:forceMute");
+    if (!m.micOn) return;
+    m.micOn = false;
+    for (const other of members.keys()) {
+      if (other !== sid) io.to(other).emit("voice:micState", { socketId: sid, on: false });
+    }
+  }
+
+  function voiceLeave() {
+    if (!myVoiceRoom) return;
+    const code = myVoiceRoom;
+    myVoiceRoom = null;
+    const members = voiceRooms.get(code);
+    if (!members) return;
+    members.delete(socket.id);
+    if (members.size === 0) voiceRooms.delete(code);
+    for (const other of members.keys()) io.to(other).emit("voice:peer-left", { socketId: socket.id });
+  }
+
+  socket.on("voice:join", (data: { micOn?: boolean } | undefined, ack) => {
     if (!currentRoomCode) return ack?.({ ok: false, error: "Once bir odaya katil." });
-    const room = getRoom(currentRoomCode);
-    const participant = room?.participants.get(socket.id);
-    // Host'un mikrofonu kapaliysa (bkz. rooms.ts micOpenToAll) SADECE host
-    // mikrofon yayinlayabilir - digerleri sadece dinleyebilir (canSubscribe
-    // hep true kalir, sadece canPublish kisitlanir). Host'un AYRICA zorla
-    // sustugu biriyse (participant.muted) oda geneli acik olsa bile false.
-    const canPublish = !room || isHost(room, socket.id) || (room.micOpenToAll && !participant?.muted);
-    try {
-      const token = await createVoiceToken(currentRoomCode, participant?.name || "Misafir", socket.id, canPublish);
-      ack?.({ ok: true, token, livekitUrl: process.env.LIVEKIT_URL || "", canPublish });
-    } catch (err: any) {
-      ack?.({ ok: false, error: err.message });
+    const code = currentRoomCode;
+    if (!getRoom(code)?.participants.has(socket.id)) return ack?.({ ok: false, error: "Oda bulunamadi." });
+    voiceLeave();
+    const canPublish = voiceCanPublish(code, socket.id);
+    const micOn = canPublish && data?.micOn === true;
+    let members = voiceRooms.get(code);
+    if (!members) {
+      members = new Map();
+      voiceRooms.set(code, members);
+    }
+    const peers = Array.from(members.entries()).map(([sid, m]) => ({ socketId: sid, micOn: m.micOn }));
+    members.set(socket.id, { micOn });
+    myVoiceRoom = code;
+    ack?.({ ok: true, peers, canPublish });
+    // Mevcut uyeler YENI gelene teklif (offer) gonderir (bkz. useVoiceChat.ts).
+    for (const p of peers) {
+      io.to(p.socketId).emit("voice:peer-joined", { socketId: socket.id });
+      io.to(p.socketId).emit("voice:micState", { socketId: socket.id, on: micOn });
+    }
+  });
+
+  socket.on("voice:leave", () => {
+    voiceLeave();
+  });
+
+  // SDP/ICE mesajini SADECE ayni odanin sesli sohbetindeki birine iletir.
+  socket.on("voice:signal", (data: { toSocketId?: string; kind?: string; data?: unknown } | undefined) => {
+    if (!myVoiceRoom || !data || !isNonEmptyString(data.toSocketId, 100)) return;
+    if (data.kind !== "offer" && data.kind !== "answer" && data.kind !== "ice") return;
+    if (data.toSocketId === socket.id || !voiceRooms.get(myVoiceRoom)?.has(data.toSocketId)) return;
+    if (JSON.stringify(data.data ?? null).length > 20000) return;
+    io.to(data.toSocketId).emit("voice:signal", { fromSocketId: socket.id, kind: data.kind, data: data.data });
+  });
+
+  // Mikrofon ac/kapat - acmak icin konusma izni gerekir.
+  socket.on("voice:micState", (data: { on?: boolean } | undefined, ack) => {
+    if (!myVoiceRoom || !isBoolean(data?.on)) return ack?.({ ok: false });
+    const members = voiceRooms.get(myVoiceRoom);
+    const me = members?.get(socket.id);
+    if (!members || !me) return ack?.({ ok: false });
+    if (data!.on && !voiceCanPublish(myVoiceRoom, socket.id)) {
+      return ack?.({ ok: false, error: "Su an konusma iznin yok." });
+    }
+    ack?.({ ok: true });
+    if (me.micOn === data!.on) return;
+    me.micOn = data!.on!;
+    for (const other of members.keys()) {
+      if (other !== socket.id) io.to(other).emit("voice:micState", { socketId: socket.id, on: me.micOn });
     }
   });
 });

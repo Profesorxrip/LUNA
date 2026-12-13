@@ -813,7 +813,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
   // cozunurlugu (bkz. HlsPlayer.tsx onVideoResolutionChange). YouTube'da hep
   // null kalir, orada zaten kendi secilebilir kalite listesi var.
   const [videoResolution, setVideoResolution] = useState<{ width: number; height: number } | null>(null);
-  // Sesli sohbetteki diger katilimcilarin sesi (LiveKit uzak ses parcalari).
+  // Sesli sohbetteki diger katilimcilarin sesi (WebRTC ile dogrudan gelen uzak ses parcalari).
   const [voiceVolume, setVoiceVolume] = useState(1);
   // Su an izlenen videonun/medyanin sesi - "external" kaynaklarda (DRM'li
   // platformlar) gercek bir oynaticimiz olmadigi icin etkisiz kalir.
@@ -2543,7 +2543,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
   // durumudur: host mikrofonunu acarsa (Ses: Acik) HERKES mikrofon acabilir,
   // host kapatirsa/sesli sohbetten ayrilirsa (Ses: Kapali) SADECE host
   // acabilir (bkz. useVoiceChat.ts join'in startMuted parametresi,
-  // livekit.ts canPublish). Mikrofonu KAPATMAK her zaman serbest, sadece
+  // server/src/index.ts "voice:micState"). Mikrofonu KAPATMAK her zaman serbest, sadece
   // ACMAK kisitlanir. AYRICA host beni Katilimcilar panelinden ozel olarak
   // susturmus olabilir (me?.muted) - bu, oda geneli acik olsa bile gecerli.
   const canOpenMic = isHost || (room.micOpenToAll && !me?.muted);
@@ -2583,13 +2583,25 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
 
   // Lider sesli sohbeti kilitlerse (micOpenToAll false olursa) ZATEN
   // baglanmis ve mikrofonu acik olan misafirleri otomatik susturuyoruz -
-  // sunucu LiveKit'teki CANLI iznini de ayni anda kapatiyor (bkz.
-  // server/src/index.ts "voice:hostMicOpen" syncVoicePermissions), burasi
-  // sadece yerel UI/mikrofon durumunu ayni anda dogru gostermek icin.
+  // sunucu da ayni anda "voice:forceMute" gonderiyor ve diger dinleyiciler
+  // bu kisinin sesini kendi taraflarinda kisiyor (blockedPublisherKey).
   useEffect(() => {
     if (canOpenMic || !voice.connected || voice.muted) return;
     voice.toggleMute();
   }, [canOpenMic, voice.connected, voice.muted, voice.toggleMute]);
+
+  // Oda kurallarina gore su an KONUSMA IZNI OLMAYANLAR (host degil VE
+  // sesli sohbet host'a kilitli ya da host bu kisiyi susturmus) - sunucunun
+  // "voice:micState" kontroluyle AYNI kural. Ses artik cihazlar arasi
+  // dogrudan gittigi icin bu kisilerin sesi BENIM cihazimda da kisilir.
+  const blockedPublisherKey = room.participants
+    .filter((p) => !p.isHost && (!room.micOpenToAll || p.muted))
+    .map((p) => p.socketId)
+    .sort()
+    .join(",");
+  useEffect(() => {
+    voice.setBlockedPublishers(blockedPublisherKey ? blockedPublisherKey.split(",") : []);
+  }, [blockedPublisherKey, voice.setBlockedPublishers]);
 
   function handleMicLongPress() {
     if (!voice.connected) return;

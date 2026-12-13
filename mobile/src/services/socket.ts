@@ -274,7 +274,7 @@ export interface RoomParticipantDetail {
   camMuted: boolean;
   // Asagidaki 4 alan SUNUCUDAN GELMEZ (su an her zaman undefined/false) -
   // sunucu bu ekrana sadece TEK SEFERLIK bir anlik goruntu gonderiyor
-  // (room:participants), LiveKit'in o anki canli mikrofon/konusma durumu
+  // (room:participants), sesli sohbetin o anki canli konusma durumu
   // ise HICBIR ZAMAN sunucuda tutulmuyor (bkz. ParticipantsModal.tsx
   // micOnBySocket/speakingSocketIds - sadece odaya FIILEN katilmis bir
   // cihazda bilinir). Yine de RoomPreviewScreen.tsx'teki ikon GORSELI
