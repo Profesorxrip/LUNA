@@ -517,7 +517,7 @@
     "paused": "Pausiert",
     "openedAt": "Eröffnet um {{time}}",
     "noParticipantInfo": "Teilnehmerinformationen konnten nicht abgerufen werden.",
-    "deleteRoomTitle": "Raum entfernen",
+    "deleteRoomTitle": "Aus Entdecken entfernen",
     "deleteRoomBody": "Diesen Raum aus deiner Entdecken-Liste entfernen? Der Raum wird nicht geschlossen, er wird nur für dich ausgeblendet.",
     "remove": "Entfernen",
     "roomReportedBody": "Dieser Raum wurde an unser Moderationsteam gemeldet, danke.",

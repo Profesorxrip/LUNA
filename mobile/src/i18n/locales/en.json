@@ -572,7 +572,7 @@
     "paused": "Paused",
     "openedAt": "Opened at {{time}}",
     "noParticipantInfo": "Couldn't get participant info.",
-    "deleteRoomTitle": "Remove Room",
+    "deleteRoomTitle": "Remove from Discover",
     "deleteRoomBody": "Remove this room from your Discover list? The room won't close, it'll just be hidden for you.",
     "remove": "Remove",
     "roomReportedBody": "This room has been reported to our moderation team, thank you.",

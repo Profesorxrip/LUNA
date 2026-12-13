@@ -517,7 +517,7 @@
     "paused": "En pausa",
     "openedAt": "Abierta a las {{time}}",
     "noParticipantInfo": "No se pudo obtener la información de los participantes.",
-    "deleteRoomTitle": "Quitar sala",
+    "deleteRoomTitle": "Quitar de Descubrir",
     "deleteRoomBody": "¿Quitar esta sala de tu lista de Descubrir? La sala no se cerrará, solo se ocultará para ti.",
     "remove": "Quitar",
     "roomReportedBody": "Esta sala ha sido reportada a nuestro equipo de moderación, gracias.",

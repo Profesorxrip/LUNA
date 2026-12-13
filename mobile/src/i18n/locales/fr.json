@@ -517,7 +517,7 @@
     "paused": "En pause",
     "openedAt": "Ouvert à {{time}}",
     "noParticipantInfo": "Impossible d'obtenir les informations des participants.",
-    "deleteRoomTitle": "Retirer le salon",
+    "deleteRoomTitle": "Retirer de Découvrir",
     "deleteRoomBody": "Retirer ce salon de ta liste Découvrir ? Le salon ne se fermera pas, il sera juste masqué pour toi.",
     "remove": "Retirer",
     "roomReportedBody": "Ce salon a été signalé à notre équipe de modération, merci.",

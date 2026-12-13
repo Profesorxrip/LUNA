@@ -156,7 +156,7 @@ const MAX_REACTIONS_PER_USER = 3;
 // etiketler - RoomSettingsSheet.tsx'teki secenek isimleriyle tutarli.
 const PRIVACY_LABEL: Record<PrivacyLevel, string> = {
   open: "Herkese Açık",
-  nearby: "Yakın Çevre",
+  nearby: "Yakındakiler",
   friends: "Arkadaş Çemberi",
   invite: "Anahtarlı Kapı",
 };

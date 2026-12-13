@@ -393,7 +393,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 16,
   },
-  optionItem: { alignItems: "center", width: 70, gap: 6 },
+  // 78: "YAKINDAKİLER" tek kelime oldugu icin alt satira bolunmeden sigsin.
+  optionItem: { alignItems: "center", width: 78, gap: 6 },
   optionItemDisabled: { opacity: 0.4 },
   optionLabel: { color: theme.text, fontSize: 9, fontWeight: "700", textAlign: "center" },
   volumeRow: {
