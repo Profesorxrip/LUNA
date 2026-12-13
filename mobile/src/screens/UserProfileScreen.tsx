@@ -289,6 +289,19 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   // Galeride bir fotografa ya da avatara basinca PhotoViewerModal ile tam
   // ekran buyuk haliyle acilir.
   const [viewingPhotoUrl, setViewingPhotoUrl] = useState<string | null>(null);
+  // Gonderi/etiket fotograflari - DM'deki gibi gonderenin adi/tarihi ustte,
+  // gonderi yazisi altta; iki fotografli gonderide aralarinda kaydirilabilir.
+  const [postPhotoViewer, setPostPhotoViewer] = useState<{
+    photos: string[];
+    index: number;
+    senderName: string;
+    sentAt: number;
+    caption?: string;
+  } | null>(null);
+  function openPostPhotos(post: Post, url: string, authorName: string) {
+    const index = Math.max(0, post.imageUrls.indexOf(url));
+    setPostPhotoViewer({ photos: post.imageUrls, index, senderName: authorName, sentAt: post.createdAt, caption: post.text || undefined });
+  }
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [editingField, setEditingField] = useState<
     "name" | "handle" | "bio" | "profile_location" | "birthday" | null
@@ -1971,7 +1984,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         isBlocked={friendStatus === "blocked"}
                         onToggleBlock={!own ? (friendStatus === "blocked" ? unblockPeer : blockPeer) : undefined}
                         onReport={!own ? reportPeer : undefined}
-                        onPressImage={setViewingPhotoUrl}
+                        onPressImage={(url) => openPostPhotos(post, url, profileCache[post.userId]?.name || name)}
                         onLongPress={own ? () => confirmDeletePost(post) : undefined}
                       />
                     </React.Fragment>
@@ -2018,7 +2031,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     isBlocked={friendStatus === "blocked"}
                     onToggleBlock={!own ? (friendStatus === "blocked" ? unblockPeer : blockPeer) : undefined}
                     onReport={!own ? reportPeer : undefined}
-                    onPressImage={setViewingPhotoUrl}
+                    onPressImage={(url) => openPostPhotos(post, url, profileCache[post.userId]?.name || "")}
                   />
                 </React.Fragment>
               ))}
@@ -2052,7 +2065,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                             <Text style={styles.videoTitle} numberOfLines={2}>
                               {item.mediaLabel}
                             </Text>
-                            {pinnedEventIds.has(item.eventId) && <Pin size={12} color={MUTED} fill={MUTED} />}
                           </View>
                           {!!badge && (
                             <View style={styles.videoPlatformRow}>
@@ -2071,6 +2083,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                             ) : (
                               <Users size={12} color={MUTED} />
                             )}
+                            {/* Sabitlenmis kayit - gonderi kartlarindaki gibi zaman/gorunurlugun yaninda. */}
+                            {pinnedEventIds.has(item.eventId) && <Pin size={12} color={MUTED} fill={MUTED} />}
                           </View>
                         </View>
                         {renderVideoMenu(item, "history")}
@@ -2108,7 +2122,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         <Text style={styles.videoTitle} numberOfLines={2}>
                           {item.mediaLabel}
                         </Text>
-                        {pinnedEventIds.has(item.eventId) && <Pin size={12} color={MUTED} fill={MUTED} />}
                       </View>
                       {!!badge && (
                         <View style={styles.videoPlatformRow}>
@@ -2125,6 +2138,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         ) : (
                           <Users size={12} color={MUTED} />
                         )}
+                        {/* Sabitlenmis kayit - gonderi kartlarindaki gibi zaman/gorunurlugun yaninda. */}
+                        {pinnedEventIds.has(item.eventId) && <Pin size={12} color={MUTED} fill={MUTED} />}
                       </View>
                     </View>
                     {renderVideoMenu(item, "liked")}
@@ -2918,6 +2933,15 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           gorunumu (bkz. components/PhotoViewerModal.tsx) - Oda/DM sohbetindeki
           ChatImageBubble ile AYNI bilesen. */}
       <PhotoViewerModal uri={viewingPhotoUrl} onClose={() => setViewingPhotoUrl(null)} />
+      <PhotoViewerModal
+        uri={postPhotoViewer ? postPhotoViewer.photos[postPhotoViewer.index] : null}
+        photos={postPhotoViewer?.photos}
+        initialIndex={postPhotoViewer?.index}
+        senderName={postPhotoViewer?.senderName}
+        sentAt={postPhotoViewer?.sentAt}
+        caption={postPhotoViewer?.caption}
+        onClose={() => setPostPhotoViewer(null)}
+      />
     </View>
   );
 }

@@ -416,12 +416,13 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                   {senderName}
                 </Text>
                 <View style={styles.sentTimeRow}>
-                  {sentAt != null && <Text style={styles.sentTime}>{formatMessageTime(sentAt, i18n.language)}</Text>}
+                  {/* Sayac once, saat sonra - "1/2  11:49" */}
                   {list.length > 1 && (
                     <Text style={styles.pageIndicator}>
                       {currentIndex + 1}/{list.length}
                     </Text>
                   )}
+                  {sentAt != null && <Text style={styles.sentTime}>{formatMessageTime(sentAt, i18n.language)}</Text>}
                 </View>
               </View>
             )}
