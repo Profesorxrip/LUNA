@@ -49,7 +49,11 @@
         {
           "microphonePermission": "LUNA, sesli/görüntülü arama yapabilmen için mikrofonunuza erişim izni istiyor."
         }
-      ]
+      ],
+      "expo-font",
+      "expo-sharing",
+      "expo-video",
+      "expo-web-browser"
     ]
   }
 }
