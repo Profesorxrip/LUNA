@@ -8,6 +8,8 @@ export const NAME_MAX = 30;
 export const HANDLE_MIN = 3;
 export const HANDLE_MAX = 20;
 export const MIN_AGE = 15;
+// Biyografi - Instagram/TikTok gibi uygulamalardaki yaygin sinir.
+export const BIO_MAX = 150;
 
 /** Kullanici adi: sadece kucuk ingilizce harf, rakam, "_" ve "." */
 export function cleanHandle(v: string): string {

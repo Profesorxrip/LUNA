@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import FitText from "./FitText";
+import PremiumBadge from "./PremiumBadge";
 import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Users, MapPin, Eye, Pin, Trash2 } from "lucide-react-native";
@@ -19,6 +21,8 @@ interface Props {
   initial: string;
   name: string;
   handle: string;
+  // Yazarin ismi yaninda Premium rozeti (profildeki beyaz tik) gosterilsin mi.
+  isPremium?: boolean;
   dateTimeLabel: string;
   text: string | null;
   imageUrls: string[];
@@ -50,6 +54,7 @@ export default function PostCard({
   initial,
   name,
   handle,
+  isPremium,
   dateTimeLabel,
   text,
   imageUrls,
@@ -129,19 +134,36 @@ export default function PostCard({
           {avatarUrl ? <Image source={{ uri: avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatarInitial}>{initial}</Text>}
         </View>
         <View style={styles.headerText}>
-          <Text style={styles.name}>{upper(name)}</Text>
-          <View style={styles.metaRow}>
-            <Text style={styles.meta}>@{handle.toUpperCase()}</Text>
-            {visibility === "public" ? (
-              <Icon name="worldOpen" size={13} color={MUTED} />
-            ) : visibility === "private" ? (
-              <LockClosedIcon size={13} color={MUTED} strokeWidth={2} />
-            ) : (
-              <Users size={13} color={MUTED} />
-            )}
-            <Text style={styles.meta}>· {dateTimeLabel}</Text>
-            {isPinned && <Pin size={13} color={MUTED} fill={MUTED} />}
-          </View>
+          <FitText style={styles.name} gap={4} trailing={isPremium ? <PremiumBadge size={14} /> : null}>
+            {upper(name)}
+          </FitText>
+          {/* Handle + gizlilik + tarih TEK satir - sigmazsa hepsi birlikte kuculur. */}
+          <FitText style={styles.meta} containerStyle={styles.metaRow}>
+            {(fs) => {
+              const k = fs / 14;
+              const iconSize = Math.round(13 * k);
+              return (
+                <>
+                  <Text style={[styles.meta, { fontSize: fs }]} numberOfLines={1}>@{handle.toUpperCase()}</Text>
+                  <View style={{ marginLeft: 5 * k }}>
+                    {visibility === "public" ? (
+                      <Icon name="worldOpen" size={iconSize} color={MUTED} />
+                    ) : visibility === "private" ? (
+                      <LockClosedIcon size={iconSize} color={MUTED} strokeWidth={2} />
+                    ) : (
+                      <Users size={iconSize} color={MUTED} />
+                    )}
+                  </View>
+                  <Text style={[styles.meta, { fontSize: fs, marginLeft: 5 * k }]} numberOfLines={1}>· {dateTimeLabel}</Text>
+                  {isPinned && (
+                    <View style={{ marginLeft: 5 * k }}>
+                      <Pin size={iconSize} color={MUTED} fill={MUTED} />
+                    </View>
+                  )}
+                </>
+              );
+            }}
+          </FitText>
         </View>
         {menuInteractive ? (
           <View style={styles.menuAnchor}>
@@ -366,9 +388,9 @@ const styles = StyleSheet.create({
   },
   avatarImage: { width: "100%", height: "100%" },
   avatarInitial: { color: TEXT, fontWeight: "700", fontSize: 15 },
-  headerText: { flex: 1 },
+  headerText: { flex: 1, minWidth: 0 },
   name: { color: TEXT, fontWeight: "700", fontSize: 14 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 1 },
+  metaRow: { marginTop: 1 },
   meta: { color: MUTED, fontSize: 14 },
   body: { color: TEXT, fontSize: 14, lineHeight: 20 },
   imageSingleWrap: {

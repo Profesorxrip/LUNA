@@ -106,7 +106,12 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
   const insets = useSafeAreaInsets();
   const { i18n } = useTranslation();
   const [downloading, setDownloading] = useState(false);
-  const [loading, setLoading] = useState(true);
+  // Yuklenme durumu fotografin ADRESINE bagli: o adres yuklenene kadar
+  // spinner. Eskiden ayri bir "loading" bayragi vardi; tarayicida daha once
+  // yuklenmis (onbellekteki) bir fotografin onLoadEnd'i, [uri] effect'indeki
+  // setLoading(true)'dan ONCE gelip spinner'i sonsuza kadar acik birakiyordu
+  // (orn. profildeki kapak fotografina basinca).
+  const [loadedUri, setLoadedUri] = useState<string | null>(null);
   // Coklu fotograf gezintisi - photos verilmemisse (tek fotografli TUM diger
   // cagiranlar) sadece [uri] icerir, currentIndex hep 0'da kalir.
   const list = photos && photos.length > 0 ? photos : uri ? [uri] : [];
@@ -191,7 +196,6 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
   // eski zoom/kaydirma durumu KALMASIN - sifirdan baslar.
   useEffect(() => {
     resetTransform(false);
-    setLoading(!!uri);
   }, [uri]);
 
   function clampTranslate(x: number, y: number, s: number) {
@@ -476,12 +480,11 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                 },
               ]}
               resizeMode="contain"
-              onLoadStart={() => setLoading(true)}
-              onLoadEnd={() => setLoading(false)}
-              onError={() => setLoading(false)}
+              onLoadEnd={() => setLoadedUri(displayUri)}
+              onError={() => setLoadedUri(displayUri)}
             />
           )}
-          {loading && (
+          {!!displayUri && loadedUri !== displayUri && (
             <View style={[StyleSheet.absoluteFill, styles.loadingOverlay]} pointerEvents="none">
               <Spinner place="medyaAcilirken" size="large" />
             </View>

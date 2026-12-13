@@ -12,6 +12,7 @@ import {
   Easing,
   Dimensions,
   PanResponder,
+  useWindowDimensions,
   Platform,
 } from "react-native";
 import Spinner from "../components/Spinner";
@@ -26,6 +27,8 @@ import { formatDate, formatDateTime, timeAgo } from "../utils/timeAgo";
 import { LockClosedIcon } from "react-native-heroicons/outline";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { LinearGradient } from "expo-linear-gradient";
+import { BlurView } from "expo-blur";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { useTranslation } from "react-i18next";
@@ -39,6 +42,8 @@ import LocationPickerModal, { type PickedLocation } from "../components/Location
 import PollComposerModal from "../components/PollComposerModal";
 import GalleryPickerModal, { type GalleryPickedAsset } from "../components/GalleryPickerModal";
 import PhotoCameraModal from "../components/PhotoCameraModal";
+import FitText from "../components/FitText";
+import MarqueeText from "../components/MarqueeText";
 import PostCard from "../components/PostCard";
 import AppBackground from "../components/AppBackground";
 import PremiumBadge from "../components/PremiumBadge";
@@ -48,6 +53,7 @@ import { upper } from "../utils/upper";
 import {
   NAME_MAX,
   HANDLE_MAX,
+  BIO_MAX,
   cleanHandle,
   handleError,
   maskBirthdayInput,
@@ -136,6 +142,9 @@ const SCREEN_HEIGHT = Dimensions.get("window").height;
 const LEFT_SHIFT = 8;
 const AVATAR_SCREEN_X = 24 - LEFT_SHIFT;
 const BANNER_HEIGHT = 150;
+// Kucuk profil barinin satir yukseklikleri (bkz. stickyBar stilleri).
+const STICKY_HEADER_ROW = 50;
+const STICKY_TABS_ROW = 40;
 // Avatar banner'in icine SABIT bu kadar (px) tasar - avatar boyutu
 // degisse bile bu deger ORANLA degil, SABIT kalir.
 const AVATAR_OVERLAP_BASE = 44;
@@ -296,7 +305,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const [historyTab, setHistoryTab] = useState<"best" | "history" | "liked">("history");
   const [activeRoom, setActiveRoom] = useState<PublicRoomSummary | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
-  const [profileCache, setProfileCache] = useState<Record<string, { name: string; handle: string; avatarUrl: string }>>({});
+  const [profileCache, setProfileCache] = useState<Record<string, { name: string; handle: string; avatarUrl: string; isPremium?: boolean }>>({});
   const [composerVisible, setComposerVisible] = useState(false);
   const [composerText, setComposerText] = useState("");
   const [composerImages, setComposerImages] = useState<string[]>([]);
@@ -319,6 +328,35 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   // dogru hizada kalmasi icin - AppBackground sayfanin SABIT arkasinda
   // durur, ScrollView icerigi onun ONUNDE kayar.
   const [scrollY, setScrollY] = useState(0);
+  const scrollYRef = useRef(0);
+  const scrollRef = useRef<ScrollView>(null);
+  const insets = useSafeAreaInsets();
+  const windowHeight = useWindowDimensions().height;
+  // Kullanici: "asagi kaydirinca yukarida pp/isim ve 4 sekmenin oldugu bir
+  // banner olussun" - sekme satirinin icerikteki yeri (topBlock'un icinde,
+  // topBlock da icerigin en basinda oldugu icin dogrudan kaydirma konumu).
+  const [tabsBottom, setTabsBottom] = useState<number | null>(null);
+  // Kapak esnemesi - en usttayken asagi cekince kapak buyuyup esner,
+  // birakinca yaylanarak geri oturur. iOS'ta bunu ScrollView'in kendi
+  // "bounce"u (negatif kaydirma) saglar; Android/web'de bounce olmadigi
+  // icin ayni hissi bu cekme degeri verir (icerik asagi kayar).
+  const [pull, setPull] = useState(0);
+  const pullAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const id = pullAnim.addListener(({ value }) => setPull(value));
+    return () => pullAnim.removeListener(id);
+  }, [pullAnim]);
+  const pullResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_e, g) =>
+        Platform.OS !== "ios" && scrollYRef.current <= 0 && g.dy > 6 && g.dy > Math.abs(g.dx) * 1.5,
+      onPanResponderGrant: () => pullAnim.stopAnimation(),
+      // Lastik etkisi - cektikce direnc artar, en fazla ~220px.
+      onPanResponderMove: (_e, g) => pullAnim.setValue(220 * (1 - Math.exp(-Math.max(0, g.dy) / 380))),
+      onPanResponderRelease: () => Animated.spring(pullAnim, { toValue: 0, useNativeDriver: false, bounciness: 6, speed: 14 }).start(),
+      onPanResponderTerminate: () => Animated.spring(pullAnim, { toValue: 0, useNativeDriver: false, bounciness: 6, speed: 14 }).start(),
+    })
+  ).current;
   const [postingBusy, setPostingBusy] = useState(false);
   const [bannerUrl, setBannerUrl] = useState("");
   const [uploadingBanner, setUploadingBanner] = useState(false);
@@ -535,11 +573,11 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   async function resolveProfiles(ids: string[]) {
     const unique = Array.from(new Set(ids)).filter(Boolean);
     if (unique.length === 0) return;
-    const { data } = await supabase.from("profiles").select("id,name,handle,avatar_url").in("id", unique);
+    const { data } = await supabase.from("profiles").select("id,name,handle,avatar_url,is_premium").in("id", unique);
     if (!data) return;
     setProfileCache((prev) => {
       const next = { ...prev };
-      for (const p of data as any[]) next[p.id] = { name: p.name || "", handle: p.handle || "", avatarUrl: p.avatar_url || "" };
+      for (const p of data as any[]) next[p.id] = { name: p.name || "", handle: p.handle || "", avatarUrl: p.avatar_url || "", isPremium: p.is_premium === true };
       return next;
     });
   }
@@ -1221,7 +1259,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           const next = { ...prev };
           for (const id of composerTaggedIds) {
             const friend = composerFriends.find((f) => f.userId === id);
-            if (friend) next[id] = { name: friend.name, handle: next[id]?.handle || "", avatarUrl: next[id]?.avatarUrl || "" };
+            if (friend) next[id] = { ...next[id], name: friend.name, handle: next[id]?.handle || "", avatarUrl: next[id]?.avatarUrl || "" };
           }
           return next;
         });
@@ -1455,6 +1493,24 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   }
 
   const initial = upper(name.charAt(0));
+  // Kapak esnemesi: iOS'ta bounce (negatif kaydirma), digerlerinde cekme.
+  const bannerStretch = Math.max(0, -scrollY) + pull;
+  // Kucuk profil bari: gercek sekme satirinin ALT kenari barin alt kenarina
+  // geldiginde tamamen oturur; ondan 60px once belirmeye baslar.
+  // Ustte kamera/bildirim cubugu icin bosluk - BARIN parcasi (ayni bulanik
+  // kapak arkaplani), bar sadece o kadar uzar; bildirim cubugu isim/sekmelerin
+  // ustune binmez. Banner'daki butonlarla ayni kural (bkz. bannerActionsRow
+  // top: 44): cihazin guvenli alani, en az 44.
+  const stickyTopInset = Math.max(insets.top, 44);
+  const stickyBarHeight = stickyTopInset + STICKY_HEADER_ROW + STICKY_TABS_ROW + 1;
+  const stickyEnd = tabsBottom != null ? tabsBottom - stickyBarHeight : Infinity;
+  const stickyProgress = Math.min(1, Math.max(0, (scrollY - (stickyEnd - 60)) / 60));
+  function selectTabFromStickyBar(key: "posts" | "tagged" | "history" | "liked") {
+    setTopTab(key);
+    setSectionVisibilityMenuOpen(null);
+    // Yeni sekmenin icerigi barin hemen altindan baslasin.
+    if (tabsBottom != null) scrollRef.current?.scrollTo({ y: Math.max(0, stickyEnd), animated: false });
+  }
   const historyListBase =
     historyTab === "liked" ? likedHistory : historyTab === "best" ? [...history].sort((a, b) => b.participantCount - a.participantCount) : history;
   // "Sabitle" ile sabitlenen kayitlar - digerlerinin aralarindaki sirayi
@@ -1469,14 +1525,24 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const taggedPostsSorted = [...taggedPosts].sort((a, b) => Number(pinnedPostIds.has(b.id)) - Number(pinnedPostIds.has(a.id)));
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} {...pullResponder.panHandlers}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
+        onScroll={(e) => {
+          scrollYRef.current = e.nativeEvent.contentOffset.y;
+          setScrollY(e.nativeEvent.contentOffset.y);
+        }}
         scrollEventThrottle={16}
       >
-        <View style={[styles.topBlock, sectionVisibilityMenuOpen && { zIndex: 20 }]}>
+        <View style={pull > 0 ? { transform: [{ translateY: pull }] } : undefined}>
+        {/* Ust blok sekme satiri + alt cizgisiyle biter - alt kenari kucuk
+            profil barinin tam oturacagi kaydirma noktasini belirler. */}
+        <View
+          style={[styles.topBlock, sectionVisibilityMenuOpen && { zIndex: 20 }]}
+          onLayout={(e) => setTabsBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+        >
         {/* Kapak fotografi ekranin en ustunden (ScrollView'in dolgusu olmadan)
             baslasin diye bu satir artik akisin icinde yer kaplamiyor - geri/
             diger butonu banner'in UZERINE mutlak konumlu olarak biniyor.
@@ -1485,8 +1551,26 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             bir sekme) ok hic gosterilmiyor (bkz. RootNavigator.tsx
             MyProfileRoute). Baska birinin profili (own=false, disaridaki
             Stack) ya da eski kullanim yerlerinde onBack hep verilir. */}
-        <View style={[styles.bannerWrap, !bannerUrl && styles.bannerWrapEmpty]}>
-          {bannerUrl && <Image source={{ uri: bannerUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+        <View style={[styles.bannerWrap, !bannerUrl && styles.bannerWrapEmpty, bannerStretch > 0 && { overflow: "visible" }]}>
+          {/* Esneme katmani - cekildikce yukari dogru uzar; "cover" oldugu
+              icin fotograf da orantili buyur (zoom). */}
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: bannerUrl ? "#ECECE8" : "#55554F", overflow: "hidden" }, bannerStretch > 0 && { top: -bannerStretch }]}
+          >
+            {!!bannerUrl && <Image source={{ uri: bannerUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+          </View>
+          {/* Kullanici: "profil ve kapak fotografina basinca mesajlardaki
+              fotograf izleme sayfasinda gorebilsek" - kapak fotografi varsa
+              profil fotografi gibi PhotoViewerModal'da acilir; yoksa (kendi
+              profilinde) kapak fotografi secme menusu. Ustteki +/ayarlar/geri
+              butonlari bunun USTUNDE kalir. */}
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={0.9}
+            disabled={!bannerUrl && !own}
+            onPress={() => (bannerUrl ? setViewingPhotoUrl(bannerUrl) : setBannerSheetVisible(true))}
+          />
           {own ? (
             <View style={styles.bannerActionsRow}>
               <TouchableOpacity style={styles.bannerActionButton} onPress={openComposer} hitSlop={6}>
@@ -1518,7 +1602,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             gorunur, alt yarisi zaten govdeyle AYNI arkaplani gosterdigi
             icin govdeye kesintisiz karisir. */}
         <View pointerEvents="none" style={[styles.bannerNotch, { left: NOTCH_X, top: NOTCH_Y }]}>
-          <View style={[styles.avatarBgWindow, { left: -NOTCH_X, top: -NOTCH_Y + scrollY }]}>
+          <View style={[styles.avatarBgWindow, { left: -NOTCH_X, top: -NOTCH_Y + scrollY - pull }]}>
             <AppBackground />
           </View>
         </View>
@@ -1543,7 +1627,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             <View
               style={[
                 styles.avatarBgWindow,
-                { left: -AVATAR_SCREEN_X, top: -AVATAR_SCREEN_Y + scrollY },
+                { left: -AVATAR_SCREEN_X, top: -AVATAR_SCREEN_Y + scrollY - pull },
               ]}
             >
               <AppBackground />
@@ -1576,8 +1660,9 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           ) : (
             <View style={[styles.nameRow, moreMenuOpen && { zIndex: 20 }]}>
               <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("name")} style={styles.nameRowLeft}>
-                <Text style={styles.name} numberOfLines={1}>{upper(name)}</Text>
-                {isPremium && <PremiumBadge size={19} />}
+                <FitText style={styles.name} containerStyle={{ flex: 1 }} trailing={isPremium ? <PremiumBadge size={19} /> : null}>
+                  {upper(name)}
+                </FitText>
               </TouchableOpacity>
               {!own && (
                 <View style={styles.moreMenuAnchor}>
@@ -1655,6 +1740,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 style={styles.bioInputLeft}
                 value={bio}
                 onChangeText={setBio}
+                maxLength={BIO_MAX}
                 multiline
                 autoFocus
                 placeholder={t("userProfile.bioPlaceholder")}
@@ -1691,12 +1777,16 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               />
             </View>
           ) : (
-            profileLocation && (
+            !!profileLocation && (
               <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("profile_location")} style={styles.metaRow}>
                 <View style={styles.metaIconNudge}>
                   <Icon name="pin" size={14} color={MUTED} />
                 </View>
-                <Text style={styles.metaText}>{upper(profileLocation)}</Text>
+                {/* Kullanici: "konumu da kaydirmali olsa hepsi gozuksun" -
+                    sigmazsa oda onizlemesindeki gibi kayan yazi. */}
+                <MarqueeText style={styles.metaText} containerStyle={{ flex: 1 }}>
+                  {upper(profileLocation)}
+                </MarqueeText>
               </TouchableOpacity>
             )
           )}
@@ -1841,7 +1931,9 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         </View>
         <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.topTabsBottomBar} />
         </View>
-        <View style={styles.bodyContent}>
+        {/* Icerigi az olan bir sekmeye (orn. bos Begeniler) bardan gecince
+            sayfa kisalip bar kaybolmasin diye govde en az bir ekran boyu. */}
+        <View style={[styles.bodyContent, { minHeight: windowHeight - stickyBarHeight }]}>
         {topTab === "posts" && (
           <>
             {canViewSection(postsVisibility) ? (
@@ -1858,6 +1950,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         initial={upper((profileCache[post.userId]?.name || name).charAt(0))}
                         name={profileCache[post.userId]?.name || name}
                         handle={profileCache[post.userId]?.handle || handle}
+                        isPremium={profileCache[post.userId]?.isPremium ?? isPremium}
                         dateTimeLabel={formatDateTime(post.createdAt, i18n.language)}
                         text={post.text}
                         imageUrls={post.imageUrls}
@@ -1902,6 +1995,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     initial={upper((profileCache[post.userId]?.name || "?").charAt(0))}
                     name={profileCache[post.userId]?.name || "—"}
                     handle={profileCache[post.userId]?.handle || ""}
+                    isPremium={profileCache[post.userId]?.isPremium === true}
                     dateTimeLabel={formatDateTime(post.createdAt, i18n.language)}
                     text={post.text}
                     imageUrls={post.imageUrls}
@@ -1910,7 +2004,9 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     pollQuestion={post.pollQuestion}
                     pollOptions={post.pollOptions}
                     pollOptionImages={post.pollOptionImages}
-                    visibility={post.visibility}
+                    // Kendi profilinde ikon, "Gorunurluk" menusunun degistirdigi SENIN
+                    // etiket gorunurlugunu gosterir (yazarin gonderi ayarini degil).
+                    visibility={own ? post.tagVisibility || "public" : post.visibility}
                     currentUserId={myUserId}
                     isPinned={pinnedPostIds.has(post.id)}
                     onTogglePin={own ? () => togglePinPost(post.id) : undefined}
@@ -2051,7 +2147,66 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         )}
 
         </View>
+        </View>
       </ScrollView>
+
+      {/* Kucuk profil bari - sekme satiri ekranin ustunden cikarken
+          kaydirmaya BAGLI olarak yavasca belirir (yukari kayarak + saydamliktan),
+          geri kaydirinca ayni sekilde kaybolur. */}
+      {stickyProgress > 0 && (
+        <View
+          style={[
+            styles.stickyBar,
+            // Opak - saydamlasarak degil, tamamen dolu halde yukaridan kayarak gelir.
+            { paddingTop: stickyTopInset, transform: [{ translateY: -(1 - stickyProgress) * stickyBarHeight }] },
+          ]}
+          pointerEvents={stickyProgress > 0.6 ? "auto" : "none"}
+        >
+          {/* Kullanici: "barin rengi kapak fotografinin renklerinin blurlu
+              hali olsa" - kapak varsa onun cok bulanik hali (yazilar okunsun
+              diye hafif karartmayla); yoksa koyu, bulanik cam. */}
+          {bannerUrl ? (
+            <>
+              <View style={[StyleSheet.absoluteFill, styles.stickyBarBase]} />
+              <Image source={{ uri: bannerUrl }} style={[StyleSheet.absoluteFill, styles.stickyBarBannerImage]} resizeMode="cover" blurRadius={28} />
+              <View style={[StyleSheet.absoluteFill, styles.stickyBarBannerTint]} />
+            </>
+          ) : (
+            <>
+              <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+              <View style={[StyleSheet.absoluteFill, styles.stickyBarTint]} />
+            </>
+          )}
+          <View style={styles.stickyHeaderRow}>
+            <TouchableOpacity activeOpacity={0.8} style={styles.stickyIdentity} onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}>
+              <View style={[styles.stickyAvatar, !avatarUrl && { backgroundColor: colorForName(name) }]}>
+                {avatarUrl ? <Image source={{ uri: avatarUrl }} style={styles.stickyAvatarImage} /> : <Text style={styles.stickyAvatarInitial}>{initial}</Text>}
+              </View>
+              <View style={styles.stickyNameCol}>
+                <FitText style={styles.stickyName} gap={4} trailing={isPremium ? <PremiumBadge size={13} /> : null}>
+                  {upper(name)}
+                </FitText>
+                {!!handle && <FitText style={styles.stickyHandle}>{`@${handle.toUpperCase()}`}</FitText>}
+              </View>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.stickyTabsRow}>
+            {(
+              [
+                { key: "posts", icon: PostFrameIcon, size: 20 },
+                { key: "tagged", icon: Tag, size: 18 },
+                { key: "history", icon: HistoryIcon, size: 20 },
+                { key: "liked", icon: Heart, size: 21 },
+              ] as const
+            ).map((tab) => (
+              <TouchableOpacity key={tab.key} style={styles.stickyTabTouch} onPress={() => selectTabFromStickyBar(tab.key)}>
+                <tab.icon size={tab.size} color={topTab === tab.key ? TEXT : MUTED} />
+              </TouchableOpacity>
+            ))}
+          </View>
+          <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 1 }} />
+        </View>
+      )}
 
       <Modal
         visible={composerVisible}
@@ -2411,7 +2566,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             </View>
 
             <View style={[styles.editBannerWrap, !bannerUrl && styles.bannerWrapEmpty]}>
-              {bannerUrl && <Image source={{ uri: bannerUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+              {!!bannerUrl && <Image source={{ uri: bannerUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
               {uploadingBanner && (
                 <View style={[StyleSheet.absoluteFill, styles.bannerUploadingOverlay]}>
                   <Spinner place="fotoYukleme" />
@@ -2504,6 +2659,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   style={[styles.editFieldInput, styles.editFieldInputBio]}
                   value={bio}
                   onChangeText={setBio}
+                  maxLength={BIO_MAX}
                   multiline
                   numberOfLines={1}
                   onBlur={() => persistField("bio", bio)}
@@ -2511,6 +2667,10 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   placeholderTextColor={MUTED}
                 />
                 <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.editFieldDivider} />
+                <View style={styles.editFieldFooter}>
+                  <Text style={styles.editFieldError} />
+                  <Text style={styles.editFieldCounter}>{`${bio.length}/${BIO_MAX}`}</Text>
+                </View>
               </View>
 
               <View style={[styles.editField, { position: "relative", zIndex: locationVisibilityMenuOpen ? 20 : 1 }]}>
@@ -2827,10 +2987,13 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   // flexShrink + minWidth:0 - uzun isim ekranin disina tasmasin, HER ZAMAN
   // tek satirda kalip "..." ile kesilsin ("..." menusu sagda yerinde kalir).
-  nameRowLeft: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 },
+  nameRowLeft: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 },
   // lineHeight: "İ" noktalarinin ustte yeri olsun - yoksa 2 satira kesilen
   // ismin gizli 3. satirindaki noktalar ismin altindan gorunuyordu.
-  name: { color: TEXT, fontSize: 22, lineHeight: 30, fontWeight: "800", letterSpacing: 0.3, flexShrink: 1 },
+  // Kullanici: "biraz daha kucuk olsa ve uc nokta kalmasa" - 30 karakterlik
+  // en uzun isim de "..." olmadan gorunsun diye 22 -> 20; sigmazsa 2. satira
+  // gecer (30 karakter en fazla 2 satir tutar).
+  name: { color: TEXT, fontSize: 22, lineHeight: 30, fontWeight: "800", letterSpacing: 0.3 },
   nameInputLeft: {
     color: TEXT,
     fontSize: 24,
@@ -2964,6 +3127,23 @@ const styles = StyleSheet.create({
   sectionVisibilityMenuPosStart: { left: 0, right: "auto" },
   sectionVisibilityMenuPosCenter: { left: "50%", right: "auto", marginLeft: -80 },
   topTabsBottomBar: { height: 1, marginHorizontal: -24 },
+  stickyBar: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden", zIndex: 30 },
+  stickyBarTint: { backgroundColor: "rgba(5,8,15,0.78)" },
+  // Bulanik kenarlar seffaflasmasin diye resim bar'dan biraz tasar.
+  stickyBarBannerImage: { top: -100, bottom: -100, left: -100, right: -100 },
+  stickyBarBannerTint: { backgroundColor: "rgba(0,0,0,0.18)" },
+  // Bulaniklik kenarda seffaflasirsa arkadaki icerik gorunmesin diye.
+  stickyBarBase: { backgroundColor: "#0B1220" },
+  stickyHeaderRow: { height: STICKY_HEADER_ROW, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
+  stickyIdentity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  stickyNameCol: { flex: 1, minWidth: 0 },
+  stickyAvatar: { width: 34, height: 34, borderRadius: 17, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  stickyAvatarImage: { width: 34, height: 34 },
+  stickyHandle: { color: "rgba(255,255,255,0.72)", fontSize: 12, lineHeight: 16, fontWeight: "600" },
+  stickyAvatarInitial: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
+  stickyName: { color: TEXT, fontSize: 14, lineHeight: 18, fontWeight: "800", letterSpacing: 0.3 },
+  stickyTabsRow: { height: STICKY_TABS_ROW, flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
+  stickyTabTouch: { flex: 1, alignItems: "center", justifyContent: "center", height: STICKY_TABS_ROW },
   activeRoomCard: { margin: 0, marginTop: 14, marginBottom: 24 },
   sectionHeaderActions: { flexDirection: "row", alignItems: "center", gap: 14 },
   // "height" SABIT verilmezse bu yatay ScrollView, DIKEY ScrollView'in
