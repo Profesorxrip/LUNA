@@ -13,6 +13,7 @@ import { downloadOrShareFile } from "../utils/fileDownload";
 import { showAlert } from "./CustomAlert";
 import { getSocket } from "../services/socket";
 import FriendsScreen from "../screens/FriendsScreen";
+import FitText from "./FitText";
 import { theme } from "../theme";
 
 interface Props {
@@ -143,9 +144,8 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
             </TouchableOpacity>
             {!!senderName && (
               <View style={styles.senderInfo}>
-                <Text style={styles.senderName} numberOfLines={1}>
-                  {senderName}
-                </Text>
+                {/* Uzun isim "..." ile kesilmez - tek satira sigacak kadar kuculur. */}
+                <FitText style={styles.senderName}>{senderName}</FitText>
                 {sentAt != null && <Text style={styles.sentTime}>{formatMessageTime(sentAt, i18n.language)}</Text>}
               </View>
             )}
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   bottomSliderWrap: { flex: 1 },
   captionText: { color: "#FFFFFF", fontSize: 14, lineHeight: 20, marginBottom: 12 },
   iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  senderInfo: { flex: 1 },
+  senderInfo: { flex: 1, minWidth: 0 },
   senderName: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   sentTime: { color: "rgba(255,255,255,0.6)", fontSize: 12, marginTop: 1 },
   menuOverlay: { flex: 1 },

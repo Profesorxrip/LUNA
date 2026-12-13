@@ -56,6 +56,7 @@ import VideoViewerModal from "../components/VideoViewerModal";
 import { isVideoUrl, postMediaFileInfo } from "../utils/postMedia";
 
 type ComposerMedia = { uri: string; type: "image" | "video"; mimeType?: string | null };
+import RoomCover from "../components/RoomCover";
 import {
   NAME_MAX,
   HANDLE_MAX,
@@ -2102,11 +2103,13 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         onPress={() => openHistoryVideo(item)}
                       >
                         <View style={styles.videoThumb}>
-                          {!!item.mediaCoverUrl && <Image source={{ uri: item.mediaCoverUrl }} style={styles.videoThumbImage} />}
+                          {/* Kesif'teki oda kartlariyla AYNI: kapak yoksa/yuklenemezse mavi
+                              zemin + LUNA logosu (bkz. RoomCover). */}
+                          <RoomCover coverUrl={item.mediaCoverUrl} style={StyleSheet.absoluteFill} logoWidth={64} />
                         </View>
                         <View style={styles.videoInfo}>
                           <View style={styles.videoTitleRow}>
-                            <Text style={styles.videoTitle} numberOfLines={2}>
+                            <Text style={styles.videoTitle}>
                               {item.mediaLabel}
                             </Text>
                           </View>
@@ -2159,11 +2162,13 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     onPress={() => openHistoryVideo(item)}
                   >
                     <View style={styles.videoThumb}>
-                      {!!item.mediaCoverUrl && <Image source={{ uri: item.mediaCoverUrl }} style={styles.videoThumbImage} />}
+                      {/* Kesif'teki oda kartlariyla AYNI: kapak yoksa/yuklenemezse mavi
+                              zemin + LUNA logosu (bkz. RoomCover). */}
+                          <RoomCover coverUrl={item.mediaCoverUrl} style={StyleSheet.absoluteFill} logoWidth={64} />
                     </View>
                     <View style={styles.videoInfo}>
                       <View style={styles.videoTitleRow}>
-                        <Text style={styles.videoTitle} numberOfLines={2}>
+                        <Text style={styles.videoTitle}>
                           {item.mediaLabel}
                         </Text>
                       </View>

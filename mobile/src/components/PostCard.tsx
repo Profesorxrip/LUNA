@@ -336,7 +336,8 @@ export default function PostCard({
                   style={[styles.pollOption, selected && styles.pollOptionSelected]}
                 >
                   <View style={[styles.pollOptionFill, { width: `${pct}%` }, selected && styles.pollOptionFillSelected]} />
-                  <Text style={styles.pollOptionLabel} numberOfLines={1}>
+                  {/* Uzun secenek "..." ile kesilmez, alt satira gecer. */}
+                  <Text style={styles.pollOptionLabel}>
                     {option}
                   </Text>
                   <Text style={styles.pollOptionPct}>{pct}%</Text>

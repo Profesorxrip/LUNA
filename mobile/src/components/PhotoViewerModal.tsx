@@ -22,6 +22,7 @@ import { showAlert } from "./CustomAlert";
 import { formatMessageTime } from "../utils/time";
 import { getSocket } from "../services/socket";
 import FriendsScreen from "../screens/FriendsScreen";
+import FitText from "./FitText";
 import { theme } from "../theme";
 
 interface Props {
@@ -412,9 +413,8 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
             </TouchableOpacity>
             {!!senderName && (
               <View style={styles.senderInfo}>
-                <Text style={styles.senderName} numberOfLines={1}>
-                  {senderName}
-                </Text>
+                {/* Uzun isim "..." ile kesilmez - tek satira sigacak kadar kuculur. */}
+                <FitText style={styles.senderName}>{senderName}</FitText>
                 <View style={styles.sentTimeRow}>
                   {/* Sayac once, saat sonra - "1/2  11:49" */}
                   {list.length > 1 && (
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
   topBarRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   pageIndicator: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600" },
-  senderInfo: { flex: 1 },
+  senderInfo: { flex: 1, minWidth: 0 },
   senderName: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   sentTimeRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 1 },
   sentTime: { color: "rgba(255,255,255,0.6)", fontSize: 12 },
