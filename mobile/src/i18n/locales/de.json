@@ -339,6 +339,7 @@
     "cameraModeVideo": "Video"
   },
   "userProfile": {
+    "historySaveFailed": "Änderung konnte nicht gespeichert werden, versuche es erneut.",
     "defaultName": "Nutzer",
     "today": "Heute",
     "yesterday": "Gestern",

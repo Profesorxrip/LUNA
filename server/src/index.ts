@@ -137,6 +137,7 @@ import {
   ensureCity,
 } from "./social";
 import { verifyAccessToken, clientForUser, isSupabaseConfigured, publicReadClient } from "./supabase";
+import { renderProfileLinkPage } from "./profileLinkPage";
 import { lookupCountry, lookupCity, clientIpFromHandshake } from "./geoip";
 import { submitReport } from "./moderation";
 import { logRoomEvent, logLikeEvent } from "./analytics";
@@ -216,6 +217,13 @@ app.get("/link-title", async (req, res) => {
   const title = await fetchLinkTitle(url);
   if (!title) return res.status(404).end();
   res.json({ title });
+});
+
+// Paylasilan profil linki - uygulamasi olmayanlarda da acilan sayfa
+// (bkz. profileLinkPage.ts, mobile/src/components/ShareProfileContent.tsx).
+app.get("/u/:handle", async (req, res) => {
+  const { status, html } = await renderProfileLinkPage(publicReadClient(), String(req.params.handle || ""), String(req.headers["accept-language"] || ""));
+  res.status(status).set("Content-Type", "text/html; charset=utf-8").set("Cache-Control", "public, max-age=300").send(html);
 });
 
 const server = http.createServer(app);
@@ -823,6 +831,7 @@ io.on("connection", (socket: Socket) => {
         mediaUrl: row.media_url,
         participantCount: row.participant_count || 0,
         createdAt: new Date(row.created_at).getTime(),
+        visibility: row.visibility || "public",
       })),
     });
   });
@@ -846,8 +855,38 @@ io.on("connection", (socket: Socket) => {
         mediaUrl: row.media_url,
         participantCount: row.participant_count || 0,
         createdAt: new Date(row.created_at).getTime(),
+        visibility: row.visibility || "public",
       })),
     });
+  });
+
+  // Profildeki Gecmis/Begenilenler kartlarinin "..." menusu - kaydin KENDI
+  // gorunurlugunu degistirme ve kaldirma (bkz. 0059_history_item_visibility.sql).
+  // Fonksiyonlar auth.uid() ile sadece kaydin sahibine izin veriyor.
+  socket.on(
+    "user:historyItemVisibility",
+    async ({ list, eventId, visibility }: { list: "history" | "liked"; eventId: string; visibility: string }, ack) => {
+      if (!requireAuth(ack)) return;
+      if (!isNonEmptyString(eventId, 200) || !["public", "private", "friends"].includes(visibility))
+        return ack?.({ ok: false, error: "Gecersiz istek." });
+      const fn = list === "liked" ? "set_liked_item_visibility" : "set_history_item_visibility";
+      const { data, error } = await myDb!.rpc(fn, { event: eventId, new_visibility: visibility });
+      if (error || !data) return ack?.({ ok: false, error: "Gorunurluk degistirilemedi." });
+      ack?.({ ok: true });
+    }
+  );
+
+  socket.on("user:historyItemRemove", async ({ list, eventId }: { list: "history" | "liked"; eventId: string }, ack) => {
+    if (!requireAuth(ack)) return;
+    if (!isNonEmptyString(eventId, 200)) return ack?.({ ok: false, error: "Gecersiz istek." });
+    if (list === "liked") {
+      const { error } = await myDb!.from("room_event_likes").delete().eq("event_id", eventId).eq("user_id", myUserId);
+      if (error) return ack?.({ ok: false, error: "Kaldirilamadi." });
+      return ack?.({ ok: true });
+    }
+    const { data, error } = await myDb!.rpc("hide_history_item", { event: eventId });
+    if (error || !data) return ack?.({ ok: false, error: "Kaldirilamadi." });
+    ack?.({ ok: true });
   });
 
   // Oda icinde izlenen videoyu "begen" - su an oynatilan medyanin GUNCEL

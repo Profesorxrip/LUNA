@@ -339,6 +339,7 @@
     "cameraModeVideo": "Video"
   },
   "userProfile": {
+    "historySaveFailed": "Değişiklik kaydedilemedi, tekrar dene.",
     "defaultName": "Kullanıcı",
     "today": "Bugün",
     "yesterday": "Dün",

@@ -89,6 +89,7 @@ import { splitLinks, isEmojiOnly } from "../utils/messageText";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { uploadWithProgress } from "../utils/uploadWithProgress";
 import { upper } from "../utils/upper";
+import { toInAppLink } from "../utils/profileLink";
 import { supabase } from "../services/supabase";
 
 const BUBBLE_MINE_COLOR = "#2E799E";
@@ -379,7 +380,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, onTa
                     <Text
                       key={i}
                       style={[styles.bubbleLink, isMine && styles.bubbleLinkMine]}
-                      onPress={() => Linking.openURL(part.url!).catch(() => {})}
+                      onPress={() => Linking.openURL(toInAppLink(part.url!)).catch(() => {})}
                     >
                       {part.text}
                     </Text>

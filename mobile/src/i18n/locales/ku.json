@@ -339,6 +339,7 @@
     "cameraModeVideo": "Vîdyo"
   },
   "userProfile": {
+    "historySaveFailed": "Guhertin nehat tomarkirin, dîsa biceribîne.",
     "defaultName": "Bikarhêner",
     "today": "Îro",
     "yesterday": "Duh",

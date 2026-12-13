@@ -339,6 +339,7 @@
     "cameraModeVideo": "فيديو"
   },
   "userProfile": {
+    "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",
     "defaultName": "مستخدم",
     "today": "اليوم",
     "yesterday": "أمس",

@@ -339,6 +339,7 @@
     "cameraModeVideo": "Βίντεο"
   },
   "userProfile": {
+    "historySaveFailed": "Δεν ήταν δυνατή η αποθήκευση της αλλαγής, δοκίμασε ξανά.",
     "defaultName": "Χρήστης",
     "today": "Σήμερα",
     "yesterday": "Χθες",

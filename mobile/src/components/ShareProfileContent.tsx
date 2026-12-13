@@ -8,6 +8,7 @@ import FitText from "./FitText";
 import ShareAppsRow from "./ShareAppsRow";
 import { colorForName } from "./Avatar";
 import { getSocket } from "../services/socket";
+import { profileShareLink } from "../utils/profileLink";
 import { upper } from "../utils/upper";
 
 const ACCENT = "#0EA5E9";
@@ -27,12 +28,12 @@ interface Props {
 }
 
 /** Profil "Paylas" kutusunun icerigi (UserProfileScreen'deki alt sayfada):
- * kopyalanabilir profil linki ("luna://profile/HANDLE" -
- * RootNavigator.tsx'teki Linking dinleyicisi profili acar), LUNA'daki
+ * kopyalanabilir profil linki (herkeste acilan https linki - bkz.
+ * utils/profileLink.ts; uygulamada RootNavigator.tsx profili acar), LUNA'daki
  * arkadaslara DM olarak gonderme ve diger uygulamalar (ShareAppsRow). */
 export default function ShareProfileContent({ name, handle, friends }: Props) {
   const { t } = useTranslation();
-  const link = `luna://profile/${handle}`;
+  const link = profileShareLink(handle);
   const shareText = t("shareProfile.inviteText", { name, handle, link });
   const [copied, setCopied] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);

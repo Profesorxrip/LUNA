@@ -68,6 +68,7 @@ import StickerMessageBubble from "../components/StickerMessageBubble";
 import GifMessageBubble from "../components/GifMessageBubble";
 import CallMessageBubble from "../components/CallMessageBubble";
 import FriendsScreen from "./FriendsScreen";
+import { toInAppLink } from "../utils/profileLink";
 import Avatar from "../components/Avatar";
 
 function formatRecordingTime(ms: number): string {
@@ -542,7 +543,7 @@ function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onRe
                       <Text
                         key={i}
                         style={[styles.bubbleLink, isMine && styles.bubbleLinkMine]}
-                        onPress={() => Linking.openURL(part.url!).catch(() => {})}
+                        onPress={() => Linking.openURL(toInAppLink(part.url!)).catch(() => {})}
                       >
                         {part.text}
                       </Text>

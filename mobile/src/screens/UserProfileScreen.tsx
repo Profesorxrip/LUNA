@@ -51,6 +51,11 @@ import PremiumBadge from "../components/PremiumBadge";
 import Avatar, { colorForName } from "../components/Avatar";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { upper } from "../utils/upper";
+import PostVideoThumb from "../components/PostVideoThumb";
+import VideoViewerModal from "../components/VideoViewerModal";
+import { isVideoUrl, postMediaFileInfo } from "../utils/postMedia";
+
+type ComposerMedia = { uri: string; type: "image" | "video"; mimeType?: string | null };
 import {
   NAME_MAX,
   HANDLE_MAX,
@@ -298,9 +303,18 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     sentAt: number;
     caption?: string;
   } | null>(null);
+  // Gonderideki videoya basilinca mesajlardaki AYNI video izleme ekrani.
+  const [postVideoViewer, setPostVideoViewer] = useState<{ uri: string; senderName: string; sentAt: number; caption?: string } | null>(null);
   function openPostPhotos(post: Post, url: string, authorName: string) {
-    const index = Math.max(0, post.imageUrls.indexOf(url));
-    setPostPhotoViewer({ photos: post.imageUrls, index, senderName: authorName, sentAt: post.createdAt, caption: post.text || undefined });
+    const caption = post.text || undefined;
+    if (isVideoUrl(url)) {
+      setPostVideoViewer({ uri: url, senderName: authorName, sentAt: post.createdAt, caption });
+      return;
+    }
+    // Kaydirmali liste sadece fotograflardan olusur (video ayri ekranda acilir).
+    const photos = post.imageUrls.filter((u) => !isVideoUrl(u));
+    const index = Math.max(0, photos.indexOf(url));
+    setPostPhotoViewer({ photos, index, senderName: authorName, sentAt: post.createdAt, caption });
   }
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [editingField, setEditingField] = useState<
@@ -322,7 +336,9 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const [profileCache, setProfileCache] = useState<Record<string, { name: string; handle: string; avatarUrl: string; isPremium?: boolean }>>({});
   const [composerVisible, setComposerVisible] = useState(false);
   const [composerText, setComposerText] = useState("");
-  const [composerImages, setComposerImages] = useState<string[]>([]);
+  // Gonderiye eklenen fotograf/videolar (en fazla 2). Video da ayni
+  // image_urls listesine yuklenir, uzantisindan taninir (bkz. utils/postMedia.ts).
+  const [composerImages, setComposerImages] = useState<ComposerMedia[]>([]);
   const [composerLocation, setComposerLocation] = useState("");
   const [composerTaggedIds, setComposerTaggedIds] = useState<string[]>([]);
   const [composerTagPickerVisible, setComposerTagPickerVisible] = useState(false);
@@ -1110,8 +1126,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
   function handleComposerGalleryPicked(picked: GalleryPickedAsset[]) {
     setComposerGalleryVisible(false);
-    const uris = picked.filter((a) => a.type === "image").map((a) => a.uri);
-    if (uris.length) setComposerImages((prev) => [...prev, ...uris].slice(0, 2));
+    const items: ComposerMedia[] = picked.map((a) => ({ uri: a.uri, type: a.type, mimeType: a.mimeType }));
+    if (items.length) setComposerImages((prev) => [...prev, ...items].slice(0, 2));
   }
 
   function removeComposerPoll() {
@@ -1167,21 +1183,26 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
+      mediaTypes: ["images", "videos"],
       allowsMultipleSelection: true,
       selectionLimit: 2 - composerImages.length,
       quality: 0.8,
     });
     if (result.canceled || !result.assets?.length) return;
-    setComposerImages((prev) => [...prev, ...result.assets.map((a) => a.uri)].slice(0, 2));
+    const items: ComposerMedia[] = result.assets.map((a) => ({
+      uri: a.uri,
+      type: a.type === "video" ? "video" : "image",
+      mimeType: a.mimeType,
+    }));
+    setComposerImages((prev) => [...prev, ...items].slice(0, 2));
   }
 
   function removeComposerImage(uri: string) {
-    setComposerImages((prev) => prev.filter((u) => u !== uri));
+    setComposerImages((prev) => prev.filter((m) => m.uri !== uri));
   }
 
   // Kamera ikonu: DMScreen'deki hizli kamera ekraninin AYNISI
-  // (PhotoCameraModal - sadece fotograf modu).
+  // (PhotoCameraModal - Fotograf ve Video modu).
   function openComposerCamera() {
     if (composerImages.length >= 2) return;
     setComposerCameraVisible(true);
@@ -1189,7 +1210,12 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
   function handleComposerCameraPhoto(uri: string) {
     setComposerCameraVisible(false);
-    setComposerImages((prev) => [...prev, uri].slice(0, 2));
+    setComposerImages((prev) => [...prev, { uri, type: "image" as const }].slice(0, 2));
+  }
+
+  function handleComposerCameraVideo(uri: string) {
+    setComposerCameraVisible(false);
+    setComposerImages((prev) => [...prev, { uri, type: "video" as const, mimeType: "video/mp4" }].slice(0, 2));
   }
 
   function handleComposerCameraOpenGallery() {
@@ -1224,10 +1250,9 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     return Boolean(composerText.trim()) || composerImages.length > 0 || composerHasValidPoll();
   }
 
-  async function uploadComposerImage(uri: string): Promise<string> {
+  async function uploadComposerImage(uri: string, type: "image" | "video" = "image", mimeType?: string | null): Promise<string> {
     const arrayBuffer = await uriToArrayBuffer(uri);
-    const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg";
-    const contentType = ext === "png" ? "image/png" : "image/jpeg";
+    const { ext, contentType } = postMediaFileInfo(uri, type, mimeType);
     const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const path = `${myUserId}/${fileName}`;
     const { error: uploadError } = await supabase.storage.from("post-images").upload(path, arrayBuffer, { contentType });
@@ -1244,8 +1269,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     setPostingBusy(true);
     try {
       const imageUrls: string[] = [];
-      for (const uri of composerImages) {
-        imageUrls.push(await uploadComposerImage(uri));
+      for (const media of composerImages) {
+        imageUrls.push(await uploadComposerImage(media.uri, media.type, media.mimeType));
       }
       const pollOptionImageUrls: (string | null)[] = [];
       if (hasValidPoll) {
@@ -1321,15 +1346,34 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     );
   }
 
+  // Kaldirma / gorunurluk degisikligi ANINDA ekranda yapilir, sunucuya
+  // kaydedilir (bkz. 0059_history_item_visibility.sql); kaydedilemezse
+  // eski haline dondurulur ve kullaniciya soylenir.
   function removeFromHistory(target: { item: HistoryItem; list: "history" | "liked" }) {
-    if (target.list === "history") setHistory((prev) => prev.filter((h) => h.eventId !== target.item.eventId));
-    else setLikedHistory((prev) => prev.filter((h) => h.eventId !== target.item.eventId));
+    const setList = target.list === "history" ? setHistory : setLikedHistory;
+    let snapshot: HistoryItem[] = [];
+    setList((prev) => {
+      snapshot = prev;
+      return prev.filter((h) => h.eventId !== target.item.eventId);
+    });
+    getSocket().emit("user:historyItemRemove", { list: target.list, eventId: target.item.eventId }, (res: any) => {
+      if (res?.ok) return;
+      setList(snapshot);
+      showAlert(t("userProfile.historySaveFailed"));
+    });
   }
 
   function setVideoItemVisibility(target: { item: HistoryItem; list: "history" | "liked" }, value: "public" | "private" | "friends") {
-    const updater = (prev: HistoryItem[]) => prev.map((h) => (h.eventId === target.item.eventId ? { ...h, visibility: value } : h));
-    if (target.list === "history") setHistory(updater);
-    else setLikedHistory(updater);
+    const setList = target.list === "history" ? setHistory : setLikedHistory;
+    const previous = target.item.visibility || "public";
+    const apply = (v: "public" | "private" | "friends") =>
+      setList((prev) => prev.map((h) => (h.eventId === target.item.eventId ? { ...h, visibility: v } : h)));
+    apply(value);
+    getSocket().emit("user:historyItemVisibility", { list: target.list, eventId: target.item.eventId, visibility: value }, (res: any) => {
+      if (res?.ok) return;
+      apply(previous);
+      showAlert(t("userProfile.historySaveFailed"));
+    });
   }
 
   // Ucgen (uc nokta) ikonuna basinca ciplak kendi konumunda acilan rozet -
@@ -2348,10 +2392,14 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 -> anket -> kapsuller (konum + etiketler). */}
             {composerImages.length > 0 && (
               <View style={styles.pvImageRow}>
-                {composerImages.map((uri) => (
+                {composerImages.map(({ uri, type }) => (
                   <PreviewFrame key={uri} radius={14}>
                     <View style={styles.pvImageWrap}>
-                      <Image source={{ uri }} style={styles.pvImage} />
+                      {type === "video" ? (
+                        <PostVideoThumb uri={uri} style={styles.pvImage} badgeSize={30} />
+                      ) : (
+                        <Image source={{ uri }} style={styles.pvImage} />
+                      )}
                       <TouchableOpacity style={[styles.pvRemove, styles.pvRemoveOnImage]} onPress={() => removeComposerImage(uri)} hitSlop={8}>
                         <X size={12} color="#FFFFFF" strokeWidth={3} />
                       </TouchableOpacity>
@@ -2523,19 +2571,18 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         }
       />
 
-      {/* DMScreen'deki AYNI uygulama-ici galeri - gonderiye sadece fotograf
-          (video yok) ve en fazla 2 tane eklenebildigi icin photosOnly +
-          kalan hak kadar secim. */}
+      {/* DMScreen'deki AYNI uygulama-ici galeri - gonderiye fotograf VE
+          video eklenebilir, en fazla 2 tane oldugu icin kalan hak kadar secim. */}
       <PhotoCameraModal
         visible={composerCameraVisible}
         onClose={() => setComposerCameraVisible(false)}
         onPhoto={handleComposerCameraPhoto}
+        onVideo={handleComposerCameraVideo}
         onOpenGallery={handleComposerCameraOpenGallery}
       />
 
       <GalleryPickerModal
         visible={composerGalleryVisible}
-        photosOnly
         maxSelection={Math.max(1, 2 - composerImages.length)}
         onClose={() => setComposerGalleryVisible(false)}
         onConfirm={handleComposerGalleryPicked}
@@ -2941,6 +2988,13 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         sentAt={postPhotoViewer?.sentAt}
         caption={postPhotoViewer?.caption}
         onClose={() => setPostPhotoViewer(null)}
+      />
+      <VideoViewerModal
+        uri={postVideoViewer?.uri ?? null}
+        senderName={postVideoViewer?.senderName}
+        sentAt={postVideoViewer?.sentAt}
+        caption={postVideoViewer?.caption}
+        onClose={() => setPostVideoViewer(null)}
       />
     </View>
   );

@@ -9,6 +9,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import Icon from "./Icon";
 import Avatar, { colorForName } from "./Avatar";
 import { supabase } from "../services/supabase";
+import PostVideoThumb from "./PostVideoThumb";
+import { isVideoUrl } from "../utils/postMedia";
 import { upper } from "../utils/upper";
 
 const TEXT = "#F5F0E6";
@@ -294,7 +296,11 @@ export default function PostCard({
 
       {imageUrls.length === 1 && (
         <TouchableOpacity activeOpacity={0.9} onPress={() => onPressImage(imageUrls[0])} style={styles.imageSingleWrap}>
-          <Image source={{ uri: imageUrls[0] }} style={styles.imageSingle} />
+          {isVideoUrl(imageUrls[0]) ? (
+            <PostVideoThumb uri={imageUrls[0]} style={styles.imageSingle} />
+          ) : (
+            <Image source={{ uri: imageUrls[0] }} style={styles.imageSingle} />
+          )}
         </TouchableOpacity>
       )}
 
@@ -302,7 +308,11 @@ export default function PostCard({
         <View style={styles.imagePairWrap}>
           {imageUrls.map((url) => (
             <TouchableOpacity key={url} activeOpacity={0.9} onPress={() => onPressImage(url)} style={styles.imagePairItem}>
-              <Image source={{ uri: url }} style={styles.imagePairImage} />
+              {isVideoUrl(url) ? (
+                <PostVideoThumb uri={url} style={styles.imagePairImage} badgeSize={40} />
+              ) : (
+                <Image source={{ uri: url }} style={styles.imagePairImage} />
+              )}
             </TouchableOpacity>
           ))}
         </View>
