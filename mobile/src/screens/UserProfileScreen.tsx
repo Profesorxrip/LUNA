@@ -45,6 +45,7 @@ import PhotoCameraModal from "../components/PhotoCameraModal";
 import FitText from "../components/FitText";
 import MarqueeText from "../components/MarqueeText";
 import PostCard from "../components/PostCard";
+import ShareProfileContent from "../components/ShareProfileContent";
 import AppBackground from "../components/AppBackground";
 import PremiumBadge from "../components/PremiumBadge";
 import Avatar, { colorForName } from "../components/Avatar";
@@ -323,6 +324,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const [composerPollOptions, setComposerPollOptions] = useState<string[]>(["", ""]);
   const [composerPollOptionImages, setComposerPollOptionImages] = useState<(string | null)[]>([null, null]);
   const [composerGalleryVisible, setComposerGalleryVisible] = useState(false);
+  // Profil "Paylas" kutusu (bkz. ShareProfileContent).
+  const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [composerCameraVisible, setComposerCameraVisible] = useState(false);
   // Avatarin icindeki "arkaplan penceresinin" kaydirmayla (scroll) birlikte
   // dogru hizada kalmasi icin - AppBackground sayfanin SABIT arkasinda
@@ -1814,7 +1817,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
         {own ? (
           <View style={styles.ownActionRow}>
-            <TouchableOpacity style={styles.pillOutlineButton} onPress={() => placeholder(t("userProfile.share"))}>
+            <TouchableOpacity style={styles.pillOutlineButton} onPress={() => setShareSheetVisible(true)}>
               <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pillGradientBorder}>
                 <View style={styles.pillInner}>
                   <Text style={styles.pillOutlineButtonText}>{upper(t("userProfile.share"))}</Text>
@@ -2808,6 +2811,27 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           "Profili Duzenle" ekraninin ICINDEN acildigi icin, ondan once
           tanimlanirlarsa (DOM'da ondan once mount olup) o tam ekranin
           ALTINDA kalip gorunmuyorlardi. */}
+      <Modal
+        visible={shareSheetVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShareSheetVisible(false)}
+        statusBarTranslucent
+      >
+        <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setShareSheetVisible(false)}>
+          <DragToCloseSheet onClose={() => setShareSheetVisible(false)}>
+            <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, { paddingBottom: 28 + insets.bottom }]}>
+              <View style={styles.sheetHandle} />
+              <ShareProfileContent
+                name={name}
+                handle={handle}
+                friends={composerFriends}
+              />
+            </TouchableOpacity>
+          </DragToCloseSheet>
+        </TouchableOpacity>
+      </Modal>
+
       <Modal
         visible={avatarSheetVisible}
         transparent

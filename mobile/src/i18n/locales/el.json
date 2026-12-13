@@ -554,6 +554,19 @@
     "tiktokCopiedBody": "Το κείμενο πρόσκλησης αντιγράφηκε - μπορείς να το επικολλήσεις σε μια συνομιλία στο TikTok.",
     "inviteCaption": "Έλα στο δωμάτιό μου \"{{title}}\" στο LUNA!"
   },
+  "shareProfile": {
+    "title": "Κοινοποίηση προφίλ",
+    "linkLabel": "Σύνδεσμος προφίλ",
+    "sendInApp": "Αποστολή στο LUNA",
+    "noFriends": "Δεν έχεις ακόμη φίλους.",
+    "sendCount": "Αποστολή ({{count}})",
+    "sending": "Αποστολή...",
+    "sent": "Στάλθηκε σε {{count}}",
+    "inviteText": "Πρόσθεσέ με στο LUNA: {{name}} (@{{handle}}) {{link}}",
+    "inviteCaption": "Πρόσθεσέ με στο LUNA: {{name}} (@{{handle}})",
+    "instagramCopiedBody": "Ο σύνδεσμος προφίλ αντιγράφηκε - μπορείς να τον επικολλήσεις σε συνομιλία στο Instagram.",
+    "tiktokCopiedBody": "Ο σύνδεσμος προφίλ αντιγράφηκε - μπορείς να τον επικολλήσεις σε συνομιλία στο TikTok."
+  },
   "roomSettings": {
     "header": "ΡΥΘΜΙΣΕΙΣ",
     "access": "ΠΡΟΣΒΑΣΗ",

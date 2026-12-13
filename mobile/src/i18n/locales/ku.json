@@ -554,6 +554,19 @@
     "tiktokCopiedBody": "Nivîsa vexwendinê hat kopîkirin - tu dikarî wê li TikTok'ê têxî sohbetê.",
     "inviteCaption": "Tevlî odeya min a \"{{title}}\" li ser LUNA bibe!"
   },
+  "shareProfile": {
+    "title": "Profîlê parve bike",
+    "linkLabel": "Lînka profîlê",
+    "sendInApp": "Di LUNA de bişîne",
+    "noFriends": "Hêj hevalên te tune ne.",
+    "sendCount": "Bişîne ({{count}})",
+    "sending": "Tê şandin...",
+    "sent": "Ji {{count}} kesan re hat şandin",
+    "inviteText": "Min li LUNA zêde bike: {{name}} (@{{handle}}) {{link}}",
+    "inviteCaption": "Min li LUNA zêde bike: {{name}} (@{{handle}})",
+    "instagramCopiedBody": "Lînka profîlê hat kopîkirin - tu dikarî wê di sohbetek Instagramê de bişopînî.",
+    "tiktokCopiedBody": "Lînka profîlê hat kopîkirin - tu dikarî wê di sohbetek TikTokê de bişopînî."
+  },
   "roomSettings": {
     "header": "MÎHENG",
     "access": "DESTGIRTIN",

@@ -178,6 +178,13 @@ function DiscoverRoute() {
   // "room:join" cagrisi).
   useEffect(() => {
     function handleDeepLink(url: string) {
+      // Paylasilan profil linki ("luna://profile/HANDLE", bkz.
+      // ShareProfileContent.tsx) - kullanici adindan profili bulup acar.
+      const profileMatch = url.match(/profile\/([A-Za-z0-9._]+)/);
+      if (profileMatch) {
+        openProfileByHandle(profileMatch[1]);
+        return;
+      }
       const match = url.match(/room\/([A-Za-z0-9]+)/);
       if (!match) return;
       const code = match[1].toUpperCase();
@@ -188,6 +195,22 @@ function DiscoverRoute() {
         } else {
           showAlert("Odaya katılınamadı", res?.error || "Bu link artık geçerli değil.");
         }
+      });
+    }
+    async function openProfileByHandle(rawHandle: string) {
+      const { data } = await supabase.from("profiles").select("id,name,handle").eq("handle", rawHandle.toLowerCase()).maybeSingle();
+      if (!data) {
+        showAlert("Profil bulunamadı", "Bu link artık geçerli değil.");
+        return;
+      }
+      const { data: auth } = await supabase.auth.getUser();
+      if (auth.user?.id === data.id) {
+        navigation.navigate("Profile");
+        return;
+      }
+      navigation.getParent<Nav>()?.navigate("UserProfile", {
+        own: false,
+        peer: { userId: data.id, name: data.name || "", handle: data.handle || undefined },
       });
     }
     Linking.getInitialURL().then((url) => {

@@ -554,6 +554,19 @@
     "tiktokCopiedBody": "Текст приглашения скопирован - можешь вставить его в чат в TikTok.",
     "inviteCaption": "Присоединяйся к моей комнате «{{title}}» в LUNA!"
   },
+  "shareProfile": {
+    "title": "Поделиться профилем",
+    "linkLabel": "Ссылка на профиль",
+    "sendInApp": "Отправить в LUNA",
+    "noFriends": "У тебя пока нет друзей.",
+    "sendCount": "Отправить ({{count}})",
+    "sending": "Отправка...",
+    "sent": "Отправлено: {{count}}",
+    "inviteText": "Добавь меня в LUNA: {{name}} (@{{handle}}) {{link}}",
+    "inviteCaption": "Добавь меня в LUNA: {{name}} (@{{handle}})",
+    "instagramCopiedBody": "Ссылка на профиль скопирована - вставь её в чат в Instagram.",
+    "tiktokCopiedBody": "Ссылка на профиль скопирована - вставь её в чат в TikTok."
+  },
   "roomSettings": {
     "header": "НАСТРОЙКИ",
     "access": "ДОСТУП",

@@ -554,6 +554,19 @@
     "tiktokCopiedBody": "Texto de invitación copiado - puedes pegarlo en un chat de TikTok.",
     "inviteCaption": "¡Únete a mi sala \"{{title}}\" en LUNA!"
   },
+  "shareProfile": {
+    "title": "Compartir perfil",
+    "linkLabel": "Enlace del perfil",
+    "sendInApp": "Enviar en LUNA",
+    "noFriends": "Aún no tienes amigos.",
+    "sendCount": "Enviar ({{count}})",
+    "sending": "Enviando...",
+    "sent": "Enviado a {{count}}",
+    "inviteText": "Agrégame en LUNA: {{name}} (@{{handle}}) {{link}}",
+    "inviteCaption": "Agrégame en LUNA: {{name}} (@{{handle}})",
+    "instagramCopiedBody": "Enlace del perfil copiado - puedes pegarlo en un chat de Instagram.",
+    "tiktokCopiedBody": "Enlace del perfil copiado - puedes pegarlo en un chat de TikTok."
+  },
   "roomSettings": {
     "header": "AJUSTES",
     "access": "ACCESO",

@@ -554,6 +554,19 @@
     "tiktokCopiedBody": "Einladungstext kopiert - du kannst ihn in einen Chat auf TikTok einfügen.",
     "inviteCaption": "Tritt meinem Raum \"{{title}}\" auf LUNA bei!"
   },
+  "shareProfile": {
+    "title": "Profil teilen",
+    "linkLabel": "Profil-Link",
+    "sendInApp": "Auf LUNA senden",
+    "noFriends": "Du hast noch keine Freunde.",
+    "sendCount": "Senden ({{count}})",
+    "sending": "Wird gesendet...",
+    "sent": "An {{count}} gesendet",
+    "inviteText": "Füge mich auf LUNA hinzu: {{name}} (@{{handle}}) {{link}}",
+    "inviteCaption": "Füge mich auf LUNA hinzu: {{name}} (@{{handle}})",
+    "instagramCopiedBody": "Profil-Link kopiert - du kannst ihn in einen Instagram-Chat einfügen.",
+    "tiktokCopiedBody": "Profil-Link kopiert - du kannst ihn in einen TikTok-Chat einfügen."
+  },
   "roomSettings": {
     "header": "EINSTELLUNGEN",
     "access": "ZUGANG",

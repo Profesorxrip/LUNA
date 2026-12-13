@@ -554,6 +554,19 @@
     "tiktokCopiedBody": "تم نسخ نص الدعوة - يمكنك لصقه في محادثة على TikTok.",
     "inviteCaption": "انضم إلى غرفتي \"{{title}}\" على LUNA!"
   },
+  "shareProfile": {
+    "title": "مشاركة الملف الشخصي",
+    "linkLabel": "رابط الملف الشخصي",
+    "sendInApp": "إرسال عبر LUNA",
+    "noFriends": "ليس لديك أصدقاء بعد.",
+    "sendCount": "إرسال ({{count}})",
+    "sending": "جارٍ الإرسال...",
+    "sent": "تم الإرسال إلى {{count}}",
+    "inviteText": "أضفني على LUNA: {{name}} (@{{handle}}) {{link}}",
+    "inviteCaption": "أضفني على LUNA: {{name}} (@{{handle}})",
+    "instagramCopiedBody": "تم نسخ رابط الملف الشخصي - يمكنك لصقه في محادثة على إنستغرام.",
+    "tiktokCopiedBody": "تم نسخ رابط الملف الشخصي - يمكنك لصقه في محادثة على تيك توك."
+  },
   "roomSettings": {
     "header": "الإعدادات",
     "access": "الوصول",

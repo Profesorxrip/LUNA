@@ -554,6 +554,19 @@
     "tiktokCopiedBody": "Dəvət mətni kopyalandı - TikTok-da söhbətə yapışdıra bilərsən.",
     "inviteCaption": "LUNA-da \"{{title}}\" otağıma qoşul!"
   },
+  "shareProfile": {
+    "title": "Profili paylaş",
+    "linkLabel": "Profil linki",
+    "sendInApp": "LUNA-da göndər",
+    "noFriends": "Hələ dostun yoxdur.",
+    "sendCount": "Göndər ({{count}})",
+    "sending": "Göndərilir...",
+    "sent": "{{count}} nəfərə göndərildi",
+    "inviteText": "Məni LUNA-da əlavə et: {{name}} (@{{handle}}) {{link}}",
+    "inviteCaption": "Məni LUNA-da əlavə et: {{name}} (@{{handle}})",
+    "instagramCopiedBody": "Profil linki kopyalandı - Instagram-da bir söhbətə yapışdıra bilərsən.",
+    "tiktokCopiedBody": "Profil linki kopyalandı - TikTok-da bir söhbətə yapışdıra bilərsən."
+  },
   "roomSettings": {
     "header": "AYARLAR",
     "access": "GİRİŞ",
