@@ -83,7 +83,12 @@
     "termsTitle": "Términos de servicio",
     "signOutAllTitle": "Cerrar sesión en todo",
     "signOutAllConfirm": "Esta cuenta cerrará sesión en todos los teléfonos y navegadores donde esté abierta. ¿Continuar?",
-    "versionLabel": "LUNA versión {{version}}"
+    "versionLabel": "LUNA versión {{version}}",
+    "googleLinkFailedTitle": "No se pudo vincular Google",
+    "googleLinkFailedBody": "No se pudo completar la vinculación. Inténtalo de nuevo más tarde.",
+    "googleAlreadyUsed": "Esta cuenta de Google está vinculada a otra cuenta de LUNA.",
+    "googleLinkedTitle": "Google vinculado",
+    "googleLinkedBody": "Ahora también llegas a esta cuenta al iniciar sesión con Google."
   },
   "login": {
     "tagline": "LA MEJOR MANERA DE VER JUNTOS",
@@ -521,7 +526,11 @@
     "announcements": "Anuncios",
     "announcementsNote": "Novedades y anuncios de LUNA",
     "calls": "Llamadas",
-    "callsNote": "Cuando alguien te llama"
+    "callsNote": "Cuando alguien te llama",
+    "quietHours": "Horas de no molestar",
+    "quietHoursNote": "No llegan notificaciones entre estas horas",
+    "quietStart": "Inicio",
+    "quietEnd": "Fin"
   },
   "roomPreview": {
     "privacyOpen": "Público",
@@ -733,5 +742,17 @@
   "roomDefaults": {
     "title": "Ajustes de sala",
     "note": "Lo que elijas aquí estará listo en cada sala que abras. Los volúmenes se aplican en todas las salas a las que entres. Puedes cambiarlos dentro de la sala."
+  },
+  "appearance": {
+    "title": "Apariencia",
+    "textSize": "Tamaño del texto",
+    "size_small": "Pequeño",
+    "size_normal": "Normal",
+    "size_large": "Grande",
+    "size_xlarge": "Muy grande",
+    "previewTitle": "Texto de ejemplo",
+    "previewBody": "El tamaño que elijas se aplica a todo el texto de la app.",
+    "reduceMotion": "Reducir movimiento",
+    "reduceMotionNote": "Las páginas y ventanas aparecen al instante, sin deslizarse"
   }
 }

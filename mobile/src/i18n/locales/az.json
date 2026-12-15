@@ -83,7 +83,12 @@
     "termsTitle": "Xidmət Şərtləri",
     "signOutAllTitle": "Bütün Cihazlardan Çıx",
     "signOutAllConfirm": "Bu hesab daxil olunmuş bütün telefon və brauzerlərdən çıxış edəcək. Davam edilsin?",
-    "versionLabel": "LUNA versiya {{version}}"
+    "versionLabel": "LUNA versiya {{version}}",
+    "googleLinkFailedTitle": "Google bağlana bilmədi",
+    "googleLinkFailedBody": "Bağlama tamamlanmadı. Bir az sonra yenidən cəhd et.",
+    "googleAlreadyUsed": "Bu Google hesabı başqa bir LUNA hesabına bağlıdır.",
+    "googleLinkedTitle": "Google bağlandı",
+    "googleLinkedBody": "Artıq Google ilə girdikdə də bu hesabına çatırsan."
   },
   "login": {
     "tagline": "BİRLİKDƏ İZLƏMƏNİN ƏN GÖZƏL HALI",
@@ -521,7 +526,11 @@
     "announcements": "Elanlar",
     "announcementsNote": "LUNA-dan yeniliklər və elanlar",
     "calls": "Zənglər",
-    "callsNote": "Kimsə sənə zəng edəndə"
+    "callsNote": "Kimsə sənə zəng edəndə",
+    "quietHours": "Narahat Etmə Saatları",
+    "quietHoursNote": "Bu saatlar arasında heç bir bildiriş gəlmir",
+    "quietStart": "Başlanğıc",
+    "quietEnd": "Bitmə"
   },
   "roomPreview": {
     "privacyOpen": "Hamıya Açıq",
@@ -733,5 +742,17 @@
   "roomDefaults": {
     "title": "Otaq Ayarları",
     "note": "Burada seçdiklərin açdığın hər otaqda hazır gəlir. Səs səviyyələri girdiyin bütün otaqlarda keçərlidir. Otağın içində yenə dəyişə bilərsən."
+  },
+  "appearance": {
+    "title": "Görünüş",
+    "textSize": "Yazı Ölçüsü",
+    "size_small": "Kiçik",
+    "size_normal": "Normal",
+    "size_large": "Böyük",
+    "size_xlarge": "Çox Böyük",
+    "previewTitle": "Nümunə yazı",
+    "previewBody": "Seçdiyin ölçü tətbiqdəki bütün yazılara tətbiq olunur.",
+    "reduceMotion": "Hərəkəti Azalt",
+    "reduceMotionNote": "Səhifələr və pəncərələr sürüşmədən, dərhal açılır"
   }
 }

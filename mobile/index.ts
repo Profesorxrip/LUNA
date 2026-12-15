@@ -1,5 +1,11 @@
 import { registerRootComponent } from 'expo';
 
+// Yazi buyuklugu / hareketi azalt (bkz. src/utils/appearance.ts) - ilk
+// ekran cizilmeden ONCE kurulmali, o yuzden App'ten once.
+import { installAppearance } from './src/utils/appearance';
+installAppearance();
+
+// eslint-disable-next-line import/first
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);

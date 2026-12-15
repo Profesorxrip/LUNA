@@ -15,6 +15,8 @@ import {
   Vibrate,
   Languages as LanguagesIcon,
   SlidersHorizontal,
+  CircleArrowDown,
+  Type,
   Globe,
   Bell,
   Gauge,
@@ -37,6 +39,10 @@ import Icon from "../components/Icon";
 import AdultBadge from "../components/AdultBadge";
 import EmojiPickerSheet from "../components/EmojiPickerSheet";
 import { showAlert } from "../components/CustomAlert";
+import * as WebBrowser from "expo-web-browser";
+
+// Giristeki ile AYNI geri donus adresi (bkz. LoginScreen.tsx REDIRECT_URL).
+const GOOGLE_LINK_REDIRECT_URL = "luna://login-callback";
 import { isHapticsEnabled, setHapticsEnabled, triggerHaptic } from "../utils/haptics";
 import { isMuteOnOtherAudioEnabled, setMuteOnOtherAudioEnabled } from "../utils/audioSettings";
 import { isDataSaverEnabled, setDataSaverEnabled } from "../utils/dataSaver";
@@ -58,7 +64,10 @@ interface Props {
   // Gizlilik AYARLARI sayfasi (konum, davetler, mesaj/arama izni, goruldu,
   // cevrimici durumu, engellenenler - bkz. PrivacySettingsScreen.tsx).
   onOpenPrivacy: () => void;
+  onBack: () => void;
   onOpenRoomDefaults: () => void;
+  onOpenAppearance: () => void;
+  onOpenGuide: () => void;
   // Yasal metinler (Gizlilik Politikasi / Hizmet Kosullari).
   onOpenPrivacyPolicy: () => void;
   onOpenTerms: () => void;
@@ -84,7 +93,10 @@ export default function ProfileScreen({
   onOpenUserProfile,
   onOpenPremium,
   onOpenPrivacy,
+  onBack,
   onOpenRoomDefaults,
+  onOpenAppearance,
+  onOpenGuide,
   onOpenPrivacyPolicy,
   onOpenTerms,
   onOpenNotifications,
@@ -112,6 +124,8 @@ export default function ProfileScreen({
   const [avatarUrl, setAvatarUrl] = useState("");
   const [email, setEmail] = useState<string | null>(null);
   const [googleLinked, setGoogleLinked] = useState(false);
+  const [googleEmail, setGoogleEmail] = useState<string | null>(null);
+  const [googleLinking, setGoogleLinking] = useState(false);
 
   const [quickReaction, setQuickReaction] = useState("❤️");
   const [emojiSheetVisible, setEmojiSheetVisible] = useState(false);
@@ -133,7 +147,7 @@ export default function ProfileScreen({
       // dizisinde "google" saglayicisi varsa KULLANICI GERCEKTEN Google ile
       // giris yapmis/baglamis demektir (eskiden bu rozet HER ZAMAN sahte
       // bir yesil tikle "bagli" gosteriliyordu).
-      setGoogleLinked((data.user?.identities || []).some((i: any) => i.provider === "google"));
+      applyGoogleIdentity(data.user?.identities);
       supabase
         .from("profiles")
         .select(
@@ -276,6 +290,55 @@ export default function ProfileScreen({
     if (myUserId) supabase.from("profiles").update({ default_reaction_emoji: emoji }).eq("id", myUserId);
   }
 
+  function applyGoogleIdentity(identities: any[] | undefined) {
+    const google = (identities || []).find((i: any) => i.provider === "google");
+    setGoogleLinked(!!google);
+    setGoogleEmail(google?.identity_data?.email ?? null);
+  }
+
+  // "Google" satiri: Twitch / e-posta ile acilmis bir hesaba Google'i da
+  // baglar - sonra hangisiyle girilirse girilsin AYNI hesaba ulasilir.
+  // Giristeki (LoginScreen.tsx signInWithProvider) ile AYNI tarayici akisi,
+  // sadece signInWithOAuth yerine linkIdentity. Supabase panelinde
+  // "Manual linking" kapaliysa Supabase hata doner, o hata gosterilir.
+  async function linkGoogle() {
+    if (googleLinking) return;
+    setGoogleLinking(true);
+    try {
+      const { data, error } = await supabase.auth.linkIdentity({
+        provider: "google",
+        options: { redirectTo: GOOGLE_LINK_REDIRECT_URL, skipBrowserRedirect: true },
+      });
+      if (error || !data?.url) {
+        showAlert(t("profile.googleLinkFailedTitle"), error?.message || t("profile.googleLinkFailedBody"));
+        return;
+      }
+      const result = await WebBrowser.openAuthSessionAsync(data.url, GOOGLE_LINK_REDIRECT_URL);
+      if (result.type !== "success" || !result.url) return;
+      const fragment = result.url.split("#")[1] || result.url.split("?")[1] || "";
+      const params = new URLSearchParams(fragment);
+      const failure = params.get("error_description") || params.get("error");
+      if (failure) {
+        // En sik sebep: bu Google hesabi zaten BASKA bir LUNA hesabina bagli.
+        const alreadyUsed = /already|exists|linked/i.test(`${params.get("error_code") || ""} ${failure}`);
+        showAlert(t("profile.googleLinkFailedTitle"), alreadyUsed ? t("profile.googleAlreadyUsed") : failure.replace(/\+/g, " "));
+        return;
+      }
+      const access_token = params.get("access_token");
+      const refresh_token = params.get("refresh_token");
+      if (access_token && refresh_token) await supabase.auth.setSession({ access_token, refresh_token });
+      const { data: refreshed } = await supabase.auth.getUser();
+      applyGoogleIdentity(refreshed.user?.identities);
+      if ((refreshed.user?.identities || []).some((i: any) => i.provider === "google")) {
+        showAlert(t("profile.googleLinkedTitle"), t("profile.googleLinkedBody"));
+      } else {
+        showAlert(t("profile.googleLinkFailedTitle"), t("profile.googleLinkFailedBody"));
+      }
+    } finally {
+      setGoogleLinking(false);
+    }
+  }
+
   function placeholder(label: string) {
     showAlert(label, t("profile.comingSoon"));
   }
@@ -379,10 +442,25 @@ export default function ProfileScreen({
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <SectionHeader title={t("profile.sectionAccounts")} fontsLoaded={fontsLoaded} />
+        {/* Kullanici: "Bagli hesap yazisinin yanina, ekranin en sagina geri
+            ikonu - bizim yuvarlak icindeki ok, ama saga baksin." Uygulamadaki
+            standart geri dugmesi (CircleArrowDown, bkz. MediaPickerSheet.tsx)
+            burada saga bakacak sekilde dondurulmus hali. */}
+        <SectionHeader
+          title={t("profile.sectionAccounts")}
+          fontsLoaded={fontsLoaded}
+          right={
+            <TouchableOpacity onPress={onBack} hitSlop={12}>
+              <View style={{ transform: [{ rotate: "-90deg" }] }}>
+                <CircleArrowDown size={26} color="#FFFFFF" />
+              </View>
+            </TouchableOpacity>
+          }
+        />
         <TouchableOpacity
           style={styles.accountRow}
-          onPress={() => (googleLinked ? undefined : placeholder(t("profile.connectGoogleAlertTitle")))}
+          disabled={googleLinked || googleLinking}
+          onPress={linkGoogle}
         >
           <View style={styles.rowIcon}>
             <LinkIcon size={30} color={ROW_ICON_COLOR} strokeWidth={2} />
@@ -391,7 +469,7 @@ export default function ProfileScreen({
           <View style={styles.accountValue}>
             {googleLinked ? (
               <Text style={[styles.accountValueText, fontsLoaded && styles.accountValueTextFontLoaded]} numberOfLines={1}>
-                {email}
+                {googleEmail || email}
               </Text>
             ) : (
               <Text style={[styles.accountValueText, fontsLoaded && styles.accountValueTextFontLoaded]}>{t("profile.notConnected")}</Text>
@@ -421,6 +499,11 @@ export default function ProfileScreen({
         />
         {/* "Ceviri" anahtari artik bu sayfanin icinde (odadaki ayarlar
             panelinin aynisi, bkz. RoomDefaultsScreen.tsx). */}
+        <ChevronRow
+          icon={<Type size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
+          title={t("appearance.title")}
+          onPress={onOpenAppearance}
+        />
         <ChevronRow
           icon={<SlidersHorizontal size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
           title={t("roomDefaults.title")}
@@ -462,7 +545,7 @@ export default function ProfileScreen({
         <GradientDivider />
 
         <SectionHeader title={t("profile.sectionHelp")} fontsLoaded={fontsLoaded} />
-        <ChevronRow icon={<BookOpen size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.userGuideTitle")} onPress={() => placeholder(t("profile.userGuideTitle"))} />
+        <ChevronRow icon={<BookOpen size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.userGuideTitle")} onPress={onOpenGuide} />
         <ChevronRow icon={<MessageCircle size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.contactTitle")} onPress={handleContactUs} />
         <ChevronRow icon={<Activity size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.diagnosticsRun")} onPress={runDiagnostics} />
         <ChevronRow icon={<RadioTower size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.backgroundTitle")} onPress={onOpenBackgroundInfo} />
@@ -569,10 +652,11 @@ export default function ProfileScreen({
   );
 }
 
-function SectionHeader({ title, fontsLoaded }: { title: string; fontsLoaded: boolean }) {
+function SectionHeader({ title, fontsLoaded, right }: { title: string; fontsLoaded: boolean; right?: React.ReactNode }) {
   return (
-    <View style={styles.sectionHeader}>
+    <View style={[styles.sectionHeader, right ? styles.sectionHeaderWithRight : null]}>
       <Text style={[styles.sectionHeaderText, fontsLoaded && styles.sectionHeaderTextFontLoaded]}>{upper(title)}</Text>
+      {right}
     </View>
   );
 }
@@ -671,6 +755,7 @@ const styles = StyleSheet.create({
   pillThumbOff: { left: 3 },
   pillThumbOn: { right: 3 },
   scrollContent: { paddingTop: 50, paddingBottom: 24 },
+  sectionHeaderWithRight: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sectionHeader: {
     paddingHorizontal: 18,
     paddingVertical: 12,

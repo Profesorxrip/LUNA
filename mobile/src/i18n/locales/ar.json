@@ -83,7 +83,12 @@
     "termsTitle": "شروط الخدمة",
     "signOutAllTitle": "الخروج من كل الأجهزة",
     "signOutAllConfirm": "سيتم تسجيل خروج هذا الحساب من جميع الهواتف والمتصفحات المسجَّل فيها. هل تريد المتابعة؟",
-    "versionLabel": "LUNA الإصدار {{version}}"
+    "versionLabel": "LUNA الإصدار {{version}}",
+    "googleLinkFailedTitle": "تعذّر ربط Google",
+    "googleLinkFailedBody": "لم يكتمل الربط. حاول مرة أخرى لاحقًا.",
+    "googleAlreadyUsed": "حساب Google هذا مرتبط بحساب LUNA آخر.",
+    "googleLinkedTitle": "تم ربط Google",
+    "googleLinkedBody": "يمكنك الآن الوصول إلى هذا الحساب عند تسجيل الدخول عبر Google أيضًا."
   },
   "login": {
     "tagline": "أجمل طريقة للمشاهدة معًا",
@@ -521,7 +526,11 @@
     "announcements": "الإعلانات",
     "announcementsNote": "أخبار وإعلانات من LUNA",
     "calls": "المكالمات",
-    "callsNote": "عندما يتصل بك أحد"
+    "callsNote": "عندما يتصل بك أحد",
+    "quietHours": "ساعات عدم الإزعاج",
+    "quietHoursNote": "لا تصل أي إشعارات بين هذه الساعات",
+    "quietStart": "البداية",
+    "quietEnd": "النهاية"
   },
   "roomPreview": {
     "privacyOpen": "عام",
@@ -733,5 +742,17 @@
   "roomDefaults": {
     "title": "إعدادات الغرفة",
     "note": "ما تختاره هنا يكون جاهزًا في كل غرفة تفتحها. مستويات الصوت تُطبَّق في كل غرفة تدخلها. يمكنك تغييرها داخل الغرفة أيضًا."
+  },
+  "appearance": {
+    "title": "المظهر",
+    "textSize": "حجم الخط",
+    "size_small": "صغير",
+    "size_normal": "عادي",
+    "size_large": "كبير",
+    "size_xlarge": "كبير جدًا",
+    "previewTitle": "نص تجريبي",
+    "previewBody": "الحجم الذي تختاره يُطبَّق على كل النصوص في التطبيق.",
+    "reduceMotion": "تقليل الحركة",
+    "reduceMotionNote": "تظهر الصفحات والنوافذ فورًا بدل الانزلاق"
   }
 }

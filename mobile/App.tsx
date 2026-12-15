@@ -15,6 +15,10 @@ import { getSocket } from "./src/services/socket";
 import { registerForPushNotifications } from "./src/services/notifications";
 import { syncHideLocationFromServer } from "./src/utils/locationSettings";
 import { loadStoredLanguage } from "./src/i18n";
+import { loadAppearance } from "./src/utils/appearance";
+
+// Yazi buyuklugu / hareketi azalt tercihleri (bkz. utils/appearance.ts).
+loadAppearance();
 
 // Roadmap AŞAMA 3: gercek authentication artik zorunlu. Google OAuth
 // Supabase'de etkinlestirildigi icin artik gercekten test edilebilir,

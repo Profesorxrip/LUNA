@@ -83,7 +83,12 @@
     "termsTitle": "Terms of Service",
     "signOutAllTitle": "Sign Out Everywhere",
     "signOutAllConfirm": "This account will be signed out on every phone and browser where it is signed in. Continue?",
-    "versionLabel": "LUNA version {{version}}"
+    "versionLabel": "LUNA version {{version}}",
+    "googleLinkFailedTitle": "Couldn't link Google",
+    "googleLinkFailedBody": "Linking could not be completed. Please try again later.",
+    "googleAlreadyUsed": "This Google account is linked to another LUNA account.",
+    "googleLinkedTitle": "Google linked",
+    "googleLinkedBody": "You can now reach this account when you sign in with Google too."
   },
   "login": {
     "tagline": "THE BEST WAY TO WATCH TOGETHER",
@@ -576,7 +581,11 @@
     "announcements": "Announcements",
     "announcementsNote": "News and announcements from LUNA",
     "calls": "Calls",
-    "callsNote": "When someone calls you"
+    "callsNote": "When someone calls you",
+    "quietHours": "Do Not Disturb Hours",
+    "quietHoursNote": "No notifications arrive between these hours",
+    "quietStart": "Start",
+    "quietEnd": "End"
   },
   "roomPreview": {
     "privacyOpen": "Public",
@@ -788,5 +797,17 @@
   "roomDefaults": {
     "title": "Room Settings",
     "note": "What you choose here is ready in every room you open. Volume levels apply in every room you join. You can still change them inside the room."
+  },
+  "appearance": {
+    "title": "Appearance",
+    "textSize": "Text Size",
+    "size_small": "Small",
+    "size_normal": "Normal",
+    "size_large": "Large",
+    "size_xlarge": "Extra Large",
+    "previewTitle": "Sample text",
+    "previewBody": "The size you choose applies to all text in the app.",
+    "reduceMotion": "Reduce Motion",
+    "reduceMotionNote": "Pages and pop-ups appear instantly instead of sliding in"
   }
 }

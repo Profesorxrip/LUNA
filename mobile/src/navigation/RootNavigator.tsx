@@ -25,6 +25,9 @@ import PremiumScreen from "../screens/PremiumScreen";
 import PrivacyScreen from "../screens/PrivacyScreen";
 import PrivacySettingsScreen from "../screens/PrivacySettingsScreen";
 import RoomDefaultsScreen from "../screens/RoomDefaultsScreen";
+import AppearanceScreen from "../screens/AppearanceScreen";
+import GuideScreen from "../screens/GuideScreen";
+import { navAnimation, useAppearanceVersion } from "../utils/appearance";
 import TermsScreen from "../screens/TermsScreen";
 import NotificationSettingsScreen from "../screens/NotificationSettingsScreen";
 import BlockedUsersScreen from "../screens/BlockedUsersScreen";
@@ -90,6 +93,8 @@ export type RootStackParamList = {
   Privacy: undefined;
   PrivacySettings: undefined;
   RoomDefaults: undefined;
+  Appearance: undefined;
+  Guide: undefined;
   Terms: undefined;
   Notifications: undefined;
   Blocked: undefined;
@@ -307,7 +312,10 @@ function AppSettingsRoute() {
       onOpenUserProfile={() => navigation.navigate("MainTabs", { screen: "Profile" })}
       onOpenPremium={() => navigation.navigate("Premium")}
       onOpenPrivacy={() => navigation.navigate("PrivacySettings")}
+      onBack={() => navigation.goBack()}
       onOpenRoomDefaults={() => navigation.navigate("RoomDefaults")}
+      onOpenAppearance={() => navigation.navigate("Appearance")}
+      onOpenGuide={() => navigation.navigate("Guide")}
       onOpenPrivacyPolicy={() => navigation.navigate("Privacy")}
       onOpenTerms={() => navigation.navigate("Terms")}
       onOpenNotifications={() => navigation.navigate("Notifications")}
@@ -392,6 +400,11 @@ function PrivacyRoute() {
   return <PrivacyScreen onBack={() => navigation.goBack()} />;
 }
 
+function AppearanceRoute() {
+  const navigation = useNavigation<Nav>();
+  return <AppearanceScreen onBack={() => navigation.goBack()} />;
+}
+
 function RoomDefaultsRoute() {
   const navigation = useNavigation<Nav>();
   return <RoomDefaultsScreen onBack={() => navigation.goBack()} />;
@@ -407,6 +420,11 @@ function PrivacySettingsRoute() {
       onOpenTerms={() => navigation.navigate("Terms")}
     />
   );
+}
+
+function GuideRoute() {
+  const navigation = useNavigation<Nav>();
+  return <GuideScreen onBack={() => navigation.goBack()} />;
 }
 
 function TermsRoute() {
@@ -827,9 +845,31 @@ function RoomRoute() {
   );
 }
 
+// Odadayken / aramadayken ekranlari yeniden kurmak baglantiyi koparirdi -
+// o durumda gorunum degisikligi bir sonraki acilista uygulanir.
+const NO_REMOUNT_ROUTES = ["Room", "VoiceCall", "VideoCall"];
+
 export default function RootNavigator() {
+  // Ayarlar > Gorunum'de yazi buyuklugu / hareketi azalt degisince butun
+  // ekranlar yeni degerle YENIDEN cizilsin diye navigator'i "key" ile
+  // bastan kuruyoruz - o anki sayfa yigini (initialState) korunur, yani
+  // kullanici bulundugu sayfada kalir (bkz. utils/appearance.ts).
+  const appearanceVersion = useAppearanceVersion();
+  const mounted = useRef({ version: appearanceVersion, state: undefined as any });
+  if (mounted.current.version !== appearanceVersion) {
+    const state = navigationRef.isReady() ? navigationRef.getRootState() : undefined;
+    const busy = !!state?.routes?.some((r: { name: string }) => NO_REMOUNT_ROUTES.includes(r.name));
+    if (!busy) mounted.current = { version: appearanceVersion, state };
+  }
   return (
-    <NavigationContainer ref={navigationRef} theme={navTheme} onReady={notifyRouteNameListeners} onStateChange={notifyRouteNameListeners}>
+    <NavigationContainer
+      key={mounted.current.version}
+      initialState={mounted.current.state}
+      ref={navigationRef}
+      theme={navTheme}
+      onReady={notifyRouteNameListeners}
+      onStateChange={notifyRouteNameListeners}
+    >
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
@@ -843,7 +883,7 @@ export default function RootNavigator() {
           // kaydirma, Android'de yukari-kaydirma+solma karisimi - ikisi
           // FARKLI hissettiriyordu) tum "derinlemesine giris" ekranlari
           // icin tek, tutarli bir yatay kaydirma secildi.
-          animation: "slide_from_right",
+          animation: navAnimation("slide_from_right"),
         }}
       >
         <Stack.Screen name="MainTabs" component={MainTabsRoute} />
@@ -852,24 +892,26 @@ export default function RootNavigator() {
             kayarak gelen bir "sayfa/sheet" hissi veriyor, geri kalan
             navigasyon akisindan gorsel olarak ayrisiyor. */}
         <Stack.Screen name="AppSettings" component={AppSettingsRoute} />
-        <Stack.Screen name="Premium" component={PremiumRoute} options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="Privacy" component={PrivacyRoute} options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="PrivacySettings" component={PrivacySettingsRoute} options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="RoomDefaults" component={RoomDefaultsRoute} options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="Terms" component={TermsRoute} options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="Notifications" component={NotificationsRoute} options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="Blocked" component={BlockedRoute} options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="Stats" component={StatsRoute} options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="BackgroundInfo" component={BackgroundInfoRoute} options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="Premium" component={PremiumRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="Privacy" component={PrivacyRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="PrivacySettings" component={PrivacySettingsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="RoomDefaults" component={RoomDefaultsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="Appearance" component={AppearanceRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="Terms" component={TermsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="Guide" component={GuideRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="Notifications" component={NotificationsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="Blocked" component={BlockedRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="Stats" component={StatsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="BackgroundInfo" component={BackgroundInfoRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="UserProfile" component={UserProfileRoute} />
         <Stack.Screen name="DM" component={DMRoute} />
         <Stack.Screen name="DmInfo" component={DmInfoRoute} />
         <Stack.Screen name="GroupChat" component={GroupChatRoute} />
         <Stack.Screen name="GroupInfo" component={GroupInfoRoute} />
-        <Stack.Screen name="VoiceCall" component={VoiceCallRoute} options={{ animation: "fade", gestureEnabled: false }} />
-        <Stack.Screen name="VideoCall" component={VideoCallRoute} options={{ animation: "fade", gestureEnabled: false }} />
+        <Stack.Screen name="VoiceCall" component={VoiceCallRoute} options={{ animation: navAnimation("fade"), gestureEnabled: false }} />
+        <Stack.Screen name="VideoCall" component={VideoCallRoute} options={{ animation: navAnimation("fade"), gestureEnabled: false }} />
         <Stack.Screen name="RoomPreview" component={RoomPreviewRoute} />
-        <Stack.Screen name="Room" component={RoomRoute} options={{ animation: "fade", gestureEnabled: false }} />
+        <Stack.Screen name="Room" component={RoomRoute} options={{ animation: navAnimation("fade"), gestureEnabled: false }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

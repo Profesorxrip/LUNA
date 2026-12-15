@@ -83,7 +83,12 @@
     "termsTitle": "Условия использования",
     "signOutAllTitle": "Выйти на всех устройствах",
     "signOutAllConfirm": "Этот аккаунт выйдет на всех телефонах и в браузерах, где выполнен вход. Продолжить?",
-    "versionLabel": "LUNA версия {{version}}"
+    "versionLabel": "LUNA версия {{version}}",
+    "googleLinkFailedTitle": "Не удалось привязать Google",
+    "googleLinkFailedBody": "Привязка не завершена. Попробуйте позже.",
+    "googleAlreadyUsed": "Этот аккаунт Google привязан к другому аккаунту LUNA.",
+    "googleLinkedTitle": "Google привязан",
+    "googleLinkedBody": "Теперь вы попадёте в этот аккаунт и при входе через Google."
   },
   "login": {
     "tagline": "ЛУЧШИЙ СПОСОБ СМОТРЕТЬ ВМЕСТЕ",
@@ -521,7 +526,11 @@
     "announcements": "Объявления",
     "announcementsNote": "Новости и объявления от LUNA",
     "calls": "Звонки",
-    "callsNote": "Когда тебе кто-то звонит"
+    "callsNote": "Когда тебе кто-то звонит",
+    "quietHours": "Часы тишины",
+    "quietHoursNote": "В это время уведомления не приходят",
+    "quietStart": "Начало",
+    "quietEnd": "Конец"
   },
   "roomPreview": {
     "privacyOpen": "Публичная",
@@ -733,5 +742,17 @@
   "roomDefaults": {
     "title": "Настройки комнаты",
     "note": "То, что вы выберете здесь, будет готово в каждой комнате, которую вы откроете. Громкость действует во всех комнатах, куда вы заходите. В самой комнате всё можно изменить."
+  },
+  "appearance": {
+    "title": "Внешний вид",
+    "textSize": "Размер текста",
+    "size_small": "Мелкий",
+    "size_normal": "Обычный",
+    "size_large": "Крупный",
+    "size_xlarge": "Очень крупный",
+    "previewTitle": "Пример текста",
+    "previewBody": "Выбранный размер применяется ко всему тексту в приложении.",
+    "reduceMotion": "Уменьшить движение",
+    "reduceMotionNote": "Страницы и окна появляются сразу, без скольжения"
   }
 }

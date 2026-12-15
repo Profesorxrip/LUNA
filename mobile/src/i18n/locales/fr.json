@@ -83,7 +83,12 @@
     "termsTitle": "Conditions d'utilisation",
     "signOutAllTitle": "Se déconnecter partout",
     "signOutAllConfirm": "Ce compte sera déconnecté de tous les téléphones et navigateurs où il est connecté. Continuer ?",
-    "versionLabel": "LUNA version {{version}}"
+    "versionLabel": "LUNA version {{version}}",
+    "googleLinkFailedTitle": "Impossible de lier Google",
+    "googleLinkFailedBody": "La liaison n'a pas pu être terminée. Réessaie plus tard.",
+    "googleAlreadyUsed": "Ce compte Google est lié à un autre compte LUNA.",
+    "googleLinkedTitle": "Google lié",
+    "googleLinkedBody": "Tu accèdes désormais à ce compte aussi en te connectant avec Google."
   },
   "login": {
     "tagline": "LA PLUS BELLE FAÇON DE REGARDER ENSEMBLE",
@@ -521,7 +526,11 @@
     "announcements": "Annonces",
     "announcementsNote": "Actualités et annonces de LUNA",
     "calls": "Appels",
-    "callsNote": "Quand quelqu'un t'appelle"
+    "callsNote": "Quand quelqu'un t'appelle",
+    "quietHours": "Heures de tranquillité",
+    "quietHoursNote": "Aucune notification n'arrive pendant ces heures",
+    "quietStart": "Début",
+    "quietEnd": "Fin"
   },
   "roomPreview": {
     "privacyOpen": "Public",
@@ -733,5 +742,17 @@
   "roomDefaults": {
     "title": "Réglages du salon",
     "note": "Ce que tu choisis ici est prêt dans chaque salon que tu ouvres. Les volumes s'appliquent dans tous les salons que tu rejoins. Tu peux toujours les modifier dans le salon."
+  },
+  "appearance": {
+    "title": "Apparence",
+    "textSize": "Taille du texte",
+    "size_small": "Petit",
+    "size_normal": "Normal",
+    "size_large": "Grand",
+    "size_xlarge": "Très grand",
+    "previewTitle": "Exemple de texte",
+    "previewBody": "La taille choisie s'applique à tous les textes de l'application.",
+    "reduceMotion": "Réduire les animations",
+    "reduceMotionNote": "Les pages et fenêtres s'affichent instantanément, sans glisser"
   }
 }

@@ -83,7 +83,12 @@
     "termsTitle": "Hizmet Koşulları",
     "signOutAllTitle": "Tüm Cihazlardan Çık",
     "signOutAllConfirm": "Bu hesap, giriş yapılmış bütün telefon ve tarayıcılardan çıkış yapacak. Devam edilsin mi?",
-    "versionLabel": "LUNA sürüm {{version}}"
+    "versionLabel": "LUNA sürüm {{version}}",
+    "googleLinkFailedTitle": "Google bağlanamadı",
+    "googleLinkFailedBody": "Bağlama tamamlanamadı. Biraz sonra tekrar dene.",
+    "googleAlreadyUsed": "Bu Google hesabı başka bir LUNA hesabına bağlı.",
+    "googleLinkedTitle": "Google bağlandı",
+    "googleLinkedBody": "Artık Google ile girdiğinde de bu hesabına ulaşırsın."
   },
   "login": {
     "tagline": "BİRLİKTE İZLEMENİN EN GÜZEL HALİ",
@@ -579,7 +584,11 @@
     "announcements": "Duyurular",
     "announcementsNote": "LUNA'dan yenilik ve duyurular",
     "calls": "Aramalar",
-    "callsNote": "Biri seni aradığında"
+    "callsNote": "Biri seni aradığında",
+    "quietHours": "Rahatsız Etme Saatleri",
+    "quietHoursNote": "Bu saatler arasında hiçbir bildirim gelmez",
+    "quietStart": "Başlangıç",
+    "quietEnd": "Bitiş"
   },
   "roomPreview": {
     "privacyOpen": "Herkese Açık",
@@ -798,5 +807,17 @@
   "roomDefaults": {
     "title": "Oda Ayarları",
     "note": "Burada seçtiklerin, açtığın her odada hazır gelir. Ses seviyeleri girdiğin bütün odalarda geçerlidir. Odanın içinde yine değiştirebilirsin."
+  },
+  "appearance": {
+    "title": "Görünüm",
+    "textSize": "Yazı Büyüklüğü",
+    "size_small": "Küçük",
+    "size_normal": "Normal",
+    "size_large": "Büyük",
+    "size_xlarge": "Çok Büyük",
+    "previewTitle": "Örnek yazı",
+    "previewBody": "Seçtiğin büyüklük uygulamadaki bütün yazılara uygulanır.",
+    "reduceMotion": "Hareketi Azalt",
+    "reduceMotionNote": "Sayfa geçişleri ve açılan pencereler kayarak değil, anında gelir"
   }
 }

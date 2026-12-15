@@ -83,7 +83,12 @@
     "termsTitle": "Mercên Karûbarê",
     "signOutAllTitle": "Ji Hemû Cîhazan Derkeve",
     "signOutAllConfirm": "Ev hesab dê ji hemû telefon û gerokên ku tê de têketî ye derkeve. Bidome?",
-    "versionLabel": "LUNA guherto {{version}}"
+    "versionLabel": "LUNA guherto {{version}}",
+    "googleLinkFailedTitle": "Google nehat girêdan",
+    "googleLinkFailedBody": "Girêdan temam nebû. Piştî demekê dîsa biceribîne.",
+    "googleAlreadyUsed": "Ev hesabê Google bi hesabekî din ê LUNA ve girêdayî ye.",
+    "googleLinkedTitle": "Google hat girêdan",
+    "googleLinkedBody": "Êdî gava tu bi Google têkevî jî tu digihîjî vî hesabî."
   },
   "login": {
     "tagline": "ÇÊTIRÎN AWAYÊ TEMAŞEKIRINA BI HEV RE",
@@ -521,7 +526,11 @@
     "announcements": "Ragihandin",
     "announcementsNote": "Nûçe û ragihandinên ji LUNA",
     "calls": "Lêgerîn",
-    "callsNote": "Dema kesek li te digere"
+    "callsNote": "Dema kesek li te digere",
+    "quietHours": "Saetên Bêdengiyê",
+    "quietHoursNote": "Di navbera van saetan de tu agahdarî nayê",
+    "quietStart": "Destpêk",
+    "quietEnd": "Dawî"
   },
   "roomPreview": {
     "privacyOpen": "Vekirî ji Hemûyan re",
@@ -733,5 +742,17 @@
   "roomDefaults": {
     "title": "Mîhengên Odeyê",
     "note": "Tiştên ku tu li vir hildibijêrî di her odeya ku tu vedikî de amade ne. Astên deng di hemû odeyên ku tu dikevî de derbas dibin. Tu dikarî di hundirê odeyê de dîsa biguherînî."
+  },
+  "appearance": {
+    "title": "Xuyang",
+    "textSize": "Mezinahiya Nivîsê",
+    "size_small": "Biçûk",
+    "size_normal": "Asayî",
+    "size_large": "Mezin",
+    "size_xlarge": "Pir Mezin",
+    "previewTitle": "Nivîsa mînak",
+    "previewBody": "Mezinahiya ku tu hildibijêrî li hemû nivîsên sepanê tê sepandin.",
+    "reduceMotion": "Tevgerê Kêm Bike",
+    "reduceMotionNote": "Rûpel û pencere di cih de tên, bêyî şemitînê"
   }
 }

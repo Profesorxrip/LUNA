@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
-import { UserPlus, MessageCircle, Phone, DoorOpen, Heart, Megaphone } from "lucide-react-native";
+import { UserPlus, MessageCircle, Phone, DoorOpen, Heart, Megaphone, Moon } from "lucide-react-native";
 import Icon from "../components/Icon";
 import { triggerHaptic } from "../utils/haptics";
 import { upper } from "../utils/upper";
@@ -11,6 +11,10 @@ import {
   isNotificationCategoryEnabled,
   loadNotificationPrefsFromServer,
   setNotificationCategoryEnabled,
+  QuietHours,
+  DEFAULT_QUIET_HOURS,
+  loadQuietHours,
+  saveQuietHours,
 } from "../utils/notificationSettings";
 import { showAlert } from "../components/CustomAlert";
 
@@ -20,6 +24,9 @@ const PILL_TRACK_ON = "#38BDF8";
 interface Props {
   onBack: () => void;
 }
+
+// 00:00, 00:30, ... 23:30
+const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 
 const CATEGORIES: { key: NotificationCategory; icon: React.ReactNode; titleKey: string; noteKey: string }[] = [
   { key: "friendRequests", icon: <UserPlus size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, titleKey: "notifications.friendRequests", noteKey: "notifications.friendRequestsNote" },
@@ -47,6 +54,34 @@ export default function NotificationSettingsScreen({ onBack }: Props) {
       if (server) setValues(server);
     })();
   }, []);
+
+  // Rahatsiz etme saatleri: bu aralikta hicbir bildirim gelmez (sunucu
+  // gondermez, bkz. migration 0064). Saat secimi yarim saatlik liste.
+  const [quiet, setQuiet] = useState<QuietHours>(DEFAULT_QUIET_HOURS);
+  const quietRef = useRef<QuietHours>(DEFAULT_QUIET_HOURS);
+  const [pickerFor, setPickerFor] = useState<"start" | "end" | null>(null);
+
+  useEffect(() => {
+    loadQuietHours().then((q) => {
+      if (!q) return;
+      quietRef.current = q;
+      setQuiet(q);
+    });
+  }, []);
+
+  function applyQuiet(patch: Partial<QuietHours>) {
+    triggerHaptic();
+    const previous = quietRef.current;
+    const next = { ...previous, ...patch };
+    quietRef.current = next;
+    setQuiet(next);
+    saveQuietHours(next).then((ok) => {
+      if (ok) return;
+      quietRef.current = previous;
+      setQuiet(previous);
+      showAlert(t("userProfile.historySaveFailed"));
+    });
+  }
 
   function toggle(category: NotificationCategory) {
     triggerHaptic();
@@ -84,7 +119,57 @@ export default function NotificationSettingsScreen({ onBack }: Props) {
             </TouchableOpacity>
           );
         })}
+        <View style={styles.divider} />
+        <TouchableOpacity style={styles.row} activeOpacity={0.8} onPress={() => applyQuiet({ enabled: !quiet.enabled })}>
+          <View style={styles.rowIcon}>
+            <Moon size={26} color={ROW_ICON_COLOR} strokeWidth={2} />
+          </View>
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle}>{t("notifications.quietHours")}</Text>
+            <Text style={styles.rowNote}>{t("notifications.quietHoursNote")}</Text>
+          </View>
+          <View style={[styles.pillTrack, quiet.enabled && styles.pillTrackOn]}>
+            <View style={[styles.pillThumb, quiet.enabled ? styles.pillThumbOn : styles.pillThumbOff]} />
+          </View>
+        </TouchableOpacity>
+        {quiet.enabled && (
+          <View style={styles.timeRow}>
+            <TouchableOpacity style={styles.timeBox} activeOpacity={0.8} onPress={() => setPickerFor("start")}>
+              <Text style={styles.timeLabel}>{t("notifications.quietStart")}</Text>
+              <Text style={styles.timeValue}>{quiet.start}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.timeBox} activeOpacity={0.8} onPress={() => setPickerFor("end")}>
+              <Text style={styles.timeLabel}>{t("notifications.quietEnd")}</Text>
+              <Text style={styles.timeValue}>{quiet.end}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </ScrollView>
+      <Modal visible={pickerFor !== null} transparent animationType="fade" onRequestClose={() => setPickerFor(null)}>
+        <TouchableOpacity style={styles.pickerBackdrop} activeOpacity={1} onPress={() => setPickerFor(null)}>
+          <TouchableOpacity style={styles.pickerCard} activeOpacity={1} onPress={() => {}}>
+            <Text style={styles.pickerTitle}>{pickerFor === "end" ? t("notifications.quietEnd") : t("notifications.quietStart")}</Text>
+            <ScrollView style={styles.pickerList} showsVerticalScrollIndicator={false}>
+              {TIME_OPTIONS.map((time) => {
+                const selected = pickerFor !== null && quiet[pickerFor] === time;
+                return (
+                  <TouchableOpacity
+                    key={time}
+                    style={[styles.pickerItem, selected && styles.pickerItemSelected]}
+                    onPress={() => {
+                      const field = pickerFor;
+                      setPickerFor(null);
+                      if (field) applyQuiet({ [field]: time });
+                    }}
+                  >
+                    <Text style={[styles.pickerItemText, selected && styles.pickerItemTextSelected]}>{time}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 }
@@ -114,4 +199,17 @@ const styles = StyleSheet.create({
   pillThumb: { position: "absolute", width: 20, height: 20, borderRadius: 10, backgroundColor: "#FFFFFF" },
   pillThumbOff: { left: 3 },
   pillThumbOn: { right: 3 },
+  divider: { height: 1, backgroundColor: "rgba(255,255,255,0.12)", marginVertical: 10 },
+  timeRow: { flexDirection: "row", gap: 12, marginLeft: 46, marginTop: 4 },
+  timeBox: { flex: 1, backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
+  timeLabel: { color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: "600" },
+  timeValue: { color: "#FFFFFF", fontSize: 22, fontWeight: "800", marginTop: 2 },
+  pickerBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center" },
+  pickerCard: { width: 240, maxHeight: 420, backgroundColor: "#122238", borderRadius: 20, paddingVertical: 16 },
+  pickerTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "800", textAlign: "center", marginBottom: 8 },
+  pickerList: { flexGrow: 0 },
+  pickerItem: { paddingVertical: 11, alignItems: "center" },
+  pickerItemSelected: { backgroundColor: "rgba(56,189,248,0.18)" },
+  pickerItemText: { color: "rgba(255,255,255,0.75)", fontSize: 17, fontWeight: "600" },
+  pickerItemTextSelected: { color: "#38BDF8", fontWeight: "800" },
 });
