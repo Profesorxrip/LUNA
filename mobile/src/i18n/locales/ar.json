@@ -69,7 +69,21 @@
     "deleteAccountConfirm": "لا يمكن التراجع عن هذا الإجراء. هل أنت متأكد من المتابعة؟",
     "deleteAccountFailed": "تعذّر حذف الحساب، حاول مرة أخرى.",
     "signOutTitle": "تسجيل الخروج",
-    "signOutConfirm": "هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟"
+    "signOutConfirm": "هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟",
+    "adultConfirmTitle": "تأكيد العمر",
+    "adultConfirmMessage": "يجب أن يكون عمرك أكثر من 18 عامًا لعرض محتوى البالغين. هل تؤكد أن عمرك أكثر من 18 عامًا؟",
+    "adultConfirmYes": "أؤكد",
+    "dataSaverTitle": "توفير البيانات",
+    "clearCacheTitle": "مسح الذاكرة المؤقتة",
+    "clearCacheEmpty": "لا توجد ملفات مؤقتة لمسحها.",
+    "clearCacheConfirm": "سيتم حذف {{size}} من الملفات المؤقتة على هذا الهاتف. لن يتأثر حسابك أو رسائلك أو إعداداتك.",
+    "clearCacheAction": "مسح",
+    "clearCacheDone": "تم تحرير {{size}}.",
+    "privacyPolicyTitle": "سياسة الخصوصية",
+    "termsTitle": "شروط الخدمة",
+    "signOutAllTitle": "الخروج من كل الأجهزة",
+    "signOutAllConfirm": "سيتم تسجيل خروج هذا الحساب من جميع الهواتف والمتصفحات المسجَّل فيها. هل تريد المتابعة؟",
+    "versionLabel": "LUNA الإصدار {{version}}"
   },
   "login": {
     "tagline": "أجمل طريقة للمشاهدة معًا",
@@ -505,7 +519,9 @@
     "postActivity": "تفاعل المنشورات",
     "postActivityNote": "عندما يعجب أحدهم بمنشورك أو يعلق عليه",
     "announcements": "الإعلانات",
-    "announcementsNote": "أخبار وإعلانات من LUNA"
+    "announcementsNote": "أخبار وإعلانات من LUNA",
+    "calls": "المكالمات",
+    "callsNote": "عندما يتصل بك أحد"
   },
   "roomPreview": {
     "privacyOpen": "عام",
@@ -691,5 +707,31 @@
     "create": "إنشاء",
     "profile": "الملف الشخصي",
     "settings": "الإعدادات"
+  },
+  "privacySettings": {
+    "title": "الخصوصية",
+    "hideLocation": "إخفاء الموقع",
+    "hideLocationNote": "عند التفعيل لا تُحفظ مدينتك ولا تظهر على خريطة الغرفة",
+    "onlineStatus": "حالة الاتصال",
+    "onlineStatusNote": "عند التفعيل يستطيع الآخرون رؤية أنك متصل",
+    "readReceipts": "إشعار القراءة",
+    "readReceiptsNote": "عند الإيقاف لا يرى الطرف الآخر أنك قرأت رسالته",
+    "messages": "الرسائل",
+    "messagesNote": "من يمكنه إرسال رسائل خاصة إليك",
+    "calls": "المكالمات",
+    "callsNote": "من يمكنه الاتصال بك صوتيًا أو بالفيديو",
+    "invites": "الدعوات",
+    "invitesNote": "من يمكنه إرسال طلبات الصداقة ودعوات الغرف إليك",
+    "blockedNote": "عرض الأشخاص المحظورين وإلغاء حظرهم",
+    "exportTitle": "تنزيل بياناتي",
+    "exportNote": "ملفك الشخصي ومنشوراتك والرسائل التي أرسلتها في ملف واحد",
+    "exportFailed": "تعذّر تجهيز بياناتك، حاول مرة أخرى.",
+    "exportDone": "تم تنزيل بياناتك.",
+    "policy": "سياسة الخصوصية",
+    "terms": "شروط الخدمة"
+  },
+  "roomDefaults": {
+    "title": "إعدادات الغرفة",
+    "note": "ما تختاره هنا يكون جاهزًا في كل غرفة تفتحها. مستويات الصوت تُطبَّق في كل غرفة تدخلها. يمكنك تغييرها داخل الغرفة أيضًا."
   }
 }

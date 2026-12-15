@@ -10,6 +10,34 @@ import { getSocket } from "./socket";
  * TokenEmitter'in kendi kurulumu sirasinda) firlatiyor, bu yuzden modulu
  * hic require ETMEDEN once Expo Go olup olmadigini kontrol ediyoruz - oyle
  * ise push kaydini en basta, sessizce atliyoruz. */
+// Bu telefonun sunucuya kaydedilen son push token'i - cikis yaparken
+// silinir ki cikis yapilan hesabin bildirimleri bu telefona gelmeye devam
+// etmesin (bkz. unregisterPushTokenForSignOut).
+let lastPushToken: string | null = null;
+
+/** Cikis yapmadan ONCE cagrilir: bu telefonun push token'ini sunucudan
+ * siler. Sunucu cevap vermese bile en fazla 3 sn bekler, cikisi engellemez. */
+export async function unregisterPushTokenForSignOut(): Promise<void> {
+  let token = lastPushToken;
+  if (!token && Platform.OS !== "web" && !(Platform.OS === "android" && isRunningInExpoGo())) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const Notifications = require("expo-notifications");
+      const { status } = await Notifications.getPermissionsAsync();
+      if (status === "granted") token = (await Notifications.getExpoPushTokenAsync()).data;
+    } catch {
+      // token alinamadi - silinecek bir sey yok
+    }
+  }
+  if (!token) return;
+  const socket = getSocket();
+  if (!socket.connected) return;
+  await new Promise<void>((resolve) => {
+    socket.timeout(3000).emit("push:unregisterToken", { token }, () => resolve());
+  });
+  lastPushToken = null;
+}
+
 export async function registerForPushNotifications(): Promise<void> {
   if (Platform.OS === "android" && isRunningInExpoGo()) {
     console.log("Push bildirimleri Expo Go'da (Android, SDK 53+) desteklenmiyor - development build gerekiyor.");
@@ -51,6 +79,7 @@ export async function registerForPushNotifications(): Promise<void> {
     const token = tokenResponse.data;
     const platform = Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "web";
 
+    lastPushToken = token;
     getSocket().emit("push:registerToken", { token, platform }, (res: any) => {
       if (!res?.ok) console.log("Push token sunucuya kaydedilemedi.");
     });

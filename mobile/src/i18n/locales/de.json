@@ -69,7 +69,21 @@
     "deleteAccountConfirm": "Dies kann nicht rückgängig gemacht werden. Möchtest du wirklich fortfahren?",
     "deleteAccountFailed": "Konto konnte nicht gelöscht werden, bitte versuche es erneut.",
     "signOutTitle": "Abmelden",
-    "signOutConfirm": "Möchtest du dich wirklich von deinem Konto abmelden?"
+    "signOutConfirm": "Möchtest du dich wirklich von deinem Konto abmelden?",
+    "adultConfirmTitle": "Altersbestätigung",
+    "adultConfirmMessage": "Du musst über 18 sein, um Inhalte für Erwachsene zu sehen. Bestätigst du, dass du über 18 bist?",
+    "adultConfirmYes": "Bestätigen",
+    "dataSaverTitle": "Datensparmodus",
+    "clearCacheTitle": "Cache leeren",
+    "clearCacheEmpty": "Es gibt keine temporären Dateien zum Löschen.",
+    "clearCacheConfirm": "{{size}} temporäre Dateien auf diesem Telefon werden gelöscht. Dein Konto, deine Nachrichten und Einstellungen bleiben unberührt.",
+    "clearCacheAction": "Leeren",
+    "clearCacheDone": "{{size}} freigegeben.",
+    "privacyPolicyTitle": "Datenschutzerklärung",
+    "termsTitle": "Nutzungsbedingungen",
+    "signOutAllTitle": "Überall abmelden",
+    "signOutAllConfirm": "Dieses Konto wird auf allen Telefonen und Browsern abgemeldet, auf denen es angemeldet ist. Fortfahren?",
+    "versionLabel": "LUNA Version {{version}}"
   },
   "login": {
     "tagline": "DIE SCHÖNSTE ART, GEMEINSAM ZU SCHAUEN",
@@ -505,7 +519,9 @@
     "postActivity": "Beitragsaktivität",
     "postActivityNote": "Wenn jemand deinen Beitrag mag oder kommentiert",
     "announcements": "Ankündigungen",
-    "announcementsNote": "Neuigkeiten und Ankündigungen von LUNA"
+    "announcementsNote": "Neuigkeiten und Ankündigungen von LUNA",
+    "calls": "Anrufe",
+    "callsNote": "Wenn dich jemand anruft"
   },
   "roomPreview": {
     "privacyOpen": "Öffentlich",
@@ -691,5 +707,31 @@
     "create": "Erstellen",
     "profile": "Profil",
     "settings": "Einstellungen"
+  },
+  "privacySettings": {
+    "title": "Datenschutz",
+    "hideLocation": "Standort verbergen",
+    "hideLocationNote": "Wenn aktiv, wird deine Stadt nicht gespeichert und du erscheinst nicht auf der Raumkarte",
+    "onlineStatus": "Online-Status",
+    "onlineStatusNote": "Wenn aktiv, können andere sehen, dass du online bist",
+    "readReceipts": "Lesebestätigungen",
+    "readReceiptsNote": "Wenn aus, sieht die andere Person nicht, dass du die Nachricht gelesen hast",
+    "messages": "Nachrichten",
+    "messagesNote": "Wer dir private Nachrichten senden darf",
+    "calls": "Anrufe",
+    "callsNote": "Wer dich per Sprach- oder Videoanruf anrufen darf",
+    "invites": "Einladungen",
+    "invitesNote": "Wer dir Freundschaftsanfragen und Raumeinladungen senden darf",
+    "blockedNote": "Blockierte Personen ansehen und Blockierung aufheben",
+    "exportTitle": "Meine Daten herunterladen",
+    "exportNote": "Dein Profil, deine Beiträge und gesendeten Nachrichten in einer Datei",
+    "exportFailed": "Deine Daten konnten nicht vorbereitet werden, versuche es erneut.",
+    "exportDone": "Deine Daten wurden heruntergeladen.",
+    "policy": "Datenschutzerklärung",
+    "terms": "Nutzungsbedingungen"
+  },
+  "roomDefaults": {
+    "title": "Raumeinstellungen",
+    "note": "Was du hier auswählst, gilt für jeden Raum, den du eröffnest. Die Lautstärken gelten in jedem Raum, dem du beitrittst. Im Raum kannst du sie weiterhin ändern."
   }
 }

@@ -69,7 +69,21 @@
     "deleteAccountConfirm": "This can't be undone. Are you sure you want to continue?",
     "deleteAccountFailed": "Couldn't delete the account, please try again.",
     "signOutTitle": "Sign Out",
-    "signOutConfirm": "Are you sure you want to sign out of your account?"
+    "signOutConfirm": "Are you sure you want to sign out of your account?",
+    "adultConfirmTitle": "Age Confirmation",
+    "adultConfirmMessage": "You must be over 18 to view adult content. Do you confirm that you are over 18?",
+    "adultConfirmYes": "I confirm",
+    "dataSaverTitle": "Data Saver",
+    "clearCacheTitle": "Clear Cache",
+    "clearCacheEmpty": "There are no temporary files to clear.",
+    "clearCacheConfirm": "{{size}} of temporary files on this phone will be deleted. Your account, messages and settings are not affected.",
+    "clearCacheAction": "Clear",
+    "clearCacheDone": "{{size}} freed.",
+    "privacyPolicyTitle": "Privacy Policy",
+    "termsTitle": "Terms of Service",
+    "signOutAllTitle": "Sign Out Everywhere",
+    "signOutAllConfirm": "This account will be signed out on every phone and browser where it is signed in. Continue?",
+    "versionLabel": "LUNA version {{version}}"
   },
   "login": {
     "tagline": "THE BEST WAY TO WATCH TOGETHER",
@@ -560,7 +574,9 @@
     "postActivity": "Post Activity",
     "postActivityNote": "When someone likes or comments on your post",
     "announcements": "Announcements",
-    "announcementsNote": "News and announcements from LUNA"
+    "announcementsNote": "News and announcements from LUNA",
+    "calls": "Calls",
+    "callsNote": "When someone calls you"
   },
   "roomPreview": {
     "privacyOpen": "Public",
@@ -746,5 +762,31 @@
     "create": "Create",
     "profile": "Profile",
     "settings": "Settings"
+  },
+  "privacySettings": {
+    "title": "Privacy",
+    "hideLocation": "Hide Location",
+    "hideLocationNote": "When on, your city is not stored and you don't appear on the room map",
+    "onlineStatus": "Online Status",
+    "onlineStatusNote": "When on, others can see that you are online",
+    "readReceipts": "Read Receipts",
+    "readReceiptsNote": "When off, the other person can't see that you read their message",
+    "messages": "Messages",
+    "messagesNote": "Who can send you private messages",
+    "calls": "Calls",
+    "callsNote": "Who can voice or video call you",
+    "invites": "Invites",
+    "invitesNote": "Who can send you friend requests and room invites",
+    "blockedNote": "See the people you blocked and unblock them",
+    "exportTitle": "Download My Data",
+    "exportNote": "Your profile, posts and the messages you sent in one file",
+    "exportFailed": "Your data couldn't be prepared, try again.",
+    "exportDone": "Your data has been downloaded.",
+    "policy": "Privacy Policy",
+    "terms": "Terms of Service"
+  },
+  "roomDefaults": {
+    "title": "Room Settings",
+    "note": "What you choose here is ready in every room you open. Volume levels apply in every room you join. You can still change them inside the room."
   }
 }

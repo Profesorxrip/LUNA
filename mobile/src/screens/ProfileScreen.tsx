@@ -12,13 +12,16 @@ import {
   Link as LinkIcon,
   Crown,
   Heart,
-  MailPlus,
   Vibrate,
   Languages as LanguagesIcon,
-  MapPin,
+  SlidersHorizontal,
   Globe,
   Bell,
-  Ban,
+  Gauge,
+  Eraser,
+  ShieldCheck,
+  FileText,
+  MonitorSmartphone,
   ChartBar,
   Star,
   BookOpen,
@@ -28,6 +31,7 @@ import {
   Trash,
 } from "lucide-react-native";
 import { supabase } from "../services/supabase";
+import { unregisterPushTokenForSignOut } from "../services/notifications";
 import { getSocket, SERVER_URL } from "../services/socket";
 import Icon from "../components/Icon";
 import AdultBadge from "../components/AdultBadge";
@@ -35,22 +39,30 @@ import EmojiPickerSheet from "../components/EmojiPickerSheet";
 import { showAlert } from "../components/CustomAlert";
 import { isHapticsEnabled, setHapticsEnabled, triggerHaptic } from "../utils/haptics";
 import { isMuteOnOtherAudioEnabled, setMuteOnOtherAudioEnabled } from "../utils/audioSettings";
-import { isHideLocationEnabled, setHideLocationEnabled } from "../utils/locationSettings";
+import { isDataSaverEnabled, setDataSaverEnabled } from "../utils/dataSaver";
+import { clearAppCache, formatBytes, getCacheSizeBytes } from "../utils/cache";
 import { LANGUAGES, setAppLanguage, LanguageCode } from "../i18n";
 import { upper } from "../utils/upper";
 
 const SUPPORT_EMAIL = "destek@luna.app";
+// Uygulama surumu (app.json "expo.version") - Ayarlar'in en altinda
+// gosterilir; destek isteyen birine "hangi surum?" diye sorabilmek icin.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const APP_VERSION: string = require("../../app.json").expo.version;
 const ROW_ICON_COLOR = "#FFFFFF";
 const PILL_TRACK_ON = "#38BDF8";
-
-type InviteRestriction = "everyone" | "friends" | "none";
 
 interface Props {
   onOpenUserProfile: () => void;
   onOpenPremium: () => void;
+  // Gizlilik AYARLARI sayfasi (konum, davetler, mesaj/arama izni, goruldu,
+  // cevrimici durumu, engellenenler - bkz. PrivacySettingsScreen.tsx).
   onOpenPrivacy: () => void;
+  onOpenRoomDefaults: () => void;
+  // Yasal metinler (Gizlilik Politikasi / Hizmet Kosullari).
+  onOpenPrivacyPolicy: () => void;
+  onOpenTerms: () => void;
   onOpenNotifications: () => void;
-  onOpenBlocked: () => void;
   onOpenStats: () => void;
   onOpenBackgroundInfo: () => void;
 }
@@ -72,8 +84,10 @@ export default function ProfileScreen({
   onOpenUserProfile,
   onOpenPremium,
   onOpenPrivacy,
+  onOpenRoomDefaults,
+  onOpenPrivacyPolicy,
+  onOpenTerms,
   onOpenNotifications,
-  onOpenBlocked,
   onOpenStats,
   onOpenBackgroundInfo,
 }: Props) {
@@ -85,11 +99,6 @@ export default function ProfileScreen({
   // kullanan ortak bilesen) DiscoverScreen'deki rozetle birebir ayni
   // fontla cizilsin (bkz. DiscoverScreen.tsx ayni ikili useFonts).
   const [fontsLoaded] = useFonts({ BebasNeue_400Regular, Inter_700Bold, Rubik_700Bold });
-  const INVITE_OPTIONS: { key: InviteRestriction; label: string }[] = [
-    { key: "everyone", label: t("profile.inviteEveryone") },
-    { key: "friends", label: t("profile.inviteFriends") },
-    { key: "none", label: t("profile.inviteNone") },
-  ];
   const [languageSheetVisible, setLanguageSheetVisible] = useState(false);
   const [languageAnchor, setLanguageAnchor] = useState<{ top: number; right: number } | null>(null);
   const languageRowRef = useRef<View>(null);
@@ -106,15 +115,11 @@ export default function ProfileScreen({
 
   const [quickReaction, setQuickReaction] = useState("❤️");
   const [emojiSheetVisible, setEmojiSheetVisible] = useState(false);
-  const [inviteSheetVisible, setInviteSheetVisible] = useState(false);
-  const [inviteAnchor, setInviteAnchor] = useState<{ top: number; right: number } | null>(null);
-  const inviteRowRef = useRef<View>(null);
-  const [inviteRestriction, setInviteRestriction] = useState<InviteRestriction>("everyone");
-  const [hideAdult, setHideAdult] = useState(false);
+  const [hideAdult, setHideAdult] = useState(true);
   const [haptics, setHaptics] = useState(false);
   const [autoTranslate, setAutoTranslate] = useState(false);
   const [muteOnOtherAudio, setMuteOnOtherAudio] = useState(false);
-  const [hideLocation, setHideLocation] = useState(true);
+  const [dataSaver, setDataSaver] = useState(false);
   const [diagnosticsVisible, setDiagnosticsVisible] = useState(false);
   const [diagnostics, setDiagnostics] = useState<DiagnosticResult[]>([]);
 
@@ -132,7 +137,7 @@ export default function ProfileScreen({
       supabase
         .from("profiles")
         .select(
-          "name,handle,avatar_url,default_auto_translate,default_reaction_emoji,invite_restriction,hide_adult_content,is_premium"
+          "name,handle,avatar_url,default_auto_translate,default_reaction_emoji,hide_adult_content,is_premium"
         )
         .eq("id", userId)
         .maybeSingle()
@@ -143,7 +148,6 @@ export default function ProfileScreen({
           if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
           setAutoTranslate(profile.default_auto_translate === true);
           if (profile.default_reaction_emoji) setQuickReaction(profile.default_reaction_emoji);
-          if (profile.invite_restriction) setInviteRestriction(profile.invite_restriction as InviteRestriction);
           setHideAdult(profile.hide_adult_content === true);
           setIsPremium(profile.is_premium === true);
         });
@@ -156,7 +160,7 @@ export default function ProfileScreen({
   useEffect(() => {
     isHapticsEnabled().then(setHaptics);
     isMuteOnOtherAudioEnabled().then(setMuteOnOtherAudio);
-    isHideLocationEnabled().then(setHideLocation);
+    isDataSaverEnabled().then(setDataSaver);
   }, []);
 
   function applyHaptics(next: boolean) {
@@ -172,28 +176,23 @@ export default function ProfileScreen({
     setMuteOnOtherAudioEnabled(next);
   }
 
-  // "Konumu Gizle" artik GERCEK: acikken (varsayilan) RoomScreen'deki oda
-  // haritasi GPS konumunu hic istemez/gondermez (bkz. src/utils/locationSettings.ts).
-  function applyHideLocation(next: boolean) {
-    setHideLocation(next);
-    setHideLocationEnabled(next);
-    // Sunucu artik "Yakindakiler" eslesmesi icin de bu tercihi biliyor
-    // (bkz. server/src/index.ts profile:hideLocation).
-    getSocket().emit("profile:hideLocation", { enabled: next }, () => {});
-  }
-
-  // "Davetleri Kisitla" artik GERCEK: sunucuda send_friend_request/send_dm
-  // RPC'leri (bkz. migration 0013) bu degere gore yeni arkadaslik
-  // isteklerini ve/veya DM'leri reddediyor.
-  function applyInviteRestriction(next: InviteRestriction) {
-    setInviteRestriction(next);
-    if (myUserId) supabase.from("profiles").update({ invite_restriction: next }).eq("id", myUserId);
-  }
-
   // "Yetiskin Icerigini Gizle" artik GERCEK: sunucuya (soket uzerinden,
   // DOGRUDAN supabase degil) bildiriyoruz ki Discover listesini ANINDA
   // kisisellestirsin (bkz. server/src/index.ts profile:hideAdultContent).
   function applyHideAdultContent(next: boolean) {
+    // Acmadan (gostermeden) once yas onayi - magazalar +18 icerik icin
+    // bunu ister. Gizlemek icin onay gerekmez.
+    if (!next) {
+      showAlert(t("profile.adultConfirmTitle"), t("profile.adultConfirmMessage"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("profile.adultConfirmYes"), onPress: () => saveHideAdultContent(false) },
+      ]);
+      return;
+    }
+    saveHideAdultContent(true);
+  }
+
+  function saveHideAdultContent(next: boolean) {
     setHideAdult(next);
     getSocket().emit("profile:hideAdultContent", { enabled: next }, () => {});
   }
@@ -281,10 +280,71 @@ export default function ProfileScreen({
     showAlert(label, t("profile.comingSoon"));
   }
 
+  // Cikista ONCE bu telefonun push token'i sunucudan silinir - yoksa cikis
+  // yapilan hesabin mesaj bildirimleri bu telefona gelmeye devam ederdi.
+  // En fazla 4 sn beklenir, cikis hicbir zaman takilmaz.
+  async function signOutAndUnregisterPush() {
+    await Promise.race([
+      unregisterPushTokenForSignOut().catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]);
+    supabase.auth.signOut();
+  }
+
+  // "Veri Tasarrufu" - cihaz bazli; acikken odadaki video dusuk kalitede
+  // baslar (bkz. src/utils/dataSaver.ts, RoomScreen.tsx).
+  function applyDataSaver(next: boolean) {
+    setDataSaver(next);
+    setDataSaverEnabled(next);
+  }
+
+  // "Onbellegi Temizle" - telefondaki GECICI dosyalari siler (bkz.
+  // src/utils/cache.ts). Hesap/mesajlar/ayarlar etkilenmez.
+  function handleClearCache() {
+    const size = getCacheSizeBytes();
+    if (size <= 0) {
+      showAlert(t("profile.clearCacheTitle"), t("profile.clearCacheEmpty"));
+      return;
+    }
+    showAlert(t("profile.clearCacheTitle"), t("profile.clearCacheConfirm", { size: formatBytes(size) }), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("profile.clearCacheAction"),
+        style: "destructive",
+        onPress: () => {
+          const freed = clearAppCache();
+          showAlert(t("profile.clearCacheTitle"), t("profile.clearCacheDone", { size: formatBytes(freed) }));
+        },
+      },
+    ]);
+  }
+
+  // "Tum Cihazlardan Cik" - bu hesabin BUTUN telefon/tarayicilardaki
+  // oturumlarini kapatir (Supabase "global" cikis) ve hepsinin push
+  // token'larini siler (bkz. server "push:unregisterAll").
+  function handleSignOutEverywhere() {
+    showAlert(t("profile.signOutAllTitle"), t("profile.signOutAllConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("profile.signOutTitle"),
+        style: "destructive",
+        onPress: async () => {
+          const socket = getSocket();
+          if (socket.connected) {
+            await new Promise<void>((resolve) => socket.timeout(4000).emit("push:unregisterAll", {}, () => resolve()));
+          }
+          const { error } = await supabase.auth.signOut({ scope: "global" });
+          // Sunucuya ulasilamazsa en azindan BU cihazdan cikis yap.
+          if (error) supabase.auth.signOut();
+        },
+      },
+    ]);
+  }
+
   function handleSignOut() {
     showAlert(t("profile.signOutTitle"), t("profile.signOutConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("profile.signOutTitle"), style: "destructive", onPress: () => supabase.auth.signOut() },
+      { text: t("profile.signOutTitle"), style: "destructive", onPress: () => signOutAndUnregisterPush() },
     ]);
   }
 
@@ -347,19 +407,6 @@ export default function ProfileScreen({
           title={t("profile.quickReactionTitle")}
           onPress={() => setEmojiSheetVisible(true)}
         />
-        <View ref={inviteRowRef} collapsable={false}>
-          <ChevronRow
-            icon={<MailPlus size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
-            title={t("profile.restrictInvitesTitle")}
-            onPress={() => {
-              inviteRowRef.current?.measureInWindow((x, y, width, height) => {
-                const screenWidth = Dimensions.get("window").width;
-                setInviteAnchor({ top: y + height + 6, right: screenWidth - (x + width) });
-                setInviteSheetVisible(true);
-              });
-            }}
-          />
-        </View>
         <SwitchRow
           icon={<AdultBadge size={34} color={ROW_ICON_COLOR} />}
           title={t("profile.hideAdultTitle")}
@@ -372,11 +419,12 @@ export default function ProfileScreen({
           value={haptics}
           onValueChange={applyHaptics}
         />
-        <SwitchRow
-          icon={<LanguagesIcon size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
-          title={t("profile.autoTranslateTitle")}
-          value={autoTranslate}
-          onValueChange={applyAutoTranslate}
+        {/* "Ceviri" anahtari artik bu sayfanin icinde (odadaki ayarlar
+            panelinin aynisi, bkz. RoomDefaultsScreen.tsx). */}
+        <ChevronRow
+          icon={<SlidersHorizontal size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
+          title={t("roomDefaults.title")}
+          onPress={onOpenRoomDefaults}
         />
         <SwitchRow
           icon={<Icon name="sesKapali1" size={30} color={ROW_ICON_COLOR} />}
@@ -385,10 +433,10 @@ export default function ProfileScreen({
           onValueChange={applyMuteOnOtherAudio}
         />
         <SwitchRow
-          icon={<MapPin size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
-          title={t("profile.hideLocationTitle")}
-          value={hideLocation}
-          onValueChange={applyHideLocation}
+          icon={<Gauge size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
+          title={t("profile.dataSaverTitle")}
+          value={dataSaver}
+          onValueChange={applyDataSaver}
         />
         <View ref={languageRowRef} collapsable={false}>
           <ChevronRow
@@ -405,8 +453,8 @@ export default function ProfileScreen({
         </View>
         <ChevronRow icon={<LockClosedIcon size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.privacyTitle")} onPress={onOpenPrivacy} />
         <ChevronRow icon={<Bell size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.notificationsTitle")} onPress={onOpenNotifications} />
-        <ChevronRow icon={<Ban size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.blockedTitle")} onPress={onOpenBlocked} />
         <ChevronRow icon={<ChartBar size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.statsTitle")} onPress={onOpenStats} />
+        <ChevronRow icon={<Eraser size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.clearCacheTitle")} onPress={handleClearCache} />
         <GradientDivider />
 
         <SectionHeader title={t("profile.sectionFeedback")} fontsLoaded={fontsLoaded} />
@@ -418,6 +466,13 @@ export default function ProfileScreen({
         <ChevronRow icon={<MessageCircle size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.contactTitle")} onPress={handleContactUs} />
         <ChevronRow icon={<Activity size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.diagnosticsRun")} onPress={runDiagnostics} />
         <ChevronRow icon={<RadioTower size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.backgroundTitle")} onPress={onOpenBackgroundInfo} />
+        <ChevronRow icon={<ShieldCheck size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.privacyPolicyTitle")} onPress={onOpenPrivacyPolicy} />
+        <ChevronRow icon={<FileText size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.termsTitle")} onPress={onOpenTerms} />
+        <ChevronRow
+          icon={<MonitorSmartphone size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
+          title={t("profile.signOutAllTitle")}
+          onPress={handleSignOutEverywhere}
+        />
         <ChevronRow
           icon={<Trash size={30} color="#FF8A8A" strokeWidth={2} />}
           title={t("profile.deleteAccountTitle")}
@@ -431,6 +486,7 @@ export default function ProfileScreen({
             <Text style={styles.signOutText}>{upper(t("profile.signOutTitle"))}</Text>
           </TouchableOpacity>
         </LinearGradient>
+        <Text style={styles.versionText}>{t("profile.versionLabel", { version: APP_VERSION })}</Text>
       </ScrollView>
 
       <EmojiPickerSheet
@@ -439,34 +495,6 @@ export default function ProfileScreen({
         onSelect={selectQuickReaction}
         onClose={() => setEmojiSheetVisible(false)}
       />
-
-      <Modal visible={inviteSheetVisible} transparent animationType="fade" onRequestClose={() => setInviteSheetVisible(false)} statusBarTranslucent>
-        <TouchableOpacity style={styles.anchoredOverlay} activeOpacity={1} onPress={() => setInviteSheetVisible(false)}>
-          <TouchableOpacity
-            activeOpacity={1}
-            style={[
-              styles.optionSheet,
-              styles.popoverSheet,
-              styles.anchoredSheet,
-              inviteAnchor && { top: inviteAnchor.top, right: inviteAnchor.right },
-            ]}
-          >
-            {INVITE_OPTIONS.map((opt) => (
-              <TouchableOpacity
-                key={opt.key}
-                style={[styles.optionRow, styles.popoverOptionRow, opt.key === inviteRestriction && styles.popoverOptionRowActive]}
-                onPress={() => {
-                  triggerHaptic();
-                  applyInviteRestriction(opt.key);
-                  setInviteSheetVisible(false);
-                }}
-              >
-                <Text style={[styles.optionRowText, opt.key === inviteRestriction && styles.optionRowTextActive]}>{opt.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
 
       <Modal
         visible={languageSheetVisible}
@@ -745,5 +773,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: "center",
   },
+  versionText: { color: "rgba(255,255,255,0.45)", fontSize: 12.5, fontWeight: "600", textAlign: "center", marginTop: 18 },
   signOutText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800", letterSpacing: 0.2 },
 });

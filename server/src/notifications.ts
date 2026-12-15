@@ -10,9 +10,17 @@ export async function unregisterPushToken(db: SupabaseClient, token: string): Pr
   await db.from("push_tokens").delete().eq("token", token);
 }
 
+/** Bildirim turu - kullanicinin Ayarlar > Bildirimler'deki anahtarlarina
+ * karsilik gelir (bkz. migration 0060). "dm" ayrica o sohbet sessize
+ * alinmissa da bildirim gondermez. null = her zaman. */
+export type NotifyCategory = "friendRequests" | "roomInvites" | "postActivity" | "announcements" | "calls" | "dm" | "group" | null;
+
 /** Hedef kullanicinin push token'larini getirir - sadece cagiran ile
  * gercek bir iliskisi varsa (bkz. migration'daki get_push_tokens_for_user). */
-async function tokensFor(db: SupabaseClient, targetUserId: string): Promise<string[]> {
+async function tokensFor(db: SupabaseClient, targetUserId: string, category: NotifyCategory): Promise<string[]> {
+  const res = await db.rpc("get_push_tokens_for_notification", { target: targetUserId, p_category: category });
+  if (!res.error) return (res.data as string[]) || [];
+  // Migration 0060 henuz uygulanmadiysa eski fonksiyona dus.
   const { data, error } = await db.rpc("get_push_tokens_for_user", { target: targetUserId });
   if (error || !data) return [];
   return data as string[];
@@ -44,9 +52,10 @@ export async function notifyIfOffline(
   isOnline: boolean,
   title: string,
   body: string,
+  category: NotifyCategory,
   data?: Record<string, unknown>
 ): Promise<void> {
   if (isOnline) return;
-  const tokens = await tokensFor(db, targetUserId);
+  const tokens = await tokensFor(db, targetUserId, category);
   await sendExpoPush(tokens, title, body, data);
 }

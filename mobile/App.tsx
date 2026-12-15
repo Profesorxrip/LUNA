@@ -13,6 +13,7 @@ import AppBackground from "./src/components/AppBackground";
 import SplashScreen from "./src/components/SplashScreen";
 import { getSocket } from "./src/services/socket";
 import { registerForPushNotifications } from "./src/services/notifications";
+import { syncHideLocationFromServer } from "./src/utils/locationSettings";
 import { loadStoredLanguage } from "./src/i18n";
 
 // Roadmap AŞAMA 3: gercek authentication artik zorunlu. Google OAuth
@@ -95,6 +96,7 @@ export default function App() {
     if (session?.access_token) {
       getSocket().emit("user:identify", { accessToken: session.access_token });
       registerForPushNotifications();
+      if (session.user?.id) syncHideLocationFromServer(session.user.id).catch(() => {});
     }
   }, [session?.access_token]);
 

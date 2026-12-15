@@ -69,7 +69,21 @@
     "deleteAccountConfirm": "Bu işlem geri alınamaz. Devam etmek istediğine emin misin?",
     "deleteAccountFailed": "Hesap silinemedi, lütfen tekrar dene.",
     "signOutTitle": "Çıkış Yap",
-    "signOutConfirm": "Hesabından çıkmak istediğine emin misin?"
+    "signOutConfirm": "Hesabından çıkmak istediğine emin misin?",
+    "adultConfirmTitle": "Yaş Onayı",
+    "adultConfirmMessage": "Yetişkin içeriğini görebilmek için 18 yaşından büyük olmalısın. 18 yaşından büyük olduğunu onaylıyor musun?",
+    "adultConfirmYes": "Onaylıyorum",
+    "dataSaverTitle": "Veri Tasarrufu",
+    "clearCacheTitle": "Önbelleği Temizle",
+    "clearCacheEmpty": "Temizlenecek geçici dosya yok.",
+    "clearCacheConfirm": "Telefondaki {{size}} geçici dosya silinecek. Hesabın, mesajların ve ayarların etkilenmez.",
+    "clearCacheAction": "Temizle",
+    "clearCacheDone": "{{size}} yer açıldı.",
+    "privacyPolicyTitle": "Gizlilik Politikası",
+    "termsTitle": "Hizmet Koşulları",
+    "signOutAllTitle": "Tüm Cihazlardan Çık",
+    "signOutAllConfirm": "Bu hesap, giriş yapılmış bütün telefon ve tarayıcılardan çıkış yapacak. Devam edilsin mi?",
+    "versionLabel": "LUNA sürüm {{version}}"
   },
   "login": {
     "tagline": "BİRLİKTE İZLEMENİN EN GÜZEL HALİ",
@@ -563,7 +577,9 @@
     "postActivity": "Gönderi Etkileşimleri",
     "postActivityNote": "Gönderini biri beğendiğinde veya yorum yaptığında",
     "announcements": "Duyurular",
-    "announcementsNote": "LUNA'dan yenilik ve duyurular"
+    "announcementsNote": "LUNA'dan yenilik ve duyurular",
+    "calls": "Aramalar",
+    "callsNote": "Biri seni aradığında"
   },
   "roomPreview": {
     "privacyOpen": "Herkese Açık",
@@ -756,5 +772,31 @@
     "create": "Oluştur",
     "profile": "Profil",
     "settings": "Ayarlar"
+  },
+  "privacySettings": {
+    "title": "Gizlilik",
+    "hideLocation": "Konumu Gizle",
+    "hideLocationNote": "Açıkken şehrin kaydedilmez ve oda haritasında görünmezsin",
+    "onlineStatus": "Çevrimiçi Durumu",
+    "onlineStatusNote": "Açıkken başkaları çevrimiçi olduğunu görebilir",
+    "readReceipts": "Görüldü Bilgisi",
+    "readReceiptsNote": "Kapalıyken mesajı okuduğunu karşı taraf görmez",
+    "messages": "Mesajlar",
+    "messagesNote": "Sana kimler özel mesaj atabilir",
+    "calls": "Aramalar",
+    "callsNote": "Seni kimler sesli veya görüntülü arayabilir",
+    "invites": "Davetler",
+    "invitesNote": "Kimler arkadaşlık isteği ve oda daveti gönderebilir",
+    "blockedNote": "Engellediğin kişileri gör ve engeli kaldır",
+    "exportTitle": "Verilerimi İndir",
+    "exportNote": "Profilin, gönderilerin ve gönderdiğin mesajlar tek dosyada",
+    "exportFailed": "Veriler hazırlanamadı, tekrar dene.",
+    "exportDone": "Verilerin indirildi.",
+    "policy": "Gizlilik Politikası",
+    "terms": "Hizmet Koşulları"
+  },
+  "roomDefaults": {
+    "title": "Oda Ayarları",
+    "note": "Burada seçtiklerin, açtığın her odada hazır gelir. Ses seviyeleri girdiğin bütün odalarda geçerlidir. Odanın içinde yine değiştirebilirsin."
   }
 }

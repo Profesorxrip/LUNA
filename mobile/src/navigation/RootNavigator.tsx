@@ -23,6 +23,9 @@ import CreateRoomScreen from "../screens/CreateRoomScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 import PremiumScreen from "../screens/PremiumScreen";
 import PrivacyScreen from "../screens/PrivacyScreen";
+import PrivacySettingsScreen from "../screens/PrivacySettingsScreen";
+import RoomDefaultsScreen from "../screens/RoomDefaultsScreen";
+import TermsScreen from "../screens/TermsScreen";
 import NotificationSettingsScreen from "../screens/NotificationSettingsScreen";
 import BlockedUsersScreen from "../screens/BlockedUsersScreen";
 import StatsScreen from "../screens/StatsScreen";
@@ -82,7 +85,12 @@ export type RootStackParamList = {
   // KENDISI hic degismedi - sadece erisim yolu degisti.
   AppSettings: undefined;
   Premium: undefined;
+  // Privacy = Gizlilik Politikasi METNI; PrivacySettings = gizlilik
+  // AYARLARI sayfasi (bkz. PrivacySettingsScreen.tsx); Terms = Hizmet Kosullari.
   Privacy: undefined;
+  PrivacySettings: undefined;
+  RoomDefaults: undefined;
+  Terms: undefined;
   Notifications: undefined;
   Blocked: undefined;
   Stats: undefined;
@@ -298,9 +306,11 @@ function AppSettingsRoute() {
     <ProfileScreen
       onOpenUserProfile={() => navigation.navigate("MainTabs", { screen: "Profile" })}
       onOpenPremium={() => navigation.navigate("Premium")}
-      onOpenPrivacy={() => navigation.navigate("Privacy")}
+      onOpenPrivacy={() => navigation.navigate("PrivacySettings")}
+      onOpenRoomDefaults={() => navigation.navigate("RoomDefaults")}
+      onOpenPrivacyPolicy={() => navigation.navigate("Privacy")}
+      onOpenTerms={() => navigation.navigate("Terms")}
       onOpenNotifications={() => navigation.navigate("Notifications")}
-      onOpenBlocked={() => navigation.navigate("Blocked")}
       onOpenStats={() => navigation.navigate("Stats")}
       onOpenBackgroundInfo={() => navigation.navigate("BackgroundInfo")}
     />
@@ -380,6 +390,28 @@ function PremiumRoute() {
 function PrivacyRoute() {
   const navigation = useNavigation<Nav>();
   return <PrivacyScreen onBack={() => navigation.goBack()} />;
+}
+
+function RoomDefaultsRoute() {
+  const navigation = useNavigation<Nav>();
+  return <RoomDefaultsScreen onBack={() => navigation.goBack()} />;
+}
+
+function PrivacySettingsRoute() {
+  const navigation = useNavigation<Nav>();
+  return (
+    <PrivacySettingsScreen
+      onBack={() => navigation.goBack()}
+      onOpenBlocked={() => navigation.navigate("Blocked")}
+      onOpenPrivacyPolicy={() => navigation.navigate("Privacy")}
+      onOpenTerms={() => navigation.navigate("Terms")}
+    />
+  );
+}
+
+function TermsRoute() {
+  const navigation = useNavigation<Nav>();
+  return <TermsScreen onBack={() => navigation.goBack()} />;
 }
 
 function NotificationsRoute() {
@@ -822,6 +854,9 @@ export default function RootNavigator() {
         <Stack.Screen name="AppSettings" component={AppSettingsRoute} />
         <Stack.Screen name="Premium" component={PremiumRoute} options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen name="Privacy" component={PrivacyRoute} options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="PrivacySettings" component={PrivacySettingsRoute} options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="RoomDefaults" component={RoomDefaultsRoute} options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="Terms" component={TermsRoute} options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen name="Notifications" component={NotificationsRoute} options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen name="Blocked" component={BlockedRoute} options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen name="Stats" component={StatsRoute} options={{ animation: "slide_from_bottom" }} />

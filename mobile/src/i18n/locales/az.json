@@ -69,7 +69,21 @@
     "deleteAccountConfirm": "Bu geri qaytarıla bilməz. Davam etmək istədiyinizə əminsiniz?",
     "deleteAccountFailed": "Hesab silinə bilmədi, zəhmət olmasa yenidən cəhd edin.",
     "signOutTitle": "Çıxış Et",
-    "signOutConfirm": "Hesabınızdan çıxmaq istədiyinizə əminsiniz?"
+    "signOutConfirm": "Hesabınızdan çıxmaq istədiyinizə əminsiniz?",
+    "adultConfirmTitle": "Yaş Təsdiqi",
+    "adultConfirmMessage": "Böyüklər üçün məzmuna baxmaq üçün 18 yaşdan böyük olmalısan. 18 yaşdan böyük olduğunu təsdiqləyirsən?",
+    "adultConfirmYes": "Təsdiqləyirəm",
+    "dataSaverTitle": "Data Qənaəti",
+    "clearCacheTitle": "Keşi Təmizlə",
+    "clearCacheEmpty": "Təmizlənəcək müvəqqəti fayl yoxdur.",
+    "clearCacheConfirm": "Telefondakı {{size}} müvəqqəti fayl silinəcək. Hesabın, mesajların və ayarların təsirlənmir.",
+    "clearCacheAction": "Təmizlə",
+    "clearCacheDone": "{{size}} yer açıldı.",
+    "privacyPolicyTitle": "Məxfilik Siyasəti",
+    "termsTitle": "Xidmət Şərtləri",
+    "signOutAllTitle": "Bütün Cihazlardan Çıx",
+    "signOutAllConfirm": "Bu hesab daxil olunmuş bütün telefon və brauzerlərdən çıxış edəcək. Davam edilsin?",
+    "versionLabel": "LUNA versiya {{version}}"
   },
   "login": {
     "tagline": "BİRLİKDƏ İZLƏMƏNİN ƏN GÖZƏL HALI",
@@ -505,7 +519,9 @@
     "postActivity": "Paylaşım Fəaliyyəti",
     "postActivityNote": "Kimsə paylaşımını bəyəndikdə və ya şərh yazdıqda",
     "announcements": "Elanlar",
-    "announcementsNote": "LUNA-dan yeniliklər və elanlar"
+    "announcementsNote": "LUNA-dan yeniliklər və elanlar",
+    "calls": "Zənglər",
+    "callsNote": "Kimsə sənə zəng edəndə"
   },
   "roomPreview": {
     "privacyOpen": "Hamıya Açıq",
@@ -691,5 +707,31 @@
     "create": "Yarat",
     "profile": "Profil",
     "settings": "Tənzimləmələr"
+  },
+  "privacySettings": {
+    "title": "Məxfilik",
+    "hideLocation": "Məkanı Gizlət",
+    "hideLocationNote": "Açıq olanda şəhərin yadda saxlanmır və otaq xəritəsində görünmürsən",
+    "onlineStatus": "Onlayn Statusu",
+    "onlineStatusNote": "Açıq olanda başqaları onlayn olduğunu görə bilir",
+    "readReceipts": "Görüldü Məlumatı",
+    "readReceiptsNote": "Bağlı olanda mesajı oxuduğunu qarşı tərəf görmür",
+    "messages": "Mesajlar",
+    "messagesNote": "Sənə kimlər şəxsi mesaj göndərə bilər",
+    "calls": "Zənglər",
+    "callsNote": "Sənə kimlər səsli və ya görüntülü zəng edə bilər",
+    "invites": "Dəvətlər",
+    "invitesNote": "Kimlər dostluq istəyi və otaq dəvəti göndərə bilər",
+    "blockedNote": "Blokladığın şəxslərə bax və bloku götür",
+    "exportTitle": "Məlumatlarımı Yüklə",
+    "exportNote": "Profilin, paylaşımların və göndərdiyin mesajlar bir faylda",
+    "exportFailed": "Məlumatlar hazırlana bilmədi, yenidən cəhd et.",
+    "exportDone": "Məlumatların yükləndi.",
+    "policy": "Məxfilik Siyasəti",
+    "terms": "Xidmət Şərtləri"
+  },
+  "roomDefaults": {
+    "title": "Otaq Ayarları",
+    "note": "Burada seçdiklərin açdığın hər otaqda hazır gəlir. Səs səviyyələri girdiyin bütün otaqlarda keçərlidir. Otağın içində yenə dəyişə bilərsən."
   }
 }

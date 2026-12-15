@@ -42,6 +42,7 @@ import FriendsScreen from "./FriendsScreen";
 import LunaLogo from "../components/LunaLogo";
 import RoomCover from "../components/RoomCover";
 import RoomSettingsSheet from "../components/RoomSettingsSheet";
+import { getDefaultVolumes } from "../utils/roomDefaults";
 import VideoSettingsSheet from "../components/VideoSettingsSheet";
 import MessageOptionsSheet from "../components/MessageOptionsSheet";
 import ProfileOptionsSheet, { ProfileOptionsTarget } from "../components/ProfileOptionsSheet";
@@ -83,6 +84,7 @@ import { showAlert } from "../components/CustomAlert";
 import { shareNearbyLocation } from "../utils/nearbyLocation";
 import { isHideLocationEnabled } from "../utils/locationSettings";
 import { isMuteOnOtherAudioEnabled, setMuteOnOtherAudioEnabled } from "../utils/audioSettings";
+import { isDataSaverEnabled, DATA_SAVER_QUALITY } from "../utils/dataSaver";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { addToBlankPlaylist, removeFromBlankPlaylist } from "../utils/blankPlaylist";
 import { markMediaWatched } from "../utils/watchedMedia";
@@ -1378,6 +1380,26 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     if (subtitlesEnabled) playerRef.current?.setSubtitlesEnabled(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.playback.source?.url]);
+  // Ayarlar > "Veri Tasarrufu" acikken video dusuk kalitede (360p) baslar -
+  // kullanici Video Ayarlari'ndan bu video icin yine yukseltebilir (o zaman
+  // secimi gecerli olur, bu efekt bir daha ezmez).
+  useEffect(() => {
+    let cancelled = false;
+    isDataSaverEnabled().then((on) => {
+      if (!cancelled && on) setVideoQualityState((q) => (q === "default" ? DATA_SAVER_QUALITY : q));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  // Oynatici yeni videoyu yuklerken gelen kalite istegini kacirabiliyor -
+  // "otomatik" disinda bir kalite seciliyken video degisince (ve secim
+  // degisince) kisa araliklarla tekrar uyguluyoruz.
+  useEffect(() => {
+    if (videoQuality === "default") return;
+    const timers = [1500, 5000].map((ms) => setTimeout(() => playerRef.current?.setQuality(videoQuality), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [videoQuality, room.playback.source?.url]);
 
   // Oynatma hizi herkesin ekraninda AYNI olmali (kalite/altyazinin aksine) -
   // sunucudan gelen room.playback.playbackRate degistikce (lider degistirince
@@ -1634,6 +1656,29 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     setVideoVolume(v);
     playerRef.current?.setVolume(v);
   }
+
+  // Ayarlar > Oda Ayarlari'nda sectigim ses seviyeleri odaya girerken
+  // baslangic degeri olur (bkz. utils/roomDefaults.ts) - oda icinde yine
+  // degistirilebilir, o degisiklik SADECE bu oda icin gecerlidir.
+  useEffect(() => {
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    getDefaultVolumes().then(({ voice, video }) => {
+      if (cancelled) return;
+      if (voice !== 1) handleVoiceVolumeChange(voice);
+      if (video !== 1) {
+        handleVideoVolumeChange(video);
+        // Oynatici odaya girerken henuz hazir olmayabilir - hazir olunca da
+        // ayni ses uygulansin diye iki kez daha deniyoruz.
+        timers.push(setTimeout(() => playerRef.current?.setVolume(video), 1500));
+        timers.push(setTimeout(() => playerRef.current?.setVolume(video), 5000));
+      }
+    });
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+    };
+  }, []);
 
   // Yeni bir video yuklendiginde oynatici kendi varsayilan sesiyle (tam ses)
   // basliyor - kullanicinin secmis oldugu video sesini HER yeni kaynakta

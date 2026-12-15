@@ -69,7 +69,21 @@
     "deleteAccountConfirm": "Cette action est irréversible. Êtes-vous sûr de vouloir continuer ?",
     "deleteAccountFailed": "Impossible de supprimer le compte, veuillez réessayer.",
     "signOutTitle": "Se Déconnecter",
-    "signOutConfirm": "Êtes-vous sûr de vouloir vous déconnecter de votre compte ?"
+    "signOutConfirm": "Êtes-vous sûr de vouloir vous déconnecter de votre compte ?",
+    "adultConfirmTitle": "Confirmation d'âge",
+    "adultConfirmMessage": "Tu dois avoir plus de 18 ans pour voir du contenu pour adultes. Confirmes-tu avoir plus de 18 ans ?",
+    "adultConfirmYes": "Je confirme",
+    "dataSaverTitle": "Économie de données",
+    "clearCacheTitle": "Vider le cache",
+    "clearCacheEmpty": "Il n'y a aucun fichier temporaire à supprimer.",
+    "clearCacheConfirm": "{{size}} de fichiers temporaires sur ce téléphone seront supprimés. Ton compte, tes messages et tes réglages ne sont pas affectés.",
+    "clearCacheAction": "Vider",
+    "clearCacheDone": "{{size}} libérés.",
+    "privacyPolicyTitle": "Politique de confidentialité",
+    "termsTitle": "Conditions d'utilisation",
+    "signOutAllTitle": "Se déconnecter partout",
+    "signOutAllConfirm": "Ce compte sera déconnecté de tous les téléphones et navigateurs où il est connecté. Continuer ?",
+    "versionLabel": "LUNA version {{version}}"
   },
   "login": {
     "tagline": "LA PLUS BELLE FAÇON DE REGARDER ENSEMBLE",
@@ -505,7 +519,9 @@
     "postActivity": "Activité des publications",
     "postActivityNote": "Quand quelqu'un aime ou commente ta publication",
     "announcements": "Annonces",
-    "announcementsNote": "Actualités et annonces de LUNA"
+    "announcementsNote": "Actualités et annonces de LUNA",
+    "calls": "Appels",
+    "callsNote": "Quand quelqu'un t'appelle"
   },
   "roomPreview": {
     "privacyOpen": "Public",
@@ -691,5 +707,31 @@
     "create": "Créer",
     "profile": "Profil",
     "settings": "Paramètres"
+  },
+  "privacySettings": {
+    "title": "Confidentialité",
+    "hideLocation": "Masquer la position",
+    "hideLocationNote": "Activé : ta ville n'est pas enregistrée et tu n'apparais pas sur la carte de la salle",
+    "onlineStatus": "Statut en ligne",
+    "onlineStatusNote": "Activé : les autres peuvent voir que tu es en ligne",
+    "readReceipts": "Confirmations de lecture",
+    "readReceiptsNote": "Désactivé : l'autre personne ne voit pas que tu as lu son message",
+    "messages": "Messages",
+    "messagesNote": "Qui peut t'envoyer des messages privés",
+    "calls": "Appels",
+    "callsNote": "Qui peut t'appeler en audio ou en vidéo",
+    "invites": "Invitations",
+    "invitesNote": "Qui peut t'envoyer des demandes d'ami et des invitations de salle",
+    "blockedNote": "Voir les personnes bloquées et les débloquer",
+    "exportTitle": "Télécharger mes données",
+    "exportNote": "Ton profil, tes publications et tes messages envoyés dans un seul fichier",
+    "exportFailed": "Tes données n'ont pas pu être préparées, réessaie.",
+    "exportDone": "Tes données ont été téléchargées.",
+    "policy": "Politique de confidentialité",
+    "terms": "Conditions d'utilisation"
+  },
+  "roomDefaults": {
+    "title": "Réglages du salon",
+    "note": "Ce que tu choisis ici est prêt dans chaque salon que tu ouvres. Les volumes s'appliquent dans tous les salons que tu rejoins. Tu peux toujours les modifier dans le salon."
   }
 }

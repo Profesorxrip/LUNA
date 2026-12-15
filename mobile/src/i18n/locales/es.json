@@ -69,7 +69,21 @@
     "deleteAccountConfirm": "Esto no se puede deshacer. ¿Seguro que quieres continuar?",
     "deleteAccountFailed": "No se pudo eliminar la cuenta, inténtalo de nuevo.",
     "signOutTitle": "Cerrar sesión",
-    "signOutConfirm": "¿Seguro que quieres cerrar sesión de tu cuenta?"
+    "signOutConfirm": "¿Seguro que quieres cerrar sesión de tu cuenta?",
+    "adultConfirmTitle": "Confirmación de edad",
+    "adultConfirmMessage": "Debes ser mayor de 18 años para ver contenido para adultos. ¿Confirmas que eres mayor de 18 años?",
+    "adultConfirmYes": "Confirmo",
+    "dataSaverTitle": "Ahorro de datos",
+    "clearCacheTitle": "Borrar caché",
+    "clearCacheEmpty": "No hay archivos temporales que borrar.",
+    "clearCacheConfirm": "Se eliminarán {{size}} de archivos temporales de este teléfono. Tu cuenta, tus mensajes y tus ajustes no se ven afectados.",
+    "clearCacheAction": "Borrar",
+    "clearCacheDone": "{{size}} liberados.",
+    "privacyPolicyTitle": "Política de privacidad",
+    "termsTitle": "Términos de servicio",
+    "signOutAllTitle": "Cerrar sesión en todo",
+    "signOutAllConfirm": "Esta cuenta cerrará sesión en todos los teléfonos y navegadores donde esté abierta. ¿Continuar?",
+    "versionLabel": "LUNA versión {{version}}"
   },
   "login": {
     "tagline": "LA MEJOR MANERA DE VER JUNTOS",
@@ -505,7 +519,9 @@
     "postActivity": "Actividad de publicaciones",
     "postActivityNote": "Cuando alguien le da me gusta o comenta tu publicación",
     "announcements": "Anuncios",
-    "announcementsNote": "Novedades y anuncios de LUNA"
+    "announcementsNote": "Novedades y anuncios de LUNA",
+    "calls": "Llamadas",
+    "callsNote": "Cuando alguien te llama"
   },
   "roomPreview": {
     "privacyOpen": "Público",
@@ -691,5 +707,31 @@
     "create": "Crear",
     "profile": "Perfil",
     "settings": "Ajustes"
+  },
+  "privacySettings": {
+    "title": "Privacidad",
+    "hideLocation": "Ocultar ubicación",
+    "hideLocationNote": "Activado: tu ciudad no se guarda y no apareces en el mapa de la sala",
+    "onlineStatus": "Estado en línea",
+    "onlineStatusNote": "Activado: los demás pueden ver que estás en línea",
+    "readReceipts": "Confirmaciones de lectura",
+    "readReceiptsNote": "Desactivado: la otra persona no ve que leíste su mensaje",
+    "messages": "Mensajes",
+    "messagesNote": "Quién puede enviarte mensajes privados",
+    "calls": "Llamadas",
+    "callsNote": "Quién puede llamarte por voz o video",
+    "invites": "Invitaciones",
+    "invitesNote": "Quién puede enviarte solicitudes de amistad e invitaciones a salas",
+    "blockedNote": "Ver a quién bloqueaste y desbloquear",
+    "exportTitle": "Descargar mis datos",
+    "exportNote": "Tu perfil, tus publicaciones y los mensajes que enviaste en un archivo",
+    "exportFailed": "No se pudieron preparar tus datos, inténtalo de nuevo.",
+    "exportDone": "Tus datos se han descargado.",
+    "policy": "Política de privacidad",
+    "terms": "Términos de servicio"
+  },
+  "roomDefaults": {
+    "title": "Ajustes de sala",
+    "note": "Lo que elijas aquí estará listo en cada sala que abras. Los volúmenes se aplican en todas las salas a las que entres. Puedes cambiarlos dentro de la sala."
   }
 }

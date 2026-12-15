@@ -93,6 +93,183 @@ function getPlaybackDesc(t: (key: string) => string): Record<PlaybackMode, strin
   };
 }
 
+export interface RoomSettingsBodyProps {
+  isHost: boolean;
+  privacy: PrivacyLevel;
+  playbackMode: PlaybackMode;
+  autoTranslateChat: boolean;
+  hideAdultContent: boolean;
+  onChangePrivacy: (p: PrivacyLevel) => void;
+  onChangePlaybackMode: (m: PlaybackMode) => void;
+  onToggleAutoTranslate: (v: boolean) => void;
+  onToggleHideAdultContent: (v: boolean) => void;
+  micOpenToAll: boolean;
+  onSetMicOpenToAll: (open: boolean) => void;
+  voiceVolume: number;
+  onVoiceVolumeChange: (v: number) => void;
+  videoVolume: number;
+  onVideoVolumeChange: (v: number) => void;
+}
+
+/** Panelin ICERIGI (gizlilik / kontrol / genel + ses cubuklari + iki
+ * anahtar). Ayri bir bilesen, cunku AYNI icerik iki yerde kullaniliyor:
+ * odadaki panel (asagidaki RoomSettingsSheet) ve Ayarlar > Oda Ayarlari
+ * (bkz. RoomDefaultsScreen.tsx) - ikisi BIREBIR ayni gorunsun diye. */
+export function RoomSettingsBody({
+  isHost,
+  privacy,
+  playbackMode,
+  autoTranslateChat,
+  hideAdultContent,
+  onChangePrivacy,
+  onChangePlaybackMode,
+  onToggleAutoTranslate,
+  onToggleHideAdultContent,
+  micOpenToAll,
+  onSetMicOpenToAll,
+  voiceVolume,
+  onVoiceVolumeChange,
+  videoVolume,
+  onVideoVolumeChange,
+}: RoomSettingsBodyProps) {
+  const { t } = useTranslation();
+  const PRIVACY_OPTIONS = getPrivacyOptions(t);
+  const PLAYBACK_OPTIONS = getPlaybackOptions(t);
+  const micOpen = micOpenToAll;
+  return (
+    <>
+      <Text style={styles.header}>GİZLİLİK</Text>
+
+      {/* Deneme: Erişim kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
+      {true && (
+        <View style={styles.optionsRow}>
+          {PRIVACY_OPTIONS.map((opt) => (
+            <TouchableOpacity
+              key={opt.key}
+              style={styles.optionItem}
+              onPress={() => {
+                onChangePrivacy(opt.key);
+              }}
+            >
+              <Icon name={opt.icon} size={28} color={opt.key === privacy ? theme.text : theme.textMuted} />
+              <Text style={[styles.optionLabel, opt.key !== privacy && { color: theme.textMuted }]}>{opt.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      {/* Deneme: Kontrol kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
+      <Text style={styles.header}>KONTROL</Text>
+      {true && (
+        <View style={styles.optionsRow}>
+          {PLAYBACK_OPTIONS.map((opt) => (
+            <TouchableOpacity
+              key={opt.key}
+              style={styles.optionItem}
+              onPress={() => {
+                onChangePlaybackMode(opt.key);
+              }}
+            >
+              <Icon name={opt.icon} size={28} color={opt.key === playbackMode ? theme.text : theme.textMuted} />
+              <Text style={[styles.optionLabel, opt.key !== playbackMode && { color: theme.textMuted }]}>{opt.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      {/* Buradaki mikrofon butonu KISISEL degil, ODA GENELI bir anahtar -
+          sadece lider basabilir (bkz. handleMicPress -> voice:hostMicOpen):
+          lider kapatinca kendi mikrofonu DISINDAKI acik mikrofonlar
+          otomatik susturulur, lider acinca herkes kendi mikrofonunu
+          acma IZNINE kavusur (fiziksel olarak baskasinin cihazindaki
+          mikrofonu ONAYI olmadan dogrudan acmak mumkun degil). Katilimcilarin
+          KENDI mikrofonunu acip kapatmasi icin ayri (VideoControlsOverlay'deki)
+          kisisel mikrofon butonu var. */}
+      {/* Deneme: Sohbet kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
+      <Text style={styles.header}>GENEL</Text>
+      {true && (
+        <View style={[styles.optionsRow, { marginTop: 5 }]}>
+          <View style={styles.optionItem} />
+          <View style={styles.optionItem} />
+          <TouchableOpacity
+            style={[styles.optionItem, !isHost && styles.optionItemDisabled]}
+            disabled={!isHost}
+            onPress={() => {
+              if (!micOpen) onSetMicOpenToAll(true);
+            }}
+          >
+            <Icon name="mic" size={28} color={micOpen ? theme.text : theme.textMuted} />
+            <Text style={[styles.optionLabel, !micOpen && { color: theme.textMuted }]}>{t("roomSettings.micOnOptionLabel")}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.optionItem, !isHost && styles.optionItemDisabled]}
+            disabled={!isHost}
+            onPress={() => {
+              if (micOpen) onSetMicOpenToAll(false);
+            }}
+          >
+            <Icon name="micOff" size={28} color={!micOpen ? theme.text : theme.textMuted} />
+            <Text style={[styles.optionLabel, micOpen && { color: theme.textMuted }]}>{t("roomSettings.micOffOptionLabel")}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Deneme: ses çubukları yatay kaydırıcı yerine dikey hap (kapsül). */}
+      <View style={styles.verticalVolumeRow}>
+        <View style={styles.verticalVolumeItem}>
+          <VerticalVolumeBar
+            value={voiceVolume}
+            onValueChange={onVoiceVolumeChange}
+            icon={voiceVolume <= VOLUME_MUTE_THRESHOLD ? "phoneOff" : "phoneDevice"}
+            muted={voiceVolume <= VOLUME_MUTE_THRESHOLD}
+          />
+          <Text style={styles.volumeLabel}>{t("roomSettings.voiceVolumeLabel")}</Text>
+        </View>
+        <View style={styles.verticalVolumeItem}>
+          <VerticalVolumeBar
+            value={videoVolume}
+            onValueChange={onVideoVolumeChange}
+            icon={videoVolume <= VOLUME_MUTE_THRESHOLD ? "sesKapali1" : "sesAcik1"}
+            muted={videoVolume <= VOLUME_MUTE_THRESHOLD}
+          />
+          <Text style={styles.volumeLabel}>{t("roomSettings.videoVolumeLabel")}</Text>
+        </View>
+        {/* Deneme: iki toggle küçültülüp ses çubuklarının yanına sıkıştırıldı. */}
+        <View style={[styles.compactToggles, { marginTop: 70 }]}>
+          <View style={[styles.compactToggleRow, { marginTop: 10 }, !isHost && styles.optionItemDisabled]}>
+            <View style={styles.compactToggleIcon}>
+              <Icon name="language" size={18} color={autoTranslateChat ? theme.text : theme.textMuted} />
+            </View>
+            <Text
+              style={[styles.compactToggleLabel, !autoTranslateChat && { color: theme.textMuted }]}
+              numberOfLines={2}
+            >
+              {upper(t("roomSettings.autoTranslateLabel"))}
+            </Text>
+            <View style={styles.compactToggleSwitch}>
+              <Toggle value={autoTranslateChat} onValueChange={onToggleAutoTranslate} disabled={!isHost} />
+            </View>
+          </View>
+          <View style={[styles.compactToggleRow, { marginTop: 5 }]}>
+            <View style={styles.compactToggleIcon}>
+              <Icon name="adultOff" size={18} color={hideAdultContent ? theme.text : theme.textMuted} />
+            </View>
+            <Text
+              style={[styles.compactToggleLabel, !hideAdultContent && { color: theme.textMuted }]}
+              numberOfLines={2}
+            >
+              {upper(t("roomSettings.hideAdultLabel"))}
+            </Text>
+            <View style={styles.compactToggleSwitch}>
+              <Toggle value={hideAdultContent} onValueChange={onToggleHideAdultContent} />
+            </View>
+          </View>
+        </View>
+      </View>
+    </>
+  );
+}
+
 /** Rave'deki oda ici Ayarlar ekranina benzer panel - GIZLILIK/PLAYBACK
  * satirlarina basinca 4 secenek yatay olarak acilir (sadece lider
  * degistirebilir, misafirler sadece mevcut degeri gorur). */
@@ -200,139 +377,23 @@ export default function RoomSettingsSheet({
             <View style={styles.dragHandle} />
           </View>
           <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={styles.header}>GİZLİLİK</Text>
-
-            {/* Deneme: Erişim kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
-            {true && (
-              <View style={styles.optionsRow}>
-                {PRIVACY_OPTIONS.map((opt) => (
-                  <TouchableOpacity
-                    key={opt.key}
-                    style={styles.optionItem}
-                    onPress={() => {
-                      onChangePrivacy(opt.key);
-                      setExpanded(null);
-                    }}
-                  >
-                    <Icon name={opt.icon} size={28} color={opt.key === privacy ? theme.text : theme.textMuted} />
-                    <Text style={[styles.optionLabel, opt.key !== privacy && { color: theme.textMuted }]}>{opt.label}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            {/* Deneme: Kontrol kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
-            <Text style={styles.header}>KONTROL</Text>
-            {true && (
-              <View style={styles.optionsRow}>
-                {PLAYBACK_OPTIONS.map((opt) => (
-                  <TouchableOpacity
-                    key={opt.key}
-                    style={styles.optionItem}
-                    onPress={() => {
-                      onChangePlaybackMode(opt.key);
-                      setExpanded(null);
-                    }}
-                  >
-                    <Icon name={opt.icon} size={28} color={opt.key === playbackMode ? theme.text : theme.textMuted} />
-                    <Text style={[styles.optionLabel, opt.key !== playbackMode && { color: theme.textMuted }]}>{opt.label}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            {/* Buradaki mikrofon butonu KISISEL degil, ODA GENELI bir anahtar -
-                sadece lider basabilir (bkz. handleMicPress -> voice:hostMicOpen):
-                lider kapatinca kendi mikrofonu DISINDAKI acik mikrofonlar
-                otomatik susturulur, lider acinca herkes kendi mikrofonunu
-                acma IZNINE kavusur (fiziksel olarak baskasinin cihazindaki
-                mikrofonu ONAYI olmadan dogrudan acmak mumkun degil). Katilimcilarin
-                KENDI mikrofonunu acip kapatmasi icin ayri (VideoControlsOverlay'deki)
-                kisisel mikrofon butonu var. */}
-            {/* Deneme: Sohbet kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
-            <Text style={styles.header}>GENEL</Text>
-            {true && (
-              <View style={[styles.optionsRow, { marginTop: 5 }]}>
-                <View style={styles.optionItem} />
-                <View style={styles.optionItem} />
-                <TouchableOpacity
-                  style={[styles.optionItem, !isHost && styles.optionItemDisabled]}
-                  disabled={!isHost}
-                  onPress={() => {
-                    if (!micOpen) onSetMicOpenToAll(true);
-                    setExpanded(null);
-                  }}
-                >
-                  <Icon name="mic" size={28} color={micOpen ? theme.text : theme.textMuted} />
-                  <Text style={[styles.optionLabel, !micOpen && { color: theme.textMuted }]}>{t("roomSettings.micOnOptionLabel")}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.optionItem, !isHost && styles.optionItemDisabled]}
-                  disabled={!isHost}
-                  onPress={() => {
-                    if (micOpen) onSetMicOpenToAll(false);
-                    setExpanded(null);
-                  }}
-                >
-                  <Icon name="micOff" size={28} color={!micOpen ? theme.text : theme.textMuted} />
-                  <Text style={[styles.optionLabel, micOpen && { color: theme.textMuted }]}>{t("roomSettings.micOffOptionLabel")}</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {/* Deneme: ses çubukları yatay kaydırıcı yerine dikey hap (kapsül). */}
-            <View style={styles.verticalVolumeRow}>
-              <View style={styles.verticalVolumeItem}>
-                <VerticalVolumeBar
-                  value={voiceVolume}
-                  onValueChange={onVoiceVolumeChange}
-                  icon={voiceVolume <= VOLUME_MUTE_THRESHOLD ? "phoneOff" : "phoneDevice"}
-                  muted={voiceVolume <= VOLUME_MUTE_THRESHOLD}
-                />
-                <Text style={styles.volumeLabel}>{t("roomSettings.voiceVolumeLabel")}</Text>
-              </View>
-              <View style={styles.verticalVolumeItem}>
-                <VerticalVolumeBar
-                  value={videoVolume}
-                  onValueChange={onVideoVolumeChange}
-                  icon={videoVolume <= VOLUME_MUTE_THRESHOLD ? "sesKapali1" : "sesAcik1"}
-                  muted={videoVolume <= VOLUME_MUTE_THRESHOLD}
-                />
-                <Text style={styles.volumeLabel}>{t("roomSettings.videoVolumeLabel")}</Text>
-              </View>
-              {/* Deneme: iki toggle küçültülüp ses çubuklarının yanına sıkıştırıldı. */}
-              <View style={[styles.compactToggles, { marginTop: 70 }]}>
-                <View style={[styles.compactToggleRow, { marginTop: 10 }, !isHost && styles.optionItemDisabled]}>
-                  <View style={styles.compactToggleIcon}>
-                    <Icon name="language" size={18} color={autoTranslateChat ? theme.text : theme.textMuted} />
-                  </View>
-                  <Text
-                    style={[styles.compactToggleLabel, !autoTranslateChat && { color: theme.textMuted }]}
-                    numberOfLines={2}
-                  >
-                    {upper(t("roomSettings.autoTranslateLabel"))}
-                  </Text>
-                  <View style={styles.compactToggleSwitch}>
-                    <Toggle value={autoTranslateChat} onValueChange={onToggleAutoTranslate} disabled={!isHost} />
-                  </View>
-                </View>
-                <View style={[styles.compactToggleRow, { marginTop: 5 }]}>
-                  <View style={styles.compactToggleIcon}>
-                    <Icon name="adultOff" size={18} color={hideAdultContent ? theme.text : theme.textMuted} />
-                  </View>
-                  <Text
-                    style={[styles.compactToggleLabel, !hideAdultContent && { color: theme.textMuted }]}
-                    numberOfLines={2}
-                  >
-                    {upper(t("roomSettings.hideAdultLabel"))}
-                  </Text>
-                  <View style={styles.compactToggleSwitch}>
-                    <Toggle value={hideAdultContent} onValueChange={onToggleHideAdultContent} />
-                  </View>
-                </View>
-              </View>
-            </View>
-
+            <RoomSettingsBody
+              isHost={isHost}
+              privacy={privacy}
+              playbackMode={playbackMode}
+              autoTranslateChat={autoTranslateChat}
+              hideAdultContent={hideAdultContent}
+              onChangePrivacy={onChangePrivacy}
+              onChangePlaybackMode={onChangePlaybackMode}
+              onToggleAutoTranslate={onToggleAutoTranslate}
+              onToggleHideAdultContent={onToggleHideAdultContent}
+              micOpenToAll={micOpenToAll}
+              onSetMicOpenToAll={onSetMicOpenToAll}
+              voiceVolume={voiceVolume}
+              onVoiceVolumeChange={onVoiceVolumeChange}
+              videoVolume={videoVolume}
+              onVideoVolumeChange={onVideoVolumeChange}
+            />
           </ScrollView>
         </TouchableOpacity>
       </TouchableOpacity>

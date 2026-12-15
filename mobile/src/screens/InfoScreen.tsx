@@ -73,7 +73,9 @@ const styles = StyleSheet.create({
   titleCenteredFontLoaded: { fontFamily: "BebasNeue_400Regular", fontWeight: "400", fontSize: 22, letterSpacing: 1.4 },
   scrollContent: { paddingHorizontal: 20, paddingTop: 54, paddingBottom: 48 },
   scrollContentWithBack: { paddingTop: 12 },
-  title: { color: "#FFFFFF", fontSize: 22, fontWeight: "800", letterSpacing: 0.3, marginBottom: 20 },
+  // paddingRight: Giris ekranindaki Modal sag ustte "X" dugmesi gosteriyor -
+  // uzun (Almanca) ya da saga yasli (Arapca) baslik onun altina girmesin.
+  title: { color: "#FFFFFF", fontSize: 22, fontWeight: "800", letterSpacing: 0.3, marginBottom: 20, paddingRight: 44 },
   section: { marginBottom: 20 },
   heading: { color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginBottom: 6 },
   body: { color: "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: "500", lineHeight: 20 },

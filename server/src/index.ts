@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -184,6 +185,26 @@ function isValidMediaSource(value: unknown): value is MediaSource {
     isOptionalString(s.coverUrl, 2000) &&
     isOptionalString(s.channelName, 200)
   );
+}
+
+// Kullanicinin kendi klasorundeki ({userId}/...) tum dosyalari bes
+// kovadan da siler (bkz. "account:delete", migration 0061).
+const USER_STORAGE_BUCKETS = ["avatars", "banners", "gallery", "post-images", "chat-media"];
+async function purgeUserStorage(db: SupabaseClient, userId: string): Promise<void> {
+  for (const bucket of USER_STORAGE_BUCKETS) {
+    for (let round = 0; round < 50; round++) {
+      const { data, error } = await db.storage.from(bucket).list(userId, { limit: 1000 });
+      if (error || !data || data.length === 0) break;
+      // Grup fotograflari (group-*.jpg) da bu klasorde ama grup diger
+      // uyeler icin yasamaya devam ediyor - onlara dokunma.
+      const paths = data
+        .filter((f) => f.name && !(bucket === "avatars" && f.name.startsWith("group-")))
+        .map((f) => `${userId}/${f.name}`);
+      if (paths.length === 0) break;
+      const { error: removeError } = await db.storage.from(bucket).remove(paths);
+      if (removeError) break;
+    }
+  }
 }
 
 const app = express();
@@ -763,7 +784,11 @@ io.on("connection", (socket: Socket) => {
     if (!profile) return ack?.({ ok: false, error: "Kullanici bulunamadi." });
     // Gercek cevrimici durumu - getSocketIdForUser dolu donerse o kullanici
     // su an bagli bir socket'e sahip demektir (bkz. dm.ts online Map'i).
-    ack?.({ ok: true, profile: { ...profile, isOnline: Boolean(getSocketIdForUser(userId)) } });
+    // Sahibi profilinde "cevrimici durumunu" gizlediyse (statVisibility.
+    // onlineStatus=false) baskalarina HER ZAMAN cevrimdisi gorunur - eskiden
+    // gizleme sadece ekranda yapiliyordu, gercek bilgi yine gonderiliyordu.
+    const hidesOnline = userId !== myUserId && profile.statVisibility?.onlineStatus === false;
+    ack?.({ ok: true, profile: { ...profile, isOnline: !hidesOnline && Boolean(getSocketIdForUser(userId)) } });
   });
 
   // Profildeki GERCEK "LUNA Suresi / En Uzun Oturum / En Buyuk Odaniz /
@@ -975,7 +1000,7 @@ io.on("connection", (socket: Socket) => {
     if (ok) {
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("friend:incoming", { fromUserId: myUserId, fromName: myName });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), "Yeni arkadaşlık isteği", `${myName} sana arkadaşlık isteği gönderdi`).catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), "Yeni arkadaşlık isteği", `${myName} sana arkadaşlık isteği gönderdi`, "friendRequests").catch(() => {});
     }
   });
 
@@ -1161,7 +1186,7 @@ io.on("connection", (socket: Socket) => {
       if (memberId === myUserId) continue;
       const memberSocketId = getSocketIdForUser(memberId);
       if (memberSocketId) io.to(memberSocketId).emit("group:message", { groupId, message });
-      notifyIfOffline(myDb!, memberId, Boolean(memberSocketId), myName, notifyBody).catch(() => {});
+      notifyIfOffline(myDb!, memberId, Boolean(memberSocketId), myName, notifyBody, "group").catch(() => {});
     }
   }
 
@@ -1618,7 +1643,12 @@ io.on("connection", (socket: Socket) => {
     if (!result) return ack?.({ ok: false, error: "Konusma acilamadi." });
     ack?.({ ok: true, messages: result.messages, expiresAfterMs: result.expiresAfterMs, pinned: result.pinned });
     const peerSocketId = getSocketIdForUser(withUserId);
-    if (peerSocketId) io.to(peerSocketId).emit("dm:seen", { byUserId: myUserId, at: Date.now() });
+    if (!peerSocketId) return;
+    // Ayarlar > Gizlilik > "Goruldu Bilgisi" kapaliysa karsi tarafa
+    // "goruldu" HIC gonderilmez (bkz. migration 0062 read_receipts).
+    const { data: mine } = await myDb!.from("profiles").select("read_receipts").eq("id", myUserId).maybeSingle();
+    if (mine?.read_receipts === false) return;
+    io.to(peerSocketId).emit("dm:seen", { byUserId: myUserId, at: Date.now() });
   });
 
   // Basili tutma menusu: Sil (herkesten/benden), Sabitle, Ilet. "withUserId"
@@ -1718,7 +1748,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, text.trim().slice(0, 120)).catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, text.trim().slice(0, 120), "dm").catch(() => {});
     }
   );
 
@@ -1755,7 +1785,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📷 Fotoğraf gönderdi").catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📷 Fotoğraf gönderdi", "dm").catch(() => {});
     }
   );
 
@@ -1780,7 +1810,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🎤 Sesli mesaj gönderdi").catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🎤 Sesli mesaj gönderdi", "dm").catch(() => {});
     }
   );
 
@@ -1849,7 +1879,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🎥 Video gönderdi").catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🎥 Video gönderdi", "dm").catch(() => {});
     }
   );
 
@@ -1875,7 +1905,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📍 Konum gönderdi").catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📍 Konum gönderdi", "dm").catch(() => {});
     }
   );
 
@@ -1914,7 +1944,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, `📎 ${fileName}`).catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, `📎 ${fileName}`, "dm").catch(() => {});
     }
   );
 
@@ -1935,7 +1965,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "👤 Kişi paylaştı").catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "👤 Kişi paylaştı", "dm").catch(() => {});
     }
   );
 
@@ -1973,7 +2003,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📊 Anket gönderdi").catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📊 Anket gönderdi", "dm").catch(() => {});
     }
   );
 
@@ -2034,7 +2064,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, `🎵 ${fileName}`).catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, `🎵 ${fileName}`, "dm").catch(() => {});
     }
   );
 
@@ -2057,7 +2087,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
-      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🏷️ Çıkartma").catch(() => {});
+      notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🏷️ Çıkartma", "dm").catch(() => {});
     }
   );
 
@@ -2112,12 +2142,26 @@ io.on("connection", (socket: Socket) => {
   // WebRTC'nin kendi SDP teklif/cevap + ICE aday mesajlarini DOGRU kisiye
   // ILETMEYI saglar (bkz. calls.ts basindaki "mesh" aciklamasi). Asil medya,
   // kabul edildikten sonra CIHAZLAR ARASINDA DOGRUDAN (peer-to-peer) akar.
+  // Ayarlar > Gizlilik > "Kimler Arayabilir" (profiles.call_restriction,
+  // bkz. migration 0062): "none" kimse arayamaz, "friends" sadece
+  // arkadaslar. Engellemis/engellenmis biri de arayamaz.
+  async function canCallUser(toUserId: string): Promise<boolean> {
+    const status = await getFriendStatus(myDb!, toUserId);
+    if (status === "blocked") return false;
+    const { data } = await myDb!.from("profiles").select("call_restriction").eq("id", toUserId).maybeSingle();
+    const restriction = (data?.call_restriction as string | undefined) || "everyone";
+    if (restriction === "none") return false;
+    if (restriction === "friends") return status === "friends";
+    return true;
+  }
+
   socket.on(
     "call:invite",
     async ({ toUserId, isVideo }: { toUserId: string; isVideo: boolean }, ack) => {
       if (!requireAuth(ack) || !isNonEmptyString(toUserId, 200) || !isBoolean(isVideo)) return ack?.({ ok: false });
       if (toUserId === myUserId) return ack?.({ ok: false, error: "Kendini arayamazsin." });
       if (isUserBusy(myUserId!)) return ack?.({ ok: false, error: "Zaten bir aramadasin." });
+      if (!(await canCallUser(toUserId))) return ack?.({ ok: false, error: "Bu kullanıcı aramaları kabul etmiyor.", code: "call_restricted" });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (!peerSocketId) {
         // Karsi taraf su an baglanmamis (uygulama kapali/arka planda) - GERCEK
@@ -2129,7 +2173,8 @@ io.on("connection", (socket: Socket) => {
           toUserId,
           false,
           myName,
-          `${myName} seni ${isVideo ? "görüntülü" : "sesli"} aradı`
+          `${myName} seni ${isVideo ? "görüntülü" : "sesli"} aradı`,
+          "calls"
         ).catch(() => {});
         return ack?.({ ok: false, error: "Kullanici su an cevrimdisi." });
       }
@@ -2163,9 +2208,10 @@ io.on("connection", (socket: Socket) => {
       if (!call || !call.accepted.has(myUserId!)) return ack?.({ ok: false, error: "Bu aramada degilsin." });
       if (call.members.has(toUserId)) return ack?.({ ok: false, error: "Bu kisi zaten aramada." });
       if (toUserId === myUserId) return ack?.({ ok: false });
+      if (!(await canCallUser(toUserId))) return ack?.({ ok: false, error: "Bu kullanıcı aramaları kabul etmiyor.", code: "call_restricted" });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (!peerSocketId) {
-        notifyIfOffline(myDb!, toUserId, false, myName, `${myName} seni bir aramaya ekledi`).catch(() => {});
+        notifyIfOffline(myDb!, toUserId, false, myName, `${myName} seni bir aramaya ekledi`, "calls").catch(() => {});
         return ack?.({ ok: false, error: "Kullanici su an cevrimdisi." });
       }
       if (isUserBusy(toUserId)) return ack?.({ ok: false, error: "Kullanici su an baska bir aramada." });
@@ -2380,6 +2426,26 @@ io.on("connection", (socket: Socket) => {
       if (isPublic !== undefined && !isBoolean(isPublic)) return ack?.({ ok: false, error: "Gecersiz istek." });
       if (!allow("room:create", 10, 60_000)) return ack?.({ ok: false, error: "Cok fazla oda acildi, biraz bekle." });
       const hostProfile = myUserId && myDb ? await getPublicProfile(myDb, myUserId) : null;
+      // Ayarlar > Oda Ayarlari'ndaki baslangic degerleri. Ayri sorgu: sutun
+      // (migration 0063) henuz yoksa oda yine eski varsayilanlarla acilsin.
+      let roomDefaults: { privacy?: PrivacyLevel; playbackMode?: PlaybackMode; micOpenToAll?: boolean } | null = null;
+      if (myUserId && myDb) {
+        try {
+          const { data } = await myDb.from("profiles").select("room_defaults").eq("id", myUserId).maybeSingle();
+          const raw = (data as { room_defaults?: Record<string, unknown> } | null)?.room_defaults;
+          if (raw && typeof raw === "object") {
+            roomDefaults = {
+              privacy: ["open", "nearby", "friends", "invite"].includes(raw.privacy as string) ? (raw.privacy as PrivacyLevel) : undefined,
+              playbackMode: ["leader", "playOnly", "autoplay", "vote"].includes(raw.playbackMode as string)
+                ? (raw.playbackMode as PlaybackMode)
+                : undefined,
+              micOpenToAll: raw.micOpenToAll === true,
+            };
+          }
+        } catch {
+          roomDefaults = null;
+        }
+      }
       // Oda, icerik secilmeden var olamaz - odanin/kartin ismi de secilen
       // icerigin ismi (source.label) oluyor, ayri bir oda basligi girilmiyor.
       const room = createRoom(
@@ -2392,7 +2458,8 @@ io.on("connection", (socket: Socket) => {
         hostProfile?.defaultAutoTranslate ?? false,
         undefined,
         myCity,
-        hostProfile?.handle ?? null
+        hostProfile?.handle ?? null,
+        roomDefaults
       );
       voiceLeave();
       currentRoomCode = room.code;
@@ -2995,7 +3062,7 @@ io.on("connection", (socket: Socket) => {
 
     const peerSocketId = getSocketIdForUser(toUserId);
     if (peerSocketId) broadcastRoomsListTo(peerSocketId);
-    notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, `${myName} seni bir odaya davet etti`).catch(() => {});
+    notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, `${myName} seni bir odaya davet etti`, "roomInvites").catch(() => {});
   });
 
   /** Video uzerinde ucusan emoji reaksiyonlari - sunucu hicbir state tutmaz,
@@ -3490,6 +3557,10 @@ io.on("connection", (socket: Socket) => {
   socket.on("account:delete", async (_data, ack) => {
     if (!requireAuth(ack)) return;
     if (!allow("account:delete", 3, 60_000)) return ack?.({ ok: false, error: "Cok fazla deneme, biraz bekle." });
+    // Once kullanicinin YUKLEDIGI dosyalar (profil fotografi, kapak,
+    // galeri, gonderi ve sohbet medyasi) silinir - yoksa hesap gitse de
+    // dosyalar sunucuda kalirdi. Bir dosya silinemezse bile hesap silinir.
+    await purgeUserStorage(myDb!, myUserId!).catch(() => {});
     const { error } = await myDb!.rpc("delete_own_account");
     ack?.({ ok: !error, error: error?.message });
   });
@@ -3507,6 +3578,75 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true });
     }
   );
+
+  // "Tum Cihazlardan Cikis" - bu hesabin BUTUN telefonlardaki push
+  // token'larini siler (oturumlari Supabase kapatir, bkz. ProfileScreen.tsx
+  // signOut scope "global"); yoksa cikis yapilan telefonlara bildirim
+  // gelmeye devam ederdi.
+  socket.on("push:unregisterAll", async (_data, ack) => {
+    if (!requireAuth(ack)) return;
+    await myDb!.from("push_tokens").delete().eq("user_id", myUserId);
+    ack?.({ ok: true });
+  });
+
+  // "Verilerimi Indir" (KVKK/GDPR) - kullanicinin KENDI verilerini tek bir
+  // JSON olarak dondurur. Sorgular kullanicinin kendi oturumuyla (RLS)
+  // yapilir, yani baskasinin verisi buraya giremez. Her tablo en fazla
+  // 5000 satir (cok buyuk hesaplarda cevap sismesin diye).
+  socket.on("account:exportData", async (_data, ack) => {
+    if (!requireAuth(ack)) return;
+    if (!allow("account:exportData", 3, 10 * 60_000)) return ack?.({ ok: false, error: "Çok fazla deneme, biraz bekle." });
+    const db = myDb!;
+    const uid = myUserId!;
+    const LIMIT = 5000;
+    async function rows(table: string, column: string, orderBy?: string): Promise<unknown[]> {
+      let q = db.from(table).select("*").eq(column, uid).limit(LIMIT);
+      if (orderBy) q = q.order(orderBy, { ascending: true });
+      const { data } = await q;
+      return data || [];
+    }
+    try {
+      const [profile, posts, postVotes, gallery, dmMessages, groupMessages, groupMemberships, roomEvents, roomLikes, blocks, friendsA, friendsB, requestsOut, requestsIn] =
+        await Promise.all([
+          db.from("profiles").select("*").eq("id", uid).maybeSingle().then((r) => r.data),
+          rows("posts", "user_id", "created_at"),
+          rows("post_poll_votes", "user_id"),
+          rows("gallery_photos", "user_id"),
+          rows("dm_messages", "from_user", "created_at"),
+          rows("group_messages", "from_user", "created_at"),
+          rows("group_members", "user_id"),
+          rows("room_events", "user_id", "created_at"),
+          rows("room_event_likes", "user_id"),
+          rows("blocks", "blocker"),
+          rows("friendships", "user_a"),
+          rows("friendships", "user_b"),
+          rows("friend_requests", "from_user"),
+          rows("friend_requests", "to_user"),
+        ]);
+      ack?.({
+        ok: true,
+        data: {
+          exportedAt: new Date().toISOString(),
+          app: "LUNA",
+          account: { userId: uid },
+          profile,
+          posts,
+          postPollVotes: postVotes,
+          galleryPhotos: gallery,
+          sentDirectMessages: dmMessages,
+          sentGroupMessages: groupMessages,
+          groupMemberships,
+          roomHistory: roomEvents,
+          likedRoomHistory: roomLikes,
+          blockedUsers: blocks,
+          friendships: [...friendsA, ...friendsB],
+          friendRequests: { sent: requestsOut, received: requestsIn },
+        },
+      });
+    } catch {
+      ack?.({ ok: false, error: "Veriler hazırlanamadı, tekrar dene." });
+    }
+  });
 
   socket.on("push:unregisterToken", async ({ token }: { token: string }, ack) => {
     if (!requireAuth(ack) || !isNonEmptyString(token, 300)) return ack?.({ ok: false });

@@ -221,7 +221,10 @@ export function createRoom(
   // Host'un (Konumu Gizle kapaliysa IP'den tespit edilen) ili - "Yakindakiler"
   // icin (bkz. hostCity aciklamasi).
   hostCity?: string | null,
-  hostHandle?: string | null
+  hostHandle?: string | null,
+  // Host'un Ayarlar > Oda Ayarlari'nda sectigi baslangic degerleri (bkz.
+  // profiles.room_defaults) - verilmeyen alan eski varsayilanda kalir.
+  defaults?: { privacy?: PrivacyLevel; playbackMode?: PlaybackMode; micOpenToAll?: boolean } | null
 ): Room {
   let code = generateRoomCode();
   while (rooms.has(code)) code = generateRoomCode(); // cakisma ihtimaline karsi
@@ -231,9 +234,9 @@ export function createRoom(
   const room: Room = {
     code,
     title: options.source.label || `${hostName}'in odasi`,
-    isPublic: options.isPublic ?? true,
-    privacy: "open",
-    playbackMode: "leader",
+    isPublic: defaults?.privacy ? defaults.privacy === "open" : options.isPublic ?? true,
+    privacy: defaults?.privacy ?? "open",
+    playbackMode: defaults?.playbackMode ?? "leader",
     hostCountry: hostCountry ?? null,
     hostCity: hostCity ?? null,
     autoTranslateChat: defaultAutoTranslate ?? false,
@@ -270,7 +273,7 @@ export function createRoom(
     isAdult: isAdult ?? false,
     videoHistory: [],
     videoQueue: [],
-    micOpenToAll: false,
+    micOpenToAll: defaults?.micOpenToAll === true,
     adultSkipVotes: new Set(),
     nextVideoVotes: new Set(),
     previousVideoVotes: new Set(),

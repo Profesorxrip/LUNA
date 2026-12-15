@@ -69,7 +69,21 @@
     "deleteAccountConfirm": "Ev kiryar nayê vegerandin. Tu bawer î ku tu dixwazî bidomînî?",
     "deleteAccountFailed": "Hesab nehate jêbirin, ji kerema xwe dîsa biceribîne.",
     "signOutTitle": "Derkeve",
-    "signOutConfirm": "Tu bawer î ku tu dixwazî ji hesabê xwe derkevî?"
+    "signOutConfirm": "Tu bawer î ku tu dixwazî ji hesabê xwe derkevî?",
+    "adultConfirmTitle": "Pejirandina Temenê",
+    "adultConfirmMessage": "Ji bo dîtina naveroka mezinan divê tu ji 18 salî mezintir bî. Tu dipejirînî ku tu ji 18 salî mezintir î?",
+    "adultConfirmYes": "Dipejirînim",
+    "dataSaverTitle": "Teserûfa Daneyan",
+    "clearCacheTitle": "Cache Paqij Bike",
+    "clearCacheEmpty": "Pelên demkî yên ku werin paqijkirin tune ne.",
+    "clearCacheConfirm": "{{size}} pelên demkî yên li ser vê telefonê dê werin jêbirin. Hesab, peyam û mîhengên te bandor nabin.",
+    "clearCacheAction": "Paqij bike",
+    "clearCacheDone": "{{size}} cih vebû.",
+    "privacyPolicyTitle": "Siyaseta Nihêniyê",
+    "termsTitle": "Mercên Karûbarê",
+    "signOutAllTitle": "Ji Hemû Cîhazan Derkeve",
+    "signOutAllConfirm": "Ev hesab dê ji hemû telefon û gerokên ku tê de têketî ye derkeve. Bidome?",
+    "versionLabel": "LUNA guherto {{version}}"
   },
   "login": {
     "tagline": "ÇÊTIRÎN AWAYÊ TEMAŞEKIRINA BI HEV RE",
@@ -505,7 +519,9 @@
     "postActivity": "Çalakiya Şandiyan",
     "postActivityNote": "Dema kesek ji şandiya te hez dike an şîroveyê dike",
     "announcements": "Ragihandin",
-    "announcementsNote": "Nûçe û ragihandinên ji LUNA"
+    "announcementsNote": "Nûçe û ragihandinên ji LUNA",
+    "calls": "Lêgerîn",
+    "callsNote": "Dema kesek li te digere"
   },
   "roomPreview": {
     "privacyOpen": "Vekirî ji Hemûyan re",
@@ -691,5 +707,31 @@
     "create": "Çêbike",
     "profile": "Profîl",
     "settings": "Mîheng"
+  },
+  "privacySettings": {
+    "title": "Nihênî",
+    "hideLocation": "Cîh Veşêre",
+    "hideLocationNote": "Dema vekirî be bajarê te nayê tomarkirin û tu li ser nexşeya odeyê xuya nabî",
+    "onlineStatus": "Rewşa Serhêl",
+    "onlineStatusNote": "Dema vekirî be yên din dikarin bibînin ku tu serhêl î",
+    "readReceipts": "Agahiya Dîtinê",
+    "readReceiptsNote": "Dema girtî be aliyê din nabîne ku te peyam xwendiye",
+    "messages": "Peyam",
+    "messagesNote": "Kî dikare ji te re peyama taybet bişîne",
+    "calls": "Lêgerîn",
+    "callsNote": "Kî dikare bi deng an bi vîdyoyê li te bigere",
+    "invites": "Vexwendin",
+    "invitesNote": "Kî dikare daxwaza hevaltiyê û vexwendina odeyê bişîne",
+    "blockedNote": "Kesên ku te asteng kirine bibîne û astengiyê rake",
+    "exportTitle": "Daneyên Min Daxe",
+    "exportNote": "Profîla te, şandiyên te û peyamên ku te şandine di pelekê de",
+    "exportFailed": "Daneyên te nehatin amadekirin, dîsa biceribîne.",
+    "exportDone": "Daneyên te hatin daxistin.",
+    "policy": "Siyaseta Nihêniyê",
+    "terms": "Mercên Karûbarê"
+  },
+  "roomDefaults": {
+    "title": "Mîhengên Odeyê",
+    "note": "Tiştên ku tu li vir hildibijêrî di her odeya ku tu vedikî de amade ne. Astên deng di hemû odeyên ku tu dikevî de derbas dibin. Tu dikarî di hundirê odeyê de dîsa biguherînî."
   }
 }

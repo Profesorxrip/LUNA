@@ -2,15 +2,17 @@ import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
-import { UserPlus, MessageCircle, DoorOpen, Heart, Megaphone } from "lucide-react-native";
+import { UserPlus, MessageCircle, Phone, DoorOpen, Heart, Megaphone } from "lucide-react-native";
 import Icon from "../components/Icon";
 import { triggerHaptic } from "../utils/haptics";
 import { upper } from "../utils/upper";
 import {
   NotificationCategory,
   isNotificationCategoryEnabled,
+  loadNotificationPrefsFromServer,
   setNotificationCategoryEnabled,
 } from "../utils/notificationSettings";
+import { showAlert } from "../components/CustomAlert";
 
 const ROW_ICON_COLOR = "#FFFFFF";
 const PILL_TRACK_ON = "#38BDF8";
@@ -22,14 +24,15 @@ interface Props {
 const CATEGORIES: { key: NotificationCategory; icon: React.ReactNode; titleKey: string; noteKey: string }[] = [
   { key: "friendRequests", icon: <UserPlus size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, titleKey: "notifications.friendRequests", noteKey: "notifications.friendRequestsNote" },
   { key: "messages", icon: <MessageCircle size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, titleKey: "notifications.messages", noteKey: "notifications.messagesNote" },
+  { key: "calls", icon: <Phone size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, titleKey: "notifications.calls", noteKey: "notifications.callsNote" },
   { key: "roomInvites", icon: <DoorOpen size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, titleKey: "notifications.roomInvites", noteKey: "notifications.roomInvitesNote" },
   { key: "postActivity", icon: <Heart size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, titleKey: "notifications.postActivity", noteKey: "notifications.postActivityNote" },
   { key: "announcements", icon: <Megaphone size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, titleKey: "notifications.announcements", noteKey: "notifications.announcementsNote" },
 ];
 
 /** Bildirim kategorisi bazli acik/kapali ayarlar - ProfileScreen.tsx'teki
- * SwitchRow (duz mavi "hap" anahtar) ile AYNI gorsel dil, cihaz bazli
- * tercihler notificationSettings.ts (AsyncStorage) uzerinden okunur/yazilir. */
+ * SwitchRow (duz mavi "hap" anahtar) ile AYNI gorsel dil. Tercihler
+ * sunucuda tutulur (bkz. notificationSettings.ts, migration 0060). */
 export default function NotificationSettingsScreen({ onBack }: Props) {
   const { t } = useTranslation();
   const [fontsLoaded] = useFonts({ BebasNeue_400Regular });
@@ -39,6 +42,9 @@ export default function NotificationSettingsScreen({ onBack }: Props) {
     (async () => {
       const entries = await Promise.all(CATEGORIES.map(async (c) => [c.key, await isNotificationCategoryEnabled(c.key)] as const));
       setValues(Object.fromEntries(entries));
+      // Asil kayit sunucuda - baska telefonda degistirildiyse onu goster.
+      const server = await loadNotificationPrefsFromServer();
+      if (server) setValues(server);
     })();
   }, []);
 
@@ -46,7 +52,11 @@ export default function NotificationSettingsScreen({ onBack }: Props) {
     triggerHaptic();
     const next = !values[category];
     setValues((prev) => ({ ...prev, [category]: next }));
-    setNotificationCategoryEnabled(category, next);
+    setNotificationCategoryEnabled(category, next).then((ok) => {
+      if (ok) return;
+      setValues((prev) => ({ ...prev, [category]: !next }));
+      showAlert(t("userProfile.historySaveFailed"));
+    });
   }
 
   return (

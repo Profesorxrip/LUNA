@@ -167,7 +167,7 @@ async function membersWithProfiles(db: SupabaseClient, groupId: string): Promise
   const userIds = (memberRows || []).map((r: any) => r.user_id);
   if (!userIds.length) return [];
   const adminByUserId = new Map((memberRows || []).map((r: any) => [r.user_id, Boolean(r.is_admin)]));
-  const { data: profiles } = await db.from("profiles").select("id,name,handle,avatar_url").in("id", userIds);
+  const { data: profiles } = await db.from("profiles").select("id,name,handle,avatar_url,stat_visibility").in("id", userIds);
   const profileById = new Map((profiles || []).map((p: any) => [p.id, p]));
   return userIds.map((id: string) => {
     const p = profileById.get(id);
@@ -176,7 +176,8 @@ async function membersWithProfiles(db: SupabaseClient, groupId: string): Promise
       name: p?.name ?? "Kullanici",
       handle: p?.handle ?? null,
       avatarUrl: p?.avatar_url ?? null,
-      isOnline: Boolean(getSocketIdForUser(id)),
+      // "Cevrimici durumunu" gizleyen uye grupta da cevrimdisi gorunur.
+      isOnline: p?.stat_visibility?.onlineStatus !== false && Boolean(getSocketIdForUser(id)),
       isAdmin: adminByUserId.get(id) ?? false,
     };
   });
