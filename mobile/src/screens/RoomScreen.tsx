@@ -522,23 +522,38 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
                 ? styles.metaRowStickerOverlay
                 : undefined;
 
+  // GroupChatScreen.tsx'teki AYNI isimli degiskenlerle BIREBIR ayni mantik
+  // (kullanici: "grup mesajlarindaki kutularin icindeki gibi konumlansin oda
+  // ekranindaki mesaj kutulari da"): duz metinde saat ALT SATIRA inmez,
+  // yazinin son satirinin sagina oturur - yazinin sonuna gorunmez bir bosluk
+  // parcasi (metaSpacer) eklenir, gercek saat mutlak konumla onun ustune
+  // gelir. Tepki kutusu da gruptaki gibi balonun ICINDE degil, alt kenarina
+  // "asili" durur (kullanici: "odadaki mesajlarin tepkileri de gruptaki
+  // gibi konumlansin" - bkz. reactionBox / bubbleWrapWithReaction), o yuzden
+  // tepkili mesajda da saat ayni yerde kalir.
+  const hasReactions = reactionGroups.length > 0;
+  const isPlainText = !mediaContent;
+  const inlineTime = isPlainText;
+  const inlineCaptionTime = hasMediaCaption;
+  const metaSpacer = "\u00A0\u00A0\u00A0" + formatMessageTime(item.ts, i18n.language);
+
   const bubbleInner = (
     <View
       style={[
         styles.bubble,
+        isPlainText && styles.bubblePlainTextPad,
         isOwn ? styles.bubbleMine : styles.bubbleTheirs,
         !groupedWithPrev && (isOwn ? styles.bubbleMineFirst : styles.bubbleTheirsFirst),
         bubblePad,
         (isPhotoLike || isGifSticker) && !hasMediaCaption && styles.bubblePhotoNoCaptionPad,
         isPlainSticker && styles.bubbleStickerNoBg,
-        reactionGroups.length > 0 && styles.bubbleReactionSpace,
       ]}
     >
       {!groupedWithPrev && (item.kind !== "sticker" || isGifSticker) && (
         <RoomBubbleTail color={isOwn ? ROOM_BUBBLE_MINE_COLOR : ROOM_BUBBLE_THEIRS_COLOR} mine={isOwn} />
       )}
       {!isOwn && !groupedWithPrev && <Text style={[styles.senderName, { color: colorForName(item.from || "?") }]}>{item.from}</Text>}
-      <View style={!isOwn && !groupedWithPrev ? styles.bubbleContentBelowSenderName : undefined}>
+      <View style={!isOwn && !groupedWithPrev ? [styles.bubbleContentBelowSenderName, isPlainText && styles.bubbleContentBelowSenderNamePlain] : undefined}>
         {replyQuote}
         {mediaContent ? (
           mediaContent
@@ -546,6 +561,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
           <>
             <Text style={styles.bubbleText} selectable={false}>
               {displayText}
+              {inlineTime && !translation && <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>}
             </Text>
             {translation && (
               <TouchableOpacity onPress={() => setShowOriginal((v) => !v)} hitSlop={6}>
@@ -554,20 +570,20 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
             )}
           </>
         )}
-        {hasMediaCaption && <Text style={styles.mediaCaption}>{item.text}</Text>}
+        {hasMediaCaption && (
+          <Text style={styles.mediaCaption}>
+            {item.text}
+            {inlineCaptionTime && <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>}
+          </Text>
+        )}
         <View
           style={[
             styles.metaRow,
-            !bubblePad && styles.metaRowTextGap,
+            !bubblePad && !inlineTime && styles.metaRowTextGap,
             hasMediaCaption && styles.metaRowCaptionGap,
+            inlineTime && styles.metaRowInline,
+            inlineCaptionTime && styles.metaRowInlineCaption,
             metaOverlayStyle,
-            // Kullanici: "saat emoji kutusunun altında değilde üstünde
-            // duruyor, üstte emoji kutusu altta saat durmalı" - tepkisi
-            // olan DUZ metin mesajlarinda saat, normal akistan cikarilip
-            // balonun en altina (reactionBox'in ALTINA) mutlak konumla
-            // itiliyor (bkz. metaRowReactionOverlay, reactionBox'in bottom
-            // degeri).
-            reactionGroups.length > 0 && !bubblePad && !metaOverlayStyle && styles.metaRowReactionOverlay,
           ]}
         >
           <Text style={styles.metaTime}>{formatMessageTime(item.ts, i18n.language)}</Text>
@@ -591,7 +607,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
         // gözükmüyor buradada gözükmesin istiyorum") - sadece baloncuk,
         // sagdan hizali.
         <View style={[styles.bubbleCol, { maxWidth: bubbleColMaxWidth }]}>
-          <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={styles.bubbleWrap}>
+          <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={[styles.bubbleWrap, hasReactions && styles.bubbleWrapWithReaction]}>
             {bubbleInner}
             {reactionBadges}
           </TouchableOpacity>
@@ -612,7 +628,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
             </View>
           }
           <View style={[styles.bubbleCol, { maxWidth: bubbleColMaxWidth }]}>
-            <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={styles.bubbleWrap}>
+            <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={[styles.bubbleWrap, hasReactions && styles.bubbleWrapWithReaction]}>
               {bubbleInner}
               {reactionBadges}
             </TouchableOpacity>
@@ -3789,6 +3805,9 @@ const styles = StyleSheet.create({
   // theme.* token'lari DEGIL, oradaki TAM AYNI hex degerler.
   bubbleCol: { maxWidth: "75%" },
   bubbleWrap: { position: "relative" },
+  // GroupChatScreen.tsx ile AYNI: alt kenara asili tepki kutusu sonraki
+  // mesajin ustune binmesin diye.
+  bubbleWrapWithReaction: { marginBottom: 13 },
   // Kullanici: duz METIN mesajlarinda soldan 5px, SAGDAN 9px (medya turu
   // kartlarda - foto/konum/dosya/anket/kisi/muzik/video/gif - 3px kaldi,
   // bkz. asagidaki bubbleXxxPad'ler). Bu temel bubble stili SADECE duz metin
@@ -3819,7 +3838,14 @@ const styles = StyleSheet.create({
   typingBubblePad: { paddingLeft: 12, paddingRight: 12, paddingTop: 13, paddingBottom: 13 },
   typingDotsRow: { flexDirection: "row", gap: 4 },
   typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: ROOM_BUBBLE_TEXT_COLOR },
-  mediaCaption: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 14, marginTop: 6, paddingHorizontal: 2 },
+  mediaCaption: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 15, lineHeight: 20, marginTop: 5, marginBottom: 4, marginHorizontal: 8, maxWidth: 264 },
+  // GroupChatScreen.tsx'teki AYNI isimli stillerle BIREBIR ayni (satir ici
+  // saat duzeni - bkz. ChatBubbleRow'daki inlineTime).
+  metaRowInline: { position: "absolute", right: 0, bottom: -2, marginTop: 0, marginRight: 0 },
+  metaRowInlineCaption: { position: "absolute", right: 6, bottom: 4, marginTop: 0, marginRight: 0 },
+  metaInlineSpacer: { fontSize: 11, color: "transparent" },
+  bubblePlainTextPad: { paddingLeft: 10, paddingRight: 9, paddingTop: 6, paddingBottom: 7 },
+  bubbleContentBelowSenderNamePlain: { paddingTop: 22 },
   // left: 7 - kullanici ismin soldan 7px baslamasini istedi, bu ARTIK
   // bubble'in kendi paddingLeft'inden (5 metin / 3 medya) FARKLI/DAHA FAZLA -
   // kasitli: isim, altindaki icerikten (metin/medya) biraz daha ice cekilmis
@@ -3937,8 +3963,8 @@ const styles = StyleSheet.create({
   // icinde, sol-alt kosesine BINEN mutlak konumlu TEK rozet.
   reactionBox: {
     position: "absolute",
-    left: 9,
-    bottom: 20,
+    left: 8,
+    bottom: -12,
     flexDirection: "row",
     gap: 2,
   },
