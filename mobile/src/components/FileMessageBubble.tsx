@@ -1,10 +1,9 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import Spinner from "./Spinner";
-import { Download } from "lucide-react-native";
+import DownloadIndicator from "./DownloadIndicator";
 import { showAlert } from "./CustomAlert";
 import { formatFileSize, fileIconFor } from "../utils/format";
-import { downloadOrShareFile } from "../utils/fileDownload";
+import { downloadFile, openDownloadedFile } from "../utils/fileDownload";
 
 interface Props {
   uri: string;
@@ -21,21 +20,32 @@ const FILE_COLOR = "#F28B82";
  * kosesindeki rozet dosya uzantisini gosterir (orn. "PDF"). */
 export default function FileMessageBubble({ uri, fileName, fileSize, mimeType }: Props) {
   const [downloading, setDownloading] = useState(false);
-  // Indirme basarili bitince kenardaki ikon TAMAMEN kalkar - ayni dosyayi
-  // tekrar indirmek isteyen kullanici her yerden (karta) dokunabilir, sadece
-  // o ikon bir daha gosterilmez.
+  // 0-1 arasi ilerleme; null = toplam boyut bilinmiyor.
+  const [progress, setProgress] = useState<number | null>(null);
+  // Indirme bitince ikon "tamam" isaretine doner; dosya cihazda durdugu
+  // icin tekrar dokununca YENIDEN indirilmez, dogrudan acilir.
   const [downloaded, setDownloaded] = useState(false);
+  const localUriRef = useRef<string | null>(null);
   const Icon = fileIconFor(mimeType, fileName);
   const dotIndex = fileName.lastIndexOf(".");
   const ext = dotIndex > -1 ? fileName.slice(dotIndex + 1, dotIndex + 5).toUpperCase() : "";
 
   async function handlePress() {
     if (downloading) return;
-    setDownloading(true);
     try {
-      await downloadOrShareFile(uri, mimeType);
-      setDownloaded(true);
+      if (!localUriRef.current) {
+        setDownloading(true);
+        setProgress(null);
+        localUriRef.current = await downloadFile(uri, fileName, setProgress);
+        setDownloaded(true);
+        setDownloading(false);
+        // "Tamam" isareti gorunsun, sonra acma sayfasi gelsin.
+        await new Promise((resolve) => setTimeout(resolve, 450));
+      }
+      await openDownloadedFile(localUriRef.current, mimeType);
     } catch (err: any) {
+      localUriRef.current = null;
+      setDownloaded(false);
       showAlert("İndirilemedi", err?.message || "Dosya indirilirken bir hata oluştu, tekrar dene.");
     } finally {
       setDownloading(false);
@@ -45,17 +55,11 @@ export default function FileMessageBubble({ uri, fileName, fileSize, mimeType }:
   return (
     <TouchableOpacity style={styles.card} activeOpacity={0.8} onPress={handlePress} disabled={downloading}>
       <View style={styles.iconWrap}>
-        {downloading ? (
-          <Spinner place="indirme" size="small" color={FILE_COLOR} />
-        ) : (
-          <>
-            <Icon size={24} color={FILE_COLOR} />
-            {!!ext && (
-              <View style={styles.extBadge}>
-                <Text style={styles.extBadgeText}>{ext}</Text>
-              </View>
-            )}
-          </>
+        <Icon size={24} color={FILE_COLOR} />
+        {!!ext && (
+          <View style={styles.extBadge}>
+            <Text style={styles.extBadgeText}>{ext}</Text>
+          </View>
         )}
       </View>
       <View style={styles.textCol}>
@@ -64,11 +68,7 @@ export default function FileMessageBubble({ uri, fileName, fileSize, mimeType }:
         </Text>
         {!!fileSize && <Text style={styles.size}>{formatFileSize(fileSize)}</Text>}
       </View>
-      {downloading ? (
-        <Spinner place="indirme" size="small" color="rgba(255,255,255,0.75)" />
-      ) : downloaded ? null : (
-        <Download size={18} color="rgba(255,255,255,0.6)" />
-      )}
+      <DownloadIndicator state={downloading ? "downloading" : downloaded ? "done" : "idle"} progress={progress} color="rgba(255,255,255,0.8)" />
     </TouchableOpacity>
   );
 }

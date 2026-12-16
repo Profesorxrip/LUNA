@@ -8,6 +8,7 @@ import { Server, Socket } from "socket.io";
 import { getFaviconBadge, getRawFavicon } from "./faviconBadge";
 import { fetchLinkTitle } from "./linkTitle";
 import { getLinkPreview } from "./linkPreview";
+import { encodeGif, isValidGifInput } from "./gifEncoder";
 import { pickNextAutoplayVideo } from "./youtubeRelated";
 import {
   createRoom,
@@ -221,6 +222,44 @@ async function purgeUserStorage(db: SupabaseClient, userId: string): Promise<voi
 
 const app = express();
 app.use(cors());
+
+// Video onizlemesindeki "GIF" dugmesi: telefon videodan cikardigi kareleri
+// buraya yollar, burada GERCEK bir .gif dosyasi uretilip gonderenin kendi
+// chat-media klasorune yuklenir ve adresi geri doner (bkz. gifEncoder.ts).
+// Govde buyuk (onlarca kare) oldugu icin kendi sinirini tasir; bu yuzden
+// asagidaki genel express.json()'dan ONCE tanimli olmali.
+const gifJobsByUser = new Map<string, number[]>();
+const gifBusyUsers = new Set<string>();
+app.post("/gif/encode", express.json({ limit: "8mb" }), async (req, res) => {
+  const header = String(req.headers.authorization || "");
+  const accessToken = header.startsWith("Bearer ") ? header.slice(7) : "";
+  const user = await verifyAccessToken(accessToken);
+  if (!user) return res.status(401).json({ ok: false, error: "Gecersiz oturum." });
+  if (!isValidGifInput(req.body)) return res.status(400).json({ ok: false, error: "Gecersiz istek." });
+  // Kisi basina: ayni anda tek cevirme, dakikada en fazla 4.
+  const now = Date.now();
+  const recent = (gifJobsByUser.get(user.id) || []).filter((t) => now - t < 60_000);
+  if (gifBusyUsers.has(user.id) || recent.length >= 4) {
+    return res.status(429).json({ ok: false, error: "Cok hizli deniyorsun, biraz bekle." });
+  }
+  recent.push(now);
+  gifJobsByUser.set(user.id, recent);
+  gifBusyUsers.add(user.id);
+  try {
+    const gif = await encodeGif(req.body);
+    const path = `${user.id}/${now}-gif-${Math.random().toString(36).slice(2, 8)}.gif`;
+    const db = clientForUser(accessToken);
+    const { error } = await db.storage.from("chat-media").upload(path, gif, { contentType: "image/gif" });
+    if (error) return res.status(500).json({ ok: false, error: "GIF yuklenemedi." });
+    const { data } = db.storage.from("chat-media").getPublicUrl(path);
+    res.json({ ok: true, url: data.publicUrl });
+  } catch {
+    res.status(400).json({ ok: false, error: "GIF olusturulamadi." });
+  } finally {
+    gifBusyUsers.delete(user.id);
+  }
+});
+
 app.use(express.json());
 
 app.get("/health", (_req, res) => res.json({ ok: true, supabase: isSupabaseConfigured() }));

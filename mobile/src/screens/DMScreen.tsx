@@ -72,6 +72,7 @@ import PollComposerModal from "../components/PollComposerModal";
 import EmojiKeyboardPanel, { PANEL_HEIGHT as EMOJI_PANEL_BASE_HEIGHT } from "../components/EmojiKeyboardPanel";
 import { getCustomStickers, addCustomSticker, CustomSticker } from "../utils/customStickers";
 import { getCustomGifs, addCustomGif, CustomGif } from "../utils/customGifs";
+import { videoToGif } from "../utils/videoToGif";
 import PollMessageBubble from "../components/PollMessageBubble";
 import MusicMessageBubble from "../components/MusicMessageBubble";
 import StickerMessageBubble from "../components/StickerMessageBubble";
@@ -411,7 +412,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
             )}
             {item.deletedForEveryone ? (
               <View style={styles.deletedRow}>
-                <Trash2 size={13} color={isMine ? "rgba(255,255,255,0.6)" : MUTED} />
+                <Trash2 size={13} color={isMine ? "rgba(255,255,255,0.6)" : MUTED} style={styles.deletedIcon} />
                 <Text style={[styles.deletedText, { color: isMine ? "rgba(255,255,255,0.6)" : MUTED }]}>
                   {t("dm.deletedMessage")}
                   <Text style={styles.metaInlineSpacerUpright}>{metaSpacer}</Text>
@@ -1482,6 +1483,24 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     setUploadingVideo(true);
     setVideoUploadProgress(0);
     try {
+      // "GIF" dugmesi acikken video GERCEK bir .gif dosyasina cevrilir
+      // (bkz. ../utils/videoToGif.ts) ve emoji panelinden gonderilen
+      // GIF'lerle AYNI turde (sticker + "gif-custom") gonderilir; boylece
+      // karsi tarafta kendiliginden oynayan, sessiz bir GIF olarak gorunur.
+      if (meta.isGif) {
+        const gifUrl = await videoToGif(uri, meta, (pct) => setVideoUploadProgress(pct));
+        await new Promise<void>((resolve, reject) => {
+          socket.emit("dm:sendSticker", { toUserId: peer.userId, stickerId: "gif-custom", mediaUrl: gifUrl }, (res: any) => {
+            if (res?.ok && res.message) {
+              setMessages((prev) => [...prev, res.message]);
+              resolve();
+            } else reject(new Error(res?.error || t("dm.genericSendErrorBody")));
+          });
+        });
+        setCustomGifs(await addCustomGif(gifUrl));
+        setVideoQueue((prev) => prev.slice(1));
+        return;
+      }
       const arrayBuffer = await uriToArrayBuffer(uri);
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "mp4";
       const contentType = mimeType || (ext === "mov" ? "video/quicktime" : "video/mp4");
@@ -1503,13 +1522,6 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             rotationDeg: meta.rotationDeg,
             cropRegion: meta.cropRegion,
             viewOnce: meta.viewOnce,
-            // Kullanici: "gife çevirerek atabilelim gönderileri" - muted/
-            // speed/trim/rotation/cropRegion ile AYNI durumda: sunucu
-            // (dm:sendVideo, server/src/index.ts) bu alanlari HENUZ
-            // OKUMUYOR/SAKLAMIYOR - tutarlilik icin burada ayni sekilde
-            // gonderiliyor, karsi tarafin GIF gibi (sessiz/dongu/otomatik)
-            // oynatmasi AYRI bir sunucu+oynatici adimi olarak kalıyor.
-            isGif: meta.isGif,
           },
           (res: any) => {
             if (res?.ok) {
@@ -1519,15 +1531,6 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           }
         );
       });
-      // Kullanici: "gif yapıp gönderdiğimiz şeylerde o emoji alanındaki
-      // giflere kaydolsun" - video onizlemesinde "GIF" acilip gonderilince,
-      // "Çıkartma oluştur"/"GIF oluştur" ile eklenen kisisel GIF'lerle
-      // (bkz. ../utils/customGifs.ts) AYNI kisisel listeye otomatik eklenir,
-      // boylece emoji panelinin GIF sekmesinde tekrar tekrar gonderilebilir.
-      if (meta.isGif) {
-        const next = await addCustomGif(publicUrlData.publicUrl);
-        setCustomGifs(next);
-      }
       setVideoQueue((prev) => prev.slice(1));
     } catch (err: any) {
       showAlert(t("dm.sendFailedTitle"), err?.message || "Video gönderilirken bir hata oluştu.");
@@ -2291,7 +2294,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         label: t("dm.actionReply"),
         icon: (
           <View style={{ transform: [{ scaleX: -1 }] }}>
-            <Icon name="undoArrow" size={25} color={TEXT} />
+            <Icon name="undoArrow" size={21} color={TEXT} />
           </View>
         ),
         // Foto izleyicideki Yanitla ile AYNI: cevap cubugunu acar VE secim
@@ -2302,18 +2305,18 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           closeActionMenu();
         },
       },
-      { label: t("dm.actionCopy"), icon: <Copy size={25} color={TEXT} />, onPress: () => handleCopy(m) },
+      { label: t("dm.actionCopy"), icon: <Copy size={21} color={TEXT} />, onPress: () => handleCopy(m) },
       {
         label: isPinned ? t("dm.actionUnpin") : t("dm.actionPin"),
-        icon: isPinned ? <PinOff size={25} color={TEXT} /> : <Pin size={25} color={TEXT} />,
+        icon: isPinned ? <PinOff size={21} color={TEXT} /> : <Pin size={21} color={TEXT} />,
         onPress: () => handlePinToggle(m),
       },
     ];
-    if (canEdit(m)) items.splice(1, 0, { label: t("chat.actionEdit"), icon: <Pencil size={23} color={TEXT} />, onPress: () => startEdit(m) });
+    if (canEdit(m)) items.splice(1, 0, { label: t("chat.actionEdit"), icon: <Pencil size={20} color={TEXT} />, onPress: () => startEdit(m) });
     if (m.kind !== "call") {
-      items.push({ label: t("dm.actionForward"), icon: <Icon name="undoArrow" size={25} color={TEXT} />, onPress: () => openForwardPicker(m) });
+      items.push({ label: t("dm.actionForward"), icon: <Icon name="undoArrow" size={21} color={TEXT} />, onPress: () => openForwardPicker(m) });
     }
-    items.push({ label: t("dm.actionDeleteForMe"), icon: <Trash2 size={25} color={theme.danger} />, danger: true, onPress: () => handleDeleteTap(m) });
+    items.push({ label: t("dm.actionDeleteForMe"), icon: <Trash2 size={21} color={theme.danger} />, danger: true, onPress: () => handleDeleteTap(m) });
     return items;
   })();
 
@@ -2335,13 +2338,13 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ChatWallpaper top={105} />
+      <ChatWallpaper top={92} />
       <View style={styles.header}>
         {actionMenuMessage ? (
           <>
             <TouchableOpacity onPress={closeActionMenu} hitSlop={10} style={{ marginTop: 1 }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={22} color="#FFFFFF" />
+                <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
             </TouchableOpacity>
             <View style={styles.headerSelectionCount}>
@@ -2357,7 +2360,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           <>
             <TouchableOpacity onPress={onBack} hitSlop={10} style={{ marginTop: 1 }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={22} color="#FFFFFF" />
+                <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity
@@ -2369,7 +2372,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               }
             >
               <View style={{ marginLeft: -1 }}>
-                <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={46} />
+                <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={38} />
               </View>
               <View style={styles.headerTextBlock}>
                 <View style={styles.headerNameRow}>
@@ -2403,20 +2406,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               onPress={() => (onStartVoiceCall ? onStartVoiceCall(peerAvatarUrl) : placeholder(t("dm.callAction")))}
               hitSlop={10}
             >
-              <Phone size={25} color={TEXT} />
+              <Phone size={21} color={TEXT} />
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setMenuVisible(true)} hitSlop={10}>
-              <MoreVertical size={27.5} color={TEXT} />
+              <MoreVertical size={23} color={TEXT} />
             </TouchableOpacity>
           </>
         )}
       </View>
-      <LinearGradient
-        colors={["#FFFFFF", "#38BDF8"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={styles.headerDivider}
-      />
 
       {searchVisible && (
         <View style={styles.searchBar}>
@@ -3193,7 +3190,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 18,
     paddingTop: 44,
-    paddingBottom: 14,
+    paddingBottom: 10,
     // Secim modunda (X + sayi + ikonlar) icerik avatardan (46px) daha
     // KISA oldugu icin bu olmadan satirin toplam yuksekligi kuculuyor ve
     // altindaki gradyan cizgi yukari kayiyormus gibi gorunuyordu - satirin
@@ -3201,8 +3198,9 @@ const styles = StyleSheet.create({
     // Web'de bu flex satirinda islemedi, "height" sabitiyle zorluyoruz).
     // (116 -> 104: kullanicinin istegi uzerine ust bar biraz alcaltildi -
     // paddingTop/paddingBottom da ORANTILI azaltildi ki icerik yuksekligi
-    // (46px) avatarla AYNI kalsin.)
-    height: 104,
+    // (46px) avatarla AYNI kalsin.) Sonra kullanici ust bardaki her seyin
+    // kuculmesini istedi: avatar 38, yukseklik 92.
+    height: 92,
   },
   // Eski duz "#1E1A17" alt cizgi yerine - uygulamanin genelindeki AYNI
   // beyazdan maviye gecen gradyan (kullanicinin istegi). Header'in ICINDE
@@ -3220,12 +3218,12 @@ const styles = StyleSheet.create({
   },
   headerAvatarInitial: { color: ACCENT, fontSize: 16, fontWeight: "700" },
   headerTextBlock: { flex: 1, marginLeft: -2 },
-  headerName: { color: TEXT, fontSize: 18, fontWeight: "700" },
+  headerName: { color: TEXT, fontSize: 16, fontWeight: "700" },
   // Basili tutma SONRASI ust bar - telefon/uc nokta yerini secim ikonlarina,
   // profil blogu yerini "N mesaj secildi" yazisina birakir.
   headerSelectionCount: { flex: 1 },
-  headerSelectionCountText: { color: TEXT, fontSize: 20, fontWeight: "700" },
-  headerHandle: { color: MUTED, fontSize: 13, marginTop: 1 },
+  headerSelectionCountText: { color: TEXT, fontSize: 17, fontWeight: "700" },
+  headerHandle: { color: MUTED, fontSize: 12, marginTop: 1 },
   headerStatusActive: { color: "#7DD3FC" },
   // Satirlar arasi varsayilan bosluk DAR tutulup (4) ayni gondericiden arka
   // arkaya gelen mesajlar birbirine yakin durur, yeni bir grup basladiginda
@@ -3415,7 +3413,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   reactionBadgeEmoji: { fontSize: 12, color: "#FFFFFF" },
-  headerProfileTouch: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  headerProfileTouch: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
   // Kullanici: "yamuk duruyor" - foto/video/GIF HEP 280px genislikte (bkz.
   // bubblePhotoPad width:286), alt yazi da AYNI genislige (280) yayilmali -
   // 220 ile gorselden daha dar kalip sag tarafta bos/carpik bir bosluk
@@ -3721,7 +3719,7 @@ const styles = StyleSheet.create({
   // kahverengiydi (#141210).
   menuCard: {
     position: "absolute",
-    top: 92,
+    top: 80,
     right: 16,
     backgroundColor: "#15202B",
     borderRadius: 12,
@@ -3808,6 +3806,8 @@ const styles = StyleSheet.create({
   forwardedRow: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 3 },
   forwardedText: { fontSize: 11, fontWeight: "500" },
   deletedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  // Ikon yazinin gorunen ortasina gore asagida kaliyordu - biraz yukari.
+  deletedIcon: { marginTop: -3 },
   deletedText: { fontSize: 14, lineHeight: 21, fontStyle: "italic" },
   // Tek-gorunumluk foto/video/gif HENUZ acilmadiysa (ya da ses/foto/video/gif
   // ACILDIKTAN sonra) gosterilen kompakt satir - GroupChatScreen.tsx'teki

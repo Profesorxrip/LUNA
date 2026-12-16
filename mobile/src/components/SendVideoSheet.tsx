@@ -25,11 +25,9 @@ export interface VideoSendMeta {
   rotationDeg: number;
   cropRegion: Rect | null;
   viewOnce: boolean;
-  // Kullanici: "en sağ altında gif tuşu olsun ... gife çevirerek
-  // atabilelim" - GERCEK bir .gif dosyasina donusturme YOK (bkz. bu
-  // dosyanin basindaki "GERCEK dosya baytlarini degistiren... native
-  // kutuphane YOK" notu) - trim/rotation/crop ile AYNI yontem: sadece
-  // "GIF gibi davransin" (sessiz, otomatik oynayan, dongude) META VERISI.
+  // "GIF" dugmesi acikken video, gonderilirken GERCEK bir .gif dosyasina
+  // cevrilir (bkz. ../utils/videoToGif.ts) - secili bolumun en fazla ilk
+  // 6 saniyesi, sessiz ve dongude.
   isGif: boolean;
 }
 

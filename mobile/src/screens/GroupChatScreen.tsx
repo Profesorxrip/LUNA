@@ -60,7 +60,7 @@ import Avatar, { colorForName } from "../components/Avatar";
 import LoadingView from "../components/LoadingView";
 import { showAlert } from "../components/CustomAlert";
 import SendMediaSheet from "../components/SendMediaSheet";
-import SendVideoSheet from "../components/SendVideoSheet";
+import SendVideoSheet, { VideoSendMeta } from "../components/SendVideoSheet";
 import ChatImageBubble from "../components/ChatImageBubble";
 import PhotoViewerModal from "../components/PhotoViewerModal";
 import VideoViewerModal from "../components/VideoViewerModal";
@@ -82,6 +82,7 @@ import GalleryPickerModal, { type GalleryPickedAsset } from "../components/Galle
 import EmojiKeyboardPanel, { PANEL_HEIGHT as EMOJI_PANEL_BASE_HEIGHT } from "../components/EmojiKeyboardPanel";
 import { getCustomStickers, addCustomSticker, CustomSticker } from "../utils/customStickers";
 import { getCustomGifs, addCustomGif, CustomGif } from "../utils/customGifs";
+import { videoToGif } from "../utils/videoToGif";
 import { getRecentFiles, addRecentFile, type PickedFileAsset, type RecentFileEntry } from "../utils/recentFiles";
 import { getRecentMusic, addRecentMusic } from "../utils/recentMusic";
 import FriendsScreen from "./FriendsScreen";
@@ -349,7 +350,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
             )}
             {item.deletedForEveryone ? (
               <View style={styles.deletedRow}>
-                <Trash2 size={13} color={consumedColor} />
+                <Trash2 size={13} color={consumedColor} style={styles.deletedIcon} />
                 <Text style={[styles.deletedText, { color: consumedColor }]}>
                   {t("dm.deletedMessage")}
                   <Text style={styles.metaInlineSpacerUpright}>{metaSpacer}</Text>
@@ -1582,11 +1583,29 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     }
   }
 
-  async function sendPickedVideo(uri: string, mimeType: string | null | undefined, caption: string, meta: { viewOnce: boolean }) {
+  async function sendPickedVideo(uri: string, mimeType: string | null | undefined, caption: string, meta: VideoSendMeta) {
     if (!myUserId) return;
     setUploadingVideo(true);
     setVideoUploadProgress(0);
     try {
+      // "GIF" dugmesi acikken video GERCEK bir .gif dosyasina cevrilir
+      // (bkz. ../utils/videoToGif.ts) ve emoji panelinden gonderilen
+      // GIF'lerle AYNI turde (sticker + "gif-custom") gonderilir; boylece
+      // karsi tarafta kendiliginden oynayan, sessiz bir GIF olarak gorunur.
+      if (meta.isGif) {
+        const gifUrl = await videoToGif(uri, meta, (pct) => setVideoUploadProgress(pct));
+        await new Promise<void>((resolve, reject) => {
+          socket.emit("group:sendSticker", { groupId: group.id, stickerId: "gif-custom", mediaUrl: gifUrl }, (res: any) => {
+            if (res?.ok && res.message) {
+              setMessages((prev) => [...prev, res.message]);
+              resolve();
+            } else reject(new Error(res?.error || t("dm.genericSendErrorBody")));
+          });
+        });
+        setCustomGifs(await addCustomGif(gifUrl));
+        setVideoQueue((prev) => prev.slice(1));
+        return;
+      }
       const arrayBuffer = await uriToArrayBuffer(uri);
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "mp4";
       const contentType = mimeType || (ext === "mov" ? "video/quicktime" : "video/mp4");
@@ -1842,7 +1861,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         label: t("dm.actionReply"),
         icon: (
           <View style={{ transform: [{ scaleX: -1 }] }}>
-            <Icon name="undoArrow" size={25} color={TEXT} />
+            <Icon name="undoArrow" size={21} color={TEXT} />
           </View>
         ),
         onPress: () => {
@@ -1850,26 +1869,26 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           closeActionMenu();
         },
       },
-      { label: t("dm.actionCopy"), icon: <Copy size={25} color={TEXT} />, onPress: () => handleCopy(m) },
+      { label: t("dm.actionCopy"), icon: <Copy size={21} color={TEXT} />, onPress: () => handleCopy(m) },
       {
         label: isPinned ? t("dm.actionUnpin") : t("dm.actionPin"),
-        icon: isPinned ? <PinOff size={25} color={TEXT} /> : <Pin size={25} color={TEXT} />,
+        icon: isPinned ? <PinOff size={21} color={TEXT} /> : <Pin size={21} color={TEXT} />,
         onPress: () => handlePinToggle(m),
       },
-      { label: t("dm.actionForward"), icon: <Icon name="undoArrow" size={25} color={TEXT} />, onPress: () => openForwardPicker(m) },
-      { label: t("dm.actionDeleteForMe"), icon: <Trash2 size={25} color="#FF4D4F" />, danger: true, onPress: () => handleDeleteTap(m) },
+      { label: t("dm.actionForward"), icon: <Icon name="undoArrow" size={21} color={TEXT} />, onPress: () => openForwardPicker(m) },
+      { label: t("dm.actionDeleteForMe"), icon: <Trash2 size={21} color="#FF4D4F" />, danger: true, onPress: () => handleDeleteTap(m) },
     ];
     // Kendi mesajim: "Görenler" + (duz metin ve ilk 15 dakikadaysa) "Düzenle".
     if (m.fromUserId === myUserId) {
       items.splice(1, 0, {
         label: t("chat.actionSeenBy"),
-        icon: <Eye size={25} color={TEXT} />,
+        icon: <Eye size={21} color={TEXT} />,
         onPress: () => {
           closeActionMenu();
           setSeenSheetMessage(m);
         },
       });
-      if (canEdit(m)) items.splice(1, 0, { label: t("chat.actionEdit"), icon: <Pencil size={23} color={TEXT} />, onPress: () => startEdit(m) });
+      if (canEdit(m)) items.splice(1, 0, { label: t("chat.actionEdit"), icon: <Pencil size={20} color={TEXT} />, onPress: () => startEdit(m) });
     }
     return items;
   })();
@@ -1920,13 +1939,13 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   return (
     <View style={styles.screen}>
       <AppBackground />
-      <ChatWallpaper top={105} />
+      <ChatWallpaper top={92} />
       <View style={styles.header}>
         {actionMenuMessage ? (
           <>
             <TouchableOpacity onPress={closeActionMenu} hitSlop={10} style={{ marginTop: 1 }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={22} color="#FFFFFF" />
+                <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
@@ -1942,12 +1961,12 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           <>
             <TouchableOpacity onPress={onBack} hitSlop={10} style={{ marginTop: 1 }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={22} color="#FFFFFF" />
+                <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={styles.headerProfileTouch} activeOpacity={0.75} onPress={() => onOpenInfo?.(groupDetail)}>
               <View style={{ marginLeft: -1 }}>
-                <Avatar name={groupDetail.name} avatarUrl={groupDetail.avatarUrl} size={46} />
+                <Avatar name={groupDetail.name} avatarUrl={groupDetail.avatarUrl} size={38} />
               </View>
               <View style={styles.headerTextBlock}>
                 <Text style={styles.headerName} numberOfLines={1}>
@@ -1969,15 +1988,14 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               </View>
             </TouchableOpacity>
             <TouchableOpacity onPress={handleCallPress} hitSlop={10}>
-              <Phone size={25} color={TEXT} />
+              <Phone size={21} color={TEXT} />
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setMenuVisible(true)} hitSlop={10}>
-              <MoreVertical size={27.5} color={TEXT} />
+              <MoreVertical size={23} color={TEXT} />
             </TouchableOpacity>
           </>
         )}
       </View>
-      <LinearGradient colors={["#FFFFFF", "#38BDF8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.headerDivider} />
 
       {searchVisible && (
         <View style={styles.searchBar}>
@@ -2568,14 +2586,14 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "transparent" },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: 44, paddingBottom: 14, height: 104 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: 44, paddingBottom: 10, height: 92 },
   headerDivider: { height: 1, width: "100%" },
   // DMScreen.tsx'teki AYNI isimli stillerle BIREBIR ayni (bkz. orada "üç
   // nokta" menusu/arama cubugu).
   menuOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
   menuCard: {
     position: "absolute",
-    top: 92,
+    top: 80,
     right: 16,
     backgroundColor: "#15202B",
     borderRadius: 12,
@@ -2605,14 +2623,14 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
     outlineStyle: "none",
   } as any,
-  headerProfileTouch: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  headerProfileTouch: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
   headerTextBlock: { flex: 1, marginLeft: -2 },
-  headerName: { color: TEXT, fontSize: 18, fontWeight: "700" },
+  headerName: { color: TEXT, fontSize: 16, fontWeight: "700" },
   // DMScreen.tsx'teki "@handle" (headerHandle) ile AYNI stil - grup isminin
   // altinda "N uye, M cevrimici" bicimli tek satir.
-  headerMembers: { color: MUTED, fontSize: 13, marginTop: 1 },
+  headerMembers: { color: MUTED, fontSize: 12, marginTop: 1 },
   headerTypingText: { color: "#7DD3FC", textTransform: "none" },
-  headerSelectionCountText: { color: TEXT, fontSize: 20, fontWeight: "700" },
+  headerSelectionCountText: { color: TEXT, fontSize: 17, fontWeight: "700" },
   listContent: { padding: 16, paddingBottom: 1, gap: 4 },
   olderLoadingRow: { height: 34, alignItems: "center", justifyContent: "center" },
   encryptionNoticeWrap: { alignItems: "center", paddingHorizontal: 20, marginTop: -6, paddingTop: 1, paddingBottom: 7 },
@@ -2665,6 +2683,8 @@ const styles = StyleSheet.create({
   bubbleLinkMine: { color: "#FFFFFF" },
   mediaCaption: { color: TEXT, fontSize: 15, lineHeight: 20, marginTop: 5, marginBottom: 4, marginHorizontal: 8, maxWidth: 264 },
   deletedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  // Ikon yazinin gorunen ortasina gore asagida kaliyordu - biraz yukari.
+  deletedIcon: { marginTop: -3 },
   deletedText: { fontSize: 14, lineHeight: 21, fontStyle: "italic" },
   // Tek-gorunumluk foto/video HENUZ acilmadiysa gosterilen satir - kullanici
   // istegi: "fotoğrafsa fotoğraf videoysa video... yazdığımız bir mesaj

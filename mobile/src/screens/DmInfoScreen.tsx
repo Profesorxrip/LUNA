@@ -14,7 +14,8 @@ import ChatImageBubble from "../components/ChatImageBubble";
 import { showAlert } from "../components/CustomAlert";
 import { formatMessageTime } from "../utils/time";
 import { formatDuration, formatFileSize, fileIconFor } from "../utils/format";
-import { downloadOrShareFile } from "../utils/fileDownload";
+import { downloadFile, openDownloadedFile } from "../utils/fileDownload";
+import DownloadIndicator from "../components/DownloadIndicator";
 import { upper } from "../utils/upper";
 import type { DMPeer } from "./DMScreen";
 
@@ -165,15 +166,26 @@ function GenericFileRow({
   onShowInChat: () => void;
 }) {
   const [downloading, setDownloading] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [localUri, setLocalUri] = useState<string | null>(null);
   const fileName = message.fileName || message.text;
   const Icon = fileIconFor(message.mimeType, fileName);
 
   async function handlePress() {
     if (downloading) return;
-    setDownloading(true);
     try {
-      await downloadOrShareFile(message.mediaUrl!, message.mimeType);
+      let local = localUri;
+      if (!local) {
+        setDownloading(true);
+        setProgress(null);
+        local = await downloadFile(message.mediaUrl!, fileName, setProgress);
+        setLocalUri(local);
+        setDownloading(false);
+        await new Promise((resolve) => setTimeout(resolve, 450));
+      }
+      await openDownloadedFile(local, message.mimeType);
     } catch (err: any) {
+      setLocalUri(null);
       showAlert("İndirilemedi", err?.message || "Dosya indirilirken bir hata oluştu, tekrar dene.");
     } finally {
       setDownloading(false);
@@ -187,7 +199,7 @@ function GenericFileRow({
       icon={<Icon size={18} color={FILE_COLOR} />}
       title={fileName}
       subtitle={`${message.fromName}${sizeLabel ? ` · ${sizeLabel}` : ""} · ${formatMessageTime(message.createdAt, language)}`}
-      trailing={downloading ? <Spinner place="indirme" size="small" color={theme.textMuted} /> : <Download size={16} color={theme.textMuted} />}
+      trailing={<DownloadIndicator state={downloading ? "downloading" : localUri ? "done" : "idle"} progress={progress} color={theme.textMuted} size={22} />}
       onShowInChat={onShowInChat}
       onPress={handlePress}
     />
