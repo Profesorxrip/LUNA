@@ -836,6 +836,24 @@
     "sysMemberLeft": "{{target}} gruptan ayrıldı",
     "sysMemberRemoved": "{{actor}}, {{target}} kişisini gruptan çıkardı",
     "sysAdminGranted": "{{target}} artık yönetici",
-    "sysAdminRevoked": "{{target}} artık yönetici değil"
+    "sysAdminRevoked": "{{target}} artık yönetici değil",
+    "edited": "düzenlendi",
+    "editingTitle": "Mesajı düzenle",
+    "actionEdit": "Düzenle",
+    "editFailedTitle": "Düzenlenemedi",
+    "editTooLate": "Mesajlar gönderildikten sonraki 15 dakika içinde düzenlenebilir.",
+    "actionSeenBy": "Görenler",
+    "seenByNone": "Henüz kimse görmedi",
+    "notSeenYet": "Henüz görmeyenler",
+    "newMessages": "{{count}} yeni mesaj",
+    "leaveConfirmTitle": "Gruptan Çık",
+    "leaveConfirmBody": "Bu gruptan çıkmak istediğine emin misin? Tekrar katılmak için bir yöneticinin seni eklemesi gerekir.",
+    "leaveConfirmBodyCreator": "Grubun kurucususun. Çıkarsan kuruculuk başka bir üyeye geçer. Emin misin?",
+    "leaveAction": "Çık",
+    "addMembersConfirm": "Ekle ({{count}})",
+    "addMembersOnlyAdmins": "Gruba yalnızca kurucu ve yöneticiler üye ekleyebilir.",
+    "addMembersNone": "Kimse eklenemedi. Yalnızca arkadaşlarını ekleyebilirsin.",
+    "mentionEveryoneHint": "Üyeler",
+    "draft": "Taslak:"
   }
 }

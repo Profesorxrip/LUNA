@@ -576,6 +576,46 @@ function GroupInfoRoute() {
     });
   }
 
+  // "Gruptan Çık": onay -> sunucu (kuruculuk gerekirse devredilir, bkz.
+  // 0068 leave_group) -> sohbet listesine donulur.
+  function handleLeaveGroup() {
+    showAlert(t("chat.leaveConfirmTitle"), isCreator && members.length > 1 ? t("chat.leaveConfirmBodyCreator") : t("chat.leaveConfirmBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("chat.leaveAction"),
+        style: "destructive",
+        onPress: () => {
+          getSocket().emit("group:leave", { groupId: params.group.id }, (res: any) => {
+            if (res?.ok) navigation.popToTop();
+            else showAlert(t("friends.groupInfoTitle"), t("dm.genericSendErrorBody"));
+          });
+        },
+      },
+    ]);
+  }
+
+  // "Üye Ekle": arkadas secme ekrani (zaten uye olanlar haric) -> sunucu.
+  const [addMembersVisible, setAddMembersVisible] = useState(false);
+  function handleOpenAddMembers() {
+    if (!canManageMembers) {
+      showAlert(t("friends.addMember"), t("chat.addMembersOnlyAdmins"));
+      return;
+    }
+    setAddMembersVisible(true);
+  }
+  function handleAddMembers(userIds: string[]) {
+    if (userIds.length === 0) return;
+    getSocket().emit("group:addMembers", { groupId: params.group.id, userIds }, (res: any) => {
+      setAddMembersVisible(false);
+      if (!res?.ok) {
+        showAlert(t("friends.addMember"), t("dm.genericSendErrorBody"));
+        return;
+      }
+      if (Array.isArray(res.members)) setMembers(res.members);
+      if (!res.added) showAlert(t("friends.addMember"), t("chat.addMembersNone"));
+    });
+  }
+
   function handleOpenProfile(member: { userId: string; name: string; handle: string | null }) {
     navigation.navigate("UserProfile", { own: false, peer: { userId: member.userId, name: member.name, handle: member.handle ?? undefined } });
   }
@@ -627,8 +667,11 @@ function GroupInfoRoute() {
   }
 
   return (
+    <>
     <GroupInfoScreen
       readOnly
+      onLeaveGroup={handleLeaveGroup}
+      onAddMembers={handleOpenAddMembers}
       members={members}
       groupName={groupName}
       onChangeGroupName={setGroupName}
@@ -646,6 +689,20 @@ function GroupInfoRoute() {
       onSetMemberAdmin={handleSetMemberAdmin}
       onRemoveMember={handleRemoveMember}
     />
+      <Modal visible={addMembersVisible} animationType="slide" onRequestClose={() => setAddMembersVisible(false)} statusBarTranslucent>
+        <FriendsScreen
+          onBack={() => setAddMembersVisible(false)}
+          onOpenDM={() => {}}
+          onOpenParticipant={() => {}}
+          inviteMode
+          hideInviteExtras
+          excludeUserIds={members.map((m) => m.userId)}
+          headerTitle={t("friends.addMember")}
+          confirmButtonLabel={(count) => t("chat.addMembersConfirm", { count })}
+          onSendInvites={handleAddMembers}
+        />
+      </Modal>
+    </>
   );
 }
 

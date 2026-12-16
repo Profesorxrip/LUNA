@@ -771,6 +771,24 @@
     "sysMemberLeft": "{{target}} a quitté le groupe",
     "sysMemberRemoved": "{{actor}} a retiré {{target}} du groupe",
     "sysAdminGranted": "{{target}} est maintenant admin",
-    "sysAdminRevoked": "{{target}} n’est plus admin"
+    "sysAdminRevoked": "{{target}} n’est plus admin",
+    "edited": "modifié",
+    "editingTitle": "Modifier le message",
+    "actionEdit": "Modifier",
+    "editFailedTitle": "Modification impossible",
+    "editTooLate": "Les messages peuvent être modifiés dans les 15 minutes suivant l'envoi.",
+    "actionSeenBy": "Vu par",
+    "seenByNone": "Personne ne l'a encore vu",
+    "notSeenYet": "Pas encore vu",
+    "newMessages": "{{count}} nouveaux messages",
+    "leaveConfirmTitle": "Quitter le groupe",
+    "leaveConfirmBody": "Voulez-vous vraiment quitter ce groupe ? Un admin devra vous ajouter à nouveau.",
+    "leaveConfirmBodyCreator": "Vous êtes le créateur du groupe. Si vous partez, un autre membre deviendra créateur. Êtes-vous sûr ?",
+    "leaveAction": "Quitter",
+    "addMembersConfirm": "Ajouter ({{count}})",
+    "addMembersOnlyAdmins": "Seuls le créateur et les admins peuvent ajouter des membres.",
+    "addMembersNone": "Personne n'a pu être ajouté. Vous ne pouvez ajouter que vos amis.",
+    "mentionEveryoneHint": "Membres",
+    "draft": "Brouillon :"
   }
 }

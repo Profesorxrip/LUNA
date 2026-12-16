@@ -771,6 +771,24 @@
     "sysMemberLeft": "{{target}} salió del grupo",
     "sysMemberRemoved": "{{actor}} eliminó a {{target}} del grupo",
     "sysAdminGranted": "{{target}} ahora es admin",
-    "sysAdminRevoked": "{{target}} ya no es admin"
+    "sysAdminRevoked": "{{target}} ya no es admin",
+    "edited": "editado",
+    "editingTitle": "Editar mensaje",
+    "actionEdit": "Editar",
+    "editFailedTitle": "No se pudo editar",
+    "editTooLate": "Los mensajes se pueden editar hasta 15 minutos después de enviarlos.",
+    "actionSeenBy": "Visto por",
+    "seenByNone": "Nadie lo ha visto aún",
+    "notSeenYet": "Aún no lo han visto",
+    "newMessages": "{{count}} mensajes nuevos",
+    "leaveConfirmTitle": "Salir del grupo",
+    "leaveConfirmBody": "¿Seguro que quieres salir de este grupo? Un administrador tendrá que añadirte de nuevo.",
+    "leaveConfirmBodyCreator": "Eres el creador del grupo. Si sales, otro miembro pasará a ser el creador. ¿Seguro?",
+    "leaveAction": "Salir",
+    "addMembersConfirm": "Añadir ({{count}})",
+    "addMembersOnlyAdmins": "Solo el creador y los administradores pueden añadir miembros.",
+    "addMembersNone": "No se pudo añadir a nadie. Solo puedes añadir a tus amigos.",
+    "mentionEveryoneHint": "Miembros",
+    "draft": "Borrador:"
   }
 }

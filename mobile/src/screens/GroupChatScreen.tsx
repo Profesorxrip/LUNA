@@ -91,7 +91,15 @@ import ChatInfoPill from "../components/ChatInfoPill";
 import ChatTypingBubble from "../components/ChatTypingBubble";
 import { useTypingEmitter, useTypingUsers } from "../utils/typing";
 
-import { splitLinks, isEmojiOnly } from "../utils/messageText";
+import { splitLinks, isEmojiOnly, splitMentions, mentionQuery, applyMention } from "../utils/messageText";
+import { useJumpToBottom } from "../utils/jumpToBottom";
+import { useDraft, groupDraftKey } from "../utils/draft";
+import LinkPreviewCard from "../components/LinkPreviewCard";
+import ChatJumpButton from "../components/ChatJumpButton";
+import GroupSeenSheet from "../components/GroupSeenSheet";
+import MentionSuggestions, { type MentionCandidate } from "../components/MentionSuggestions";
+import { MaterialIcons } from "@expo/vector-icons";
+import { Pencil, Eye } from "lucide-react-native";
 import ReactionDetailsSheet from "../components/ReactionDetailsSheet";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { uploadWithProgress } from "../utils/uploadWithProgress";
@@ -166,12 +174,21 @@ interface Props {
   onStartVoiceCall?: (members: GroupMember[]) => void;
 }
 
+// Mesaj gonderildikten sonra duzenlenebilecegi sure (sunucu: 0068 edit_group_message).
+const EDIT_WINDOW_MS = 15 * 60 * 1000;
+
 interface BubbleRowProps {
   item: GroupMessage;
   isMine: boolean;
   groupedWithPrev: boolean;
   sender?: GroupMember;
   reactions: { emoji: string; count: number; mine: boolean; reactors: { fromName: string; fromAvatarUrl?: string | null }[] }[];
+  // Kendi mesajimda: diger TUM uyeler gorduyse cift tik (bkz. readState).
+  seenByAll: boolean;
+  // "@kullaniciadi" etiketlerini vurgulamak icin: kucuk harfli kullanici
+  // adi -> uye id; myUserId beni etiketleyenleri ayri renklendirmek icin.
+  mentionHandles: Map<string, string>;
+  myUserId: string | null;
   // Tepki kutusuna DOKUNUNCA o emojiyle kendi tepkini ekler/geri ceker
   // (oda ekranindaki ReactionBox ile AYNI davranis).
   onReactWithEmoji: (emoji: string) => void;
@@ -195,7 +212,7 @@ interface BubbleRowProps {
  * (swipe) GORSEL incelikleri BILINCLI olarak disarida birakildi (bunlar
  * salt estetik, "ozellik calisiyor mu" sorusuyla ilgisiz) - yanitlama hala
  * basili tutma menusundeki "Yanıtla" ile TAM calisir. */
-function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, onReactWithEmoji, onTap, onLongPress, onReply, onConsumeMediaOnce, onVotePoll, onReportUser, onShowInChat }: BubbleRowProps) {
+function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seenByAll, mentionHandles, myUserId, onReactWithEmoji, onTap, onLongPress, onReply, onConsumeMediaOnce, onVotePoll, onReportUser, onShowInChat }: BubbleRowProps) {
   const { t, i18n } = useTranslation();
   const [voiceTimeLabel, setVoiceTimeLabel] = useState("0:00");
   // Tek-gorunumluk foto/video HENUZ acilmadiysa (bkz. asagidaki
@@ -229,7 +246,15 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, onRe
   // Tepki kutusuna BASILI TUTUNCA acilan "kim ne tepki verdi" paneli -
   // oda ekraniyla AYNI bilesen (bkz. ReactionDetailsSheet.tsx).
   const [reactionSheetVisible, setReactionSheetVisible] = useState(false);
-  const metaSpacer = "\u00A0\u00A0\u00A0" + formatMessageTime(item.createdAt, i18n.language);
+  // Duz yazi mesajindaki ILK baglanti icin onizleme karti (bkz. LinkPreviewCard.tsx).
+  const firstLinkUrl = isPlainText ? splitLinks(item.text).find((part) => part.url)?.url ?? null : null;
+  // Kendi mesajimda tik, duzenlenmis mesajda "düzenlendi" yazisi kadar da yer acilir.
+  const editedLabel = item.editedAt && !item.deletedForEveryone ? t("chat.edited") : "";
+  const metaSpacer =
+    "\u00A0\u00A0\u00A0" +
+    (editedLabel ? editedLabel + "\u00A0\u00A0" : "") +
+    formatMessageTime(item.createdAt, i18n.language) +
+    (isMine ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "");
   const isViewOnceBadgeRow = !!item.viewOnce && (item.kind === "photo" || item.kind === "video" || isGifSticker);
   // Sesli mesaj HENUZ dinlenmemisken kendi normal calinabilir dalgaboyu
   // arayuzunu koruyor (bubbleVoicePad/metaRowVoice) - sadece DINLENDIKTEN
@@ -418,6 +443,8 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, onRe
             ) : isEmojiOnly(item.text) ? (
               <Text style={styles.bubbleTextEmojiOnly}>{item.text}</Text>
             ) : (
+              <>
+              {!!firstLinkUrl && <LinkPreviewCard url={firstLinkUrl} isMine={isMine} onLongPress={onLongPress} />}
               <Text style={styles.bubbleText}>
                 {splitLinks(item.text).map((part, i) =>
                   part.url ? (
@@ -429,7 +456,15 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, onRe
                       {part.text}
                     </Text>
                   ) : (
-                    part.text
+                    splitMentions(part.text, mentionHandles).map((piece, j) =>
+                      piece.mentionUserId ? (
+                        <Text key={`${i}-${j}`} style={[styles.mentionText, piece.mentionUserId === myUserId && styles.mentionTextMe]}>
+                          {piece.text}
+                        </Text>
+                      ) : (
+                        piece.text
+                      )
+                    )
                   )
                 )}
                 {/* DMScreen.tsx ile AYNI WhatsApp duzeni: saat yazinin SON
@@ -437,6 +472,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, onRe
                     parca ona yer acar (bkz. metaRowInline). */}
                 <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
               </Text>
+              </>
             )}
             {hasMediaCaption && (
               <Text style={styles.mediaCaption}>
@@ -460,9 +496,13 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, onRe
                 ]}
               >
                 {item.kind === "voice" && <Text style={styles.voiceMetaTime}>{voiceTimeLabel}</Text>}
-                <Text style={styles.metaTime}>
-                  {formatMessageTime(item.createdAt, i18n.language)}
-                </Text>
+                <View style={styles.metaTimeGroup}>
+                  {!!editedLabel && <Text style={styles.metaTime}>{editedLabel}</Text>}
+                  <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
+                  {isMine && !item.deletedForEveryone && (
+                    <MaterialIcons name={seenByAll ? "done-all" : "done"} size={16} color={seenByAll ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                  )}
+                </View>
               </View>
             )}
             </View>
@@ -551,6 +591,13 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   const [emojiPanelVisible, setEmojiPanelVisible] = useState(false);
   const [replyingTo, setReplyingTo] = useState<GroupReply | null>(null);
   const [actionMenuMessage, setActionMenuMessage] = useState<GroupMessage | null>(null);
+  // Duzenlenmekte olan (kendi) mesajim - yazma kutusu "duzenleme" moduna gecer.
+  const [editingMessage, setEditingMessage] = useState<GroupMessage | null>(null);
+  // Grupta "goruldu": { uyeId: enSonOkumaZamani } (bkz. 0068 group_read_state).
+  const [readState, setReadState] = useState<Record<string, number>>({});
+  const [seenSheetMessage, setSeenSheetMessage] = useState<GroupMessage | null>(null);
+  // Yarim kalan yazi sohbetten cikinca kaybolmaz (bkz. utils/draft.ts).
+  useDraft(groupDraftKey(group.id), input, setInput, !editingMessage);
   const [forwardTarget, setForwardTarget] = useState<GroupMessage | null>(null);
   const [contactPickerVisible, setContactPickerVisible] = useState(false);
 
@@ -599,6 +646,8 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   }, [typingUserIds.length > 0]);
 
   // Eski mesajlari sayfa sayfa yukleme (bkz. utils/olderMessages.ts).
+  // "En alta in" dugmesi + yeni mesaj sayaci (bkz. utils/jumpToBottom.ts).
+  const jump = useJumpToBottom(listRef, group.id);
   const older = useOlderMessages<GroupMessage>({
     listRef,
     chatKey: group.id,
@@ -757,11 +806,17 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       seedReactions(res.messages || []);
       older.setInitialHasMore(!!res.hasMore);
       setPinnedMessages(res.pinned || []);
+      setReadState(res.readState || {});
+      socket.emit("group:markRead", { groupId: group.id });
     });
 
     function handleIncoming({ groupId, message }: { groupId: string; message: GroupMessage }) {
       if (groupId !== group.id) return;
       clearTypingUser(message.fromUserId); // mesaji geldi - "yaziyor" balonu kalksin
+      if (message.kind !== "system") {
+        jump.noteIncoming(); // yukaridaysam sayac artsin
+        socket.emit("group:markRead", { groupId: group.id }); // ekran acik: gordum
+      }
       // Bilgilendirme mesajlari bana da yayinlanir (bkz. server
       // broadcastGroupSystemMessages) - ayni mesaj iki kez eklenmesin.
       setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
@@ -813,7 +868,21 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     }
     socket.on("group:message:unpinned", handleUnpinned);
 
+    function handleEdited({ groupId, message }: { groupId: string; message: GroupMessage }) {
+      if (groupId !== group.id) return;
+      applyEditedMessage(message);
+    }
+    socket.on("group:message:edited", handleEdited);
+
+    function handleRead({ groupId, userId, at }: { groupId: string; userId: string; at: number }) {
+      if (groupId !== group.id) return;
+      setReadState((prev) => ({ ...prev, [userId]: Math.max(prev[userId] || 0, at) }));
+    }
+    socket.on("group:read", handleRead);
+
     return () => {
+      socket.off("group:message:edited", handleEdited);
+      socket.off("group:read", handleRead);
       socket.off("group:message", handleIncoming);
       socket.off("group:message:mediaOnceConsumed", handleMediaOnceConsumed);
       socket.off("group:pollVote", handlePollVote);
@@ -848,7 +917,22 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     }
     socket.on("group:memberAdminChanged", handleMemberAdminChanged);
 
+    // Biri kendi istegiyle ayrildi ya da yeni uyeler eklendi (bkz. server
+    // "group:leave" / "group:addMembers").
+    function handleMemberLeft({ groupId, userId }: { groupId: string; userId: string }) {
+      if (groupId !== group.id) return;
+      setGroupDetail((prev) => ({ ...prev, members: prev.members.filter((m) => m.userId !== userId) }));
+    }
+    socket.on("group:memberLeft", handleMemberLeft);
+    function handleMembersChanged({ groupId, members }: { groupId: string; members: GroupMember[] }) {
+      if (groupId !== group.id || !Array.isArray(members)) return;
+      setGroupDetail((prev) => ({ ...prev, members }));
+    }
+    socket.on("group:membersChanged", handleMembersChanged);
+
     return () => {
+      socket.off("group:memberLeft", handleMemberLeft);
+      socket.off("group:membersChanged", handleMembersChanged);
       socket.off("group:memberRemoved", handleMemberRemoved);
       socket.off("group:memberAdminChanged", handleMemberAdminChanged);
     };
@@ -902,7 +986,36 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     socket.emit("group:react", { groupId: group.id, messageId: message.id, emoji: next });
   }
 
+  function applyEditedMessage(message: GroupMessage) {
+    setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, text: message.text, editedAt: message.editedAt } : m)));
+    setPinnedMessages((prev) =>
+      prev.map((p) => (p.message.id === message.id ? { ...p, message: { ...p.message, text: message.text, editedAt: message.editedAt } } : p))
+    );
+  }
+
+  // Sadece kendi duz metin mesajim ve ilk 15 dakika (sunucu da ayni kurali uygular).
+  function canEdit(message: GroupMessage) {
+    return (
+      message.fromUserId === myUserId &&
+      (!message.kind || message.kind === "text") &&
+      !message.mediaUrl &&
+      !message.deletedForEveryone &&
+      Date.now() - message.createdAt < EDIT_WINDOW_MS
+    );
+  }
+  function startEdit(message: GroupMessage) {
+    closeActionMenu();
+    setReplyingTo(null);
+    setEditingMessage(message);
+    setInput(message.text);
+  }
+  function cancelEdit() {
+    setEditingMessage(null);
+    setInput("");
+  }
+
   function startReply(message: GroupMessage) {
+    setEditingMessage(null);
     setReplyingTo({
       text: message.text,
       fromName: message.fromUserId === myUserId ? t("dm.you") : message.fromName,
@@ -1327,6 +1440,21 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     const text = input.trim();
     if (!text) return;
     typingEmitter.stopTyping();
+    if (editingMessage) {
+      const target = editingMessage;
+      setEditingMessage(null);
+      setInput("");
+      Keyboard.dismiss();
+      if (text === target.text) return;
+      socket.emit("group:editMessage", { groupId: group.id, messageId: target.id, text }, (res: any) => {
+        if (!res?.ok || !res.message) {
+          showAlert(t("chat.editFailedTitle"), res?.error === "too_late" ? t("chat.editTooLate") : t("dm.genericSendErrorBody"));
+          return;
+        }
+        applyEditedMessage(res.message);
+      });
+      return;
+    }
     const replyTo = replyingTo;
     setInput("");
     setReplyingTo(null);
@@ -1731,6 +1859,18 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       { label: t("dm.actionForward"), icon: <Icon name="undoArrow" size={25} color={TEXT} />, onPress: () => openForwardPicker(m) },
       { label: t("dm.actionDeleteForMe"), icon: <Trash2 size={25} color="#FF4D4F" />, danger: true, onPress: () => handleDeleteTap(m) },
     ];
+    // Kendi mesajim: "Görenler" + (duz metin ve ilk 15 dakikadaysa) "Düzenle".
+    if (m.fromUserId === myUserId) {
+      items.splice(1, 0, {
+        label: t("chat.actionSeenBy"),
+        icon: <Eye size={25} color={TEXT} />,
+        onPress: () => {
+          closeActionMenu();
+          setSeenSheetMessage(m);
+        },
+      });
+      if (canEdit(m)) items.splice(1, 0, { label: t("chat.actionEdit"), icon: <Pencil size={23} color={TEXT} />, onPress: () => startEdit(m) });
+    }
     return items;
   })();
 
@@ -1740,6 +1880,33 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     searchVisible && searchQuery.trim()
       ? messages.filter((m) => m.text.toLowerCase().includes(searchQuery.trim().toLowerCase()))
       : messages;
+
+  // "@kullaniciadi" etiketleri: vurgulama haritasi + yazarken cikan oneriler.
+  const mentionHandles = new Map<string, string>();
+  for (const m of groupDetail.members) if (m.handle) mentionHandles.set(m.handle.toLowerCase(), m.userId);
+  const activeMentionQuery = voiceRecording ? null : mentionQuery(input);
+  const mentionCandidates: MentionCandidate[] =
+    activeMentionQuery === null
+      ? []
+      : groupDetail.members
+          .filter((m) => m.userId !== myUserId && !!m.handle)
+          .filter((m) => {
+            const q = activeMentionQuery.toLowerCase();
+            return !q || m.handle!.toLowerCase().startsWith(q) || m.name.toLowerCase().includes(q);
+          })
+          .slice(0, 20);
+  function pickMention(candidate: MentionCandidate) {
+    if (!candidate.handle) return;
+    const next = applyMention(input, candidate.handle);
+    setInput(next);
+    typingEmitter.notifyTyping(next);
+  }
+
+  // Grupta "goruldu": benim disimdaki uyeler ve bir mesaji gorenler.
+  const otherMembers = groupDetail.members.filter((m) => m.userId !== myUserId);
+  function seenByAll(message: GroupMessage) {
+    return otherMembers.length > 0 && otherMembers.every((m) => (readState[m.userId] || 0) >= message.createdAt);
+  }
 
   const menuItems: { label: string; icon: React.ReactNode; onPress: () => void }[] = [
     { label: t("dm.menuSearch"), icon: <Search size={16} color={TEXT} />, onPress: () => setSearchVisible(true) },
@@ -1862,13 +2029,17 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           );
         })()}
 
+      <View style={styles.listWrap}>
       <FlatList
         ref={listRef}
         data={visibleMessages}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.listContent}
         {...older.listProps}
-        onScroll={older.onScroll}
+        onScroll={(e) => {
+          older.onScroll(e);
+          jump.onScroll(e);
+        }}
         scrollEventThrottle={32}
         onContentSizeChange={(w, h) => {
           // Basa eski sayfa eklendiyse konum sabitlenir, en alta inilmez.
@@ -1951,6 +2122,9 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               groupedWithPrev={groupedWithPrev}
               sender={memberById.get(item.fromUserId)}
               reactions={reactions}
+              seenByAll={isMine && seenByAll(item)}
+              mentionHandles={mentionHandles}
+              myUserId={myUserId}
               onReactWithEmoji={(emoji) => reactWithEmoji(item, emoji)}
               onTap={() => handleMessageTap(item)}
               onLongPress={() => openActionMenu(item)}
@@ -1971,11 +2145,14 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           );
         }}
       />
+        <ChatJumpButton visible={jump.visible} newCount={jump.newCount} onPress={jump.jump} />
+        <MentionSuggestions candidates={mentionCandidates} onPick={pickMention} />
+      </View>
 
       <View
         style={[
           styles.inputBar,
-          replyingTo && styles.inputBarWithReply,
+          (replyingTo || editingMessage) && styles.inputBarWithReply,
           voiceRecording && recordingLocked && styles.inputBarLockedWrap,
         ]}
       >
@@ -2025,7 +2202,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           </View>
         ) : (
           <>
-            <View style={[styles.inputPill, voiceRecording ? styles.inputPillNormal : replyingTo ? styles.inputPillWithReply : styles.inputPillNormal, voiceRecording && styles.recordingPill]}>
+            <View style={[styles.inputPill, voiceRecording ? styles.inputPillNormal : replyingTo || editingMessage ? styles.inputPillWithReply : styles.inputPillNormal, voiceRecording && styles.recordingPill]}>
               {voiceRecording ? (
                 <>
                   <TouchableOpacity onPress={cancelVoiceRecording} hitSlop={8}>
@@ -2043,6 +2220,20 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                 </>
               ) : (
                 <>
+                  {editingMessage && (
+                    <View style={styles.replyPreviewCard}>
+                      <View style={styles.replyBarAccent} />
+                      <View style={styles.replyBarText}>
+                        <Text style={styles.editingCardTitle}>{t("chat.editingTitle")}</Text>
+                        <Text style={styles.editingCardText} numberOfLines={1}>
+                          {editingMessage.text}
+                        </Text>
+                      </View>
+                      <TouchableOpacity onPress={cancelEdit} hitSlop={8} style={styles.replyBarClose}>
+                        <Icon name="close" size={16} color={MUTED} />
+                      </TouchableOpacity>
+                    </View>
+                  )}
                   {replyingTo && (
                     <View style={styles.replyPreviewCard}>
                       <View style={styles.replyBarAccent} />
@@ -2284,6 +2475,17 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       />
 
       <PollComposerModal visible={pollComposerVisible} sending={sendingPoll} onCancel={() => setPollComposerVisible(false)} onSend={sendPoll} />
+
+      <GroupSeenSheet
+        visible={!!seenSheetMessage}
+        onClose={() => setSeenSheetMessage(null)}
+        seen={otherMembers
+          .filter((m) => seenSheetMessage && (readState[m.userId] || 0) >= seenSheetMessage.createdAt)
+          .map((m) => ({ userId: m.userId, name: m.name, avatarUrl: m.avatarUrl }))}
+        notSeen={otherMembers
+          .filter((m) => !seenSheetMessage || (readState[m.userId] || 0) < seenSheetMessage.createdAt)
+          .map((m) => ({ userId: m.userId, name: m.name, avatarUrl: m.avatarUrl }))}
+      />
 
       <Modal visible={reportVisible} transparent animationType="slide" onRequestClose={() => setReportVisible(false)} statusBarTranslucent>
         <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setReportVisible(false)}>
@@ -2549,6 +2751,12 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   metaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11 },
+  metaTimeGroup: { flexDirection: "row", alignItems: "center", gap: 4 },
+  mentionText: { color: "#7DD3FC", fontWeight: "700" },
+  mentionTextMe: { color: "#FDE68A" },
+  editingCardTitle: { color: "#7DD3FC", fontSize: 13, fontWeight: "700", marginBottom: 2 },
+  editingCardText: { color: "rgba(255,255,255,0.75)", fontSize: 13 },
+  listWrap: { flex: 1 },
   voiceMetaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11, marginLeft: 38 },
   inputBar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 15 },
   inputBarWithReply: { alignItems: "flex-end" },

@@ -80,6 +80,10 @@ interface Props {
   onOpenDM?: (member: MenuMember) => void;
   onSetMemberAdmin?: (member: MenuMember, admin: boolean) => void;
   onRemoveMember?: (member: MenuMember) => void;
+  // Var olan (readOnly) grup icin: "Gruptan Çık" ve "Üye Ekle". Verilmezse
+  // (orn. test ekrani) eski "yakinda" uyarisi gosterilir.
+  onLeaveGroup?: () => void;
+  onAddMembers?: () => void;
 }
 
 type Tab = "media" | "files" | "members";
@@ -114,6 +118,8 @@ export default function GroupInfoScreen({
   onOpenDM,
   onSetMemberAdmin,
   onRemoveMember,
+  onLeaveGroup,
+  onAddMembers,
 }: Props) {
   const { t } = useTranslation();
   const [titleFontLoaded] = useFonts({ BebasNeue_400Regular });
@@ -158,7 +164,7 @@ export default function GroupInfoScreen({
     { icon: <Search size={20} color={theme.text} />, label: t("dm.callAction"), onPress: () => placeholder(t("dm.callAction")) },
     { icon: <BellOff size={20} color={theme.text} />, label: t("dm.menuMute"), onPress: () => placeholder(t("dm.menuMute")) },
     { icon: <PhoneCall size={20} color={theme.text} />, label: t("friends.groupCallAction"), onPress: () => placeholder(t("friends.groupCallAction")) },
-    { icon: <LogOut size={20} color={theme.danger} />, label: t("friends.leaveGroup"), onPress: () => placeholder(t("friends.leaveGroup")), danger: true },
+    { icon: <LogOut size={20} color={theme.danger} />, label: t("friends.leaveGroup"), onPress: () => (onLeaveGroup ? onLeaveGroup() : placeholder(t("friends.leaveGroup"))), danger: true },
   ];
 
   return (
@@ -268,7 +274,7 @@ export default function GroupInfoScreen({
                   daha fazla kisi secilip tekrar "İleri" ile buraya donulebilir. */}
               <TouchableOpacity
                 style={styles.addMemberRow}
-                onPress={readOnly ? () => placeholder(t("friends.addMember")) : onBack}
+                onPress={readOnly ? () => (onAddMembers ? onAddMembers() : placeholder(t("friends.addMember"))) : onBack}
               >
                 <UserPlus size={16} color="#FFFFFF" />
                 <Text style={styles.addMemberText}>{t("friends.addMember")}</Text>

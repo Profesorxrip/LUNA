@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import { Server, Socket } from "socket.io";
 import { getFaviconBadge, getRawFavicon } from "./faviconBadge";
 import { fetchLinkTitle } from "./linkTitle";
+import { getLinkPreview } from "./linkPreview";
 import { pickNextAutoplayVideo } from "./youtubeRelated";
 import {
   createRoom,
@@ -95,6 +96,7 @@ import {
   removeOnlineBySocket,
   getSocketIdForUser,
   deleteMessageForEveryone,
+  editMessage,
   deleteMessageForMe,
   pinMessage,
   unpinMessage,
@@ -108,6 +110,11 @@ import {
   renameGroup,
   setGroupMemberAdmin,
   removeGroupMember,
+  leaveGroup,
+  addGroupMembers,
+  groupMembers,
+  editGroupMessage,
+  markGroupRead,
   openGroup,
   loadOlderGroupMessages,
   setGroupReaction,
@@ -1196,6 +1203,108 @@ io.on("connection", (socket: Socket) => {
     ack?.({ ok });
   });
 
+  // "Gruptan Ayril" - leave_group RPC'si (0068) kuruculugu gerekirse
+  // devreder, son kisi ayrilirsa grubu siler. Ayrilan kisi artik uye
+  // olmadigi icin bilgilendirme mesajini RPC'nin dondurdugu satirdan
+  // aliyoruz. Kalan uyelere var olan "group:memberRemoved" olayi gider
+  // (uye listeleri guncellensin) + kuruculuk degismis olabilecegi icin
+  // "group:creatorChanged".
+  socket.on("group:leave", async ({ groupId }: { groupId: string }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(groupId, 200)) return ack?.({ ok: false });
+    const memberIdsBefore = await groupMemberUserIds(myDb!, groupId);
+    const result = await leaveGroup(myDb!, groupId);
+    ack?.({ ok: result.ok });
+    if (!result.ok) return;
+    for (const memberId of memberIdsBefore) {
+      if (memberId === myUserId) continue;
+      const memberSocketId = getSocketIdForUser(memberId);
+      if (!memberSocketId) continue;
+      if (result.systemMessage) io.to(memberSocketId).emit("group:message", { groupId, message: result.systemMessage });
+      io.to(memberSocketId).emit("group:memberLeft", { groupId, userId: myUserId });
+    }
+  });
+
+  // "Uye Ekle" (var olan grup) - add_group_members RPC'si (0068) yetkiyi
+  // (kurucu/yonetici) ve "sadece arkadaslar" kuralini kendisi denetler.
+  // Basariliysa GUNCEL uye listesi herkese (yeni eklenenler dahil) yayinlanir.
+  socket.on("group:addMembers", async ({ groupId, userIds }: { groupId: string; userIds: string[] }, ack) => {
+    if (
+      !requireAuth(ack) ||
+      !isNonEmptyString(groupId, 200) ||
+      !Array.isArray(userIds) ||
+      userIds.length === 0 ||
+      userIds.length > 200 ||
+      !userIds.every((id) => isNonEmptyString(id, 200))
+    ) {
+      return ack?.({ ok: false });
+    }
+    const startedAt = Date.now() - SYSTEM_MESSAGE_SLACK_MS;
+    const result = await addGroupMembers(myDb!, groupId, userIds);
+    if (!result.ok) return ack?.({ ok: false });
+    const members = await groupMembers(myDb!, groupId);
+    ack?.({ ok: true, added: result.added, members });
+    if (result.added === 0) return;
+    // Bana da gider: arkadaki sohbet ekranimin uye listesi de guncellensin.
+    for (const member of members) {
+      const memberSocketId = getSocketIdForUser(member.userId);
+      if (memberSocketId) io.to(memberSocketId).emit("group:membersChanged", { groupId, members });
+    }
+    broadcastGroupSystemMessages(groupId, startedAt);
+  });
+
+  // Grupta "goruldu": grubu acan / acikken yeni mesaj alan uye kendini
+  // "okudu" isaretler (bkz. 0068 mark_group_read). "Goruldu Bilgisi" kapali
+  // olan icin RPC null doner ve kimseye bir sey yayinlanmaz.
+  socket.on("group:markRead", async ({ groupId }: { groupId: string }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(groupId, 200)) return ack?.({ ok: false });
+    if (!allow("group:markRead", 40, 10_000)) return ack?.({ ok: false });
+    const at = await markGroupRead(myDb!, groupId).catch(() => null);
+    ack?.({ ok: true });
+    if (!at) return;
+    const memberIds = await groupMemberUserIds(myDb!, groupId);
+    for (const memberId of memberIds) {
+      if (memberId === myUserId) continue;
+      const memberSocketId = getSocketIdForUser(memberId);
+      if (memberSocketId) io.to(memberSocketId).emit("group:read", { groupId, userId: myUserId, at });
+    }
+  });
+
+  // Mesaj duzenleme (sadece kendi duz metin mesajim, ilk 15 dakika - bkz.
+  // 0068 edit_group_message). Guncel mesaj TUM cevrimici uyelere gider.
+  socket.on(
+    "group:editMessage",
+    async ({ groupId, messageId, text }: { groupId: string; messageId: string; text: string }, ack) => {
+      if (!requireAuth(ack) || !isNonEmptyString(groupId, 200) || !isNonEmptyString(messageId, 200) || !isNonEmptyString(text, 1000)) {
+        return ack?.({ ok: false });
+      }
+      if (!allow("dm:send", 30, 10_000)) return ack?.({ ok: false });
+      const result = await editGroupMessage(myDb!, messageId, text);
+      if (!result.ok || !result.message) return ack?.({ ok: false, error: result.error });
+      ack?.({ ok: true, message: result.message });
+      const memberIds = await groupMemberUserIds(myDb!, groupId);
+      for (const memberId of memberIds) {
+        if (memberId === myUserId) continue;
+        const memberSocketId = getSocketIdForUser(memberId);
+        if (memberSocketId) io.to(memberSocketId).emit("group:message:edited", { groupId, message: result.message });
+      }
+    }
+  );
+
+  socket.on(
+    "dm:editMessage",
+    async ({ withUserId, messageId, text }: { withUserId: string; messageId: string; text: string }, ack) => {
+      if (!requireAuth(ack) || !isNonEmptyString(withUserId, 200) || !isNonEmptyString(messageId, 200) || !isNonEmptyString(text, 1000)) {
+        return ack?.({ ok: false });
+      }
+      if (!allow("dm:send", 30, 10_000)) return ack?.({ ok: false });
+      const result = await editMessage(myDb!, messageId, text);
+      if (!result.ok || !result.message) return ack?.({ ok: false, error: result.error });
+      ack?.({ ok: true, message: result.message });
+      const peerSocketId = getSocketIdForUser(withUserId);
+      if (peerSocketId) io.to(peerSocketId).emit("dm:message:edited", { fromUserId: myUserId, message: result.message });
+    }
+  );
+
   // DM listesiyle BIRLESTIRILMEK uzere - bkz. DMListScreen.tsx.
   socket.on("group:list", async (_payload, ack) => {
     if (!requireAuth(ack)) return;
@@ -1209,7 +1318,14 @@ io.on("connection", (socket: Socket) => {
     if (!requireAuth(ack) || !isNonEmptyString(groupId, 200)) return ack?.({ ok: false });
     const result = await openGroup(myDb!, myUserId!, groupId);
     if (!result) return ack?.({ ok: false, error: "Grup bulunamadi." });
-    ack?.({ ok: true, group: result.group, messages: result.messages, hasMore: result.hasMore, pinned: result.pinned });
+    ack?.({
+      ok: true,
+      group: result.group,
+      messages: result.messages,
+      hasMore: result.hasMore,
+      pinned: result.pinned,
+      readState: result.readState,
+    });
   });
 
   // "Yaziyor..." - oda sohbetindeki chat:typing ile AYNI mantik: sunucu
@@ -1226,6 +1342,15 @@ io.on("connection", (socket: Socket) => {
       const memberSocketId = getSocketIdForUser(memberId);
       if (memberSocketId) io.to(memberSocketId).emit("group:typing", { groupId, fromUserId: myUserId, name: myName, isTyping });
     }
+  });
+
+  // Mesajdaki baglantinin onizleme karti (baslik/aciklama/resim) - bkz.
+  // linkPreview.ts. Sadece giris yapmis kullanicilar, hiz sinirli.
+  socket.on("link:preview", async ({ url }: { url: string }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(url, 2000)) return ack?.({ ok: false });
+    if (!allow("link:preview", 20, 10_000)) return ack?.({ ok: false });
+    const preview = await getLinkPreview(url);
+    ack?.({ ok: true, preview });
   });
 
   socket.on("dm:typing", ({ withUserId, isTyping }: { withUserId: string; isTyping: boolean }) => {
@@ -1263,14 +1388,35 @@ io.on("connection", (socket: Socket) => {
   // Grubun tum CEVRIMICI uyelerine (ben haric) "group:message" yayinlar,
   // cevrimdisi olanlara push bildirimi dener - text/foto/ses gonderiminin
   // UCU AYNI, bu yuzden ortak bir yardimci.
-  async function broadcastGroupMessage(groupId: string, message: any, notifyBody: string) {
+  async function broadcastGroupMessage(groupId: string, message: any, notifyBody: string, mentionedUserIds?: Set<string>) {
     const memberIds = await groupMemberUserIds(myDb!, groupId);
     for (const memberId of memberIds) {
       if (memberId === myUserId) continue;
       const memberSocketId = getSocketIdForUser(memberId);
       if (memberSocketId) io.to(memberSocketId).emit("group:message", { groupId, message });
-      notifyIfOffline(myDb!, memberId, Boolean(memberSocketId), myName, notifyBody, "group").catch(() => {});
+      const body = mentionedUserIds?.has(memberId) ? `Seni etiketledi: ${notifyBody}` : notifyBody;
+      notifyIfOffline(myDb!, memberId, Boolean(memberSocketId), myName, body, "group").catch(() => {});
     }
+  }
+
+  // Metindeki "@kullaniciadi" etiketlerinden grubun GERCEK uyelerine denk
+  // gelenleri bulur (bildirim metnini "Seni etiketledi" yapmak icin).
+  async function mentionedMemberIds(groupId: string, text: string): Promise<Set<string>> {
+    const handles = new Set((text.match(/@[A-Za-z0-9_.]{1,30}/g) || []).flatMap((m) => {
+      const handle = m.slice(1).toLowerCase();
+      return [handle, handle.replace(/[._]+$/, "")]; // "@ali." -> "ali"
+    }));
+    const result = new Set<string>();
+    if (!handles.size) return result;
+    try {
+      const members = await groupMembers(myDb!, groupId);
+      for (const member of members) {
+        if (member.handle && handles.has(member.handle.toLowerCase())) result.add(member.userId);
+      }
+    } catch {
+      // Etiket cozulemedi - normal bildirim gider.
+    }
+    return result;
   }
 
   socket.on(
@@ -1295,7 +1441,8 @@ io.on("connection", (socket: Socket) => {
         return ack?.({ ok: false, error: result.error === "not_member" ? "Bu grubun uyesi degilsin." : "Mesaj gonderilemedi." });
       }
       ack?.({ ok: true, message: result.message });
-      await broadcastGroupMessage(groupId, result.message, text.trim().slice(0, 120));
+      const mentioned = text.includes("@") ? await mentionedMemberIds(groupId, text) : undefined;
+      await broadcastGroupMessage(groupId, result.message, text.trim().slice(0, 120), mentioned);
     }
   );
 

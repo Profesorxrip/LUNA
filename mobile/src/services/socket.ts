@@ -324,6 +324,8 @@ export interface DMReply {
 export interface DMMessage {
   id: string;
   fromUserId: string;
+  // Mesaj duzenlendiyse zamani.
+  editedAt?: number | null;
   fromName: string;
   text: string;
   mediaUrl?: string;
@@ -409,6 +411,8 @@ export interface GroupMessage {
   id: string;
   groupId: string;
   fromUserId: string;
+  // Mesaj duzenlendiyse zamani.
+  editedAt?: number | null;
   fromName: string;
   text: string;
   createdAt: number;

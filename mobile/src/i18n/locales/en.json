@@ -826,6 +826,24 @@
     "sysMemberLeft": "{{target}} left the group",
     "sysMemberRemoved": "{{actor}} removed {{target}} from the group",
     "sysAdminGranted": "{{target}} is now an admin",
-    "sysAdminRevoked": "{{target}} is no longer an admin"
+    "sysAdminRevoked": "{{target}} is no longer an admin",
+    "edited": "edited",
+    "editingTitle": "Edit message",
+    "actionEdit": "Edit",
+    "editFailedTitle": "Couldn't edit",
+    "editTooLate": "Messages can be edited within 15 minutes of sending.",
+    "actionSeenBy": "Seen by",
+    "seenByNone": "No one has seen it yet",
+    "notSeenYet": "Not seen yet",
+    "newMessages": "{{count}} new messages",
+    "leaveConfirmTitle": "Leave group",
+    "leaveConfirmBody": "Are you sure you want to leave this group? An admin will need to add you again.",
+    "leaveConfirmBodyCreator": "You are the group's creator. If you leave, another member becomes the creator. Are you sure?",
+    "leaveAction": "Leave",
+    "addMembersConfirm": "Add ({{count}})",
+    "addMembersOnlyAdmins": "Only the creator and admins can add members.",
+    "addMembersNone": "No one could be added. You can only add your friends.",
+    "mentionEveryoneHint": "Members",
+    "draft": "Draft:"
   }
 }

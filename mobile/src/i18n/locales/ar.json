@@ -771,6 +771,24 @@
     "sysMemberLeft": "غادر {{target}} المجموعة",
     "sysMemberRemoved": "أزال {{actor}} {{target}} من المجموعة",
     "sysAdminGranted": "أصبح {{target}} مشرفًا",
-    "sysAdminRevoked": "لم يعد {{target}} مشرفًا"
+    "sysAdminRevoked": "لم يعد {{target}} مشرفًا",
+    "edited": "تم التعديل",
+    "editingTitle": "تعديل الرسالة",
+    "actionEdit": "تعديل",
+    "editFailedTitle": "تعذر التعديل",
+    "editTooLate": "يمكن تعديل الرسائل خلال 15 دقيقة من إرسالها.",
+    "actionSeenBy": "شوهد من قبل",
+    "seenByNone": "لم يشاهدها أحد بعد",
+    "notSeenYet": "لم يشاهدوا بعد",
+    "newMessages": "{{count}} رسائل جديدة",
+    "leaveConfirmTitle": "مغادرة المجموعة",
+    "leaveConfirmBody": "هل أنت متأكد أنك تريد مغادرة هذه المجموعة؟ يجب أن يضيفك أحد المشرفين مجددًا.",
+    "leaveConfirmBodyCreator": "أنت منشئ المجموعة. إذا غادرت سيصبح عضو آخر هو المنشئ. هل أنت متأكد؟",
+    "leaveAction": "مغادرة",
+    "addMembersConfirm": "إضافة ({{count}})",
+    "addMembersOnlyAdmins": "يمكن للمنشئ والمشرفين فقط إضافة أعضاء.",
+    "addMembersNone": "تعذرت إضافة أي شخص. يمكنك إضافة أصدقائك فقط.",
+    "mentionEveryoneHint": "الأعضاء",
+    "draft": "مسودة:"
   }
 }

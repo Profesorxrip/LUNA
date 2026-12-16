@@ -19,6 +19,7 @@ import {
 import { MicrophoneIcon } from "react-native-heroicons/outline";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
+import { loadAllDrafts, dmDraftKey, groupDraftKey } from "../utils/draft";
 import { useFocusEffect } from "@react-navigation/native";
 import { getSocket, GroupConversationSummary } from "../services/socket";
 import { supabase } from "../services/supabase";
@@ -314,7 +315,11 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
     });
   }
 
+  // Yarim kalmis mesajlar (bkz. utils/draft.ts) - satirda son mesaj yerine
+  // "Taslak: ..." gosterilir.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const refresh = useCallback(() => {
+    loadAllDrafts().then(setDrafts);
     getSocket().emit("dm:list", {}, (res: any) => {
       if (res?.ok) setConversations(res.conversations || []);
       setLoading(false);
@@ -667,7 +672,12 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
                   </View>
                 </View>
                 <View style={styles.rowBottomLine}>
-                  {item.lastMessage ? (
+                  {drafts[(item as any).isGroup ? groupDraftKey(item.peerId) : dmDraftKey(item.peerId)] ? (
+                    <Text style={styles.rowPreview} numberOfLines={1}>
+                      <Text style={styles.rowDraftLabel}>{t("chat.draft")} </Text>
+                      {drafts[(item as any).isGroup ? groupDraftKey(item.peerId) : dmDraftKey(item.peerId)].replace(/\s+/g, " ")}
+                    </Text>
+                  ) : item.lastMessage ? (
                     (() => {
                       const previewColor = item.unread ? TEXT : MUTED;
                       const iconNode = renderPreviewIcon(item.lastMessage, previewColor);
@@ -813,6 +823,7 @@ const styles = StyleSheet.create({
   rowTimeIcon: { marginRight: 4 },
   rowTime: { color: MUTED, fontSize: 11, fontWeight: "600" },
   rowBottomLine: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 2 },
+  rowDraftLabel: { color: "#F87171", fontWeight: "700" },
   rowPreview: { flex: 1, color: MUTED, fontSize: 12, fontWeight: "500", lineHeight: 16 },
   rowPreviewUnread: { color: TEXT, fontWeight: "700" },
   rowPreviewIconWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 4 },

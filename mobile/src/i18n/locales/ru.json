@@ -771,6 +771,24 @@
     "sysMemberLeft": "{{target}} покинул(а) группу",
     "sysMemberRemoved": "{{actor}} удалил(а) {{target}} из группы",
     "sysAdminGranted": "{{target}} теперь администратор",
-    "sysAdminRevoked": "{{target}} больше не администратор"
+    "sysAdminRevoked": "{{target}} больше не администратор",
+    "edited": "изменено",
+    "editingTitle": "Изменить сообщение",
+    "actionEdit": "Изменить",
+    "editFailedTitle": "Не удалось изменить",
+    "editTooLate": "Сообщения можно изменять в течение 15 минут после отправки.",
+    "actionSeenBy": "Просмотрели",
+    "seenByNone": "Пока никто не просмотрел",
+    "notSeenYet": "Ещё не просмотрели",
+    "newMessages": "Новых сообщений: {{count}}",
+    "leaveConfirmTitle": "Покинуть группу",
+    "leaveConfirmBody": "Вы уверены, что хотите покинуть группу? Вернуться можно только если админ добавит вас снова.",
+    "leaveConfirmBodyCreator": "Вы создатель группы. Если вы уйдёте, создателем станет другой участник. Вы уверены?",
+    "leaveAction": "Покинуть",
+    "addMembersConfirm": "Добавить ({{count}})",
+    "addMembersOnlyAdmins": "Добавлять участников могут только создатель и админы.",
+    "addMembersNone": "Никого не удалось добавить. Можно добавлять только друзей.",
+    "mentionEveryoneHint": "Участники",
+    "draft": "Черновик:"
   }
 }

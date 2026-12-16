@@ -26,7 +26,11 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Image as ImageIcon, CircleArrowDown, MoreVertical, Phone, Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, Trash2, Search, Clock, Bell, BellOff, TriangleAlert, X, Copy, Pin, PinOff, ChevronUp, Pause, Play, BarChart2, Music, User as UserIcon } from "lucide-react-native";
+import { Image as ImageIcon, CircleArrowDown, MoreVertical, Phone, Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, Trash2, Search, Clock, Bell, BellOff, TriangleAlert, X, Copy, Pin, PinOff, ChevronUp, Pause, Play, BarChart2, Music, User as UserIcon, Pencil } from "lucide-react-native";
+import { useJumpToBottom } from "../utils/jumpToBottom";
+import { useDraft, dmDraftKey } from "../utils/draft";
+import LinkPreviewCard from "../components/LinkPreviewCard";
+import ChatJumpButton from "../components/ChatJumpButton";
 import * as Clipboard from "expo-clipboard";
 import { theme } from "../theme";
 import { useTranslation } from "react-i18next";
@@ -285,7 +289,15 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
   const isPlainText =
     !item.deletedForEveryone && !item.mediaUrl && (!item.kind || item.kind === "text") && !!item.text && !isEmojiOnly(item.text);
   // Saat (+ tik) kadar yer tutan gorunmez parca - yazinin sonuna eklenir.
-  const metaSpacer = "\u00A0\u00A0\u00A0" + formatMessageTime(item.createdAt, i18n.language) + (isMine ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "");
+  // Duz yazi mesajindaki ILK baglanti icin onizleme karti (bkz. LinkPreviewCard.tsx).
+  const firstLinkUrl = isPlainText ? splitLinks(item.text).find((part) => part.url)?.url ?? null : null;
+  // Duzenlenmis mesajda "düzenlendi" yazisi kadar da yer acilir.
+  const editedLabel = item.editedAt && !item.deletedForEveryone ? t("chat.edited") : "";
+  const metaSpacer =
+    "\u00A0\u00A0\u00A0" +
+    (editedLabel ? editedLabel + "\u00A0\u00A0" : "") +
+    formatMessageTime(item.createdAt, i18n.language) +
+    (isMine ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "");
   const hasReaction = !!(item.myReaction || item.peerReaction);
   const isViewOnceBadgeRow = !!item.viewOnce && (item.kind === "photo" || item.kind === "video" || isGifSticker);
   const isVoiceConsumedBadgeRow = item.kind === "voice" && !!item.viewOnce && !!item.viewOnceConsumed;
@@ -559,6 +571,8 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
               isEmojiOnly(item.text) ? (
                 <Text style={styles.bubbleTextEmojiOnly}>{item.text}</Text>
               ) : (
+                <>
+                {!!firstLinkUrl && <LinkPreviewCard url={firstLinkUrl} isMine={isMine} onLongPress={onLongPress} />}
                 <Text style={styles.bubbleText}>
                   {splitLinks(item.text).map((part, i) =>
                     part.url ? (
@@ -581,6 +595,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                       iner, saat de onunla birlikte. */}
                   <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
                 </Text>
+                </>
               )
             )}
             {!item.deletedForEveryone &&
@@ -622,6 +637,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
               >
                 {item.kind === "voice" && <Text style={styles.voiceMetaTime}>{voiceTimeLabel}</Text>}
                 <View style={styles.metaRowRight}>
+                  {!!editedLabel && <Text style={styles.metaTime}>{editedLabel}</Text>}
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && item.kind !== "call" && (
                     <MaterialIcons
@@ -905,6 +921,8 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   }, [peerTyping]);
 
   // Eski mesajlari sayfa sayfa yukleme (bkz. utils/olderMessages.ts).
+  // "En alta in" dugmesi + yeni mesaj sayaci (bkz. utils/jumpToBottom.ts).
+  const jump = useJumpToBottom(listRef, peer.userId);
   const older = useOlderMessages<DMMessage>({
     listRef,
     chatKey: peer.userId,
@@ -1004,6 +1022,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     function handleMessage({ fromUserId, message }: { fromUserId: string; message: DMMessage }) {
       if (fromUserId !== peer.userId) return;
       clearTypingUser(peer.userId); // mesaji geldi - "yaziyor" balonu kalksin
+      jump.noteIncoming(); // yukaridaysam "en alta in" sayaci artsin
       setMessages((prev) => [...prev, message]);
     }
     // Arama bitince sunucunun KENDI tarafimizdan ("ben" o olayi tetikledim -
@@ -1080,7 +1099,12 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     socket.on("dm:message:voiceOnceConsumed", handleVoiceOnceConsumed);
     socket.on("dm:message:mediaOnceConsumed", handleMediaOnceConsumed);
     socket.on("dm:pollVote", handlePollVote);
+    function handleEdited({ message }: { message: DMMessage }) {
+      applyEditedMessage(message);
+    }
+    socket.on("dm:message:edited", handleEdited);
     return () => {
+      socket.off("dm:message:edited", handleEdited);
       socket.off("dm:message", handleMessage);
       socket.off("dm:message:self", handleOwnMessage);
       socket.off("dm:seen", handleSeen);
@@ -1104,6 +1128,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     // Yukari kaydirinca BASA eklenen eski sayfa da messages.length'i
     // degistirir - o durumda en alta INILMEZ (bkz. utils/olderMessages.ts).
     if (older.isPrepending()) return;
+    // Yukarida eski mesajlari okurken KARSIDAN gelen mesaj beni en alta
+    // atmaz ("en alta in" dugmesindeki sayac artar); kendi mesajimda inilir.
+    const last = messages[messages.length - 1];
+    if (last && last.fromUserId !== myUserId && jump.isAway()) return;
     if (messages.length) listRef.current?.scrollToEnd({ animated: true });
   }, [messages.length]);
 
@@ -1149,10 +1177,55 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     showAlert(label, t("profile.comingSoon"));
   }
 
+  // ---- Mesaj duzenleme (sadece kendi duz metin mesajim, ilk 15 dakika -
+  // sunucu da ayni kurali uygular, bkz. 0068 edit_dm_message).
+  const [editingMessage, setEditingMessage] = useState<DMMessage | null>(null);
+  // Yarim kalan yazi sohbetten cikinca kaybolmaz (bkz. utils/draft.ts).
+  useDraft(dmDraftKey(peer.userId), input, setInput, !editingMessage);
+  function applyEditedMessage(message: DMMessage) {
+    setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, text: message.text, editedAt: message.editedAt } : m)));
+    setPinnedMessages((prev) =>
+      prev.map((p) => (p.message.id === message.id ? { ...p, message: { ...p.message, text: message.text, editedAt: message.editedAt } } : p))
+    );
+  }
+  function canEdit(message: DMMessage) {
+    return (
+      message.fromUserId === myUserId &&
+      (!message.kind || message.kind === "text") &&
+      !message.mediaUrl &&
+      !message.deletedForEveryone &&
+      Date.now() - message.createdAt < 15 * 60 * 1000
+    );
+  }
+  function startEdit(message: DMMessage) {
+    closeActionMenu();
+    setReplyingTo(null);
+    setEditingMessage(message);
+    setInput(message.text);
+  }
+  function cancelEdit() {
+    setEditingMessage(null);
+    setInput("");
+  }
+
   function sendMessage() {
     if (!input.trim() || !myUserId) return;
     typingEmitter.stopTyping();
     const text = input.trim();
+    if (editingMessage) {
+      const target = editingMessage;
+      setEditingMessage(null);
+      setInput("");
+      if (text === target.text) return;
+      socket.emit("dm:editMessage", { withUserId: peer.userId, messageId: target.id, text }, (res: any) => {
+        if (!res?.ok || !res.message) {
+          showAlert(t("chat.editFailedTitle"), res?.error === "too_late" ? t("chat.editTooLate") : t("dm.genericSendErrorBody"));
+          return;
+        }
+        applyEditedMessage(res.message);
+      });
+      return;
+    }
     const replyTo = replyingTo;
     socket.emit("dm:send", { toUserId: peer.userId, text, replyTo }, (res: any) => {
       if (res?.ok) setMessages((prev) => [...prev, res.message]);
@@ -1951,6 +2024,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   }
 
   function startReply(message: DMMessage) {
+    setEditingMessage(null);
     setReplyingTo({
       text: message.text,
       fromName: message.fromUserId === myUserId ? t("dm.you") : message.fromName,
@@ -2235,6 +2309,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         onPress: () => handlePinToggle(m),
       },
     ];
+    if (canEdit(m)) items.splice(1, 0, { label: t("chat.actionEdit"), icon: <Pencil size={23} color={TEXT} />, onPress: () => startEdit(m) });
     if (m.kind !== "call") {
       items.push({ label: t("dm.actionForward"), icon: <Icon name="undoArrow" size={25} color={TEXT} />, onPress: () => openForwardPicker(m) });
     }
@@ -2412,13 +2487,17 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           );
         })()}
 
+      <View style={styles.listWrap}>
       <FlatList
         ref={listRef}
         data={displayItems}
         keyExtractor={(d) => (d.type === "single" ? d.message.id : d.id)}
         contentContainerStyle={[styles.listContent, recordingLocked && styles.listContentLocked]}
         {...older.listProps}
-        onScroll={older.onScroll}
+        onScroll={(e) => {
+          older.onScroll(e);
+          jump.onScroll(e);
+        }}
         scrollEventThrottle={32}
         onContentSizeChange={(w, h) => {
           if (older.handleContentSizeChange(w, h)) return;
@@ -2570,11 +2649,13 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           );
         }}
       />
+        <ChatJumpButton visible={jump.visible} newCount={jump.newCount} onPress={jump.jump} />
+      </View>
 
       <View
         style={[
           styles.inputBar,
-          replyingTo && styles.inputBarWithReply,
+          (replyingTo || editingMessage) && styles.inputBarWithReply,
           voiceRecording && recordingLocked && styles.inputBarLockedWrap,
         ]}
       >
@@ -2650,7 +2731,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             <View
               style={[
                 styles.inputPill,
-                voiceRecording ? styles.inputPillNormal : replyingTo ? styles.inputPillWithReply : styles.inputPillNormal,
+                voiceRecording ? styles.inputPillNormal : replyingTo || editingMessage ? styles.inputPillWithReply : styles.inputPillNormal,
                 voiceRecording && styles.recordingPill,
               ]}
             >
@@ -2685,6 +2766,20 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                 </>
               ) : (
                 <>
+                  {editingMessage && (
+                    <View style={styles.replyPreviewCard}>
+                      <View style={styles.replyBarAccent} />
+                      <View style={styles.replyBarText}>
+                        <Text style={styles.editingCardTitle}>{t("chat.editingTitle")}</Text>
+                        <Text style={styles.editingCardText} numberOfLines={1}>
+                          {editingMessage.text}
+                        </Text>
+                      </View>
+                      <TouchableOpacity onPress={cancelEdit} hitSlop={8} style={styles.replyBarClose}>
+                        <Icon name="close" size={16} color={MUTED} />
+                      </TouchableOpacity>
+                    </View>
+                  )}
                   {replyingTo && (
                     <View style={styles.replyPreviewCard}>
                       <View style={styles.replyBarAccent} />
@@ -3459,6 +3554,9 @@ const styles = StyleSheet.create({
   bubblePlainTextPad: { paddingLeft: 10, paddingRight: 9, paddingTop: 6, paddingBottom: 7 },
   metaRowRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   metaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11 },
+  editingCardTitle: { color: "#7DD3FC", fontSize: 13, fontWeight: "700", marginBottom: 2 },
+  editingCardText: { color: "rgba(255,255,255,0.75)", fontSize: 13 },
+  listWrap: { flex: 1 },
   // Sesli mesajin sure etiketi - dikeyde saatle AYNI satirda, yatayda dalganin
   // basladigi yere (play butonu genisligi + aralarindaki bosluk) hizali.
   voiceMetaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11, marginLeft: 38 },

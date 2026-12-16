@@ -771,6 +771,24 @@
     "sysMemberLeft": "{{target}} qrupdan ayrıldı",
     "sysMemberRemoved": "{{actor}} {{target}} adlı şəxsi qrupdan çıxardı",
     "sysAdminGranted": "{{target}} artıq idarəçidir",
-    "sysAdminRevoked": "{{target}} artıq idarəçi deyil"
+    "sysAdminRevoked": "{{target}} artıq idarəçi deyil",
+    "edited": "redaktə edilib",
+    "editingTitle": "Mesajı redaktə et",
+    "actionEdit": "Redaktə et",
+    "editFailedTitle": "Redaktə edilmədi",
+    "editTooLate": "Mesajlar göndərildikdən sonra 15 dəqiqə ərzində redaktə edilə bilər.",
+    "actionSeenBy": "Görənlər",
+    "seenByNone": "Hələ heç kim görməyib",
+    "notSeenYet": "Hələ görməyənlər",
+    "newMessages": "{{count}} yeni mesaj",
+    "leaveConfirmTitle": "Qrupdan çıx",
+    "leaveConfirmBody": "Bu qrupdan çıxmaq istədiyinə əminsən? Yenidən qoşulmaq üçün admin səni əlavə etməlidir.",
+    "leaveConfirmBodyCreator": "Sən qrupun yaradıcısısan. Çıxsan, yaradıcılıq başqa üzvə keçəcək. Əminsən?",
+    "leaveAction": "Çıx",
+    "addMembersConfirm": "Əlavə et ({{count}})",
+    "addMembersOnlyAdmins": "Qrupa yalnız yaradıcı və adminlər üzv əlavə edə bilər.",
+    "addMembersNone": "Heç kim əlavə edilmədi. Yalnız dostlarını əlavə edə bilərsən.",
+    "mentionEveryoneHint": "Üzvlər",
+    "draft": "Qaralama:"
   }
 }

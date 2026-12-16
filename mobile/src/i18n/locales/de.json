@@ -771,6 +771,24 @@
     "sysMemberLeft": "{{target}} hat die Gruppe verlassen",
     "sysMemberRemoved": "{{actor}} hat {{target}} aus der Gruppe entfernt",
     "sysAdminGranted": "{{target}} ist jetzt Admin",
-    "sysAdminRevoked": "{{target}} ist kein Admin mehr"
+    "sysAdminRevoked": "{{target}} ist kein Admin mehr",
+    "edited": "bearbeitet",
+    "editingTitle": "Nachricht bearbeiten",
+    "actionEdit": "Bearbeiten",
+    "editFailedTitle": "Bearbeiten nicht möglich",
+    "editTooLate": "Nachrichten können innerhalb von 15 Minuten nach dem Senden bearbeitet werden.",
+    "actionSeenBy": "Gesehen von",
+    "seenByNone": "Noch von niemandem gesehen",
+    "notSeenYet": "Noch nicht gesehen",
+    "newMessages": "{{count}} neue Nachrichten",
+    "leaveConfirmTitle": "Gruppe verlassen",
+    "leaveConfirmBody": "Möchtest du diese Gruppe wirklich verlassen? Ein Admin muss dich erneut hinzufügen.",
+    "leaveConfirmBodyCreator": "Du hast die Gruppe erstellt. Wenn du gehst, wird ein anderes Mitglied Ersteller. Bist du sicher?",
+    "leaveAction": "Verlassen",
+    "addMembersConfirm": "Hinzufügen ({{count}})",
+    "addMembersOnlyAdmins": "Nur Ersteller und Admins können Mitglieder hinzufügen.",
+    "addMembersNone": "Niemand konnte hinzugefügt werden. Du kannst nur Freunde hinzufügen.",
+    "mentionEveryoneHint": "Mitglieder",
+    "draft": "Entwurf:"
   }
 }

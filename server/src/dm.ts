@@ -30,6 +30,8 @@ export interface DMMessage {
   expiresAt: number | null;
   // KALICI tepkiler (bkz. attachReactions) - sadece gecmis yuklenirken dolar.
   myReaction?: string | null;
+  // Mesaj duzenlendiyse zamani (bkz. 0068 edit_dm_message).
+  editedAt?: number | null;
   peerReaction?: string | null;
   // "photo" (eski kayitlarda da gecerli varsayim - bkz. 0033 migration'daki
   // geriye donuk isaretleme), "voice", "location", "file", "video", "call" -
@@ -112,6 +114,7 @@ function mapRow(row: any): DMMessage {
     fromUserId: row.from_user,
     fromName: row.from_name,
     text: row.text,
+    editedAt: row.edited_at ? new Date(row.edited_at).getTime() : null,
     mediaUrl: row.media_url ?? null,
     isAdult: row.is_adult === true,
     replyTo: row.reply_to_text
@@ -685,6 +688,16 @@ export async function markSeen(db: SupabaseClient, otherUserId: string): Promise
 // Basili tutma menusu: Sil (herkesten/benden), Sabitle, Ilet - bkz.
 // 0037_dm_message_actions.sql.
 // -------------------------------------------------------------------
+
+export async function editMessage(
+  db: SupabaseClient,
+  messageId: string,
+  text: string
+): Promise<{ ok: boolean; message?: DMMessage; error?: string }> {
+  const { data, error } = await db.rpc("edit_dm_message", { message_id: messageId, body: text });
+  if (error || !data?.id) return { ok: false, error: error?.message?.includes("too_late") ? "too_late" : "failed" };
+  return { ok: true, message: mapRow(data) };
+}
 
 export async function deleteMessageForEveryone(db: SupabaseClient, messageId: string): Promise<boolean> {
   const { error } = await db.rpc("delete_dm_message_for_everyone", { message_id: messageId });

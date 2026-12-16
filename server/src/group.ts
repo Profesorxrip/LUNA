@@ -34,6 +34,8 @@ export interface GroupMessage {
   createdAt: number;
   // KALICI tepkiler: { kullaniciId: emoji } (bkz. attachReactions).
   reactions?: Record<string, string>;
+  // Mesaj duzenlendiyse zamani (bkz. 0068 edit_group_message).
+  editedAt?: number | null;
   // kind "system" (bilgilendirme mesaji - bkz. 0066_group_system_messages.sql):
   // istemci bunlardan KENDI dilinde bir cumle kurar, "text" sadece yedek.
   systemEvent?: string | null;
@@ -105,6 +107,7 @@ function mapMessageRow(row: any): GroupMessage {
     fromName: row.from_name,
     text: row.text,
     createdAt: new Date(row.created_at).getTime(),
+    editedAt: row.edited_at ? new Date(row.edited_at).getTime() : null,
     systemEvent: row.system_event ?? null,
     systemTargetId: row.system_target_id ?? null,
     systemTargetName: row.system_target_name ?? null,
@@ -309,6 +312,58 @@ export async function removeGroupMember(db: SupabaseClient, groupId: string, tar
   return !error;
 }
 
+/** Gruptan ayrilir. Basariliysa, kalan uyelere iletilecek "gruptan ayrildi"
+ * bilgilendirme mesajini da dondurur (grup tamamen silindiyse null). */
+export async function leaveGroup(db: SupabaseClient, groupId: string): Promise<{ ok: boolean; systemMessage: GroupMessage | null }> {
+  const { data, error } = await db.rpc("leave_group", { gid: groupId });
+  if (error) return { ok: false, systemMessage: null };
+  const row = Array.isArray(data) ? data[0] : data;
+  return { ok: true, systemMessage: row?.id ? mapMessageRow(row) : null };
+}
+
+/** Var olan gruba uye ekler (sadece kurucu/yonetici, sadece arkadaslar -
+ * bkz. 0068 add_group_members). Eklenen kisi sayisini dondurur. */
+export async function addGroupMembers(db: SupabaseClient, groupId: string, memberIds: string[]): Promise<{ ok: boolean; added: number }> {
+  const { data, error } = await db.rpc("add_group_members", { gid: groupId, member_ids: memberIds });
+  if (error) return { ok: false, added: 0 };
+  return { ok: true, added: typeof data === "number" ? data : 0 };
+}
+
+export async function groupMembers(db: SupabaseClient, groupId: string): Promise<GroupMember[]> {
+  return membersWithProfiles(db, groupId);
+}
+
+export async function editGroupMessage(
+  db: SupabaseClient,
+  messageId: string,
+  text: string
+): Promise<{ ok: boolean; message?: GroupMessage; error?: string }> {
+  const { data, error } = await db.rpc("edit_group_message", { message_id: messageId, body: text });
+  if (error || !data?.id) return { ok: false, error: error?.message?.includes("too_late") ? "too_late" : "failed" };
+  return { ok: true, message: mapMessageRow(data) };
+}
+
+/** Grubu "okudum" olarak isaretler. "Goruldu Bilgisi" kapaliysa null doner
+ * (ve kimseye bildirilmez). */
+export async function markGroupRead(db: SupabaseClient, groupId: string): Promise<number | null> {
+  const { data, error } = await db.rpc("mark_group_read", { gid: groupId });
+  if (error || !data) return null;
+  return new Date(data as string).getTime();
+}
+
+/** { kullaniciId: enSonOkumaZamani }. "Goruldu Bilgisi"ni kapatan kullanici
+ * baskalarininkini de goremez (kisi mesajindaki karsiliklilik ile ayni);
+ * tablo henuz yoksa bos doner. */
+async function loadGroupReadState(db: SupabaseClient, myUserId: string, groupId: string): Promise<Record<string, number>> {
+  const { data: mine } = await db.from("profiles").select("read_receipts").eq("id", myUserId).maybeSingle();
+  if (mine?.read_receipts === false) return {};
+  const { data, error } = await db.from("group_read_state").select("user_id,last_read_at").eq("group_id", groupId);
+  if (error || !data) return {};
+  const result: Record<string, number> = {};
+  for (const row of data as any[]) result[row.user_id] = new Date(row.last_read_at).getTime();
+  return result;
+}
+
 /** Konusmayi acar - RLS sayesinde uye DEGILSEM group_conversations sorgusu
  * bos doner (ack "ok:false" olur), ayrica bir "yetkin yok" kontrolu
  * GEREKMEZ. */
@@ -316,18 +371,26 @@ export async function openGroup(
   db: SupabaseClient,
   myUserId: string,
   groupId: string
-): Promise<{ group: GroupDetail; messages: GroupMessage[]; hasMore: boolean; pinned: GroupPinnedMessage[] } | null> {
+): Promise<{
+  group: GroupDetail;
+  messages: GroupMessage[];
+  hasMore: boolean;
+  pinned: GroupPinnedMessage[];
+  readState: Record<string, number>;
+} | null> {
   const { data: convo } = await db.from("group_conversations").select("*").eq("id", groupId).maybeSingle();
   if (!convo) return null;
-  const [{ messages, hasMore }, members, { data: pinnedRows }] = await Promise.all([
+  const [{ messages, hasMore }, members, readState, { data: pinnedRows }] = await Promise.all([
     loadGroupMessagePage(db, myUserId, groupId, null),
     membersWithProfiles(db, groupId),
+    loadGroupReadState(db, myUserId, groupId),
     db.from("group_pinned_messages").select("*, group_messages(*)").eq("group_id", groupId).order("pinned_at", { ascending: true }),
   ]);
   return {
     group: { id: convo.id, name: convo.name, avatarUrl: convo.avatar_url ?? null, creatorId: convo.created_by, members },
     messages,
     hasMore,
+    readState,
     pinned: (pinnedRows || [])
       .filter((r: any) => r.group_messages)
       .map((r: any) => ({ message: mapMessageRow(r.group_messages), pinnedBy: r.pinned_by, pinnedAt: new Date(r.pinned_at).getTime() })),

@@ -771,6 +771,24 @@
     "sysMemberLeft": "{{target}} ji komê derket",
     "sysMemberRemoved": "{{actor}} {{target}} ji komê derxist",
     "sysAdminGranted": "{{target}} êdî rêveber e",
-    "sysAdminRevoked": "{{target}} êdî ne rêveber e"
+    "sysAdminRevoked": "{{target}} êdî ne rêveber e",
+    "edited": "hat guhertin",
+    "editingTitle": "Peyamê biguherîne",
+    "actionEdit": "Biguherîne",
+    "editFailedTitle": "Nehat guhertin",
+    "editTooLate": "Peyam di nav 15 deqeyan de piştî şandinê dikarin bên guhertin.",
+    "actionSeenBy": "Kê dît",
+    "seenByNone": "Hê kesî nedîtiye",
+    "notSeenYet": "Hê nedîtine",
+    "newMessages": "{{count}} peyamên nû",
+    "leaveConfirmTitle": "Ji komê derkeve",
+    "leaveConfirmBody": "Tu bi rastî dixwazî ji vê komê derkevî? Divê rêveberek te dîsa lê zêde bike.",
+    "leaveConfirmBodyCreator": "Tu damezrînerê komê yî. Ger tu derkevî, endamekî din dibe damezrîner. Tu bawer î?",
+    "leaveAction": "Derkeve",
+    "addMembersConfirm": "Zêde bike ({{count}})",
+    "addMembersOnlyAdmins": "Tenê damezrîner û rêveber dikarin endaman zêde bikin.",
+    "addMembersNone": "Kes nehat zêdekirin. Tu tenê dikarî hevalên xwe zêde bikî.",
+    "mentionEveryoneHint": "Endam",
+    "draft": "Reşnivîs:"
   }
 }

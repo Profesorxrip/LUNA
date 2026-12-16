@@ -47,3 +47,46 @@ export function isEmojiOnly(text: string): boolean {
   }
   return count === 1;
 }
+
+// ---------------------------------------------------------------------
+// Grupta birini etiketleme ("@kullaniciadi").
+// ---------------------------------------------------------------------
+const MENTION_RE = /@([A-Za-z0-9_.]{1,30})/g;
+
+/** Yazinin SONUNDA yarim kalmis bir etiket varsa ("merhaba @ze") "@"ten
+ * sonraki kismi dondurur ("ze"; sadece "@" yazilmissa ""). Yoksa null. */
+export function mentionQuery(text: string): string | null {
+  const m = text.match(/(?:^|\s)@([A-Za-z0-9_.]{0,30})$/);
+  return m ? m[1] : null;
+}
+
+/** Yazinin sonundaki yarim etiketi secilen kullanici adiyla tamamlar. */
+export function applyMention(text: string, handle: string): string {
+  return text.replace(/@[A-Za-z0-9_.]{0,30}$/, `@${handle} `);
+}
+
+/** Metni, grubun GERCEK uyelerine denk gelen "@kullaniciadi" parcalarina
+ * boler. handles: kucuk harfli kullanici adi -> kullanici id. */
+export function splitMentions(text: string, handles: Map<string, string>): { text: string; mentionUserId?: string }[] {
+  if (!handles.size || !text.includes("@")) return [{ text }];
+  const parts: { text: string; mentionUserId?: string }[] = [];
+  let last = 0;
+  for (const match of text.matchAll(MENTION_RE)) {
+    let raw = match[1];
+    let userId = handles.get(raw.toLowerCase());
+    // "@ali." gibi cumle sonu noktasi kullanici adina dahil sayilmasin.
+    while (!userId && /[._]$/.test(raw)) {
+      raw = raw.slice(0, -1);
+      userId = raw ? handles.get(raw.toLowerCase()) : undefined;
+    }
+    if (!userId) continue;
+    const start = match.index ?? 0;
+    // Bir kelimenin ortasindaki "@" (orn. e-posta) etiket sayilmaz.
+    if (start > 0 && /[A-Za-z0-9_.]/.test(text[start - 1])) continue;
+    if (start > last) parts.push({ text: text.slice(last, start) });
+    parts.push({ text: "@" + raw, mentionUserId: userId });
+    last = start + 1 + raw.length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts.length ? parts : [{ text }];
+}
