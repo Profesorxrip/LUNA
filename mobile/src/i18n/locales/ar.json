@@ -754,5 +754,23 @@
     "previewBody": "الحجم الذي تختاره يُطبَّق على كل النصوص في التطبيق.",
     "reduceMotion": "تقليل الحركة",
     "reduceMotionNote": "تظهر الصفحات والنوافذ فورًا بدل الانزلاق"
+  },
+  "chat": {
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "typing": "يكتب…",
+    "online": "متصل الآن",
+    "lastSeenToday": "آخر ظهور اليوم {{time}}",
+    "lastSeenYesterday": "آخر ظهور أمس {{time}}",
+    "lastSeenDate": "آخر ظهور {{date}} {{time}}",
+    "sysCreated": "أنشأ {{actor}} المجموعة",
+    "sysRenamed": "غيّر {{actor}} اسم المجموعة إلى «{{name}}»",
+    "sysAvatarChanged": "غيّر {{actor}} صورة المجموعة",
+    "sysMemberAdded": "أضاف {{actor}} {{target}}",
+    "sysMemberJoined": "انضم {{target}} إلى المجموعة",
+    "sysMemberLeft": "غادر {{target}} المجموعة",
+    "sysMemberRemoved": "أزال {{actor}} {{target}} من المجموعة",
+    "sysAdminGranted": "أصبح {{target}} مشرفًا",
+    "sysAdminRevoked": "لم يعد {{target}} مشرفًا"
   }
 }

@@ -809,5 +809,23 @@
     "previewBody": "The size you choose applies to all text in the app.",
     "reduceMotion": "Reduce Motion",
     "reduceMotionNote": "Pages and pop-ups appear instantly instead of sliding in"
+  },
+  "chat": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "typing": "typing…",
+    "online": "online",
+    "lastSeenToday": "last seen today at {{time}}",
+    "lastSeenYesterday": "last seen yesterday at {{time}}",
+    "lastSeenDate": "last seen {{date}} at {{time}}",
+    "sysCreated": "{{actor}} created the group",
+    "sysRenamed": "{{actor}} changed the group name to “{{name}}”",
+    "sysAvatarChanged": "{{actor}} changed the group photo",
+    "sysMemberAdded": "{{actor}} added {{target}}",
+    "sysMemberJoined": "{{target}} joined the group",
+    "sysMemberLeft": "{{target}} left the group",
+    "sysMemberRemoved": "{{actor}} removed {{target}} from the group",
+    "sysAdminGranted": "{{target}} is now an admin",
+    "sysAdminRevoked": "{{target}} is no longer an admin"
   }
 }

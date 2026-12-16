@@ -754,5 +754,23 @@
     "previewBody": "Выбранный размер применяется ко всему тексту в приложении.",
     "reduceMotion": "Уменьшить движение",
     "reduceMotionNote": "Страницы и окна появляются сразу, без скольжения"
+  },
+  "chat": {
+    "today": "Сегодня",
+    "yesterday": "Вчера",
+    "typing": "печатает…",
+    "online": "в сети",
+    "lastSeenToday": "был(а) сегодня в {{time}}",
+    "lastSeenYesterday": "был(а) вчера в {{time}}",
+    "lastSeenDate": "был(а) {{date}} в {{time}}",
+    "sysCreated": "{{actor}} создал(а) группу",
+    "sysRenamed": "{{actor}} изменил(а) название группы на «{{name}}»",
+    "sysAvatarChanged": "{{actor}} изменил(а) фото группы",
+    "sysMemberAdded": "{{actor}} добавил(а) {{target}}",
+    "sysMemberJoined": "{{target}} присоединился(-ась) к группе",
+    "sysMemberLeft": "{{target}} покинул(а) группу",
+    "sysMemberRemoved": "{{actor}} удалил(а) {{target}} из группы",
+    "sysAdminGranted": "{{target}} теперь администратор",
+    "sysAdminRevoked": "{{target}} больше не администратор"
   }
 }

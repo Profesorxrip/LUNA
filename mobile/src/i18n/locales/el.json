@@ -754,5 +754,23 @@
     "previewBody": "Το μέγεθος που επιλέγεις ισχύει για όλα τα κείμενα της εφαρμογής.",
     "reduceMotion": "Μείωση κίνησης",
     "reduceMotionNote": "Οι σελίδες και τα παράθυρα εμφανίζονται αμέσως, χωρίς ολίσθηση"
+  },
+  "chat": {
+    "today": "Σήμερα",
+    "yesterday": "Χθες",
+    "typing": "πληκτρολογεί…",
+    "online": "σε σύνδεση",
+    "lastSeenToday": "τελευταία σύνδεση σήμερα στις {{time}}",
+    "lastSeenYesterday": "τελευταία σύνδεση χθες στις {{time}}",
+    "lastSeenDate": "τελευταία σύνδεση {{date}} στις {{time}}",
+    "sysCreated": "Ο χρήστης {{actor}} δημιούργησε την ομάδα",
+    "sysRenamed": "Ο χρήστης {{actor}} άλλαξε το όνομα της ομάδας σε «{{name}}»",
+    "sysAvatarChanged": "Ο χρήστης {{actor}} άλλαξε τη φωτογραφία της ομάδας",
+    "sysMemberAdded": "Ο χρήστης {{actor}} πρόσθεσε τον χρήστη {{target}}",
+    "sysMemberJoined": "Ο χρήστης {{target}} μπήκε στην ομάδα",
+    "sysMemberLeft": "Ο χρήστης {{target}} αποχώρησε από την ομάδα",
+    "sysMemberRemoved": "Ο χρήστης {{actor}} αφαίρεσε τον χρήστη {{target}} από την ομάδα",
+    "sysAdminGranted": "Ο χρήστης {{target}} είναι πλέον διαχειριστής",
+    "sysAdminRevoked": "Ο χρήστης {{target}} δεν είναι πλέον διαχειριστής"
   }
 }

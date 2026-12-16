@@ -28,6 +28,9 @@ export interface DMMessage {
   replyTo: DMReply | null;
   createdAt: number;
   expiresAt: number | null;
+  // KALICI tepkiler (bkz. attachReactions) - sadece gecmis yuklenirken dolar.
+  myReaction?: string | null;
+  peerReaction?: string | null;
   // "photo" (eski kayitlarda da gecerli varsayim - bkz. 0033 migration'daki
   // geriye donuk isaretleme), "voice", "location", "file", "video", "call" -
   // bkz. 0033_dm_message_kinds.sql / 0034_dm_video_messages.sql /
@@ -183,30 +186,85 @@ async function attachPollExtras(db: SupabaseClient, myUserId: string, messages: 
   });
 }
 
+/** Mesajlara KALICI tepkileri ekler (bkz. 0065_message_reactions.sql) -
+ * DM'de iki kisi oldugu icin her mesajda en fazla 2 satir olur: benimki
+ * "myReaction", karsi tarafinki "peerReaction". Migration henuz
+ * uygulanmamissa (tablo yok -> hata) sessizce tepkisiz doner. */
+async function attachReactions(db: SupabaseClient, myUserId: string, messages: DMMessage[]): Promise<DMMessage[]> {
+  if (!messages.length) return messages;
+  const { data: rows, error } = await db
+    .from("dm_message_reactions")
+    .select("message_id, user_id, emoji")
+    .in("message_id", messages.map((m) => m.id));
+  if (error || !rows?.length) return messages;
+  const mine = new Map<string, string>();
+  const peer = new Map<string, string>();
+  for (const r of rows) (r.user_id === myUserId ? mine : peer).set(r.message_id, r.emoji);
+  return messages.map((m) => (mine.has(m.id) || peer.has(m.id) ? { ...m, myReaction: mine.get(m.id) ?? null, peerReaction: peer.get(m.id) ?? null } : m));
+}
+
+/** Bir acilista / "daha eski" isteginde gelen mesaj sayisi. Eskiden TUM
+ * gecmis tek sorguda cekiliyordu: uzun sohbet yavas aciliyordu ve
+ * veritabaninin tek sorgu satir siniri (varsayilan 1000) asilinca - sorgu
+ * ESKIDEN YENIYE siralandigi icin - EN YENI mesajlar hic gelmiyordu. */
+export const DM_PAGE_SIZE = 50;
+
+/** Konusmanin EN YENI sayfasini (beforeCreatedAt verilmisse ondan ONCEKI
+ * sayfayi) eskiden-yeniye sirali dondurur. hasMore: daha eski mesaj var mi. */
+async function loadMessagePage(
+  db: SupabaseClient,
+  myUserId: string,
+  convoId: string,
+  beforeCreatedAt: string | null
+): Promise<{ messages: DMMessage[]; hasMore: boolean }> {
+  let q = db.from("dm_messages").select("*").eq("conversation_id", convoId).order("created_at", { ascending: false }).limit(DM_PAGE_SIZE);
+  if (beforeCreatedAt) q = q.lt("created_at", beforeCreatedAt);
+  const { data: rows } = await q;
+  const page = (rows || []).slice().reverse();
+  const visible = page.filter((r: any) => visibleToMe(r, myUserId)).map(mapRow);
+  const messages = await attachReactions(db, myUserId, await attachPollExtras(db, myUserId, visible));
+  return { messages, hasMore: (rows || []).length === DM_PAGE_SIZE };
+}
+
+/** Yukari kaydirinca: beforeMessageId'den ONCEKI sayfa. Imlec olarak mesajin
+ * kendisi kullanilir (tam created_at degeri veritabanindan okunur - istemcinin
+ * milisaniyeye yuvarlanmis saatiyle karsilastirmak ayni milisaniyedeki
+ * mesajlari atlatabilirdi). Erisim RLS ile sinirli: baskasinin mesaj id'si
+ * verilirse satir bulunmaz, bos doner. */
+export async function loadOlderMessages(
+  db: SupabaseClient,
+  myUserId: string,
+  beforeMessageId: string
+): Promise<{ messages: DMMessage[]; hasMore: boolean }> {
+  const { data: cursor } = await db.from("dm_messages").select("created_at, conversation_id").eq("id", beforeMessageId).maybeSingle();
+  if (!cursor) return { messages: [], hasMore: false };
+  return loadMessagePage(db, myUserId, cursor.conversation_id, cursor.created_at);
+}
+
+export async function setDmReaction(db: SupabaseClient, messageId: string, emoji: string | null): Promise<boolean> {
+  const { error } = await db.rpc("set_dm_reaction", { target_message: messageId, new_emoji: emoji });
+  return !error;
+}
+
 /** Konusmayi (yoksa olusturarak) acar, gorulmus olarak isaretler ve mesaj
- * gecmisini dondurur. Suresi gecmis mesajlar RPC icinde zaten temizlenir. */
+ * gecmisinin EN YENI sayfasini dondurur (devami: loadOlderMessages). Suresi gecmis mesajlar RPC icinde zaten temizlenir. */
 export async function openConversation(
   db: SupabaseClient,
   myUserId: string,
   otherUserId: string
-): Promise<{ messages: DMMessage[]; expiresAfterMs: number | null; pinned: DMPinnedMessage[] } | null> {
+): Promise<{ messages: DMMessage[]; hasMore: boolean; expiresAfterMs: number | null; pinned: DMPinnedMessage[] } | null> {
   const { data: convoId, error } = await db.rpc("open_dm", { other_user: otherUserId });
   if (error || !convoId) return null;
 
-  const [{ data: rows }, { data: convoRow }, { data: pinnedRows }] = await Promise.all([
-    db.from("dm_messages").select("*").eq("conversation_id", convoId).order("created_at", { ascending: true }),
+  const [{ messages, hasMore }, { data: convoRow }, { data: pinnedRows }] = await Promise.all([
+    loadMessagePage(db, myUserId, convoId, null),
     db.from("dm_conversations").select("expires_after_ms").eq("id", convoId).single(),
     db.from("dm_pinned_messages").select("*, dm_messages(*)").eq("conversation_id", convoId).order("pinned_at", { ascending: true }),
   ]);
 
-  const messages = await attachPollExtras(
-    db,
-    myUserId,
-    (rows || []).filter((r: any) => visibleToMe(r, myUserId)).map(mapRow)
-  );
-
   return {
     messages,
+    hasMore,
     expiresAfterMs: convoRow?.expires_after_ms ?? null,
     pinned: (pinnedRows || [])
       .filter((r: any) => r.dm_messages)

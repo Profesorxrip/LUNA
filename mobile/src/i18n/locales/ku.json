@@ -754,5 +754,23 @@
     "previewBody": "Mezinahiya ku tu hildibijêrî li hemû nivîsên sepanê tê sepandin.",
     "reduceMotion": "Tevgerê Kêm Bike",
     "reduceMotionNote": "Rûpel û pencere di cih de tên, bêyî şemitînê"
+  },
+  "chat": {
+    "today": "Îro",
+    "yesterday": "Duh",
+    "typing": "dinivîse…",
+    "online": "serhêl",
+    "lastSeenToday": "dîtina dawî îro {{time}}",
+    "lastSeenYesterday": "dîtina dawî duh {{time}}",
+    "lastSeenDate": "dîtina dawî {{date}} {{time}}",
+    "sysCreated": "{{actor}} kom ava kir",
+    "sysRenamed": "{{actor}} navê komê kir “{{name}}”",
+    "sysAvatarChanged": "{{actor}} wêneyê komê guhert",
+    "sysMemberAdded": "{{actor}} {{target}} lê zêde kir",
+    "sysMemberJoined": "{{target}} tevlî komê bû",
+    "sysMemberLeft": "{{target}} ji komê derket",
+    "sysMemberRemoved": "{{actor}} {{target}} ji komê derxist",
+    "sysAdminGranted": "{{target}} êdî rêveber e",
+    "sysAdminRevoked": "{{target}} êdî ne rêveber e"
   }
 }

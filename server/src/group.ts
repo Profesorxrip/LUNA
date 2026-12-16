@@ -32,7 +32,15 @@ export interface GroupMessage {
   fromName: string;
   text: string;
   createdAt: number;
-  kind: "text" | "photo" | "voice" | "location" | "file" | "video" | "contact" | "poll" | "music" | "sticker";
+  // KALICI tepkiler: { kullaniciId: emoji } (bkz. attachReactions).
+  reactions?: Record<string, string>;
+  // kind "system" (bilgilendirme mesaji - bkz. 0066_group_system_messages.sql):
+  // istemci bunlardan KENDI dilinde bir cumle kurar, "text" sadece yedek.
+  systemEvent?: string | null;
+  systemTargetId?: string | null;
+  systemTargetName?: string | null;
+  systemValue?: string | null;
+  kind: "text" | "photo" | "voice" | "location" | "file" | "video" | "contact" | "poll" | "music" | "sticker" | "system";
   mediaUrl: string | null;
   isAdult: boolean;
   durationMs: number | null;
@@ -97,6 +105,10 @@ function mapMessageRow(row: any): GroupMessage {
     fromName: row.from_name,
     text: row.text,
     createdAt: new Date(row.created_at).getTime(),
+    systemEvent: row.system_event ?? null,
+    systemTargetId: row.system_target_id ?? null,
+    systemTargetName: row.system_target_name ?? null,
+    systemValue: row.system_value ?? null,
     kind: row.kind ?? "text",
     mediaUrl: row.media_url ?? null,
     isAdult: row.is_adult === true,
@@ -160,6 +172,76 @@ async function attachPollExtras(db: SupabaseClient, myUserId: string, messages: 
     const mine = rows.find((r) => r.user_id === myUserId);
     return { ...m, pollVotes: tally, myPollVote: mine ? mine.option_index : null };
   });
+}
+
+/** Mesajlara KALICI tepkileri ekler (bkz. 0065_message_reactions.sql):
+ * "reactions" = { kullaniciId: emoji }. Istemci zaten ayni bicimde bir
+ * harita tutuyor (GroupChatScreen reactionsByMessage). Migration henuz
+ * uygulanmamissa sessizce tepkisiz doner. */
+async function attachReactions(db: SupabaseClient, messages: GroupMessage[]): Promise<GroupMessage[]> {
+  if (!messages.length) return messages;
+  const { data: rows, error } = await db
+    .from("group_message_reactions")
+    .select("message_id, user_id, emoji")
+    .in("message_id", messages.map((m) => m.id));
+  if (error || !rows?.length) return messages;
+  const byMessage = new Map<string, Record<string, string>>();
+  for (const r of rows) {
+    const forMessage = byMessage.get(r.message_id) || {};
+    forMessage[r.user_id] = r.emoji;
+    byMessage.set(r.message_id, forMessage);
+  }
+  return messages.map((m) => (byMessage.has(m.id) ? { ...m, reactions: byMessage.get(m.id) } : m));
+}
+
+/** dm.ts DM_PAGE_SIZE ile AYNI gerekce - tum gecmis yerine sayfa sayfa. */
+export const GROUP_PAGE_SIZE = 50;
+
+async function loadGroupMessagePage(
+  db: SupabaseClient,
+  myUserId: string,
+  groupId: string,
+  beforeCreatedAt: string | null
+): Promise<{ messages: GroupMessage[]; hasMore: boolean }> {
+  let q = db.from("group_messages").select("*").eq("group_id", groupId).order("created_at", { ascending: false }).limit(GROUP_PAGE_SIZE);
+  if (beforeCreatedAt) q = q.lt("created_at", beforeCreatedAt);
+  const { data: rows } = await q;
+  const page = (rows || []).slice().reverse();
+  const visible = page.filter((r: any) => visibleToMe(r, myUserId)).map(mapMessageRow);
+  const messages = await attachReactions(db, await attachPollExtras(db, myUserId, visible));
+  return { messages, hasMore: (rows || []).length === GROUP_PAGE_SIZE };
+}
+
+/** Yukari kaydirinca: beforeMessageId'den ONCEKI sayfa (bkz. dm.ts
+ * loadOlderMessages - ayni imlec mantigi, erisim RLS ile sinirli). */
+export async function loadOlderGroupMessages(
+  db: SupabaseClient,
+  myUserId: string,
+  beforeMessageId: string
+): Promise<{ messages: GroupMessage[]; hasMore: boolean }> {
+  const { data: cursor } = await db.from("group_messages").select("created_at, group_id").eq("id", beforeMessageId).maybeSingle();
+  if (!cursor) return { messages: [], hasMore: false };
+  return loadGroupMessagePage(db, myUserId, cursor.group_id, cursor.created_at);
+}
+
+/** Az once olusmus bilgilendirme mesajlari (bkz. 0066 - tetikleyici yazar,
+ * sunucu sadece cevrimici uyelere anlik iletmek icin geri okur). */
+export async function recentSystemMessages(db: SupabaseClient, groupId: string, sinceMs: number): Promise<GroupMessage[]> {
+  const { data: rows, error } = await db
+    .from("group_messages")
+    .select("*")
+    .eq("group_id", groupId)
+    .eq("kind", "system")
+    .gte("created_at", new Date(sinceMs).toISOString())
+    .order("created_at", { ascending: true })
+    .limit(10);
+  if (error || !rows) return [];
+  return rows.map(mapMessageRow);
+}
+
+export async function setGroupReaction(db: SupabaseClient, messageId: string, emoji: string | null): Promise<boolean> {
+  const { error } = await db.rpc("set_group_reaction", { target_message: messageId, new_emoji: emoji });
+  return !error;
 }
 
 async function membersWithProfiles(db: SupabaseClient, groupId: string): Promise<GroupMember[]> {
@@ -234,22 +316,18 @@ export async function openGroup(
   db: SupabaseClient,
   myUserId: string,
   groupId: string
-): Promise<{ group: GroupDetail; messages: GroupMessage[]; pinned: GroupPinnedMessage[] } | null> {
+): Promise<{ group: GroupDetail; messages: GroupMessage[]; hasMore: boolean; pinned: GroupPinnedMessage[] } | null> {
   const { data: convo } = await db.from("group_conversations").select("*").eq("id", groupId).maybeSingle();
   if (!convo) return null;
-  const [{ data: rows }, members, { data: pinnedRows }] = await Promise.all([
-    db.from("group_messages").select("*").eq("group_id", groupId).order("created_at", { ascending: true }),
+  const [{ messages, hasMore }, members, { data: pinnedRows }] = await Promise.all([
+    loadGroupMessagePage(db, myUserId, groupId, null),
     membersWithProfiles(db, groupId),
     db.from("group_pinned_messages").select("*, group_messages(*)").eq("group_id", groupId).order("pinned_at", { ascending: true }),
   ]);
-  const messages = await attachPollExtras(
-    db,
-    myUserId,
-    (rows || []).filter((r: any) => visibleToMe(r, myUserId)).map(mapMessageRow)
-  );
   return {
     group: { id: convo.id, name: convo.name, avatarUrl: convo.avatar_url ?? null, creatorId: convo.created_by, members },
     messages,
+    hasMore,
     pinned: (pinnedRows || [])
       .filter((r: any) => r.group_messages)
       .map((r: any) => ({ message: mapMessageRow(r.group_messages), pinnedBy: r.pinned_by, pinnedAt: new Date(r.pinned_at).getTime() })),

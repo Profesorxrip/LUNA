@@ -16,6 +16,7 @@ import {
 import Spinner from "../components/Spinner";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
+import { useOlderMessages } from "../utils/olderMessages";
 import Svg, { Path } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import * as ImagePicker from "expo-image-picker";
@@ -85,7 +86,11 @@ import { getRecentFiles, addRecentFile, type PickedFileAsset, type RecentFileEnt
 import { getRecentMusic, addRecentMusic } from "../utils/recentMusic";
 import FriendsScreen from "./FriendsScreen";
 import { getSocket, GroupMessage, GroupReply, GroupPinnedMessage, GroupDetail, GroupMember } from "../services/socket";
-import { formatMessageTime } from "../utils/time";
+import { dayKey, formatDayLabel, formatMessageTime } from "../utils/time";
+import ChatInfoPill from "../components/ChatInfoPill";
+import ChatTypingBubble from "../components/ChatTypingBubble";
+import { useTypingEmitter, useTypingUsers } from "../utils/typing";
+
 import { splitLinks, isEmojiOnly } from "../utils/messageText";
 import ReactionDetailsSheet from "../components/ReactionDetailsSheet";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
@@ -111,6 +116,27 @@ function formatRecordingTime(ms: number): string {
 // DMScreen.tsx'teki BubbleTail ile BIREBIR AYNI - WhatsApp'taki gibi balonun
 // kosesinden fiskiran, yumusak egrili kuyruk. Bir gondericiden gelen ilk
 // (grubun BASI, groupedWithPrev=false) balonda gorunur.
+/** Grup BILGILENDIRME mesajinin (kind "system", bkz. 0066_group_system_
+ * messages.sql) metni - sunucunun gonderdigi olay adi + isimlerden O ANKI
+ * dilde kurulur. Bilinmeyen bir olay gelirse (eski uygulama, yeni sunucu)
+ * sunucunun duz Turkce yedegi ("text") gosterilir. */
+const SYSTEM_EVENT_KEYS: Record<string, string> = {
+  created: "chat.sysCreated",
+  renamed: "chat.sysRenamed",
+  avatar_changed: "chat.sysAvatarChanged",
+  member_added: "chat.sysMemberAdded",
+  member_joined: "chat.sysMemberJoined",
+  member_left: "chat.sysMemberLeft",
+  member_removed: "chat.sysMemberRemoved",
+  admin_granted: "chat.sysAdminGranted",
+  admin_revoked: "chat.sysAdminRevoked",
+};
+function systemMessageText(item: GroupMessage, t: (key: string, options?: Record<string, unknown>) => string): string {
+  const key = item.systemEvent ? SYSTEM_EVENT_KEYS[item.systemEvent] : undefined;
+  if (!key) return item.text;
+  return t(key, { actor: item.fromName, target: item.systemTargetName || "", name: item.systemValue || "" });
+}
+
 function BubbleTail({ color, mine }: { color: string; mine: boolean }) {
   const d = mine
     ? "M0,0 L5.2,0 Q7,0 6.093,1.556 L0.605,10.963 Q0,12 0,10.8 L0,0 Z"
@@ -539,12 +565,65 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   const [searchQuery, setSearchQuery] = useState("");
   const [muted, setMuted] = useState(false);
 
-  // Cift-tik tepki - DM'deki myReaction/peerReaction ikilisi yerine (N kisi
-  // oldugu icin) messageId -> {userId: emoji} haritasi, sunucuda SAKLANMAZ
-  // (bkz. "group:react"/"group:reaction" - DM'in dm:react'iyle AYNI gecici
-  // mantik).
+  // Tepkiler - DM'deki myReaction/peerReaction ikilisi yerine (N kisi
+  // oldugu icin) messageId -> {userId: emoji} haritasi. Sunucuda KALICI
+  // (bkz. 0065_message_reactions.sql): gecmis yuklenirken her mesajin
+  // "reactions" alaniyla gelir (seedReactions), anlik degisiklikler
+  // "group:reaction" olayiyla.
   const [reactionsByMessage, setReactionsByMessage] = useState<Record<string, Record<string, string>>>({});
-  const [quickReactionEmoji, setQuickReactionEmoji] = useState("❤️");
+  function seedReactions(loaded: GroupMessage[]) {
+    const withReactions = loaded.filter((m) => m.reactions && Object.keys(m.reactions).length > 0);
+    if (!withReactions.length) return;
+    setReactionsByMessage((prev) => {
+      const next = { ...prev };
+      for (const m of withReactions) next[m.id] = { ...m.reactions };
+      return next;
+    });
+  }
+  // "Yaziyor..." (bkz. utils/typing.ts) - gonderen ve alan taraf.
+  const typingEmitter = useTypingEmitter((isTyping) => socket.emit("group:typing", { groupId: group.id, isTyping }));
+  const { typing: typingUsers, setTyping: setTypingUser, clearTyping: clearTypingUser } = useTypingUsers(group.id);
+  const typingUserIds = Object.keys(typingUsers);
+  useEffect(() => {
+    function handleTyping({ groupId, fromUserId, name, isTyping }: { groupId: string; fromUserId: string; name: string; isTyping: boolean }) {
+      if (groupId !== group.id) return;
+      setTypingUser(fromUserId, name || "", !!isTyping);
+    }
+    socket.on("group:typing", handleTyping);
+    return () => {
+      socket.off("group:typing", handleTyping);
+    };
+  }, [group.id]);
+  useEffect(() => {
+    if (typingUserIds.length > 0 && older.isNearBottom()) setTimeout(() => listRef.current?.scrollToOffset({ offset: 999999, animated: true }), 60);
+  }, [typingUserIds.length > 0]);
+
+  // Eski mesajlari sayfa sayfa yukleme (bkz. utils/olderMessages.ts).
+  const older = useOlderMessages<GroupMessage>({
+    listRef,
+    chatKey: group.id,
+    oldestId: messages.length ? messages[0].id : null,
+    fetchOlder: (beforeMessageId) =>
+      new Promise((resolve) => {
+        socket.emit("group:loadOlder", { beforeMessageId }, (res: any) => resolve(res?.ok ? { messages: res.messages || [], hasMore: !!res.hasMore } : null));
+      }),
+    onPrepend: (olderMessages) => {
+      seedReactions(olderMessages);
+      setMessages((prev) => {
+        const known = new Set(prev.map((m) => m.id));
+        return [...olderMessages.filter((m) => !known.has(m.id)), ...prev];
+      });
+    },
+  });
+// Kendi gonderdigim mesaj: yukarida eski mesajlari okuyor olsam bile en
+  // alta inilir (onContentSizeChange artik alttan uzaktayken inmiyor).
+  const lastMessage = messages[messages.length - 1];
+  useEffect(() => {
+    if (lastMessage && myUserId && lastMessage.fromUserId === myUserId && !older.isPrepending()) {
+      setTimeout(() => listRef.current?.scrollToOffset({ offset: 999999, animated: false }), 50);
+    }
+  }, [lastMessage?.id]);
+    const [quickReactionEmoji, setQuickReactionEmoji] = useState("❤️");
   const lastTapRef = useRef<Record<string, number>>({});
 
   // Fotograf/galeri.
@@ -675,12 +754,17 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       if (!res?.ok) return;
       setGroupDetail(res.group);
       setMessages(res.messages || []);
+      seedReactions(res.messages || []);
+      older.setInitialHasMore(!!res.hasMore);
       setPinnedMessages(res.pinned || []);
     });
 
     function handleIncoming({ groupId, message }: { groupId: string; message: GroupMessage }) {
       if (groupId !== group.id) return;
-      setMessages((prev) => [...prev, message]);
+      clearTypingUser(message.fromUserId); // mesaji geldi - "yaziyor" balonu kalksin
+      // Bilgilendirme mesajlari bana da yayinlanir (bkz. server
+      // broadcastGroupSystemMessages) - ayni mesaj iki kez eklenmesin.
+      setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
     }
     socket.on("group:message", handleIncoming);
 
@@ -822,7 +906,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     setReplyingTo({
       text: message.text,
       fromName: message.fromUserId === myUserId ? t("dm.you") : message.fromName,
-      kind: message.kind,
+      kind: message.kind === "system" ? undefined : message.kind,
       // Tek-gorunumlukse GERCEK mediaUrl'i cevaba HIC koymuyoruz (sizdirmamak
       // icin) - ReplyPreviewContent sadece "viewOnce" bayragina bakip rozet+
       // tur etiketi gosteriyor, gercek icerige ihtiyaci yok.
@@ -1242,6 +1326,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   function sendMessage() {
     const text = input.trim();
     if (!text) return;
+    typingEmitter.stopTyping();
     const replyTo = replyingTo;
     setInput("");
     setReplyingTo(null);
@@ -1701,7 +1786,12 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                 <Text style={styles.headerName} numberOfLines={1}>
                   {groupDetail.name}
                 </Text>
-                {groupDetail.members.length > 0 && (
+                {typingUserIds.length > 0 ? (
+                  // Biri yaziyorsa uye sayisi yerine "Zeynep yazıyor…"
+                  <Text style={[styles.headerMembers, styles.headerTypingText]} numberOfLines={1}>
+                    {typingUserIds.map((id) => (memberById.get(id)?.name || typingUsers[id] || "").split(" ")[0]).filter(Boolean).join(", ")} {t("chat.typing")}
+                  </Text>
+                ) : groupDetail.members.length > 0 && (
                   <Text style={styles.headerMembers} numberOfLines={1}>
                     {t("dm.groupMembersOnline", {
                       count: groupDetail.members.length,
@@ -1762,7 +1852,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               <View style={styles.pinnedBannerQuote}>
                 <Pin size={18} color="#FFFFFF" />
                 <View style={styles.pinnedBannerQuoteText}>
-                  <ReplyPreviewContent fromName={shown.fromUserId === myUserId ? t("dm.you") : shown.fromName} text={shown.text} kind={shown.kind} mediaUrl={shown.mediaUrl} viewOnce={shown.viewOnce} viewOnceConsumed={shown.viewOnceConsumed} stickerId={shown.stickerId} variant="bubble" />
+                  <ReplyPreviewContent fromName={shown.fromUserId === myUserId ? t("dm.you") : shown.fromName} text={shown.text} kind={shown.kind === "system" ? undefined : shown.kind} mediaUrl={shown.mediaUrl} viewOnce={shown.viewOnce} viewOnceConsumed={shown.viewOnceConsumed} stickerId={shown.stickerId} variant="bubble" />
                 </View>
                 <Text style={styles.pinnedBannerCounter}>
                   {cursor + 1}/{orderedPins.length}
@@ -1777,7 +1867,20 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         data={visibleMessages}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.listContent}
-        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+        {...older.listProps}
+        onScroll={older.onScroll}
+        scrollEventThrottle={32}
+        onContentSizeChange={(w, h) => {
+          // Basa eski sayfa eklendiyse konum sabitlenir, en alta inilmez.
+          if (older.handleContentSizeChange(w, h)) return;
+          // Kullanici yukarida eski mesajlari okurken (alttan uzaktayken)
+          // icerik boyutu degisti diye en alta ATILMAZ.
+          if (!older.isNearBottom()) return;
+          // scrollToEnd() uzun listede TAHMINI yukseklikle hesap yapip son
+          // birkac mesajin ustunde kaliyordu - DMScreen.tsx'teki ayni cozum:
+          // cok buyuk bir konum verilir, liste gercek sona kendisi kirpar.
+          listRef.current?.scrollToOffset({ offset: 999999, animated: false });
+        }}
         onScrollToIndexFailed={(info) => {
           listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
           const id = pendingScrollMessageId.current;
@@ -1785,21 +1888,51 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         }}
         ListEmptyComponent={loading ? <LoadingView /> : null}
         ListHeaderComponent={
-          <View style={styles.encryptionNoticeWrap}>
-            <View style={styles.encryptionNotice}>
-              <View style={styles.encryptionNoticeRow}>
-                <View style={styles.encryptionNoticeIconWrap}>
-                  <LockClosedIcon size={12} color="#FFFFFF" />
+          // DMScreen.tsx ile AYNI: not sohbetin en basinda, daha eski sayfa
+          // varken yerine yukleme isareti.
+          older.hasMore ? (
+            <View style={styles.olderLoadingRow}>{older.loadingOlder && <Spinner place="gonderButonlari" size="small" color="#FFFFFF" />}</View>
+          ) : (
+            <View style={styles.encryptionNoticeWrap}>
+              <View style={styles.encryptionNotice}>
+                <View style={styles.encryptionNoticeRow}>
+                  <View style={styles.encryptionNoticeIconWrap}>
+                    <LockClosedIcon size={12} color="#FFFFFF" />
+                  </View>
+                  <Text style={styles.encryptionNoticeText}>{t("dm.encryptionNotice")}</Text>
                 </View>
-                <Text style={styles.encryptionNoticeText}>{t("dm.encryptionNotice")}</Text>
               </View>
             </View>
-          </View>
+          )
+        }
+        ListFooterComponent={
+          typingUserIds.length > 0 ? (
+            <ChatTypingBubble
+              shiftLeft={-9}
+              avatarName={memberById.get(typingUserIds[0])?.name || typingUsers[typingUserIds[0]] || "?"}
+              avatarUrl={memberById.get(typingUserIds[0])?.avatarUrl}
+            />
+          ) : null
         }
         renderItem={({ item, index }) => {
           const isMine = item.fromUserId === myUserId;
-          const prev = visibleMessages[index - 1];
+          // Tarih basligi + bilgilendirme mesaji (bkz. DMScreen.tsx'teki ayni
+          // aciklama). Yeni gunun ilk mesaji ve bir bilgilendirme kutusundan
+          // SONRAKI mesaj "ayni gonderen" diye oncekiyle birlestirilmez.
+          const prevRaw = visibleMessages[index - 1];
+          const newDay = !prevRaw || dayKey(prevRaw.createdAt) !== dayKey(item.createdAt);
+          const dayPill = newDay ? <ChatInfoPill label={formatDayLabel(item.createdAt, i18n.language, t)} /> : null;
+          if (item.kind === "system") {
+            return (
+              <>
+                {dayPill}
+                <ChatInfoPill label={systemMessageText(item, t)} />
+              </>
+            );
+          }
+          const prev = newDay || prevRaw?.kind === "system" ? undefined : prevRaw;
           const groupedWithPrev = !!prev && prev.fromUserId === item.fromUserId;
+          const row = (() => {
           const rawReactions = reactionsByMessage[item.id] || {};
           const byEmoji = new Map<string, { count: number; mine: boolean; reactors: { fromName: string; fromAvatarUrl?: string | null }[] }>();
           for (const [userId, emoji] of Object.entries(rawReactions)) {
@@ -1827,6 +1960,14 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               onReportUser={openReportSheet}
               onShowInChat={scrollToMessage}
             />
+          );
+          })();
+          if (!dayPill) return row;
+          return (
+            <>
+              {dayPill}
+              {row}
+            </>
           );
         }}
       />
@@ -1927,7 +2068,10 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                     <TextInput
                       style={styles.input}
                       value={input}
-                      onChangeText={setInput}
+                      onChangeText={(v) => {
+                        setInput(v);
+                        typingEmitter.notifyTyping(v);
+                      }}
                       placeholder={t("dm.messagePlaceholder")}
                       placeholderTextColor={MUTED}
                       onSubmitEditing={sendMessage}
@@ -2265,8 +2409,10 @@ const styles = StyleSheet.create({
   // DMScreen.tsx'teki "@handle" (headerHandle) ile AYNI stil - grup isminin
   // altinda "N uye, M cevrimici" bicimli tek satir.
   headerMembers: { color: MUTED, fontSize: 13, marginTop: 1 },
+  headerTypingText: { color: "#7DD3FC", textTransform: "none" },
   headerSelectionCountText: { color: TEXT, fontSize: 20, fontWeight: "700" },
   listContent: { padding: 16, paddingBottom: 1, gap: 4 },
+  olderLoadingRow: { height: 34, alignItems: "center", justifyContent: "center" },
   encryptionNoticeWrap: { alignItems: "center", paddingHorizontal: 20, marginTop: -6, paddingTop: 1, paddingBottom: 7 },
   encryptionNotice: { alignItems: "center", backgroundColor: "#15202B", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, maxWidth: 320 },
   encryptionNoticeRow: { alignItems: "center" },

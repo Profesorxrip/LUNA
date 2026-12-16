@@ -66,6 +66,8 @@ import {
 const voiceRooms = new Map<string, Map<string, { micOn: boolean }>>();
 import {
   openConversation,
+  loadOlderMessages,
+  setDmReaction,
   previewConversation,
   listConversations,
   sendMessage,
@@ -107,6 +109,9 @@ import {
   setGroupMemberAdmin,
   removeGroupMember,
   openGroup,
+  loadOlderGroupMessages,
+  setGroupReaction,
+  recentSystemMessages,
   sendGroupMessage,
   sendGroupImage,
   sendGroupVoice,
@@ -1093,6 +1098,28 @@ io.on("connection", (socket: Socket) => {
     }
   );
 
+  // Grup bilgilendirme mesajlari ("X gruptan cikarildi", "grup adi degisti"
+  // ...) veritabaninda TETIKLEYICIYLE olusur (bkz. 0066_group_system_
+  // messages.sql). Burada sadece az once olusanlari geri okuyup o an
+  // cevrimici olan TUM uyelere (ben dahil - kendi ekranimda da gorunsun)
+  // "group:message" olarak iletiyoruz. Bildirim (push) GONDERILMEZ.
+  async function broadcastGroupSystemMessages(groupId: string, sinceMs: number) {
+    try {
+      const systemMessages = await recentSystemMessages(myDb!, groupId, sinceMs);
+      if (!systemMessages.length) return;
+      const memberIds = await groupMemberUserIds(myDb!, groupId);
+      for (const memberId of memberIds) {
+        const memberSocketId = getSocketIdForUser(memberId);
+        if (!memberSocketId) continue;
+        for (const message of systemMessages) io.to(memberSocketId).emit("group:message", { groupId, message });
+      }
+    } catch {
+      // Bilgilendirme iletilemedi - sohbet yeniden acilinca gecmisle gelir.
+    }
+  }
+  // Veritabani saati ile sunucu saati arasindaki kucuk farki tolere et.
+  const SYSTEM_MESSAGE_SLACK_MS = 3000;
+
   // Grup olusturulduktan sonra secilen fotograf - client'in KENDI
   // (olusturan kisinin) "avatars" storage klasorune yukledigi public URL'i
   // buraya iletir, biz sadece DB'ye yaziyoruz (bkz. UserProfileScreen.tsx
@@ -1101,8 +1128,10 @@ io.on("connection", (socket: Socket) => {
     if (!requireAuth(ack) || !isNonEmptyString(groupId, 200) || !isNonEmptyString(avatarUrl, 2000)) {
       return ack?.({ ok: false });
     }
+    const startedAt = Date.now() - SYSTEM_MESSAGE_SLACK_MS;
     const ok = await setGroupAvatar(myDb!, groupId, avatarUrl);
     ack?.({ ok });
+    if (ok) broadcastGroupSystemMessages(groupId, startedAt);
   });
 
   // GroupInfoScreen.tsx'teki (SADECE olusturan kisi icin acik) isim
@@ -1111,8 +1140,10 @@ io.on("connection", (socket: Socket) => {
     if (!requireAuth(ack) || !isNonEmptyString(groupId, 200) || !isNonEmptyString(name, 60)) {
       return ack?.({ ok: false });
     }
+    const startedAt = Date.now() - SYSTEM_MESSAGE_SLACK_MS;
     const ok = await renameGroup(myDb!, groupId, name);
     ack?.({ ok });
+    if (ok) broadcastGroupSystemMessages(groupId, startedAt);
   });
 
   // Kullanici: "Uc noktaya basinca kurucu [...] Yonetici Yap [...] Hepsini
@@ -1127,8 +1158,10 @@ io.on("connection", (socket: Socket) => {
       if (!requireAuth(ack) || !isNonEmptyString(groupId, 200) || !isNonEmptyString(userId, 200) || typeof isAdmin !== "boolean") {
         return ack?.({ ok: false });
       }
+      const startedAt = Date.now() - SYSTEM_MESSAGE_SLACK_MS;
       const ok = await setGroupMemberAdmin(myDb!, groupId, userId, isAdmin);
       if (ok) {
+        broadcastGroupSystemMessages(groupId, startedAt);
         const memberIds = await groupMemberUserIds(myDb!, groupId);
         for (const memberId of memberIds) {
           const memberSocketId = getSocketIdForUser(memberId);
@@ -1151,8 +1184,10 @@ io.on("connection", (socket: Socket) => {
       return ack?.({ ok: false });
     }
     const memberIdsBefore = await groupMemberUserIds(myDb!, groupId);
+    const startedAt = Date.now() - SYSTEM_MESSAGE_SLACK_MS;
     const ok = await removeGroupMember(myDb!, groupId, userId);
     if (ok) {
+      broadcastGroupSystemMessages(groupId, startedAt);
       for (const memberId of memberIdsBefore) {
         const memberSocketId = getSocketIdForUser(memberId);
         if (memberSocketId) io.to(memberSocketId).emit("group:memberRemoved", { groupId, userId });
@@ -1174,7 +1209,55 @@ io.on("connection", (socket: Socket) => {
     if (!requireAuth(ack) || !isNonEmptyString(groupId, 200)) return ack?.({ ok: false });
     const result = await openGroup(myDb!, myUserId!, groupId);
     if (!result) return ack?.({ ok: false, error: "Grup bulunamadi." });
-    ack?.({ ok: true, group: result.group, messages: result.messages, pinned: result.pinned });
+    ack?.({ ok: true, group: result.group, messages: result.messages, hasMore: result.hasMore, pinned: result.pinned });
+  });
+
+  // "Yaziyor..." - oda sohbetindeki chat:typing ile AYNI mantik: sunucu
+  // HICBIR durum tutmaz, sadece o an cevrimici olan diger uyelere iletir
+  // (istemci 3 sn yazmayinca "durdu" yollar, alici taraf da guvenlik icin
+  // kendi zaman asimini tutar).
+  socket.on("group:typing", async ({ groupId, isTyping }: { groupId: string; isTyping: boolean }) => {
+    if (!myUserId || !myDb || !isNonEmptyString(groupId, 200) || !isBoolean(isTyping)) return;
+    if (!allow("chat:typing", 40, 10_000)) return;
+    const memberIds = await groupMemberUserIds(myDb, groupId);
+    if (!memberIds.includes(myUserId)) return;
+    for (const memberId of memberIds) {
+      if (memberId === myUserId) continue;
+      const memberSocketId = getSocketIdForUser(memberId);
+      if (memberSocketId) io.to(memberSocketId).emit("group:typing", { groupId, fromUserId: myUserId, name: myName, isTyping });
+    }
+  });
+
+  socket.on("dm:typing", ({ withUserId, isTyping }: { withUserId: string; isTyping: boolean }) => {
+    if (!myUserId || !isNonEmptyString(withUserId, 200) || !isBoolean(isTyping)) return;
+    if (!allow("chat:typing", 40, 10_000)) return;
+    const peerSocketId = getSocketIdForUser(withUserId);
+    if (peerSocketId) io.to(peerSocketId).emit("dm:typing", { fromUserId: myUserId, isTyping });
+  });
+
+  // Kisi mesaji basligindaki "cevrimici / son gorulme" (bkz. 0067_presence.sql).
+  // Gizlilik ve engel kontrolu get_presence RPC'sinde; gorunmemesi
+  // gerekiyorsa cevrimici bilgisi de VERILMEZ.
+  socket.on("dm:presence", async ({ userId }: { userId: string }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(userId, 200)) return ack?.({ ok: false });
+    if (!allow("dm:presence", 30, 10_000)) return ack?.({ ok: false });
+    const { data, error } = await myDb!.rpc("get_presence", { target: userId });
+    const row = Array.isArray(data) ? data[0] : data;
+    if (error || !row || !row.visible) return ack?.({ ok: true, visible: false, online: false, lastSeenAt: null });
+    ack?.({
+      ok: true,
+      visible: true,
+      online: Boolean(getSocketIdForUser(userId)),
+      lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).getTime() : null,
+    });
+  });
+
+  // Yukari kaydirinca bir onceki sayfa (bkz. group.ts loadOlderGroupMessages).
+  socket.on("group:loadOlder", async ({ beforeMessageId }: { beforeMessageId: string }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(beforeMessageId, 100)) return ack?.({ ok: false });
+    if (!allow("chat:loadOlder", 30, 10_000)) return ack?.({ ok: false });
+    const result = await loadOlderGroupMessages(myDb!, myUserId!, beforeMessageId);
+    ack?.({ ok: true, messages: result.messages, hasMore: result.hasMore });
   });
 
   // Grubun tum CEVRIMICI uyelerine (ben haric) "group:message" yayinlar,
@@ -1501,10 +1584,11 @@ io.on("connection", (socket: Socket) => {
     }
   );
 
-  // Grupta bir mesaja CIFT TIKLAYINCA gonderilen tepki - DM'in aksine N
-  // kisi oldugu icin SUNUCU hicbir state tutmadan (gecici, kalici DEGIL)
-  // TUM diger uyelere (gonderen haric) anlik olarak iletir - istemci
-  // kendi tarafinda "kim hangi emojiyi atti" haritasini tutar.
+  // Grupta bir mesaja verilen tepki - ONCE veritabanina yazilir (KALICI,
+  // bkz. 0065_message_reactions.sql; sohbet yeniden acilinca group:open ile
+  // geri gelir), sonra o an cevrimici olan diger uyelere anlik iletilir.
+  // Yazma basarisiz olsa bile (orn. migration henuz uygulanmamis) anlik
+  // iletim yine yapilir - eski davranistan geriye gidilmez.
   socket.on(
     "group:react",
     async ({ groupId, messageId, emoji }: { groupId: string; messageId: string; emoji: string | null }, ack) => {
@@ -1514,6 +1598,7 @@ io.on("connection", (socket: Socket) => {
       if (emoji !== null && !isNonEmptyString(emoji, 8)) return ack?.({ ok: false });
       if (!allow("dm:react", 40, 10_000)) return ack?.({ ok: false });
       ack?.({ ok: true });
+      await setGroupReaction(myDb!, messageId, emoji).catch(() => false);
       const memberIds = await groupMemberUserIds(myDb!, groupId);
       for (const memberId of memberIds) {
         if (memberId === myUserId) continue;
@@ -1641,7 +1726,7 @@ io.on("connection", (socket: Socket) => {
     if (!requireAuth(ack) || !isNonEmptyString(withUserId, 200)) return ack?.({ ok: false });
     const result = await openConversation(myDb!, myUserId!, withUserId);
     if (!result) return ack?.({ ok: false, error: "Konusma acilamadi." });
-    ack?.({ ok: true, messages: result.messages, expiresAfterMs: result.expiresAfterMs, pinned: result.pinned });
+    ack?.({ ok: true, messages: result.messages, hasMore: result.hasMore, expiresAfterMs: result.expiresAfterMs, pinned: result.pinned });
     const peerSocketId = getSocketIdForUser(withUserId);
     if (!peerSocketId) return;
     // Ayarlar > Gizlilik > "Goruldu Bilgisi" kapaliysa karsi tarafa
@@ -1649,6 +1734,14 @@ io.on("connection", (socket: Socket) => {
     const { data: mine } = await myDb!.from("profiles").select("read_receipts").eq("id", myUserId).maybeSingle();
     if (mine?.read_receipts === false) return;
     io.to(peerSocketId).emit("dm:seen", { byUserId: myUserId, at: Date.now() });
+  });
+
+  // Yukari kaydirinca bir onceki sayfa (bkz. dm.ts loadOlderMessages).
+  socket.on("dm:loadOlder", async ({ beforeMessageId }: { beforeMessageId: string }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(beforeMessageId, 100)) return ack?.({ ok: false });
+    if (!allow("chat:loadOlder", 30, 10_000)) return ack?.({ ok: false });
+    const result = await loadOlderMessages(myDb!, myUserId!, beforeMessageId);
+    ack?.({ ok: true, messages: result.messages, hasMore: result.hasMore });
   });
 
   // Basili tutma menusu: Sil (herkesten/benden), Sabitle, Ilet. "withUserId"
@@ -2091,13 +2184,12 @@ io.on("connection", (socket: Socket) => {
     }
   );
 
-  // DM'de bir mesaja CIFT TIKLAYINCA gonderilen tepki - oda sohbetindeki
-  // message:react'in aksine burada sadece 2 taraf oldugu icin sunucu hicbir
-  // state tutmaz, anlik olarak karsi tarafa iletir (emoji:null tepkinin
-  // geri alindigini/toggle oldugunu belirtir).
+  // DM'de bir mesaja verilen tepki - ONCE veritabanina yazilir (KALICI,
+  // bkz. 0065_message_reactions.sql; dm:open ile geri gelir), sonra karsi
+  // taraf cevrimiciyse anlik iletilir (emoji:null = tepki geri alindi).
   socket.on(
     "dm:react",
-    (
+    async (
       { withUserId, messageId, emoji }: { withUserId: string; messageId: string; emoji: string | null },
       ack
     ) => {
@@ -2107,6 +2199,7 @@ io.on("connection", (socket: Socket) => {
       if (emoji !== null && !isNonEmptyString(emoji, 8)) return ack?.({ ok: false });
       if (!allow("dm:react", 40, 10_000)) return ack?.({ ok: false });
       ack?.({ ok: true });
+      await setDmReaction(myDb!, messageId, emoji).catch(() => false);
       const peerSocketId = getSocketIdForUser(withUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:reaction", { fromUserId: myUserId, messageId, emoji });
     }
@@ -2647,6 +2740,12 @@ io.on("connection", (socket: Socket) => {
       }
     }
     removeOnlineBySocket(socket.id);
+    // "Son gorulme" - kullanicinin BASKA acik baglantisi kalmadiysa su ani
+    // kaydet (bkz. 0067_presence.sql touch_last_seen). Basarisiz olursa
+    // (orn. migration uygulanmamis) sessizce gecilir.
+    if (myUserId && myDb && !getSocketIdForUser(myUserId)) {
+      Promise.resolve(myDb.rpc("touch_last_seen")).catch(() => {});
+    }
     connectionMeta.delete(socket.id);
   });
 

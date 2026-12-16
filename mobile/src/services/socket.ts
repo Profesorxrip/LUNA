@@ -333,7 +333,8 @@ export interface DMMessage {
   expiresAt: number | null;
   // Bu mesaja cift-tiklayarak verilen tepki - sunucuda SAKLANMAZ, sadece
   // konusma acikken anlik olarak karsi tarafa iletilir (bkz. "dm:react" /
-  // "dm:reaction"). Konusma yeniden acilinca kaybolur.
+  // "dm:reaction"). Sunucuda KALICI (bkz. 0065_message_reactions.sql) -
+  // konusma yeniden acilinca gecmisle birlikte geri gelir.
   myReaction?: string | null;
   peerReaction?: string | null;
   // "photo" (eski kayitlarda da gecerli varsayim), "voice", "location",
@@ -390,7 +391,7 @@ export interface DMPinnedMessage {
 export interface GroupReply {
   text: string;
   fromName: string;
-  kind?: GroupMessage["kind"] | null;
+  kind?: Exclude<GroupMessage["kind"], "system"> | null;
   mediaUrl?: string | null;
   // server/src/group.ts GroupReply'deki AYNI alanlar - bkz. orada.
   viewOnce?: boolean;
@@ -412,10 +413,20 @@ export interface GroupMessage {
   text: string;
   createdAt: number;
   replyTo: GroupReply | null;
-  // Grupta "myReaction/peerReaction" yerine (N kisi oldugu icin) kendi
-  // istemci-ici haritasi (messageId -> {userId: emoji}) tutulur - bkz.
-  // GroupChatScreen.tsx reactionsByMessage state'i, sunucuda SAKLANMAZ.
-  kind?: "text" | "photo" | "voice" | "location" | "file" | "video" | "contact" | "poll" | "music" | "sticker";
+  // Grupta "myReaction/peerReaction" yerine (N kisi oldugu icin)
+  // { kullaniciId: emoji } haritasi. Sunucuda KALICI (bkz.
+  // 0065_message_reactions.sql) - SADECE gecmis yuklenirken dolar, ekran
+  // bunu kendi reactionsByMessage state'ine aktarir (anlik degisiklikler
+  // "group:reaction" olayiyla gelir).
+  reactions?: Record<string, string>;
+  kind?: "text" | "photo" | "voice" | "location" | "file" | "video" | "contact" | "poll" | "music" | "sticker" | "system";
+  // kind "system" = bilgilendirme mesaji ("X gruptan ayrıldı" vb. - bkz.
+  // 0066_group_system_messages.sql). Ekran metni bu alanlardan kendi
+  // dilinde kurar (GroupChatScreen.tsx systemMessageText), "text" yedektir.
+  systemEvent?: string | null;
+  systemTargetId?: string | null;
+  systemTargetName?: string | null;
+  systemValue?: string | null;
   mediaUrl?: string | null;
   isAdult?: boolean;
   durationMs?: number | null;

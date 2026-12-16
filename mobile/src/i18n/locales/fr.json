@@ -754,5 +754,23 @@
     "previewBody": "La taille choisie s'applique à tous les textes de l'application.",
     "reduceMotion": "Réduire les animations",
     "reduceMotionNote": "Les pages et fenêtres s'affichent instantanément, sans glisser"
+  },
+  "chat": {
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "typing": "écrit…",
+    "online": "en ligne",
+    "lastSeenToday": "vu aujourd’hui à {{time}}",
+    "lastSeenYesterday": "vu hier à {{time}}",
+    "lastSeenDate": "vu le {{date}} à {{time}}",
+    "sysCreated": "{{actor}} a créé le groupe",
+    "sysRenamed": "{{actor}} a renommé le groupe en « {{name}} »",
+    "sysAvatarChanged": "{{actor}} a changé la photo du groupe",
+    "sysMemberAdded": "{{actor}} a ajouté {{target}}",
+    "sysMemberJoined": "{{target}} a rejoint le groupe",
+    "sysMemberLeft": "{{target}} a quitté le groupe",
+    "sysMemberRemoved": "{{actor}} a retiré {{target}} du groupe",
+    "sysAdminGranted": "{{target}} est maintenant admin",
+    "sysAdminRevoked": "{{target}} n’est plus admin"
   }
 }

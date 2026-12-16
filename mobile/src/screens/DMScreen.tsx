@@ -17,6 +17,7 @@ import {
 import Spinner from "../components/Spinner";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
+import { useOlderMessages } from "../utils/olderMessages";
 import Svg, { Path } from "react-native-svg";
 import { MaterialCommunityIcons, MaterialIcons, Ionicons, SimpleLineIcons } from "@expo/vector-icons";
 import { LockClosedIcon, MicrophoneIcon } from "react-native-heroicons/outline";
@@ -46,7 +47,11 @@ import { getRecentMusic, addRecentMusic } from "../utils/recentMusic";
 import CameraFilmstrip, { type FilmstripPickedAsset } from "../components/CameraFilmstrip";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { uploadWithProgress } from "../utils/uploadWithProgress";
-import { formatMessageTime } from "../utils/time";
+import { dayKey, formatDayLabel, formatLastSeen, formatMessageTime } from "../utils/time";
+import ChatInfoPill from "../components/ChatInfoPill";
+import ChatTypingBubble from "../components/ChatTypingBubble";
+import { useTypingEmitter, useTypingUsers } from "../utils/typing";
+
 import { upper } from "../utils/upper";
 import { splitLinks, isEmojiOnly } from "../utils/messageText";
 import { formatDuration } from "../utils/format";
@@ -858,6 +863,62 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const [peerAvatarUrl, setPeerAvatarUrl] = useState<string | null>(null);
   const lastTapRef = useRef<Record<string, number>>({});
   const listRef = useRef<FlatList<DMDisplayItem>>(null);
+  // "Yaziyor..." (bkz. utils/typing.ts) - gonderen ve alan taraf.
+  const typingEmitter = useTypingEmitter((isTyping) => getSocket().emit("dm:typing", { withUserId: peer.userId, isTyping }));
+  const { typing: typingUsers, setTyping: setTypingUser, clearTyping: clearTypingUser } = useTypingUsers(peer.userId);
+  const peerTyping = !!typingUsers[peer.userId];
+  // Basliktaki "cevrimici / son gorulme" (bkz. server "dm:presence"). Karsi
+  // taraf gizlediyse (ya da ben gizlediysem) visible=false gelir, o zaman
+  // eskisi gibi kullanici adi gosterilir.
+  const [presence, setPresence] = useState<{ visible: boolean; online: boolean; lastSeenAt: number | null } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setPresence(null);
+    const fetchPresence = () => {
+      getSocket().emit("dm:presence", { userId: peer.userId }, (res: any) => {
+        if (!cancelled && res?.ok) setPresence({ visible: !!res.visible, online: !!res.online, lastSeenAt: res.lastSeenAt ?? null });
+      });
+    };
+    fetchPresence();
+    const interval = setInterval(fetchPresence, 30_000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [peer.userId]);
+  useEffect(() => {
+    const s = getSocket();
+    function handleTyping({ fromUserId, isTyping }: { fromUserId: string; isTyping: boolean }) {
+      if (fromUserId !== peer.userId) return;
+      setTypingUser(peer.userId, peer.name, !!isTyping);
+      // Yazdigina gore su an cevrimici - 30 sn'lik yoklamayi beklemeden guncelle.
+      if (isTyping) setPresence((prev) => (prev && prev.visible && !prev.online ? { ...prev, online: true } : prev));
+    }
+    s.on("dm:typing", handleTyping);
+    return () => {
+      s.off("dm:typing", handleTyping);
+    };
+  }, [peer.userId]);
+  // "Yaziyor" balonu belirince, kullanici zaten alttaysa balon gorunsun.
+  useEffect(() => {
+    if (peerTyping && older.isNearBottom()) setTimeout(() => listRef.current?.scrollToOffset({ offset: 999999, animated: true }), 60);
+  }, [peerTyping]);
+
+  // Eski mesajlari sayfa sayfa yukleme (bkz. utils/olderMessages.ts).
+  const older = useOlderMessages<DMMessage>({
+    listRef,
+    chatKey: peer.userId,
+    oldestId: messages.length ? messages[0].id : null,
+    fetchOlder: (beforeMessageId) =>
+      new Promise((resolve) => {
+        getSocket().emit("dm:loadOlder", { beforeMessageId }, (res: any) => resolve(res?.ok ? { messages: res.messages || [], hasMore: !!res.hasMore } : null));
+      }),
+    onPrepend: (olderMessages) =>
+      setMessages((prev) => {
+        const known = new Set(prev.map((m) => m.id));
+        return [...olderMessages.filter((m) => !known.has(m.id)), ...prev];
+      }),
+  });
   // "Sohbette Göster" - kayan listede henuz olcum alinmamis bir mesaja
   // scrollToIndex basarisiz olursa (bkz. FlatList'in onScrollToIndexFailed'i)
   // asagida yaklasik bir offset'e gidip TEKRAR denemek icin hangi mesaji
@@ -924,6 +985,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       socket.emit("dm:open", { withUserId: peer.userId }, (res: any) => {
         if (res?.ok) {
           setMessages(res.messages);
+          older.setInitialHasMore(!!res.hasMore);
           setExpiresAfterMs(res.expiresAfterMs ?? null);
           setPinnedMessages(res.pinned || []);
         }
@@ -941,6 +1003,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   useEffect(() => {
     function handleMessage({ fromUserId, message }: { fromUserId: string; message: DMMessage }) {
       if (fromUserId !== peer.userId) return;
+      clearTypingUser(peer.userId); // mesaji geldi - "yaziyor" balonu kalksin
       setMessages((prev) => [...prev, message]);
     }
     // Arama bitince sunucunun KENDI tarafimizdan ("ben" o olayi tetikledim -
@@ -1038,6 +1101,9 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   }, [messages]);
 
   useEffect(() => {
+    // Yukari kaydirinca BASA eklenen eski sayfa da messages.length'i
+    // degistirir - o durumda en alta INILMEZ (bkz. utils/olderMessages.ts).
+    if (older.isPrepending()) return;
     if (messages.length) listRef.current?.scrollToEnd({ animated: true });
   }, [messages.length]);
 
@@ -1085,6 +1151,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
 
   function sendMessage() {
     if (!input.trim() || !myUserId) return;
+    typingEmitter.stopTyping();
     const text = input.trim();
     const replyTo = replyingTo;
     socket.emit("dm:send", { toUserId: peer.userId, text, replyTo }, (res: any) => {
@@ -2236,11 +2303,25 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                     {peer.name}
                   </Text>
                 </View>
-                {!!peer.handle && (
+                {/* Isim altindaki satir - oncelik sirasi: "yazıyor…" > "çevrimiçi"
+                    > "son görülme ..." > (gizliyse / bilinmiyorsa) kullanici adi. */}
+                {peerTyping ? (
+                  <Text style={[styles.headerHandle, styles.headerStatusActive]} numberOfLines={1}>
+                    {t("chat.typing")}
+                  </Text>
+                ) : presence?.visible && presence.online ? (
+                  <Text style={[styles.headerHandle, styles.headerStatusActive]} numberOfLines={1}>
+                    {t("chat.online")}
+                  </Text>
+                ) : presence?.visible && presence.lastSeenAt ? (
+                  <Text style={styles.headerHandle} numberOfLines={1}>
+                    {formatLastSeen(presence.lastSeenAt, i18n.language, t)}
+                  </Text>
+                ) : peer.handle ? (
                   <Text style={styles.headerHandle} numberOfLines={1}>
                     @{peer.handle}
                   </Text>
-                )}
+                ) : null}
               </View>
             </TouchableOpacity>
             <TouchableOpacity
@@ -2336,7 +2417,11 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         data={displayItems}
         keyExtractor={(d) => (d.type === "single" ? d.message.id : d.id)}
         contentContainerStyle={[styles.listContent, recordingLocked && styles.listContentLocked]}
-        onContentSizeChange={() => {
+        {...older.listProps}
+        onScroll={older.onScroll}
+        scrollEventThrottle={32}
+        onContentSizeChange={(w, h) => {
+          if (older.handleContentSizeChange(w, h)) return;
           if (Date.now() < initialScrollUntilRef.current) {
             listRef.current?.scrollToOffset({ offset: 999999, animated: false });
           }
@@ -2350,19 +2435,35 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           loading ? <LoadingView /> : <Text style={styles.mediaEmpty}>{t("dm.noMessagesYet")}</Text>
         }
         ListHeaderComponent={
-          <View style={styles.encryptionNoticeWrap}>
-            <View style={styles.encryptionNotice}>
-              <View style={styles.encryptionNoticeRow}>
-                <View style={styles.encryptionNoticeIconWrap}>
-                  <LockClosedIcon size={12} color="#FFFFFF" />
+          // "Sifreleme" notu sohbetin EN BASINDA durur - daha eski sayfa
+          // varken gosterilmez (yerine, yuklenirken kucuk bir donen isaret).
+          older.hasMore ? (
+            <View style={styles.olderLoadingRow}>{older.loadingOlder && <Spinner place="gonderButonlari" size="small" color="#FFFFFF" />}</View>
+          ) : (
+            <View style={styles.encryptionNoticeWrap}>
+              <View style={styles.encryptionNotice}>
+                <View style={styles.encryptionNoticeRow}>
+                  <View style={styles.encryptionNoticeIconWrap}>
+                    <LockClosedIcon size={12} color="#FFFFFF" />
+                  </View>
+                  <Text style={styles.encryptionNoticeText}>{t("dm.encryptionNotice")}</Text>
                 </View>
-                <Text style={styles.encryptionNoticeText}>{t("dm.encryptionNotice")}</Text>
               </View>
             </View>
-          </View>
+          )
         }
+        ListFooterComponent={peerTyping ? <ChatTypingBubble /> : null}
         renderItem={({ item: displayItem, index }) => {
-          const prevDisplay = displayItems[index - 1];
+          // Tarih basligi: bu satir bir onceki satirdan FARKLI bir gundeyse
+          // (ya da yuklu ilk satirsa) ustune "Bugün / Dün / 12 Aralık" kutusu
+          // konur. Yeni gunun ilk mesaji onceki gunun mesajiyla "ayni
+          // gonderen" diye birlestirilmez (kuyruk/bosluk yeniden baslar).
+          const prevDisplayRaw = displayItems[index - 1];
+          const rowTs = displayItem.type === "single" ? displayItem.message.createdAt : displayItem.photos[0].createdAt;
+          const prevTs = prevDisplayRaw ? (prevDisplayRaw.type === "single" ? prevDisplayRaw.message.createdAt : prevDisplayRaw.createdAt) : null;
+          const newDay = prevTs === null || dayKey(prevTs) !== dayKey(rowTs);
+          const prevDisplay = newDay ? undefined : prevDisplayRaw;
+          const row = (() => {
           const prevFromUserId = prevDisplay ? (prevDisplay.type === "single" ? prevDisplay.message.fromUserId : prevDisplay.fromUserId) : undefined;
           if (displayItem.type === "photoGroup") {
             const isMine = displayItem.fromUserId === myUserId;
@@ -2458,6 +2559,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               onConsumeMediaOnce={handleConsumeMediaOnce}
               onVotePoll={votePoll}
             />
+          );
+          })();
+          if (!newDay) return row;
+          return (
+            <>
+              <ChatInfoPill label={formatDayLabel(rowTs, i18n.language, t)} />
+              {row}
+            </>
           );
         }}
       />
@@ -2609,7 +2718,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                     <TextInput
                       style={styles.input}
                       value={input}
-                      onChangeText={setInput}
+                      onChangeText={(v) => {
+                        setInput(v);
+                        typingEmitter.notifyTyping(v);
+                      }}
                       placeholder={t("dm.messagePlaceholder")}
                       placeholderTextColor={MUTED}
                       onSubmitEditing={sendMessage}
@@ -3019,6 +3131,7 @@ const styles = StyleSheet.create({
   headerSelectionCount: { flex: 1 },
   headerSelectionCountText: { color: TEXT, fontSize: 20, fontWeight: "700" },
   headerHandle: { color: MUTED, fontSize: 13, marginTop: 1 },
+  headerStatusActive: { color: "#7DD3FC" },
   // Satirlar arasi varsayilan bosluk DAR tutulup (4) ayni gondericiden arka
   // arkaya gelen mesajlar birbirine yakin durur, yeni bir grup basladiginda
   // (messageRowNewGroup) ekstra ust bosluk eklenir - RoomScreen.tsx'teki
@@ -3027,6 +3140,7 @@ const styles = StyleSheet.create({
   // istegi (once 26/20/10/5 denendi - hepsi COK fazla geldi, kullanicinin
   // istegi).
   listContent: { padding: 16, paddingBottom: 1, gap: 4 },
+  olderLoadingRow: { height: 34, alignItems: "center", justifyContent: "center" },
   // Kilitli kayit cubugu acikken son mesaj kutunun 1px yerine 5px ustunde
   // dursun istendi - SADECE bu durumda uygulanir, normal 1px'i etkilemez.
   listContentLocked: { paddingBottom: 5 },

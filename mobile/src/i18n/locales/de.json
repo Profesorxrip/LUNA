@@ -754,5 +754,23 @@
     "previewBody": "Die gewählte Größe gilt für alle Texte in der App.",
     "reduceMotion": "Bewegung reduzieren",
     "reduceMotionNote": "Seiten und Fenster erscheinen sofort, statt hereinzugleiten"
+  },
+  "chat": {
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "typing": "schreibt…",
+    "online": "online",
+    "lastSeenToday": "zuletzt online heute um {{time}}",
+    "lastSeenYesterday": "zuletzt online gestern um {{time}}",
+    "lastSeenDate": "zuletzt online am {{date}} um {{time}}",
+    "sysCreated": "{{actor}} hat die Gruppe erstellt",
+    "sysRenamed": "{{actor}} hat den Gruppennamen in „{{name}}“ geändert",
+    "sysAvatarChanged": "{{actor}} hat das Gruppenbild geändert",
+    "sysMemberAdded": "{{actor}} hat {{target}} hinzugefügt",
+    "sysMemberJoined": "{{target}} ist der Gruppe beigetreten",
+    "sysMemberLeft": "{{target}} hat die Gruppe verlassen",
+    "sysMemberRemoved": "{{actor}} hat {{target}} aus der Gruppe entfernt",
+    "sysAdminGranted": "{{target}} ist jetzt Admin",
+    "sysAdminRevoked": "{{target}} ist kein Admin mehr"
   }
 }

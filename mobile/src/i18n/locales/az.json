@@ -754,5 +754,23 @@
     "previewBody": "Seçdiyin ölçü tətbiqdəki bütün yazılara tətbiq olunur.",
     "reduceMotion": "Hərəkəti Azalt",
     "reduceMotionNote": "Səhifələr və pəncərələr sürüşmədən, dərhal açılır"
+  },
+  "chat": {
+    "today": "Bu gün",
+    "yesterday": "Dünən",
+    "typing": "yazır…",
+    "online": "onlayn",
+    "lastSeenToday": "son görülmə bu gün {{time}}",
+    "lastSeenYesterday": "son görülmə dünən {{time}}",
+    "lastSeenDate": "son görülmə {{date}} {{time}}",
+    "sysCreated": "{{actor}} qrupu yaratdı",
+    "sysRenamed": "{{actor}} qrupun adını “{{name}}” etdi",
+    "sysAvatarChanged": "{{actor}} qrupun şəklini dəyişdi",
+    "sysMemberAdded": "{{actor}} {{target}} adlı şəxsi əlavə etdi",
+    "sysMemberJoined": "{{target}} qrupa qoşuldu",
+    "sysMemberLeft": "{{target}} qrupdan ayrıldı",
+    "sysMemberRemoved": "{{actor}} {{target}} adlı şəxsi qrupdan çıxardı",
+    "sysAdminGranted": "{{target}} artıq idarəçidir",
+    "sysAdminRevoked": "{{target}} artıq idarəçi deyil"
   }
 }
