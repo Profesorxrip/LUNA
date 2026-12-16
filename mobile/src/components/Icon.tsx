@@ -130,6 +130,8 @@ interface Props {
   name: IconName;
   size?: number;
   color?: string;
+  /** Sadece close/search/settings icin: 24'luk cizim alanina gore cizgi kalinligi. */
+  strokeWidth?: number;
 }
 
 // LUNA'nin ikon seti Heroicons Solid (react-native-heroicons/solid) - Tailwind
@@ -209,7 +211,7 @@ const CUSTOM: Partial<Record<IconName, React.ComponentType<{ size?: number; colo
   chatMuted: MessageCircleOff,
 };
 
-export default function Icon({ name, size = 24, color = "#F5F5F7" }: Props) {
+export default function Icon({ name, size = 24, color = "#F5F5F7", strokeWidth }: Props) {
   // Kalp (begeni) - Ikon gozden gecirmesinde secilen "B (geometrik)" stili:
   // Heroicons'un cok yuvarlak kalbi YERINE lucide'in daha koseli/geometrik
   // Heart glyph'i - begenilmisken dolgulu (fill=color), degilken sadece
@@ -219,11 +221,11 @@ export default function Icon({ name, size = 24, color = "#F5F5F7" }: Props) {
   // Ikon gozden gecirmesinde outline'a cevrilen ilk ikon - "kalin" istegi
   // uzerine 2.2 strokeWidth veriliyor (lucide ikonlarinda da ayni kalinlik
   // kullaniliyor, bkz. LUCIDE_FALLBACK render'i asagida - tutarli dursun diye).
-  if (name === "close") return <XMarkIconOutline size={size} color={color} strokeWidth={2} />;
-  if (name === "search") return <MagnifyingGlassIconOutline size={size} color={color} strokeWidth={2.8} />;
+  if (name === "close") return <XMarkIconOutline size={size} color={color} strokeWidth={strokeWidth ?? 2} />;
+  if (name === "search") return <MagnifyingGlassIconOutline size={size} color={color} strokeWidth={strokeWidth ?? 2.8} />;
   // Kullanici: "Çark ikonu içi boş çark ikonu kullanmıştık ya burdakide o
   // olsun" - dolu (solid) Cog6ToothIcon yerine outline/icici bos hali.
-  if (name === "settings") return <Cog6ToothIconOutline size={size} color={color} strokeWidth={2} />;
+  if (name === "settings") return <Cog6ToothIconOutline size={size} color={color} strokeWidth={strokeWidth ?? 2} />;
   if (name === "mention") return <AtSymbolIconOutline size={size} color={color} strokeWidth={2.1} />;
   if (name === "kicked") return <ArrowRightOnRectangleIconOutline size={size} color={color} strokeWidth={2} />;
   // Alt sekme cubugundaki "Profil" ikonuyla (bkz. TabGlowIcon.tsx) AYNI

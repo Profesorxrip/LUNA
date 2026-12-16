@@ -2719,22 +2719,24 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         style={[styles.topBar, isDesktop && styles.topBarDesktop]}
         onLayout={(e) => setTopBarHeight(e.nativeEvent.layout.height)}
       >
-        <TouchableOpacity style={styles.iconTouch} onPress={() => setLeaveConfirmVisible(true)} hitSlop={8}>
-          <Icon name="close" size={28} color={theme.text} />
+        {/* Dort ikonun cizgisi ekranda AYNI kalinlikta (3px) olsun diye
+            kalinlik her ikonun kendi boyutuna gore hesaplanir. */}
+        <TouchableOpacity style={[styles.iconTouch, styles.iconTouchClose]} onPress={() => setLeaveConfirmVisible(true)} hitSlop={8}>
+          <Icon name="close" size={36} color={theme.text} strokeWidth={(3 * 24) / 36} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.iconTouch} onPress={() => setSettingsVisible(true)} hitSlop={8}>
-          <Icon name="settings" size={24} color={theme.text} />
+        <TouchableOpacity style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setSettingsVisible(true)} hitSlop={8}>
+          <Icon name="settings" size={28.5} color={theme.text} strokeWidth={(3 * 24) / 28.5} />
         </TouchableOpacity>
         {/* Deneme: logo geri geldi. */}
         <View style={styles.topBarLogoSlot}>
-          <LunaLogo width={64} />
+          <LunaLogo width={89} noStars />
         </View>
-        <TouchableOpacity style={[styles.iconTouch, !canPickMedia && styles.topIconDim]} onPress={openMediaPicker} hitSlop={8}>
-          <Icon name="search" size={24} color={theme.text} />
+        <TouchableOpacity style={[styles.iconTouch, styles.iconTouchNudge, !canPickMedia && styles.topIconDim]} onPress={openMediaPicker} hitSlop={8}>
+          <Icon name="search" size={28.5} color={theme.text} strokeWidth={(3 * 24) / 28.5} />
         </TouchableOpacity>
         {/* Deneme: grup ikonu mikrofonun eski yerinde. */}
         <TouchableOpacity style={styles.iconTouch} onPress={() => setParticipantsVisible(true)} hitSlop={8}>
-          <UserGroup size={24} color={theme.text} strokeWidth={1.8} />
+          <UserGroup size={27} color={theme.text} strokeWidth={(3 * 24) / 27} />
         </TouchableOpacity>
       </View>
       )}
@@ -3697,7 +3699,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     justifyContent: "space-between",
     paddingHorizontal: 14,
-    paddingTop: 50,
+    paddingTop: 44,
     paddingBottom: 4,
     // Artik App.tsx'teki paylasilan AppBackground (degrade) arkada duruyor -
     // videoColFullscreen'in AKSINE (bkz. asagisi) burasi video degil, ust
@@ -3736,9 +3738,18 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   iconTouch: { width: 32, height: 32, justifyContent: "center", alignItems: "center" },
+  // Carpinin cizimi kendi karesinin yarisi kadar, bu yuzden digerlerinden
+  // buyuk (36) cizilir: gorunen yuksekligi 21. Diger ikonlarla TAM ayni
+  // yukseklikte (24) iken kosegenleri yuzunden goze fazla buyuk geliyordu
+  // (kullanici istegi). Kutu 32'de kalirsa ikon 32'ye sikistiriliyor, bu
+  // yuzden kutu buyutulup eksi kenar boslugu ile yerlesimdeki yeri korunur.
+  iconTouchClose: { width: 36, height: 36, margin: -2 },
+  // Cark ve buyutec, kesirli boyutlari yuzunden digerlerinden bir ekran
+  // pikseli asagida kaliyordu - bes ogenin ortasi AYNI cizgide olsun diye.
+  iconTouchNudge: { transform: [{ translateY: -1 / 3 }] },
   topIconDim: { opacity: 0.35 },
   // Kullanici: "luna logosunu 5 px yukarı kaydır".
-  topBarLogoSlot: { width: 32, height: 32, justifyContent: "center", alignItems: "center", transform: [{ translateY: -5 }] },
+  topBarLogoSlot: { width: 32, height: 32, justifyContent: "center", alignItems: "center" },
   pollBanner: {
     marginHorizontal: 12,
     marginTop: 6,
@@ -4086,7 +4097,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingTop: 5,
     paddingBottom: 15,
   },
   micButton: {
