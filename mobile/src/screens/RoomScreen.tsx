@@ -19,6 +19,7 @@ import {
 import Spinner from "../components/Spinner";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import ChatWallpaper from "../components/ChatWallpaper";
 import { useTranslation } from "react-i18next";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -2978,6 +2979,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
 
         {!fullscreenVideo && (
         <View style={[styles.chatCol, isDesktop && styles.chatColDesktop]}>
+          <ChatWallpaper />
       {/* Sohbet - medyanin hemen altinda, gradyanla ona "batmis" gibi baslar */}
       <FlatList
         ref={chatListRef}

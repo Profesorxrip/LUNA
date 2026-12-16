@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import Spinner from "../components/Spinner";
 import { LinearGradient } from "expo-linear-gradient";
+import ChatWallpaper from "../components/ChatWallpaper";
 import Svg, { Path } from "react-native-svg";
 import { MaterialCommunityIcons, MaterialIcons, Ionicons, SimpleLineIcons } from "@expo/vector-icons";
 import { LockClosedIcon, MicrophoneIcon } from "react-native-heroicons/outline";
@@ -65,6 +66,7 @@ import { getCustomGifs, addCustomGif, CustomGif } from "../utils/customGifs";
 import PollMessageBubble from "../components/PollMessageBubble";
 import MusicMessageBubble from "../components/MusicMessageBubble";
 import StickerMessageBubble from "../components/StickerMessageBubble";
+import ReactionDetailsSheet from "../components/ReactionDetailsSheet";
 import GifMessageBubble from "../components/GifMessageBubble";
 import CallMessageBubble from "../components/CallMessageBubble";
 import FriendsScreen from "./FriendsScreen";
@@ -194,6 +196,9 @@ function BubbleTail({ color, mine }: { color: string; mine: boolean }) {
 }
 
 interface DMBubbleRowProps {
+  // Basili tutunca acilan "kim ne tepki verdi" paneli icin (bkz.
+  // ReactionDetailsSheet.tsx - oda ekraniyla AYNI bilesen).
+  reactionGroups: { emoji: string; reactors: { fromName: string; fromAvatarUrl?: string | null }[] }[];
   item: DMMessage;
   isMine: boolean;
   groupedWithPrev: boolean;
@@ -223,12 +228,13 @@ interface DMBubbleRowProps {
 // mesajimizi SAGDAN SOLA, karsidakinin mesajini SOLDAN SAGA kaydirinca
 // yanitlama (reply) tetikleniyor. Satir translateX ile kaydirilirken
 // kenarda bir "reply" ikonu belirip bosalan tarafi gosteriyor.
-function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onReport, onShowInChat, onLongPress, onConsumeVoiceOnce, onConsumeMediaOnce, onVotePoll }: DMBubbleRowProps) {
+function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTap, onReply, onReport, onShowInChat, onLongPress, onConsumeVoiceOnce, onConsumeMediaOnce, onVotePoll }: DMBubbleRowProps) {
   const { t, i18n } = useTranslation();
   const translateX = useRef(new Animated.Value(0)).current;
   // Sesli mesajin sure etiketi - VoiceMessageBubble artik kendi icinde cizmiyor,
   // gonderim saatiyle AYNI alt satirda gosterebilelim diye buraya tasindi.
   const [voiceTimeLabel, setVoiceTimeLabel] = useState("0:00");
+  const [reactionSheetVisible, setReactionSheetVisible] = useState(false);
   // GroupChatScreen.tsx'teki AYNI mantik (bkz. orada GroupBubbleRow): tek-
   // gorunumluk foto/video HENUZ acilmadiysa sohbette GERCEK icerik hic
   // gosterilmez - sadece tur + "1" rozetli bir satir. Dokununca GERCEK
@@ -269,6 +275,13 @@ function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onRe
   // GroupChatScreen.tsx'teki AYNI isimli degiskenler/mantik - bkz. orada.
   // Kullanici istegi: foto/video/gif ACILDIKTAN sonraki ikon+yazi GRI olsun.
   const mediaConsumedColor = "#9A9A9A";
+  // Duz yazi mesaji (medya/kart/tek emoji DEGIL) - saat yazinin son
+  // satirina oturur (bkz. metaInlineSpacer / metaRowInline).
+  const isPlainText =
+    !item.deletedForEveryone && !item.mediaUrl && (!item.kind || item.kind === "text") && !!item.text && !isEmojiOnly(item.text);
+  // Saat (+ tik) kadar yer tutan gorunmez parca - yazinin sonuna eklenir.
+  const metaSpacer = "\u00A0\u00A0\u00A0" + formatMessageTime(item.createdAt, i18n.language) + (isMine ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "");
+  const hasReaction = !!(item.myReaction || item.peerReaction);
   const isViewOnceBadgeRow = !!item.viewOnce && (item.kind === "photo" || item.kind === "video" || isGifSticker);
   const isVoiceConsumedBadgeRow = item.kind === "voice" && !!item.viewOnce && !!item.viewOnceConsumed;
   function openViewOnceMedia() {
@@ -318,10 +331,11 @@ function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onRe
       >
         <Icon name="reply" size={16} color={MUTED} />
       </Animated.View>
-      <TouchableOpacity activeOpacity={0.7} onPress={onTap} onLongPress={item.deletedForEveryone ? undefined : onLongPress} style={styles.bubbleWrap}>
+      <TouchableOpacity activeOpacity={0.7} onPress={onTap} onLongPress={item.deletedForEveryone ? undefined : onLongPress} style={[styles.bubbleWrap, hasReaction && styles.bubbleWrapWithReaction]}>
           <View
             style={[
               styles.bubble,
+              (isPlainText || item.deletedForEveryone) && styles.bubblePlainTextPad,
               isMine ? styles.bubbleMine : styles.bubbleTheirs,
               !groupedWithPrev && (isMine ? styles.bubbleMineFirst : styles.bubbleTheirsFirst),
               item.kind === "voice" && !isVoiceConsumedBadgeRow && styles.bubbleVoicePad,
@@ -381,7 +395,10 @@ function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onRe
             {item.deletedForEveryone ? (
               <View style={styles.deletedRow}>
                 <Trash2 size={13} color={isMine ? "rgba(255,255,255,0.6)" : MUTED} />
-                <Text style={[styles.deletedText, { color: isMine ? "rgba(255,255,255,0.6)" : MUTED }]}>{t("dm.deletedMessage")}</Text>
+                <Text style={[styles.deletedText, { color: isMine ? "rgba(255,255,255,0.6)" : MUTED }]}>
+                  {t("dm.deletedMessage")}
+                  <Text style={styles.metaInlineSpacerUpright}>{metaSpacer}</Text>
+                </Text>
               </View>
             ) : item.kind === "voice" && item.viewOnce && item.viewOnceConsumed ? (
               <View style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
@@ -551,6 +568,13 @@ function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onRe
                       part.text
                     )
                   )}
+                  {/* WhatsApp duzeni: saat ayri bir satirda degil, yazinin SON
+                      satirinin sag ucunda durur. Bunun icin yazinin sonuna saat
+                      (+ tik) kadar yer tutan GORUNMEZ bir parca eklenir; gercek
+                      saat bu boslugun uzerine oturur (bkz. metaRowInline).
+                      Son satirda yer yoksa bosluk kendiliginden alt satira
+                      iner, saat de onunla birlikte. */}
+                  <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
                 </Text>
               )
             )}
@@ -564,12 +588,16 @@ function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onRe
               item.text &&
               item.text !== "📷 Fotoğraf" &&
               !(item.kind === "file" && item.text === `📎 ${item.fileName}`) && (
-                <Text style={styles.mediaCaption}>{item.text}</Text>
+                <Text style={styles.mediaCaption}>
+                  {item.text}
+                  <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
+                </Text>
               )}
             {!isViewOnceBadgeRow && !isVoiceConsumedBadgeRow && (
               <View
                 style={[
                   styles.metaRow,
+                  (isPlainText || item.deletedForEveryone || hasMediaCaption) && styles.metaRowInline,
                   item.kind === "voice" && styles.metaRowVoice,
                   (item.kind !== "voice" &&
                     item.kind !== "location" &&
@@ -601,21 +629,24 @@ function DMBubbleRow({ item, isMine, groupedWithPrev, seen, onTap, onReply, onRe
               </View>
             )}
           </View>
-          {(item.myReaction || item.peerReaction) && (
+          {hasReaction && (
             <View style={[styles.reactionBadgeRow, isMine ? styles.reactionBadgeRowMine : styles.reactionBadgeRowTheirs]}>
               {item.peerReaction && (
-                <View style={styles.reactionBadgeChip}>
+                <TouchableOpacity activeOpacity={0.7} style={styles.reactionBadgeChip} onLongPress={() => setReactionSheetVisible(true)}>
+                  <LinearGradient colors={["#2C5478", "#152F42"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
                   <Text style={styles.reactionBadgeEmoji}>{item.peerReaction}</Text>
-                </View>
+                </TouchableOpacity>
               )}
               {item.myReaction && (
-                <View style={styles.reactionBadgeChip}>
+                <TouchableOpacity activeOpacity={0.7} style={styles.reactionBadgeChip} onLongPress={() => setReactionSheetVisible(true)}>
+                  <LinearGradient colors={["#2C5478", "#152F42"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
                   <Text style={styles.reactionBadgeEmoji}>{item.myReaction}</Text>
-                </View>
+                </TouchableOpacity>
               )}
             </View>
           )}
       </TouchableOpacity>
+      <ReactionDetailsSheet visible={reactionSheetVisible} groups={reactionGroups} onClose={() => setReactionSheetVisible(false)} />
       <PhotoViewerModal
         uri={viewOnceViewerUri?.kind === "photo" ? viewOnceViewerUri.uri : null}
         onClose={() => setViewOnceViewerUri(null)}
@@ -2162,6 +2193,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ChatWallpaper top={105} />
       <View style={styles.header}>
         {actionMenuMessage ? (
           <>
@@ -2199,9 +2231,16 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               </View>
               <View style={styles.headerTextBlock}>
                 <View style={styles.headerNameRow}>
-                  <Text style={styles.headerName}>{peer.name}</Text>
+                  {/* Uzun isim alt satirlara tasip basligi buyutmesin - tek satir, sonu "..." */}
+                  <Text style={[styles.headerName, { flexShrink: 1 }]} numberOfLines={1}>
+                    {peer.name}
+                  </Text>
                 </View>
-                {!!peer.handle && <Text style={styles.headerHandle}>@{peer.handle}</Text>}
+                {!!peer.handle && (
+                  <Text style={styles.headerHandle} numberOfLines={1}>
+                    @{peer.handle}
+                  </Text>
+                )}
               </View>
             </TouchableOpacity>
             <TouchableOpacity
@@ -2367,8 +2406,15 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                       onReply={() => startReply(displayItem.photos[displayItem.photos.length - 1])}
                       onReport={() => setReportVisible(true)}
                     />
-                    {!!groupCaption && <Text style={styles.mediaCaption}>{groupCaption}</Text>}
-                    <View style={[styles.metaRow, !groupCaption && styles.metaRowPhotoOverlay]}>
+                    {!!groupCaption && (
+                      <Text style={styles.mediaCaption}>
+                        {groupCaption}
+                        <Text style={styles.metaInlineSpacer}>
+                          {"\u00A0\u00A0\u00A0" + formatMessageTime(displayItem.createdAt, i18n.language) + (isMine ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "")}
+                        </Text>
+                      </Text>
+                    )}
+                    <View style={[styles.metaRow, groupCaption ? styles.metaRowInline : styles.metaRowPhotoOverlay]}>
                       <View style={styles.metaRowRight}>
                         <Text style={styles.metaTime}>{formatMessageTime(displayItem.createdAt, i18n.language)}</Text>
                         {isMine && (
@@ -2395,6 +2441,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           const groupedWithPrevSingle = !!prevFromUserId && prevFromUserId === item.fromUserId;
           return (
             <DMBubbleRow
+              reactionGroups={[
+                ...(item.peerReaction ? [{ emoji: item.peerReaction, reactors: [{ fromName: peer.name, fromAvatarUrl: peerAvatarUrl }] }] : []),
+                ...(item.myReaction ? [{ emoji: item.myReaction, reactors: [{ fromName: t("dm.you"), fromAvatarUrl: myAvatarUrl }] }] : []),
+              ]}
               item={item}
               isMine={isMine}
               groupedWithPrev={groupedWithPrevSingle}
@@ -2990,6 +3040,7 @@ const styles = StyleSheet.create({
   messageRowTheirs: { justifyContent: "flex-start" },
   // WhatsApp'taki gibi GERCEK renkli balonlar (kullanicinin istegi).
   bubbleWrap: { maxWidth: "75%", position: "relative" },
+  bubbleWrapWithReaction: { marginBottom: 13 },
   // Kullanicinin istegi: TUM kenarlar (ilk balonun cikintili sag-ust kosesiyle
   // AYNI) keskin/az yuvarlak dursun.
   bubble: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8, position: "relative" },
@@ -3135,21 +3186,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 2,
   },
-  reactionBadgeRowMine: { left: 9, bottom: 5 },
-  reactionBadgeRowTheirs: { left: 9, bottom: 5 },
+  // Rozet artik balonun ICINDE degil, WhatsApp'taki gibi alt kenarina
+  // "asili" durur (yarisi disarida): saat yazinin son satirina tasindigi
+  // icin iceride kalsa yazinin ustune biniyordu. Altindaki mesajla
+  // carpismasin diye balona alt bosluk eklenir (bkz. bubbleWrapWithReaction).
+  reactionBadgeRowMine: { left: 8, bottom: -12 },
+  reactionBadgeRowTheirs: { left: 8, bottom: -12 },
   // Kullanici: tepki rozeti icin "pill" (hap) seklinde, kalin beyaz
   // cerceveli, mavi dolgulu bir cerceve istedi ("5 numara" + "Mavi").
+  // Kullanici: "tepki kutulari oda ekranindakinin aynisi olsun (konum
+  // degil, gorunus)" - RoomScreen.tsx reactionBoxChip ile AYNI: cercevesiz,
+  // mavi gecisli dolgu (LinearGradient chip'in icinde, bkz. yukarisi).
   reactionBadgeChip: {
     height: 19,
     paddingHorizontal: 6,
     borderRadius: 999,
-    borderWidth: 1.4,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#000000",
-    borderColor: "#FFFFFF",
+    overflow: "hidden",
   },
-  reactionBadgeEmoji: { fontSize: 12 },
+  reactionBadgeEmoji: { fontSize: 12, color: "#FFFFFF" },
   headerProfileTouch: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
   // Kullanici: "yamuk duruyor" - foto/video/GIF HEP 280px genislikte (bkz.
   // bubblePhotoPad width:286), alt yazi da AYNI genislige (280) yayilmali -
@@ -3160,7 +3216,7 @@ const styles = StyleSheet.create({
   // kenar bosluguyla kenara dayanmaya devam ediyor (bilerek), ama alt
   // yazinin kendisi normal metin balonundaki 13px bosluga denk gelsin diye
   // +10px (3+10=13) kendi marjini var.
-  mediaCaption: { color: TEXT, fontSize: 15, marginTop: 5, marginHorizontal: 10, maxWidth: 260 },
+  mediaCaption: { color: TEXT, fontSize: 15, lineHeight: 20, marginTop: 5, marginBottom: 4, marginHorizontal: 8, maxWidth: 264 },
   attachSheet: {
     backgroundColor: "#15202B",
     height: 300,
@@ -3280,6 +3336,13 @@ const styles = StyleSheet.create({
   // Sesli mesajda bu satir TUM genisligi kaplar - sure SOLDA (dalganin
   // basladigi hizada), saat+tik SAGDA kalsin diye.
   metaRowVoice: { alignSelf: "stretch", justifyContent: "space-between", marginTop: -4 },
+  // Duz yazida saat+tik, balonun sag-alt kosesine sabitlenir (yazinin
+  // sonundaki gorunmez bosluk ona yer acar).
+  metaRowInline: { position: "absolute", right: 9, bottom: 5, marginTop: 0 },
+  metaInlineSpacer: { fontSize: 11, color: "transparent" },
+  // Italik yazinin icinde (silinen mesaj) duz kalsin - genislik saatle ayni olsun.
+  metaInlineSpacerUpright: { fontSize: 11, color: "transparent", fontStyle: "normal" },
+  bubblePlainTextPad: { paddingLeft: 10, paddingRight: 9, paddingTop: 6, paddingBottom: 7 },
   metaRowRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   metaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11 },
   // Sesli mesajin sure etiketi - dikeyde saatle AYNI satirda, yatayda dalganin
@@ -3532,8 +3595,8 @@ const styles = StyleSheet.create({
   pinnedBannerQuoteText: { flex: 1, minWidth: 0, paddingRight: 26 },
   forwardedRow: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 3 },
   forwardedText: { fontSize: 11, fontWeight: "500" },
-  deletedRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 2 },
-  deletedText: { fontSize: 14, fontStyle: "italic" },
+  deletedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  deletedText: { fontSize: 14, lineHeight: 21, fontStyle: "italic" },
   // Tek-gorunumluk foto/video/gif HENUZ acilmadiysa (ya da ses/foto/video/gif
   // ACILDIKTAN sonra) gosterilen kompakt satir - GroupChatScreen.tsx'teki
   // AYNI isimli stillerle BIREBIR ayni (bkz. orada: "1" rozeti buyuk oldugu
