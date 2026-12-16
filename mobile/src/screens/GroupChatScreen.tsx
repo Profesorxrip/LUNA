@@ -7,6 +7,7 @@ import {
   FlatList,
   StyleSheet,
   Keyboard,
+  KeyboardAvoidingView,
   Animated,
   PanResponder,
   Platform,
@@ -1937,7 +1938,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   ];
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <AppBackground />
       <ChatWallpaper top={92} />
       <View style={styles.header}>
@@ -2580,7 +2581,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           onSendInvites={sendContacts}
         />
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
