@@ -31,6 +31,9 @@ export interface Participant {
   // Oda haritasi icin - sadece "Konumu Gizle" kapali olup paylasmayi
   // SECEN katilimcilarda dolu (bkz. RoomMapSheet.tsx).
   location?: { lat: number; lng: number } | null;
+  // Odaya giris ani (sunucu saati) - "+" kutusundaki "son gireni at"
+  // kisayolu en son gireni bununla bulur (bkz. RoomScreen.tsx kickLastJoined).
+  joinedAtMs?: number;
   // Lider bu katilimciya moderatorluk verdi mi (bkz. ProfileOptionsSheet.tsx,
   // server/src/rooms.ts canModerate) - moderatorler liderin yetkilerinin
   // AYNISINI kullanabilir, ama SADECE baska bir moderator/lider OLMAYAN

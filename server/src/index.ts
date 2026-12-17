@@ -16,6 +16,7 @@ import {
   joinRoom,
   leaveRoom,
   kickParticipant,
+  isBannedFromRoom,
   transferHost,
   setModerator,
   updatePlayback,
@@ -2793,7 +2794,8 @@ io.on("connection", (socket: Socket) => {
   socket.on("room:participants", async ({ code }: { code: string }, ack) => {
     if (!isNonEmptyString(code, 12)) return ack?.({ ok: false, error: "Oda bulunamadi." });
     const room = getRoom(code);
-    if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
+    // Odadan atilan kisi icin oda "yok" gibi davranir (bkz. Room.bannedUserIds).
+    if (!room || isBannedFromRoom(room, myUserId)) return ack?.({ ok: false, error: "Oda bulunamadi." });
 
     const participants = Array.from(room.participants.values());
     const userIds = participants.map((p) => p.userId).filter((id): id is string => Boolean(id));
@@ -2827,6 +2829,8 @@ io.on("connection", (socket: Socket) => {
 
     const target = getRoom(code);
     if (!target) return ack?.({ ok: false, error: "Oda bulunamadi. Kodu kontrol et." });
+    // Odadan atilan kisi (kod elinde olsa bile) tekrar giremez.
+    if (isBannedFromRoom(target, myUserId)) return ack?.({ ok: false, error: "Bu odadan atildin, tekrar katilamazsin." });
 
     // GIZLILIK kontrolu: "invite" haric hepsi kod bilinse bile burada
     // engellenebilir - "invite" zaten Discover'da hic gorunmedigi icin
@@ -3322,6 +3326,13 @@ io.on("connection", (socket: Socket) => {
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
     if (toUserId === myUserId) return ack?.({ ok: false });
+    // Odadan atilmis birini SADECE lider/moderator tekrar davet edebilir -
+    // o zaman yasagi da kalkar (asagida, davet gercekten kaydedilirken).
+    const inviteeBanned = isBannedFromRoom(room, toUserId);
+    const inviter = room.participants.get(socket.id);
+    if (inviteeBanned && !(inviter?.isHost || inviter?.isModerator)) {
+      return ack?.({ ok: false, error: "Bu kisi odadan atildi, sadece lider ya da moderator tekrar davet edebilir." });
+    }
     // Kimin davet edebilecegini davet edilen kisinin Ayarlar'daki "Davetleri
     // Kisitla" tercihi belirler (profiles.invite_restriction, bkz.
     // 0013_invite_restriction.sql): "everyone" herkes, "friends" sadece
@@ -3342,6 +3353,7 @@ io.on("connection", (socket: Socket) => {
       invites = new Map();
       pendingInvites.set(toUserId, invites);
     }
+    if (inviteeBanned) room.bannedUserIds.delete(toUserId);
     invites.set(currentRoomCode, { invitedAtMs: Date.now(), fromName: myName, fromUserId: myUserId! });
     ack?.({ ok: true });
 
@@ -3779,11 +3791,17 @@ io.on("connection", (socket: Socket) => {
     // silindikten sonra room.participants'ta artik bulunamaz.
     const targetName = room.participants.get(targetSocketId)?.name || "Misafir";
     const byName = room.participants.get(socket.id)?.name || myName;
+    const targetUserId = room.participants.get(targetSocketId)?.userId ?? null;
     const ok = kickParticipant(room, socket.id, targetSocketId);
     if (ok) {
       io.sockets.sockets.get(targetSocketId)?.leave(currentRoomCode);
       io.to(targetSocketId).emit("room:kicked");
       broadcastRoom(currentRoomCode);
+      // Atilan kisi artik bu odayi goremez (bkz. Room.bannedUserIds): eski
+      // daveti silinir, oda listeleri (ayni hesabin tum cihazlari dahil)
+      // hemen yenilenir.
+      if (targetUserId) pendingInvites.get(targetUserId)?.delete(currentRoomCode);
+      void broadcastRoomsList();
       // Rave'deki gibi: odadan atma sohbet akisinda ozel ikonlu bir sistem
       // mesaji olarak gorunur (bkz. RoomScreen.tsx "kicked" render dali).
       io.to(currentRoomCode).emit("room:chat", {

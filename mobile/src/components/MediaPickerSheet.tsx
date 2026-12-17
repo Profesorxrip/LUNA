@@ -78,6 +78,9 @@ interface Props {
    * (youtube/weburl/history/liked/external - ust barlari banner'in bindirme
    * bolgesiyle cakisiyor) GIZLEMEK icin - mod her degistiginde cagrilir. */
   onModeChange?: (mode: Mode) => void;
+  /** true ise ekran her acildiginda alttaki playlist bolumu "Bos Playlist"
+   * sekmesinde baslar (oda ekranindaki "+" kutusunun playlist kisayolu). */
+  openOnBlankPlaylist?: boolean;
 }
 
 type Mode = "grid" | "youtube" | "weburl" | "history" | "liked" | "external";
@@ -331,6 +334,7 @@ export default function MediaPickerSheet({
   onClose,
   onSelect,
   relatedVideosFor,
+  openOnBlankPlaylist,
   embedded,
   onModeChange,
 }: Props) {
@@ -519,6 +523,14 @@ export default function MediaPickerSheet({
       detectedVideoRef.current = relatedVideosFor;
     }
   }, [visible, relatedVideosFor]);
+
+  useEffect(() => {
+    if (visible && openOnBlankPlaylist) {
+      setMode("grid");
+      setPlaylistTab("empty");
+      getBlankPlaylistUrls().then(setBlankPlaylistUrls);
+    }
+  }, [visible, openOnBlankPlaylist]);
 
   const visibleItems = useMemo(
     () => getAllItems(t).filter((i) => i.label.toLowerCase().includes(search.trim().toLowerCase())),

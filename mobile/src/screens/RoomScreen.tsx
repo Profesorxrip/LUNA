@@ -4,6 +4,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
   FlatList,
   KeyboardAvoidingView,
@@ -27,7 +28,7 @@ import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed } from "lucide-react-native";
+import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import i18n from "../i18n";
 import { getSocket, RoomState, ChatMessage } from "../services/socket";
@@ -41,6 +42,7 @@ import NowPlayingBar from "../components/NowPlayingBar";
 import ParticipantsModal from "../components/ParticipantsModal";
 import FriendsScreen from "./FriendsScreen";
 import LunaLogo from "../components/LunaLogo";
+import KickIcon from "../components/KickIcon";
 import RoomCover from "../components/RoomCover";
 import RoomSettingsSheet from "../components/RoomSettingsSheet";
 import { getDefaultVolumes } from "../utils/roomDefaults";
@@ -75,6 +77,7 @@ import RoomMapSheet from "../components/RoomMapSheet";
 import { getPrivacyOptions, getPlaybackInfo } from "../components/RoomQuickCards";
 import Avatar, { colorForName } from "../components/Avatar";
 import Svg, { Path } from "react-native-svg";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { formatMessageTime } from "../utils/time";
 import CrownBadge from "../components/CrownBadge";
 import ModeratorBadge from "../components/ModeratorBadge";
@@ -91,6 +94,7 @@ import { addToBlankPlaylist, removeFromBlankPlaylist } from "../utils/blankPlayl
 import { markMediaWatched } from "../utils/watchedMedia";
 import type { PrivacyLevel, PlaybackMode } from "../services/socket";
 import { useVoiceChat } from "../hooks/useVoiceChat";
+import { isReduceMotion } from "../utils/appearance";
 import { theme } from "../theme";
 
 interface Props {
@@ -906,6 +910,15 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
   // itilip gider - kullanici elle en yukari kaydirmadikca geri gelmez.
   const chatListRef = useRef<FlatList<ChatMessage>>(null);
   const voice = useVoiceChat();
+  // Mesajlarin ustundeki "+" karesi (bkz. asagida voiceSquare) acik mi.
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+  const quickMenuAnim = useRef(new Animated.Value(0)).current;
+  function toggleQuickMenu() {
+    const next = !quickMenuOpen;
+    setQuickMenuOpen(next);
+    // Yukseklik animasyonu native surucuyle calismaz.
+    Animated.timing(quickMenuAnim, { toValue: next ? 1 : 0, duration: isReduceMotion() ? 0 : 220, useNativeDriver: false }).start();
+  }
 
   const me = room.participants.find((p) => p.socketId === socket.id);
   const isHost = me?.isHost ?? false;
@@ -1290,6 +1303,17 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       showAlert(t("room.hostOnlyPickTitle"), t("room.hostOnlyPickBody"));
       return;
     }
+    setPickerBlankPlaylist(false);
+    setPickerVisible(true);
+  }
+  // "+" kutusundaki playlist kisayolu: ayni ekrani "Bos Playlist" sekmesinde acar.
+  const [pickerBlankPlaylist, setPickerBlankPlaylist] = useState(false);
+  function openBlankPlaylist() {
+    if (!canPickMedia) {
+      showAlert(t("room.hostOnlyPickTitle"), t("room.hostOnlyPickBody"));
+      return;
+    }
+    setPickerBlankPlaylist(true);
     setPickerVisible(true);
   }
 
@@ -1620,6 +1644,56 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         }
       });
     });
+  }
+
+  // "+" kutusundaki kagit ucak: Davet Et ekraninda gorunen UC listedeki
+  // (arkadaslar, son zamanlarda ayni odada olunanlar, gelen istekler) herkese
+  // tek seferde davet atar. Once kac kisi oldugunu soyleyen bir onay karti
+  // cikar; "Bir daha gosterme" isaretlenip onaylanirsa sonraki basislarda
+  // kart cikmadan dogrudan gonderilir. Odada zaten olanlar atlanir.
+  const [inviteAllIds, setInviteAllIds] = useState<string[] | null>(null);
+  const [inviteAllDontShow, setInviteAllDontShow] = useState(false);
+  const inviteAllSkipConfirmRef = useRef(false);
+  const inviteAllLoadingRef = useRef(false);
+  useEffect(() => {
+    AsyncStorage.getItem(INVITE_ALL_SKIP_CONFIRM_KEY).then((v) => {
+      inviteAllSkipConfirmRef.current = v === "1";
+    });
+  }, []);
+  function inviteEveryone() {
+    if (inviteAllLoadingRef.current) return;
+    inviteAllLoadingRef.current = true;
+    socket.emit("friends:list", {}, (res: any) => {
+      inviteAllLoadingRef.current = false;
+      const inRoom = new Set(room.participants.map((p) => p.userId).filter(Boolean));
+      const ids = new Set<string>();
+      if (res?.ok) {
+        for (const list of [res.friends, res.recentRoommates, res.incoming]) {
+          for (const u of (list || []) as { userId?: string }[]) {
+            if (u?.userId && !inRoom.has(u.userId)) ids.add(u.userId);
+          }
+        }
+      }
+      if (ids.size === 0) {
+        showAlert(t("room.inviteAllNobodyTitle"), t("room.inviteAllNobodyBody"));
+        return;
+      }
+      if (inviteAllSkipConfirmRef.current) {
+        sendRoomInvites(Array.from(ids));
+        return;
+      }
+      setInviteAllDontShow(false);
+      setInviteAllIds(Array.from(ids));
+    });
+  }
+  function confirmInviteEveryone() {
+    if (!inviteAllIds) return;
+    if (inviteAllDontShow) {
+      inviteAllSkipConfirmRef.current = true;
+      AsyncStorage.setItem(INVITE_ALL_SKIP_CONFIRM_KEY, "1").catch(() => {});
+    }
+    sendRoomInvites(inviteAllIds);
+    setInviteAllIds(null);
   }
 
   // RoomQuickCards.tsx "Arkadaslarini Davet Et" - tek dokunusla, sessizce
@@ -2422,6 +2496,45 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     socket.emit("host:kick", { targetSocketId }, () => {});
   }
 
+  // "+" kutusundaki boks eldiveni (sadece lider/moderatorde gorunur): odaya
+  // EN SON giren, atmaya yetkim olan kisiyi atar. Once "emin misin" karti
+  // cikar; kartta "Bir daha gosterme" isaretlenip onaylanirsa tercih cihazda
+  // saklanir ve sonraki basislarda kart cikmadan dogrudan atilir.
+  const [kickLastTarget, setKickLastTarget] = useState<Participant | null>(null);
+  const [kickLastDontShow, setKickLastDontShow] = useState(false);
+  const kickLastSkipConfirmRef = useRef(false);
+  useEffect(() => {
+    AsyncStorage.getItem(KICK_LAST_SKIP_CONFIRM_KEY).then((v) => {
+      kickLastSkipConfirmRef.current = v === "1";
+    });
+  }, []);
+  function kickLastJoined() {
+    // Sunucudaki canModerate ile AYNI kural: kendimi ve lideri atamam,
+    // moderatorsem baska bir moderatoru de atamam.
+    const target = room.participants
+      .filter((p) => p.socketId !== socket.id && !p.isHost && (isHost || !p.isModerator))
+      .sort((a, b) => (b.joinedAtMs ?? 0) - (a.joinedAtMs ?? 0))[0];
+    if (!target) {
+      showAlert(t("room.kickLastNobodyTitle"), t("room.kickLastNobodyBody"));
+      return;
+    }
+    if (kickLastSkipConfirmRef.current) {
+      kick(target.socketId);
+      return;
+    }
+    setKickLastDontShow(false);
+    setKickLastTarget(target);
+  }
+  function confirmKickLast() {
+    if (!kickLastTarget) return;
+    if (kickLastDontShow) {
+      kickLastSkipConfirmRef.current = true;
+      AsyncStorage.setItem(KICK_LAST_SKIP_CONFIRM_KEY, "1").catch(() => {});
+    }
+    kick(kickLastTarget.socketId);
+    setKickLastTarget(null);
+  }
+
   function makeLeader(targetSocketId: string) {
     socket.emit("host:transfer", { targetSocketId }, () => {});
   }
@@ -2999,6 +3112,75 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         <View style={[styles.chatCol, isDesktop && styles.chatColDesktop]}>
           <ChatWallpaper />
       {/* Sohbet - medyanin hemen altinda, gradyanla ona "batmis" gibi baslar */}
+      {/* Mesajlarin ustunde, sag ustte duran beyaz kare. Kapaliyken sadece
+          "+" gorunur. Basinca "+" donerek carpiya donusur ve kare asagi
+          dogru uzayip icindeki ikonlari gosterir: mikrofon (sesli sohbete
+          katil / mikrofonu ac-kapat, basili tut: cik), arkadas davet etme
+          (davet ekranini acar), bos playlist (medya secme ekranini Bos
+          Playlist sekmesinde acar) ve - SADECE lider/moderatorde - odaya son
+          gireni atma (bkz. kickLastJoined). Carpiya basinca tekrar kareye doner. */}
+      <Animated.View
+        style={[
+          styles.voiceSquare,
+          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + (isHost || isModerator ? 4 : 3) * 42 + 4] }) },
+        ]}
+      >
+        <TouchableOpacity style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
+          <Animated.View style={{ transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
+            <Plus size={25} color="#0B1B33" strokeWidth={2.8} />
+          </Animated.View>
+        </TouchableOpacity>
+        <Animated.View style={{ opacity: quickMenuAnim }} pointerEvents={quickMenuOpen ? "auto" : "none"}>
+          <TouchableOpacity
+            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+            onPress={handleMicPress}
+            onLongPress={handleMicLongPress}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.voiceSquareMicWrap, voice.connected && !voice.muted && styles.voiceSquareMicLive]}>
+              {/* Ses cubuklari ikonunun ustu cizili hazir hali yok - mikrofon
+                  kapaliyken ikon soluk gosterilir. */}
+              <Svg width={25} height={25} viewBox="0 0 24 24" opacity={voice.connected && voice.muted ? 0.35 : 1}>
+                {/* Hazir "graphic-eq" ikonuyla ayni sekil, cubuklar ekranda
+                    2.5 px kalinliginda olsun diye elle cizildi. */}
+                <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke="#0B1B33" strokeWidth={(2.5 * 24) / 25} fill="none" />
+              </Svg>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+            onPress={() => {
+              toggleQuickMenu();
+              openBlankPlaylist();
+            }}
+            activeOpacity={0.7}
+          >
+            <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+            onPress={() => {
+              // Kutu ACIK kalir; toplu davet (bkz. inviteEveryone).
+              inviteEveryone();
+            }}
+            activeOpacity={0.7}
+          >
+            <PlaneOutlineIcon size={24} color="#0B1B33" />
+          </TouchableOpacity>
+          {(isHost || isModerator) && (
+            <TouchableOpacity
+              style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+              onPress={() => {
+                // Kutu ACIK kalir (kullanici istegi).
+                kickLastJoined();
+              }}
+              activeOpacity={0.7}
+            >
+              <GloveOutlineIcon size={24} color="#0B1B33" />
+            </TouchableOpacity>
+          )}
+        </Animated.View>
+      </Animated.View>
       <FlatList
         ref={chatListRef}
         onContentSizeChange={() => chatListRef.current?.scrollToEnd({ animated: false })}
@@ -3084,7 +3266,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
           ) : item.kind === "kicked" ? (
             <View style={styles.eventRow}>
               <View style={styles.kickedBadge}>
-                <Icon name="kicked" size={16} color={theme.textMuted} />
+                <KickIcon size={22} color={theme.textMuted} variant="launched" />
                 <Text style={styles.eventText} numberOfLines={1}>
                   {t("room.kickedEventText", { target: item.targetName, by: item.byName })}
                 </Text>
@@ -3476,6 +3658,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         onClose={() => setPickerVisible(false)}
         onSelect={selectSource}
         relatedVideosFor={pollRelatedVideoId}
+        openOnBlankPlaylist={pickerBlankPlaylist}
       />
       <RoomMapSheet
         visible={mapVisible}
@@ -3624,6 +3807,68 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         onReport={isProfileOptionsTargetSelf ? undefined : reportParticipant}
       />
 
+      {kickLastTarget && (
+        <Pressable style={styles.kickLastBackdrop} onPress={() => setKickLastTarget(null)}>
+          <Pressable style={styles.kickLastCard} onPress={() => {}}>
+            <View style={styles.kickLastAvatarWrap}>
+              <Avatar name={kickLastTarget.name} avatarUrl={kickLastTarget.avatarUrl} size={68} ring={false} />
+              <View style={styles.kickLastBadge}>
+                <GloveOutlineIcon size={16} color="#FFFFFF" />
+              </View>
+            </View>
+            <Text style={styles.kickLastName} numberOfLines={1}>
+              {kickLastTarget.name}
+            </Text>
+            {!!kickLastTarget.handle && (
+              <Text style={styles.kickLastHandle} numberOfLines={1}>
+                @{kickLastTarget.handle}
+              </Text>
+            )}
+            <Text style={styles.kickLastText}>{t("room.kickLastConfirm", { name: kickLastTarget.name })}</Text>
+            <TouchableOpacity style={styles.kickLastCheckRow} onPress={() => setKickLastDontShow((v) => !v)} activeOpacity={0.7}>
+              <View style={[styles.kickLastCheckBox, kickLastDontShow && styles.kickLastCheckBoxOn]}>
+                {kickLastDontShow && <Check size={16} color="#0B1B33" strokeWidth={3.6} />}
+              </View>
+              <Text style={styles.kickLastCheckText}>{t("room.dontShowAgain")}</Text>
+            </TouchableOpacity>
+            <View style={styles.kickLastButtons}>
+              <TouchableOpacity style={[styles.kickLastButton, styles.kickLastButtonCancel]} onPress={() => setKickLastTarget(null)} activeOpacity={0.8}>
+                <Text style={styles.kickLastButtonText}>{t("common.cancel")}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.kickLastButton, styles.kickLastButtonKick]} onPress={confirmKickLast} activeOpacity={0.8}>
+                <Text style={styles.kickLastButtonText}>{t("profileOptions.kick")}</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      )}
+
+      {inviteAllIds && (
+        <Pressable style={styles.kickLastBackdrop} onPress={() => setInviteAllIds(null)}>
+          <Pressable style={styles.kickLastCard} onPress={() => {}}>
+            <View style={styles.inviteAllIconCircle}>
+              <PlaneOutlineIcon size={32} color="#0B1B33" />
+            </View>
+            <Text style={styles.kickLastName}>{t("room.inviteAllTitle")}</Text>
+            <Text style={styles.kickLastText}>{t("room.inviteAllConfirm", { count: inviteAllIds.length })}</Text>
+            <TouchableOpacity style={styles.kickLastCheckRow} onPress={() => setInviteAllDontShow((v) => !v)} activeOpacity={0.7}>
+              <View style={[styles.kickLastCheckBox, inviteAllDontShow && styles.kickLastCheckBoxOn]}>
+                {inviteAllDontShow && <Check size={16} color="#0B1B33" strokeWidth={3.6} />}
+              </View>
+              <Text style={styles.kickLastCheckText}>{t("room.dontShowAgain")}</Text>
+            </TouchableOpacity>
+            <View style={styles.kickLastButtons}>
+              <TouchableOpacity style={[styles.kickLastButton, styles.kickLastButtonCancel]} onPress={() => setInviteAllIds(null)} activeOpacity={0.8}>
+                <Text style={styles.kickLastButtonText}>{t("common.cancel")}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.kickLastButton, styles.inviteAllButtonSend]} onPress={confirmInviteEveryone} activeOpacity={0.8}>
+                <Text style={[styles.kickLastButtonText, styles.inviteAllButtonSendText]}>{t("room.inviteScreenTitle")}</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      )}
+
       {leaveConfirmVisible && (
         <View style={styles.leaveOverlay}>
           <View style={styles.leaveCard}>
@@ -3642,6 +3887,42 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     </KeyboardAvoidingView>
   );
 }
+
+// Hazir "boxing-glove" ikonunun ici bos hali yok - ayni sekil (yumruk,
+// basparmak, bilek bandi) cizgiyle elle cizildi. "+" kutusunda ve "son gireni
+// at" uyari kartinda kullanilir.
+function GloveOutlineIcon({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4.6 16.3C3.6 15.8 3.2 14.9 3.2 13.8V8.3C3.2 6.2 4.9 5.1 7.5 5.1H12c2 0 3.4.6 4.3 1.6v9c0 2.1-1.3 3.4-3.5 3.4H8.1a1.9 1.9 0 0 1 0-3.8h2.7M20.6 6.4v9.2"
+        stroke={color}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+// Hazir kagit ucak ikonunun cizgisi kalinlastirilamadigi icin ayni sekil
+// 2.5 px cizgiyle elle cizildi. "+" kutusunda ve toplu davet kartinda kullanilir.
+function PlaneOutlineIcon({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M21 3.6L3.4 12.3l5.2 2.6M21 3.6l-2.9 15.2-6.3-3M21 3.6L8.6 14.9v5.3l3.2-4.4"
+        stroke={color}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+const INVITE_ALL_SKIP_CONFIRM_KEY = "room_invite_all_skip_confirm";
+const KICK_LAST_SKIP_CONFIRM_KEY = "room_kick_last_skip_confirm";
 
 const styles = StyleSheet.create({
   // Artik App.tsx'teki paylasilan AppBackground (degrade) arkada duruyor.
@@ -3779,6 +4060,22 @@ const styles = StyleSheet.create({
   pollOptionVotes: { color: theme.textMuted, fontSize: 12, fontWeight: "700" },
   pollAddLink: { color: theme.info, fontSize: 12, fontWeight: "600", textAlign: "center", marginTop: 2 },
   chatList: { flex: 1 },
+  voiceSquare: {
+    position: "absolute",
+    top: 10,
+    right: 12,
+    zIndex: 5,
+    width: 40,
+    borderRadius: 11,
+    // Kullanici istegi: beyaz kare, gece mavisi ikon.
+    backgroundColor: "#FFFFFF",
+    overflow: "hidden",
+  },
+  voiceSquareItem: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  voiceSquareItemBelow: { marginTop: 2 },
+  voiceSquareMicWrap: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  // Mikrofon ACIKKEN ikonun arkasi acik mavi olur.
+  voiceSquareMicLive: { backgroundColor: "#7DD3FC" },
   chatContent: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8, gap: 6 },
   // Rave'deki gibi balonsuz, duz metin sohbet: gelen mesajlarda avatar solda,
   // isim+metin tek satirda ic ice ("Isim: metin"); kendi mesajlarimizda
@@ -4145,6 +4442,85 @@ const styles = StyleSheet.create({
   },
   leaveCardText: { color: theme.text, fontSize: 18, fontWeight: "700" },
   leaveCardButtons: { flexDirection: "row", gap: 14 },
+  kickLastBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 50,
+    backgroundColor: "rgba(3,8,18,0.72)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 28,
+  },
+  kickLastCard: {
+    width: "100%",
+    maxWidth: 320,
+    backgroundColor: "#0F1B2E",
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+    paddingTop: 26,
+    paddingBottom: 18,
+    paddingHorizontal: 20,
+    alignItems: "center",
+  },
+  kickLastAvatarWrap: { width: 68, height: 68, marginBottom: 12 },
+  kickLastBadge: {
+    position: "absolute",
+    right: -6,
+    bottom: -4,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: theme.danger,
+    borderWidth: 3,
+    borderColor: "#0F1B2E",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inviteAllIconCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  inviteAllButtonSend: { backgroundColor: "#FFFFFF" },
+  inviteAllButtonSendText: { color: "#0B1B33" },
+  kickLastName: { color: theme.text, fontSize: 19, fontWeight: "800" },
+  kickLastHandle: { color: theme.textMuted, fontSize: 13, marginTop: 2 },
+  kickLastText: { color: theme.textMuted, fontSize: 15, lineHeight: 21, textAlign: "center", marginTop: 12 },
+  kickLastCheckRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "stretch",
+    gap: 10,
+    marginTop: 16,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.06)",
+  },
+  kickLastCheckBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: "rgba(255,255,255,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  kickLastCheckBoxOn: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF" },
+  kickLastCheckText: { color: theme.text, fontSize: 14, fontWeight: "600" },
+  kickLastButtons: { flexDirection: "row", alignSelf: "stretch", gap: 10, marginTop: 14 },
+  kickLastButton: { flex: 1, height: 48, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  kickLastButtonCancel: { backgroundColor: "rgba(255,255,255,0.10)" },
+  kickLastButtonKick: { backgroundColor: theme.danger },
+  kickLastButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
   leaveCardButton: {
     width: 56,
     height: 56,

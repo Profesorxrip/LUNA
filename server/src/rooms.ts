@@ -154,6 +154,12 @@ export interface Room {
   playback: PlaybackState;
   createdAtMs: number;
   bufferingSocketIds: Set<string>;
+  // Odadan ATILAN kullanicilar (userId). Atilan kisi oda kapanana kadar bu
+  // odaya tekrar GIREMEZ ve odayi Kesif'te/onizlemede GOREMEZ (bkz.
+  // kickParticipant, isBannedFromRoom). Lider/moderator onu tekrar davet
+  // ederse yasak kalkar (bkz. index.ts "room:invite"). Oda hafizada
+  // yasadigi icin oda kapaninca liste de kendiliginden silinir.
+  bannedUserIds: Set<string>;
   // Oda sohbetinde bir mesaja eklenen tepkiler - mesajlar gibi kalici degil,
   // sadece oda hafizadayken yasiyor (messageId -> socketId -> o kisinin
   // FARKLI emojilerle verdigi tepkiler, en fazla MAX_REACTIONS_PER_USER tane -
@@ -268,6 +274,7 @@ export function createRoom(
     },
     createdAtMs: Date.now(),
     bufferingSocketIds: new Set(),
+    bannedUserIds: new Set(),
     messageReactions: new Map(),
     messagePollVotes: new Map(),
     isAdult: isAdult ?? false,
@@ -350,6 +357,7 @@ export interface DiscoverViewer {
 }
 
 function visibleToViewer(room: Room, viewer: DiscoverViewer): boolean {
+  if (isBannedFromRoom(room, viewer.userId)) return false; // atilan kisi odayi goremez
   const hostId = hostUserIdOf(room);
   if (viewer.userId && hostId === viewer.userId) return true; // kendi odan hep gorunur
   if (room.isAdult && viewer.hideAdultContent) return false;
@@ -369,6 +377,11 @@ function visibleToViewer(room: Room, viewer: DiscoverViewer): boolean {
     default:
       return false;
   }
+}
+
+/** Bu kullanici bu odadan atildi mi (bkz. Room.bannedUserIds). */
+export function isBannedFromRoom(room: Room, userId: string | null | undefined): boolean {
+  return Boolean(userId) && room.bannedUserIds.has(userId as string);
 }
 
 function mapRoomSummary(r: Room) {
@@ -427,6 +440,7 @@ export function listPublicRooms(viewer: DiscoverViewer): DiscoverSections {
   const open: Room[] = [];
 
   for (const room of rooms.values()) {
+    if (isBannedFromRoom(room, viewer.userId)) continue;
     if (viewer.invitedCodes?.has(room.code)) {
       // "Yetiskin icerigi gizle" acikken 18+ bir odaya davet de gorunmez.
       if (room.isAdult && viewer.hideAdultContent) continue;
@@ -605,7 +619,10 @@ export function transferHost(room: Room, requesterId: string, targetId: string):
 export function kickParticipant(room: Room, requesterId: string, targetId: string): boolean {
   if (!canModerate(room, requesterId, targetId)) return false;
   room.bufferingSocketIds.delete(targetId);
-  return room.participants.delete(targetId);
+  const targetUserId = room.participants.get(targetId)?.userId;
+  const removed = room.participants.delete(targetId);
+  if (removed && targetUserId) room.bannedUserIds.add(targetUserId);
+  return removed;
 }
 
 /** Bir katilimci "tamponlaniyor" (buffering) bildirimini acip kapatir.
