@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useVideoPlayer, VideoView, type AudioTrack, type SubtitleTrack } from "expo-video";
 import { isMuteOnOtherAudioEnabled, audioMixingModeFor } from "../utils/audioSettings";
 
@@ -66,6 +66,14 @@ const HlsPlayer = forwardRef<HlsPlayerHandle, Props>(
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
     p.timeUpdateEventInterval = 1;
+    // Ekran kilitlenince / baska uygulamaya gecince odadaki videonun sesi
+    // DEVAM etsin (app.json'daki expo-video "supportsBackgroundPlayback"
+    // ile birlikte calisir). Android'de arka planda calmaya devam edebilmek
+    // icin sistemin "su an caliyor" bildirimi de gerekir; iOS'ta ACMIYORUZ,
+    // cunku acikken "Baska Ses Calarken Sessize Al" ayari (mixWithOthers)
+    // gecersiz kalir (bkz. expo-video audioMixingMode aciklamasi).
+    p.staysActiveInBackground = true;
+    if (Platform.OS === "android") p.showNowPlayingNotification = true;
     // Ayarlar ekranindaki "Baska Ses Calarken Sessize Al" - acikken LUNA
     // baska uygulamalarin sesiyle ayni anda calabiliyor (bkz. src/utils/audioSettings.ts).
     isMuteOnOtherAudioEnabled().then((enabled) => {
