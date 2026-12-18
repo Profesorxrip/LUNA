@@ -28,14 +28,14 @@ import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check } from "lucide-react-native";
+import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import i18n from "../i18n";
 import { getSocket, RoomState, ChatMessage } from "../services/socket";
 import type { MediaSource, DMReply, FriendUser, Participant } from "../services/socket";
 import { supabase } from "../services/supabase";
 import MediaPlayer, { MediaPlayerHandle } from "../components/MediaPlayer";
-import MediaPickerSheet from "../components/MediaPickerSheet";
+import MediaPickerSheet, { type PlaylistTab } from "../components/MediaPickerSheet";
 import ReactionsOverlay, { ReactionsOverlayHandle } from "../components/ReactionsOverlay";
 import VideoControlsOverlay from "../components/VideoControlsOverlay";
 import NowPlayingBar from "../components/NowPlayingBar";
@@ -1303,17 +1303,34 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       showAlert(t("room.hostOnlyPickTitle"), t("room.hostOnlyPickBody"));
       return;
     }
-    setPickerBlankPlaylist(false);
+    setPickerOnPlaylist(false);
     setPickerVisible(true);
   }
-  // "+" kutusundaki playlist kisayolu: ayni ekrani "Bos Playlist" sekmesinde acar.
-  const [pickerBlankPlaylist, setPickerBlankPlaylist] = useState(false);
-  function openBlankPlaylist() {
+  // "+" kutusundaki playlist kisayolu: ikona her basista secili playlist
+  // bos -> muzik -> dizi/film -> bos diye doner (platform secme sayfasina
+  // girmeden). Secim cihazda saklanir; medya secme ekrani acildiginda alttaki
+  // playlist bolumu bu sekmede baslar. Ikona BASILI TUTUNCA ekran dogrudan
+  // o playlistte acilir.
+  const [quickPlaylistTab, setQuickPlaylistTab] = useState<PlaylistTab>("empty");
+  const [pickerOnPlaylist, setPickerOnPlaylist] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(QUICK_PLAYLIST_TAB_KEY).then((v) => {
+      if (v === "music" || v === "seriesFilm" || v === "empty") setQuickPlaylistTab(v);
+    });
+  }, []);
+  function changeQuickPlaylistTab(tab: PlaylistTab) {
+    setQuickPlaylistTab(tab);
+    AsyncStorage.setItem(QUICK_PLAYLIST_TAB_KEY, tab).catch(() => {});
+  }
+  function cycleQuickPlaylistTab() {
+    changeQuickPlaylistTab(quickPlaylistTab === "empty" ? "music" : quickPlaylistTab === "music" ? "seriesFilm" : "empty");
+  }
+  function openQuickPlaylist() {
     if (!canPickMedia) {
       showAlert(t("room.hostOnlyPickTitle"), t("room.hostOnlyPickBody"));
       return;
     }
-    setPickerBlankPlaylist(true);
+    setPickerOnPlaylist(true);
     setPickerVisible(true);
   }
 
@@ -3116,8 +3133,8 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
           "+" gorunur. Basinca "+" donerek carpiya donusur ve kare asagi
           dogru uzayip icindeki ikonlari gosterir: mikrofon (sesli sohbete
           katil / mikrofonu ac-kapat, basili tut: cik), arkadas davet etme
-          (davet ekranini acar), bos playlist (medya secme ekranini Bos
-          Playlist sekmesinde acar) ve - SADECE lider/moderatorde - odaya son
+          (davet ekranini acar), playlist (her basista bos -> muzik ->
+          dizi/film diye doner, basili tutunca o playlisti acar) ve - SADECE lider/moderatorde - odaya son
           gireni atma (bkz. kickLastJoined). Carpiya basinca tekrar kareye doner. */}
       <Animated.View
         style={[
@@ -3137,25 +3154,32 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             onLongPress={handleMicLongPress}
             activeOpacity={0.7}
           >
-            <View style={[styles.voiceSquareMicWrap, voice.connected && !voice.muted && styles.voiceSquareMicLive]}>
+            <View style={styles.voiceSquareMicWrap}>
               {/* Ses cubuklari ikonunun ustu cizili hazir hali yok - mikrofon
                   kapaliyken ikon soluk gosterilir. */}
-              <Svg width={25} height={25} viewBox="0 0 24 24" opacity={voice.connected && voice.muted ? 0.35 : 1}>
+              <Svg width={25} height={25} viewBox="0 0 24 24" opacity={!(voice.connected && !voice.muted) && !canOpenMic ? 0.35 : 1}>
                 {/* Hazir "graphic-eq" ikonuyla ayni sekil, cubuklar ekranda
-                    2.5 px kalinliginda olsun diye elle cizildi. */}
-                <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke="#0B1B33" strokeWidth={(2.5 * 24) / 25} fill="none" />
+                    2.5 px kalinliginda olsun diye elle cizildi. Renkler:
+                    mikrofonum acik = yesil; kendim kapattim / hic acmadim =
+                    normal (gece mavisi); lider ya da moderator kapatti /
+                    oda kilitli (acamam) = soluk gri. */}
+                <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke={voice.connected && !voice.muted ? QUICK_MIC_LIVE_COLOR : "#0B1B33"} strokeWidth={(2.5 * 24) / 25} fill="none" />
               </Svg>
             </View>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-            onPress={() => {
-              toggleQuickMenu();
-              openBlankPlaylist();
-            }}
+            onPress={cycleQuickPlaylistTab}
+            onLongPress={openQuickPlaylist}
             activeOpacity={0.7}
           >
-            <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
+            {quickPlaylistTab === "music" ? (
+              <Music size={22} color="#0B1B33" strokeWidth={2.7} />
+            ) : quickPlaylistTab === "seriesFilm" ? (
+              <Clapperboard size={22} color="#0B1B33" strokeWidth={2.7} />
+            ) : (
+              <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
+            )}
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
@@ -3658,7 +3682,9 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         onClose={() => setPickerVisible(false)}
         onSelect={selectSource}
         relatedVideosFor={pollRelatedVideoId}
-        openOnBlankPlaylist={pickerBlankPlaylist}
+        playlistTabOverride={quickPlaylistTab}
+        onPlaylistTabChange={changeQuickPlaylistTab}
+        openOnPlaylist={pickerOnPlaylist}
       />
       <RoomMapSheet
         visible={mapVisible}
@@ -3921,6 +3947,9 @@ function PlaneOutlineIcon({ size, color }: { size: number; color: string }) {
   );
 }
 
+// "+" kutusundaki ses ikonu: mikrofon ACIKKEN bu yesile doner.
+const QUICK_MIC_LIVE_COLOR = "#16A34A";
+const QUICK_PLAYLIST_TAB_KEY = "room_quick_playlist_tab";
 const INVITE_ALL_SKIP_CONFIRM_KEY = "room_invite_all_skip_confirm";
 const KICK_LAST_SKIP_CONFIRM_KEY = "room_kick_last_skip_confirm";
 

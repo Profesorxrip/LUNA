@@ -78,10 +78,18 @@ interface Props {
    * (youtube/weburl/history/liked/external - ust barlari banner'in bindirme
    * bolgesiyle cakisiyor) GIZLEMEK icin - mod her degistiginde cagrilir. */
   onModeChange?: (mode: Mode) => void;
-  /** true ise ekran her acildiginda alttaki playlist bolumu "Bos Playlist"
-   * sekmesinde baslar (oda ekranindaki "+" kutusunun playlist kisayolu). */
-  openOnBlankPlaylist?: boolean;
+  /** Oda ekranindaki "+" kutusunda secili playlist (bos / muzik / dizi-film).
+   * Verilirse ekran her acildiginda alttaki playlist bolumu bu sekmede
+   * baslar; kullanici burada sekme degistirirse onPlaylistTabChange ile
+   * kutudaki ikon da ayni playliste doner. */
+  playlistTabOverride?: PlaylistTab;
+  onPlaylistTabChange?: (tab: PlaylistTab) => void;
+  /** true ise ekran dogrudan platform izgarasinda (playlist bolumunun
+   * oldugu sayfa) acilir - "+" kutusundaki playlist ikonuna basili tutunca. */
+  openOnPlaylist?: boolean;
 }
+
+export type PlaylistTab = "music" | "seriesFilm" | "empty";
 
 type Mode = "grid" | "youtube" | "weburl" | "history" | "liked" | "external";
 
@@ -334,7 +342,9 @@ export default function MediaPickerSheet({
   onClose,
   onSelect,
   relatedVideosFor,
-  openOnBlankPlaylist,
+  playlistTabOverride,
+  onPlaylistTabChange,
+  openOnPlaylist,
   embedded,
   onModeChange,
 }: Props) {
@@ -390,7 +400,7 @@ export default function MediaPickerSheet({
   // buraya eklenir, o video dogal olarak bitince (bkz. RoomScreen.tsx
   // room.poll gecisi) kaldirilir, yani "su an kuyrukta/izlenmekte olan"
   // videolari gosterir.
-  const [playlistTab, setPlaylistTab] = useState<"music" | "seriesFilm" | "empty">("empty");
+  const [playlistTab, setPlaylistTab] = useState<PlaylistTab>(playlistTabOverride ?? "empty");
   const [playlistHistory, setPlaylistHistory] = useState<HistoryItem[]>([]);
   const [loadingPlaylist, setLoadingPlaylist] = useState(false);
   const [blankPlaylistUrls, setBlankPlaylistUrls] = useState<Set<string>>(new Set());
@@ -525,12 +535,18 @@ export default function MediaPickerSheet({
   }, [visible, relatedVideosFor]);
 
   useEffect(() => {
-    if (visible && openOnBlankPlaylist) {
+    if (!visible) return;
+    if (playlistTabOverride) setPlaylistTab(playlistTabOverride);
+    if (openOnPlaylist) {
       setMode("grid");
-      setPlaylistTab("empty");
       getBlankPlaylistUrls().then(setBlankPlaylistUrls);
     }
-  }, [visible, openOnBlankPlaylist]);
+  }, [visible, openOnPlaylist, playlistTabOverride]);
+
+  useEffect(() => {
+    if (visible) onPlaylistTabChange?.(playlistTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playlistTab]);
 
   const visibleItems = useMemo(
     () => getAllItems(t).filter((i) => i.label.toLowerCase().includes(search.trim().toLowerCase())),
