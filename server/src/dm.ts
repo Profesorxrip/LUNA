@@ -612,9 +612,17 @@ export async function listConversations(db: SupabaseClient, myUserId: string): P
   const convoIds = convos.map((c: any) => c.id);
   const peerIds = convos.map((c: any) => (c.user_a === myUserId ? c.user_b : c.user_a));
 
+  // Hizli yol (migration 0074): veritabani her sohbetin SADECE son mesajini
+  // ve okunmamis sayisini hesaplar. Migration henuz uygulanmadiysa eski
+  // yola (tum mesajlari cekip burada sayma) dusulur - sonuc aynidir.
+  const [lastRes, unreadRes] = await Promise.all([db.rpc("get_my_dm_last_messages"), db.rpc("get_my_dm_unread_counts")]);
+  const fast = !lastRes.error && !unreadRes.error;
+
   const [{ data: profiles }, { data: messages }, { data: readStates }, { data: friendRows }] = await Promise.all([
     db.from("profiles").select("id,name,handle,avatar_url").in("id", peerIds),
-    db.from("dm_messages").select("*").in("conversation_id", convoIds).order("created_at", { ascending: false }),
+    fast
+      ? Promise.resolve({ data: [] as any[] })
+      : db.from("dm_messages").select("*").in("conversation_id", convoIds).order("created_at", { ascending: false }),
     db
       .from("dm_read_state")
       .select("conversation_id,last_seen_at,pinned,muted,archived,manual_unread,hidden_at")
@@ -632,6 +640,10 @@ export async function listConversations(db: SupabaseClient, myUserId: string): P
   // gordugumuz satiri zaten o konusmanin en son mesajidir.
   const lastRowByConvo = new Map<string, any>();
   const unreadCountByConvo = new Map<string, number>();
+  if (fast) {
+    for (const row of (lastRes.data as any[]) || []) lastRowByConvo.set(row.conversation_id, row);
+    for (const row of (unreadRes.data as any[]) || []) unreadCountByConvo.set(row.conversation_id, Number(row.unread_count) || 0);
+  }
   for (const row of messages || []) {
     if (!visibleToMe(row, myUserId)) continue;
     if (!lastRowByConvo.has(row.conversation_id)) lastRowByConvo.set(row.conversation_id, row);

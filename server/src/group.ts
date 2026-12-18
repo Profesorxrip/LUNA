@@ -621,11 +621,18 @@ export async function listMyGroups(db: SupabaseClient, myUserId: string): Promis
   const groupIds = (memberRows || []).map((r: any) => r.group_id);
   if (!groupIds.length) return [];
 
-  const [{ data: convos }, { data: messages }, statesRes] = await Promise.all([
+  // Hizli yol (migration 0074): her grubun SADECE son mesaji gelir.
+  // Migration henuz uygulanmadiysa eski yola (tum mesajlar) dusulur.
+  const lastRes = await db.rpc("get_my_group_last_messages");
+  const fast = !lastRes.error;
+  const [{ data: convos }, { data: allMessages }, statesRes] = await Promise.all([
     db.from("group_conversations").select("id,name,avatar_url").in("id", groupIds),
-    db.from("group_messages").select("*").in("group_id", groupIds).order("created_at", { ascending: false }),
+    fast
+      ? Promise.resolve({ data: [] as any[] })
+      : db.from("group_messages").select("*").in("group_id", groupIds).order("created_at", { ascending: false }),
     db.rpc("get_my_group_states"),
   ]);
+  const messages = fast ? ((lastRes.data as any[]) || []) : allMessages;
   const stateByGroup = new Map<string, { pinned: boolean; muted: boolean; unread_count: number }>();
   if (!statesRes.error) for (const row of (statesRes.data as any[]) || []) stateByGroup.set(row.group_id, row);
 
