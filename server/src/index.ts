@@ -48,6 +48,9 @@ import {
   findActiveRoomForUser,
   hostUserIdOf,
   setBuffering,
+  expireStaleBuffering,
+  playbackShouldHaveEnded,
+  allRooms,
   setParticipantLocation,
   setSocketGps,
   getSocketGps,
@@ -531,6 +534,50 @@ function resolvePollAndBroadcast(code: string) {
     });
   }
 }
+
+// Oda esitleme bekcisi: (1) video, bilinen suresine gore bitmis olmasi
+// gerekiyorsa liderin telefonunu BEKLEMEDEN herkeste ayni anda bitirir
+// (oylama herkese ayni anda acilir); (2) tek bir kisinin uzun suren
+// "yukleniyor" durumu odayi en fazla BUFFER_FREEZE_MAX_MS dondurur.
+const END_GRACE_SECONDS = 1.5;
+const AUTO_END_DEDUPE_MS = 6000;
+const BUFFER_FREEZE_MAX_MS = 10_000;
+const lastAutoEndAt = new Map<string, number>();
+const autoEndedUrl = new Map<string, string>();
+
+async function roomSyncTick(now = Date.now()): Promise<void> {
+  for (const room of allRooms()) {
+    const code = room.code;
+    try {
+      if (expireStaleBuffering(room, BUFFER_FREEZE_MAX_MS, now)) broadcastRoom(code);
+      if (room.playbackMode === "leader") continue;
+      if (room.playbackMode === "vote" && room.poll) continue;
+      const url = room.playback.source?.url ?? null;
+      if (!playbackShouldHaveEnded(room, END_GRACE_SECONDS, now)) {
+        // Baska videoya gecildi ya da geri sarildi: "bitirildi" isaretini sil.
+        if (autoEndedUrl.has(code) && (autoEndedUrl.get(code) !== url || !playbackShouldHaveEnded(room, -3, now))) {
+          autoEndedUrl.delete(code);
+        }
+        continue;
+      }
+      // Ayni videoyu ikinci kez bitirme (or. oylama sonucsuz kaldiysa tekrar tekrar oylama acilmasin).
+      if (autoEndedUrl.get(code) === url) continue;
+      if (now - (lastAutoEndAt.get(code) ?? 0) < AUTO_END_DEDUPE_MS) continue;
+      lastAutoEndAt.set(code, now);
+      if (url) autoEndedUrl.set(code, url);
+      await advancePastCurrentVideo(room, code);
+    } catch (err) {
+      console.error("[roomSync] hata", code, err);
+    }
+  }
+  for (const code of Array.from(lastAutoEndAt.keys())) {
+    if (!getRoom(code)) {
+      lastAutoEndAt.delete(code);
+      autoEndedUrl.delete(code);
+    }
+  }
+}
+setInterval(() => void roomSyncTick(), 1000).unref();
 
 /** Video "bittiginde" yapilmasi gereken TEK ortak mantik - bu, DOGAL bitisten
  * (bkz. "playback:ended") YA DA yeterli "Atla" oyu toplanmasindan (bkz.
@@ -3524,6 +3571,10 @@ io.on("connection", (socket: Socket) => {
     if (!currentRoomCode) return;
     const room = getRoom(currentRoomCode);
     if (!room || !isHost(room, socket.id)) return;
+    // Sunucu bu videoyu az once KENDI saatiyle bitirdiyse liderin gec gelen
+    // "bitti" sinyali SIRADAKI videoyu da atlamasin.
+    if (Date.now() - (lastAutoEndAt.get(currentRoomCode) ?? 0) < AUTO_END_DEDUPE_MS) return;
+    lastAutoEndAt.set(currentRoomCode, Date.now());
     await advancePastCurrentVideo(room, currentRoomCode);
   });
 

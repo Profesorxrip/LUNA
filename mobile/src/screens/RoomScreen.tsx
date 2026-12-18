@@ -114,8 +114,8 @@ interface Props {
   onOpenParticipant: (peer: { userId: string; name: string; handle?: string }) => void;
 }
 
-const DRIFT_TOLERANCE_SECONDS = 2;
-const GUEST_RESYNC_INTERVAL_MS = 8000;
+const DRIFT_TOLERANCE_SECONDS = 1.5;
+const GUEST_RESYNC_INTERVAL_MS = 3000;
 const HOST_HEARTBEAT_INTERVAL_MS = 5000;
 const REPLY_SWIPE_TRIGGER = 48;
 const REPLY_SWIPE_MAX = 64;

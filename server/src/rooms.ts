@@ -636,9 +636,50 @@ export function kickParticipant(room: Room, requesterId: string, targetId: strin
 /** Bir katilimci "tamponlaniyor" (buffering) bildirimini acip kapatir.
  * Herhangi biri tamponlaniyorsa TUM odanin videosu, o kisi yetisene kadar
  * "beklemede" sayilir - boylece yavas internetli biri geride kalmaz. */
+const bufferingSince = new Map<string, number>();
+
 export function setBuffering(room: Room, socketId: string, isBuffering: boolean) {
-  if (isBuffering) room.bufferingSocketIds.add(socketId);
-  else room.bufferingSocketIds.delete(socketId);
+  if (isBuffering) {
+    if (!room.bufferingSocketIds.has(socketId)) bufferingSince.set(socketId, Date.now());
+    room.bufferingSocketIds.add(socketId);
+  } else {
+    room.bufferingSocketIds.delete(socketId);
+    bufferingSince.delete(socketId);
+  }
+}
+
+/** Tek bir kisinin yavas interneti odayi SONSUZA KADAR dondurmasin: "maxMs"ten
+ * uzun suredir yukleniyor gorunenleri bekleme listesinden cikarir (oda devam
+ * eder, o kisi yetisince otomatik dogru saniyeye atlar). Degisiklik olduysa
+ * true doner. */
+export function expireStaleBuffering(room: Room, maxMs: number, now = Date.now()): boolean {
+  let changed = false;
+  for (const id of Array.from(room.bufferingSocketIds)) {
+    const since = bufferingSince.get(id);
+    if (since === undefined) {
+      bufferingSince.set(id, now);
+    } else if (now - since >= maxMs) {
+      room.bufferingSocketIds.delete(id);
+      bufferingSince.delete(id);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** Video (bilinen suresine gore) su an bitmis olmali mi? Sunucunun kendi
+ * saatiyle hesaplanir - boylece bitis ani liderin telefonuna bagli kalmaz. */
+export function playbackShouldHaveEnded(room: Room, graceSeconds: number, now = Date.now()): boolean {
+  const p = room.playback;
+  if (!p.source || !p.isPlaying) return false;
+  if (!p.durationSeconds || p.durationSeconds <= 0) return false;
+  if (room.bufferingSocketIds.size > 0) return false;
+  const expected = p.positionSeconds + ((now - p.updatedAtMs) / 1000) * (p.playbackRate || 1);
+  return expected >= p.durationSeconds + graceSeconds;
+}
+
+export function allRooms(): Room[] {
+  return Array.from(rooms.values());
 }
 
 export function bufferingState(room: Room) {
@@ -704,7 +745,14 @@ function applyPlayback(room: Room, update: Partial<PlaybackState>, recordHistory
     // olmasi yeni secilen videoyu da sessizce 2x baslatmasin diye.
     room.playback.playbackRate = 1;
   }
-  room.playback = { ...room.playback, ...update, updatedAtMs: Date.now() };
+  // Sadece "sure" bilgisi geldiyse (konum/oynat durumu yok) zaman damgasini
+  // YENILEMIYORUZ - yoksa beklenen konum birkac saniye GERIYE kayardi.
+  const onlyDuration =
+    update.durationSeconds !== undefined &&
+    update.source === undefined &&
+    update.isPlaying === undefined &&
+    update.positionSeconds === undefined;
+  room.playback = { ...room.playback, ...update, updatedAtMs: onlyDuration ? room.playback.updatedAtMs : Date.now() };
   if (update.source?.label) room.title = update.source.label;
 }
 
