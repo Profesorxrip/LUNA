@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Animated, PanResponder, useWindowDimensions, Platform, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -1579,7 +1580,7 @@ const styles = StyleSheet.create({
   topScrim: { position: "absolute", top: 0, left: 0, right: 0, height: 150 },
   bottomScrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: 320 },
   topBar: {
-    paddingTop: 54,
+    paddingTop: st(54),
     paddingHorizontal: 18,
     paddingBottom: 14,
     flexDirection: "row",
@@ -1720,7 +1721,7 @@ const styles = StyleSheet.create({
   },
   flipButtonStage: {
     position: "absolute",
-    top: 53,
+    top: st(53),
     right: 62,
     width: 44,
     height: 44,

@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet } from "react-native";
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: st(50),
     paddingBottom: 12,
   },
   // Uyari ucgeni ve cop kutusu glifleri kendi 20x20 kutularinin icinde FARKLI

@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { onReconnected } from "../services/connection";
 import { randomFileToken } from "../utils/randomFileToken";
@@ -4064,7 +4065,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     justifyContent: "space-between",
     paddingHorizontal: 14,
-    paddingTop: 44,
+    paddingTop: st(44),
     paddingBottom: 4,
     // Artik App.tsx'teki paylasilan AppBackground (degrade) arkada duruyor -
     // videoColFullscreen'in AKSINE (bkz. asagisi) burasi video degil, ust

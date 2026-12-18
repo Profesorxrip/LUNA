@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 18,
-    paddingTop: 54,
+    paddingTop: st(54),
     paddingBottom: 14,
   },
   backTouch: { width: 36, height: 36, alignItems: "flex-start", justifyContent: "center" },
@@ -71,7 +72,7 @@ const styles = StyleSheet.create({
   // ortalaniyor.
   titleCentered: { color: "#FFFFFF", fontSize: 16, fontWeight: "800", letterSpacing: 0.3 },
   titleCenteredFontLoaded: { fontFamily: "BebasNeue_400Regular", fontWeight: "400", fontSize: 22, letterSpacing: 1.4 },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 54, paddingBottom: 48 },
+  scrollContent: { paddingHorizontal: 20, paddingTop: st(54), paddingBottom: 48 },
   scrollContentWithBack: { paddingTop: 12 },
   // paddingRight: Giris ekranindaki Modal sag ustte "X" dugmesi gosteriyor -
   // uzun (Almanca) ya da saga yasli (Arapca) baslik onun altina girmesin.

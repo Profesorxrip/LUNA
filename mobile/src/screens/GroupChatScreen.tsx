@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
@@ -1949,7 +1950,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <AppBackground />
-      <ChatWallpaper top={92} />
+      <ChatWallpaper top={st(92)} />
       <View style={styles.header}>
         {actionMenuMessage ? (
           <>
@@ -2596,14 +2597,14 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "transparent" },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: 44, paddingBottom: 10, height: 92 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: st(44), paddingBottom: 10, height: st(92) },
   headerDivider: { height: 1, width: "100%" },
   // DMScreen.tsx'teki AYNI isimli stillerle BIREBIR ayni (bkz. orada "üç
   // nokta" menusu/arama cubugu).
   menuOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
   menuCard: {
     position: "absolute",
-    top: 80,
+    top: st(80),
     right: 16,
     backgroundColor: "#15202B",
     borderRadius: 12,

@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { readMyPrivateColumn } from "../utils/privateSettings";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 18,
-    paddingTop: 54,
+    paddingTop: st(54),
     paddingBottom: 14,
   },
   backTouch: { width: 36, height: 36, alignItems: "flex-start", justifyContent: "center" },

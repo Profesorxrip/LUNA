@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { readMyPrivateColumn } from "../utils/privateSettings";
 import { randomFileToken } from "../utils/randomFileToken";
@@ -3061,7 +3062,7 @@ const styles = StyleSheet.create({
   // marginTop: -36) acikken ekranin ilk 36px'i KASITLI olarak banner'in
   // altina biniyor; bu satir o bolgenin icinde kalirsa butonlar banner'a
   // "temas eder" gorunuyordu. 44, o bindirme bolgesinin tamamen disinda.
-  bannerActionsRow: { position: "absolute", top: 44, right: 14, flexDirection: "row", gap: 8 },
+  bannerActionsRow: { position: "absolute", top: st(44), right: 14, flexDirection: "row", gap: 8 },
   bannerActionButton: {
     width: 36,
     height: 36,
@@ -3367,7 +3368,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 54,
+    paddingTop: st(54),
     paddingBottom: 14,
   },
   composerVisibilityWrap: { paddingHorizontal: 20, marginBottom: 14, marginTop: 5 },
@@ -3452,7 +3453,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 54,
+    paddingTop: st(54),
     paddingBottom: 14,
   },
   editHeaderSideButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },

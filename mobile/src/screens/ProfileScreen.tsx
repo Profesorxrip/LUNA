@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Modal, Dimensions } from "react-native";
 import Spinner from "../components/Spinner";
@@ -769,7 +770,7 @@ const styles = StyleSheet.create({
   },
   pillThumbOff: { left: 3 },
   pillThumbOn: { right: 3 },
-  scrollContent: { paddingTop: 50, paddingBottom: 24 },
+  scrollContent: { paddingTop: st(50), paddingBottom: 24 },
   sectionHeaderWithRight: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sectionHeader: {
     paddingHorizontal: 18,

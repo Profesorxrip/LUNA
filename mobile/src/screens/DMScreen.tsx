@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
@@ -2364,7 +2365,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ChatWallpaper top={92} />
+      <ChatWallpaper top={st(92)} />
       <View style={styles.header}>
         {actionMenuMessage ? (
           <>
@@ -3215,7 +3216,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 18,
-    paddingTop: 44,
+    paddingTop: st(44),
     paddingBottom: 10,
     // Secim modunda (X + sayi + ikonlar) icerik avatardan (46px) daha
     // KISA oldugu icin bu olmadan satirin toplam yuksekligi kuculuyor ve
@@ -3226,7 +3227,7 @@ const styles = StyleSheet.create({
     // paddingTop/paddingBottom da ORANTILI azaltildi ki icerik yuksekligi
     // (46px) avatarla AYNI kalsin.) Sonra kullanici ust bardaki her seyin
     // kuculmesini istedi: avatar 38, yukseklik 92.
-    height: 92,
+    height: st(92),
   },
   // Eski duz "#1E1A17" alt cizgi yerine - uygulamanin genelindeki AYNI
   // beyazdan maviye gecen gradyan (kullanicinin istegi). Header'in ICINDE
@@ -3745,7 +3746,7 @@ const styles = StyleSheet.create({
   // kahverengiydi (#141210).
   menuCard: {
     position: "absolute",
-    top: 80,
+    top: st(80),
     right: 16,
     backgroundColor: "#15202B",
     borderRadius: 12,

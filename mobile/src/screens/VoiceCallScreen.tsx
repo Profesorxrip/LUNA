@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
   handle: { color: theme.textMuted, fontSize: 14, transform: [{ translateY: -50 }] },
   avatarWrap: { transform: [{ translateY: -10 }] },
   statusTop: { color: theme.textMuted, fontSize: 15, textAlign: "center", paddingTop: 60 },
-  minimizeButton: { position: "absolute", top: 54, left: 18, zIndex: 1 },
+  minimizeButton: { position: "absolute", top: st(54), left: 18, zIndex: 1 },
   bottomButtonsWrap: { transform: [{ translateY: -5 }] },
   controlsGrid: { alignItems: "center", gap: 28, marginBottom: 64, transform: [{ translateY: 30 }] },
   controlRow: { flexDirection: "row", gap: 36 },

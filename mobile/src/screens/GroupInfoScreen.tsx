@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -431,7 +432,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
-    paddingTop: 50,
+    paddingTop: st(50),
     paddingBottom: 14,
   },
   backTouch: { width: 36, height: 36, alignItems: "flex-start", justifyContent: "center" },

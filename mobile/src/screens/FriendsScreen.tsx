@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, Animated, PanResponder } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -1195,7 +1196,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: st(50),
     paddingBottom: 12,
   },
   iconTouch: { width: 38, height: 38, justifyContent: "center", alignItems: "center" },
@@ -1211,7 +1212,7 @@ const styles = StyleSheet.create({
   },
   // Embedded (Arkadaslar sekmesi) - ustte geri oku/baslik olmadigi icin
   // DiscoverScreen.tsx'teki searchBarBorder ile AYNI ust bosluk.
-  searchRowEmbedded: { marginTop: 50 },
+  searchRowEmbedded: { marginTop: st(50) },
   // DiscoverScreen.tsx searchBarBorder/searchBar ile BIREBIR AYNI gorunum -
   // beyazdan maviye gecen ince bir degrade "halka", icinde koyu lacivert
   // tonlarina gecen bir dolgu degradesi.

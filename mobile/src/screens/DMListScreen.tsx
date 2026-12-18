@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Modal, PanResponder, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -794,7 +795,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     marginHorizontal: 16,
-    marginTop: 50,
+    marginTop: st(50),
     marginBottom: 8,
   },
   searchBarBorder: {
@@ -904,7 +905,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 54,
+    paddingTop: st(54),
     paddingBottom: 4,
   },
   archiveHeaderSideButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },

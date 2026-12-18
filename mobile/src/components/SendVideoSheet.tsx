@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, PanResponder, ScrollView, LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -776,7 +777,7 @@ const styles = StyleSheet.create({
   topChromeAbs: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#000000" },
   bottomChromeAbs: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "#000000" },
   cropToolsRowAbs: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "#000000" },
-  header: { paddingTop: 50, paddingHorizontal: 14, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 6 },
+  header: { paddingTop: st(50), paddingHorizontal: 14, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 6 },
   iconTouch: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18 },
   iconTouchActive: { backgroundColor: "rgba(255,255,255,0.18)" },
   toolbarRow: { flexDirection: "row", marginLeft: "auto", gap: 2 },

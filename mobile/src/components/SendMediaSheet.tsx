@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Modal,
@@ -793,7 +794,7 @@ const styles = StyleSheet.create({
   // KOKTEKI screen'e uygulaniyor, boylece hem onizlemenin kenarlari HEM DE
   // alttaki iptal/onay satirinin ARKA PLANI ayni gri.
   screenCropping: { backgroundColor: "#2C2C2E" },
-  header: { paddingTop: 50, paddingHorizontal: 14, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 6 },
+  header: { paddingTop: st(50), paddingHorizontal: 14, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 6 },
   iconTouch: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18 },
   iconTouchActive: { backgroundColor: "rgba(255,255,255,0.18)" },
   counterText: { color: theme.textMuted, fontSize: 12, fontWeight: "700" },

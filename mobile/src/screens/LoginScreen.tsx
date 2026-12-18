@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { useEffect, useState } from "react";
 import {
   View,
@@ -468,7 +469,7 @@ const styles = StyleSheet.create({
   // (top:54 - SafeAreaProvider bu dalda yok, bu yuzden sabit bir deger).
   languageButton: {
     position: "absolute",
-    top: 54,
+    top: st(54),
     right: 20,
     flexDirection: "row",
     alignItems: "center",
@@ -617,7 +618,7 @@ const styles = StyleSheet.create({
   // Modal icinde actigimiz icin kendi kapatma butonumuzu ustune biniyoruz.
   infoModalClose: {
     position: "absolute",
-    top: 54,
+    top: st(54),
     right: 20,
     width: 36,
     height: 36,

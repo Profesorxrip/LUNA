@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
     borderRadius: 27,
     padding: 2,
     marginHorizontal: 16,
-    marginTop: 50,
+    marginTop: st(50),
     marginBottom: 8,
   },
   searchBar: {

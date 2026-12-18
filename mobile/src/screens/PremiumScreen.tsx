@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
   // Artik App.tsx'teki paylasilan AppBackground (degrade) arkada duruyor -
   // ProfileScreen.tsx/UserProfileScreen.tsx'teki gibi (bkz. "screen" stili orada).
   screen: { flex: 1, backgroundColor: "transparent" },
-  header: { flexDirection: "row", paddingHorizontal: 14, paddingTop: 50 },
+  header: { flexDirection: "row", paddingHorizontal: 14, paddingTop: st(50) },
   backTouch: { width: 36, height: 36, alignItems: "flex-start", justifyContent: "center" },
   scrollContent: { paddingBottom: 48 },
   hero: { alignItems: "center", paddingTop: 12, paddingHorizontal: 24 },

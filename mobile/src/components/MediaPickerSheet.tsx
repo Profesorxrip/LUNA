@@ -1,3 +1,4 @@
+import { st } from "../utils/safeTop";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   Dimensions,
@@ -977,7 +978,7 @@ export default function MediaPickerSheet({
                 // hideTopBarRow icin kaldirilan ustbar satirinin yerini
                 // (screen.paddingTop(20) - gridScreen.marginTop(-20) = 0
                 // sonrasi) dogrudan bu alir.
-                hideTopBarRow && { marginTop: 50 },
+                hideTopBarRow && { marginTop: st(50) },
                 (musicQuickMenuOpen || seriesFilmQuickMenuOpen || blankQuickMenuOpen) && { zIndex: 20 },
               ]}
             >
