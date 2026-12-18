@@ -18,6 +18,7 @@ let everConnected = false;
 let connected = false;
 const statusListeners = new Set<(connected: boolean) => void>();
 const reconnectListeners = new Set<() => void>();
+const bannedListeners = new Set<() => void>();
 
 function notifyStatus() {
   statusListeners.forEach((fn) => fn(connected));
@@ -31,7 +32,13 @@ function identify(isReconnect: boolean) {
   if (!accessToken) return done();
   // Sunucu yanit vermese de (zaman asimi) devam edilir - oda ekrani geri
   // girmeyi yine dener.
-  socket.timeout(5000).emit("user:identify", { accessToken }, () => done());
+  socket.timeout(5000).emit("user:identify", { accessToken }, (_err: unknown, res?: { banned?: boolean }) => {
+    if (res?.banned) {
+      bannedListeners.forEach((fn) => fn());
+      return;
+    }
+    done();
+  });
 }
 
 function start() {
@@ -82,5 +89,13 @@ export function onReconnected(listener: () => void): () => void {
   reconnectListeners.add(listener);
   return () => {
     reconnectListeners.delete(listener);
+  };
+}
+
+/** Sunucu "bu hesap uzaklastirildi" dediginde cagrilir. */
+export function onAccountBanned(listener: () => void): () => void {
+  bannedListeners.add(listener);
+  return () => {
+    bannedListeners.delete(listener);
   };
 }

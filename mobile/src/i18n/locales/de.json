@@ -829,5 +829,17 @@
     "kickLast": "Zuletzt Beigetretenen entfernen",
     "language": "Sprache wählen",
     "signInWith": "Mit {{provider}} anmelden"
+  },
+  "report": {
+    "titleGeneric": "Melden",
+    "subtitle": "Warum meldest du das?",
+    "catHarassment": "Beleidigung oder Belästigung",
+    "catSpam": "Spam oder Betrug",
+    "catInappropriate": "Unangemessene Inhalte",
+    "catFakeAccount": "Fake-Konto",
+    "catOther": "Sonstiges",
+    "detailsPlaceholder": "Details hinzufügen (optional)",
+    "bannedTitle": "Dein Konto wurde gesperrt",
+    "bannedBody": "Dieses Konto kann LUNA wegen Regelverstößen nicht nutzen."
   }
 }

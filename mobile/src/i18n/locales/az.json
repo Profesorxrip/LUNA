@@ -829,5 +829,17 @@
     "kickLast": "Son girəni çıxar",
     "language": "Dil seç",
     "signInWith": "{{provider}} ilə daxil ol"
+  },
+  "report": {
+    "titleGeneric": "Şikayət et",
+    "subtitle": "Niyə şikayət edirsən?",
+    "catHarassment": "Təhqir və ya təqib",
+    "catSpam": "Spam və ya fırıldaq",
+    "catInappropriate": "Uyğunsuz məzmun",
+    "catFakeAccount": "Saxta hesab",
+    "catOther": "Digər",
+    "detailsPlaceholder": "İstəsən ətraflı yaz (istəyə bağlı)",
+    "bannedTitle": "Hesabın uzaqlaşdırıldı",
+    "bannedBody": "Qaydalara zidd davranışa görə bu hesab LUNA-dan istifadə edə bilməz."
   }
 }

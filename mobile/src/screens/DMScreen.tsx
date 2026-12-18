@@ -1,3 +1,4 @@
+import { openReport } from "../components/ReportSheet";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -2229,6 +2230,11 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     else await AsyncStorage.removeItem(muteStorageKey);
   }
 
+  // Butun "Bildir" dugmeleri ortak sikayet penceresini acar (sebep secimi).
+  function openPeerReport() {
+    openReport({ targetUserId: peer.userId, targetName: peer.name, contextType: "dm", contextId: peer.userId });
+  }
+
   function submitReport() {
     const reason = reportReason.trim();
     if (!reason) return;
@@ -2261,7 +2267,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       icon: muted ? <Bell size={16} color={TEXT} /> : <BellOff size={16} color={TEXT} />,
       onPress: toggleMute,
     },
-    { label: t("dm.menuReport"), icon: <TriangleAlert size={16} color={theme.danger} />, danger: true, onPress: () => setReportVisible(true) },
+    { label: t("dm.menuReport"), icon: <TriangleAlert size={16} color={theme.danger} />, danger: true, onPress: openPeerReport },
   ];
 
   // Basili tutma menusunun icerigi - mesaja gore degisir: "Herkesten Sil"
@@ -2582,7 +2588,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                       senderName={displayItem.photos[0].fromName}
                       sentAt={displayItem.createdAt}
                       onReply={() => startReply(displayItem.photos[displayItem.photos.length - 1])}
-                      onReport={() => setReportVisible(true)}
+                      onReport={openPeerReport}
                     />
                     {!!groupCaption && (
                       <Text style={styles.mediaCaption}>
@@ -2629,7 +2635,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               seen={seen}
               onTap={() => handleMessageTap(item)}
               onReply={() => startReply(item)}
-              onReport={() => setReportVisible(true)}
+              onReport={openPeerReport}
               onShowInChat={() => scrollToMessage(item.id)}
               onLongPress={() => openActionMenu(item)}
               onConsumeVoiceOnce={handleConsumeVoiceOnce}

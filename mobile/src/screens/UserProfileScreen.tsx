@@ -1,3 +1,4 @@
+import { openReport } from "../components/ReportSheet";
 import { readMyPrivateColumn } from "../utils/privateSettings";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
@@ -767,9 +768,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   }
 
   function reportPeer() {
-    getSocket().emit("report:submit", { targetUserId: peerUserId, reason: "Profilden bildirildi" }, (res: any) => {
-      if (res?.ok) showAlert(t("discover.reportedTitle"), t("discover.reportedBody"));
-    });
+    openReport({ targetUserId: peerUserId, targetName: name, contextType: "profile", successBody: t("discover.reportedBody") });
   }
 
   // Isim/kullanici adi/biyografi duzenlemeleri eskiden SADECE yerel state'ti -

@@ -145,6 +145,10 @@ import {
   setUserName,
   getMyPrivateSettings,
   getProfileName,
+  submitReportV2,
+  getBanState,
+  REPORT_CATEGORIES,
+  ReportCategory,
   getFriendStatus,
   sendRequest,
   cancelRequest,
@@ -174,6 +178,41 @@ import { safeFetchBuffer } from "./safeFetch";
 
 // Sohbete gonderilen bir fotografin +18 denetimi icin indirilecegi en buyuk boyut.
 const MAX_CHAT_IMAGE_BYTES = 15_000_000;
+
+// Oda sohbeti mesajlari veritabaninda durmaz. Bir mesaj SIKAYET edildiginde
+// neyin sikayet edildigi bilinsin diye her odanin son mesajlarinin kucuk bir
+// kopyasi bellekte tutulur (oda kapaninca silinir) ve sikayete kanit olarak
+// eklenir.
+interface RoomMessageRecord {
+  id: string;
+  userId: string | null;
+  fromName: string;
+  text: string | null;
+  mediaUrl: string | null;
+  ts: number;
+}
+const ROOM_MESSAGE_KEEP = 300;
+const recentRoomMessages = new Map<string, Map<string, RoomMessageRecord>>();
+
+function rememberRoomMessage(code: string, userId: string | null, payload: Record<string, any>): void {
+  if (!payload || typeof payload.id !== "string") return;
+  let bucket = recentRoomMessages.get(code);
+  if (!bucket) {
+    // Kapanmis odalarin kayitlari burada temizlenir.
+    for (const key of recentRoomMessages.keys()) if (!getRoom(key)) recentRoomMessages.delete(key);
+    bucket = new Map();
+    recentRoomMessages.set(code, bucket);
+  }
+  bucket.set(payload.id, {
+    id: payload.id,
+    userId,
+    fromName: typeof payload.from === "string" ? payload.from : "?",
+    text: typeof payload.text === "string" ? payload.text.slice(0, 1000) : null,
+    mediaUrl: typeof payload.mediaUrl === "string" ? payload.mediaUrl.slice(0, 2000) : null,
+    ts: typeof payload.ts === "number" ? payload.ts : Date.now(),
+  });
+  if (bucket.size > ROOM_MESSAGE_KEEP) bucket.delete(bucket.keys().next().value as string);
+}
 
 // "Verilerimi indir" icin profil satirinin tablodan dogrudan okunabilen sutunlari.
 const EXPORT_PROFILE_COLUMNS =
@@ -742,6 +781,13 @@ io.on("connection", (socket: Socket) => {
   // belirler. Client'in "ben buyum" dedigi bir id ASLA kabul edilmez -
   // aksi halde biri baskasinin id'sini bilerek onun DM'lerini/arkadaslik
   // isteklerini yonetebilirdi (roadmap AŞAMA 4, IDOR).
+  // Kullanicinin oda sohbetine yazdigi mesaji yayinlar ve sikayet kaniti
+  // icin kopyasini saklar (bkz. rememberRoomMessage).
+  function emitRoomUserChat(code: string, payload: Record<string, any>): void {
+    rememberRoomMessage(code, myUserId, payload);
+    io.to(code).emit("room:chat", payload);
+  }
+
   // Aramalarda kullanilacak aktarma (TURN) sunuculari. Sunucunun ayar
   // dosyasinda TURN_URLS tanimliysa onlar verilir; degilse null doner ve
   // uygulama kendi icindeki ucretsiz ortak sunuculara duser (zor aglarda
@@ -775,8 +821,13 @@ io.on("connection", (socket: Socket) => {
     const user = await verifyAccessToken(accessToken);
     if (!user) return ack?.({ ok: false, error: "Gecersiz oturum." });
 
+    // Yonetici tarafindan uzaklastirilan hesap iceri alinmaz (bkz. 0072).
+    const candidateDb = clientForUser(accessToken);
+    const ban = await getBanState(candidateDb, user.id).catch(() => ({ banned: false, reason: null }));
+    if (ban.banned) return ack?.({ ok: false, banned: true, reason: ban.reason, error: "Hesabin uzaklastirildi." });
+
     myUserId = user.id;
-    myDb = clientForUser(accessToken);
+    myDb = candidateDb;
     rememberClientOwner(myDb, myUserId);
     // Isim PROFILDEN okunur. Eskiden her giriste e-postanin bas kismi isim
     // olarak profile YAZILIYORDU: kullanicinin sectigi isim siliniyor ve
@@ -3489,7 +3540,7 @@ io.on("connection", (socket: Socket) => {
       replyTo && isNonEmptyString(replyTo.text, 1000) && isNonEmptyString(replyTo.fromName, 200) ? replyTo : null;
     const messageId = randomUUID();
     const trimmedText = text.trim().slice(0, 1000);
-    io.to(currentRoomCode).emit("room:chat", {
+    emitRoomUserChat(currentRoomCode, {
       id: messageId,
       system: false,
       from: participant?.name || "?",
@@ -3548,7 +3599,7 @@ io.on("connection", (socket: Socket) => {
       console.error("fotograf indirilemedi, +18 tespiti atlaniyor:", err);
     }
     if (!getRoom(code)) return ack?.(); // siniflandirma surerken oda kapanmis olabilir
-    io.to(code).emit("room:chat", {
+    emitRoomUserChat(code, {
       id: randomUUID(),
       system: false,
       from: fromName,
@@ -3584,7 +3635,7 @@ io.on("connection", (socket: Socket) => {
       const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
       if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
       if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
-      io.to(currentRoomCode).emit("room:chat", {
+      emitRoomUserChat(currentRoomCode, {
         id: randomUUID(),
         system: false,
         from: participant?.name || "?",
@@ -3610,7 +3661,7 @@ io.on("connection", (socket: Socket) => {
       const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
       if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
       if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
-      io.to(currentRoomCode).emit("room:chat", {
+      emitRoomUserChat(currentRoomCode, {
         id: randomUUID(),
         system: false,
         from: participant?.name || "?",
@@ -3639,7 +3690,7 @@ io.on("connection", (socket: Socket) => {
       const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
       if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
       if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
-      io.to(currentRoomCode).emit("room:chat", {
+      emitRoomUserChat(currentRoomCode, {
         id: randomUUID(),
         system: false,
         from: participant?.name || "?",
@@ -3670,7 +3721,7 @@ io.on("connection", (socket: Socket) => {
       const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
       if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
       if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
-      io.to(currentRoomCode).emit("room:chat", {
+      emitRoomUserChat(currentRoomCode, {
         id: randomUUID(),
         system: false,
         from: participant?.name || "?",
@@ -3699,7 +3750,7 @@ io.on("connection", (socket: Socket) => {
     if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
     const profile = await getPublicProfile(myDb, sharedUserId);
     if (!profile) return ack?.({ ok: false });
-    io.to(currentRoomCode).emit("room:chat", {
+    emitRoomUserChat(currentRoomCode, {
       id: randomUUID(),
       system: false,
       from: participant?.name || "?",
@@ -3744,7 +3795,7 @@ io.on("connection", (socket: Socket) => {
       const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
       if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
       if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
-      io.to(currentRoomCode).emit("room:chat", {
+      emitRoomUserChat(currentRoomCode, {
         id: randomUUID(),
         system: false,
         from: participant?.name || "?",
@@ -3803,7 +3854,7 @@ io.on("connection", (socket: Socket) => {
     const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
     if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
     if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
-    io.to(currentRoomCode).emit("room:chat", {
+    emitRoomUserChat(currentRoomCode, {
       id: randomUUID(),
       system: false,
       from: participant?.name || "?",
@@ -3859,17 +3910,43 @@ io.on("connection", (socket: Socket) => {
   // buradan baslanabilir, simdilik "bildirildi" geri bildirimi gercek bir
   // sunucu olayina dayaniyor, sadece client tarafinda gosterilen bos bir
   // alert DEGIL.
-  socket.on("message:report", ({ messageId }: { messageId: string }, ack) => {
-    if (!currentRoomCode || !isNonEmptyString(messageId, 100)) return ack?.({ ok: false });
-    if (!allow("message:report", 10, 60_000)) return ack?.({ ok: false });
-    const room = getRoom(currentRoomCode);
-    if (!room) return ack?.({ ok: false });
-    const reporterName = room.participants.get(socket.id)?.name || "?";
-    console.warn(
-      `[message:report] oda=${currentRoomCode} mesajId=${messageId} bildiren=${reporterName} (${myUserId || "misafir"})`
-    );
-    ack?.({ ok: true });
-  });
+  socket.on(
+    "message:report",
+    async ({ messageId, category, reason }: { messageId: string; category?: string; reason?: string }, ack) => {
+      if (!currentRoomCode || !isNonEmptyString(messageId, 100)) return ack?.({ ok: false });
+      if (!isOptionalString(category, 40) || !isOptionalString(reason, 500)) return ack?.({ ok: false });
+      if (!allow("message:report", 10, 60_000)) return ack?.({ ok: false });
+      const room = getRoom(currentRoomCode);
+      if (!room) return ack?.({ ok: false });
+      const record = recentRoomMessages.get(currentRoomCode)?.get(messageId) ?? null;
+      const reporterName = room.participants.get(socket.id)?.name || "?";
+      console.warn(
+        `[message:report] oda=${currentRoomCode} mesajId=${messageId} bildiren=${reporterName} (${myUserId || "misafir"})`
+      );
+      // Hesabi olmayan (misafir) biri sikayet kaydi olusturamaz - sadece kayda gecer.
+      if (!myDb || !myUserId) return ack?.({ ok: true });
+      const cat: ReportCategory = REPORT_CATEGORIES.includes(category as ReportCategory) ? (category as ReportCategory) : "other";
+      const ok = await submitReportV2(myDb, {
+        targetUserId: record?.userId ?? null,
+        category: cat,
+        details: (reason || "").trim(),
+        contextType: "room_message",
+        contextId: currentRoomCode,
+        evidence: {
+          verified: false,
+          source: "server-room-buffer",
+          roomCode: currentRoomCode,
+          roomTitle: room.title,
+          messageId,
+          fromName: record?.fromName ?? null,
+          text: record?.text ?? null,
+          mediaUrl: record?.mediaUrl ?? null,
+          sentAt: record ? new Date(record.ts).toISOString() : null,
+        },
+      });
+      ack?.({ ok });
+    }
+  );
 
   socket.on("host:kick", ({ targetSocketId }: { targetSocketId: string }, ack) => {
     if (!currentRoomCode || !isNonEmptyString(targetSocketId, 100)) return ack?.({ ok: false });
@@ -3939,14 +4016,36 @@ io.on("connection", (socket: Socket) => {
   // gerekir (bu asamanin kapsami disinda).
   socket.on(
     "report:submit",
-    async ({ targetUserId, targetMessageId, reason }: { targetUserId?: string; targetMessageId?: string; reason: string }, ack) => {
-      if (!requireAuth(ack) || !isNonEmptyString(reason, 500)) return ack?.({ ok: false });
-      if (!isOptionalString(targetUserId, 200) || !isOptionalString(targetMessageId, 200)) return ack?.({ ok: false });
+    async (
+      {
+        targetUserId,
+        reason,
+        category,
+        contextType,
+        contextId,
+      }: { targetUserId?: string; targetMessageId?: string; reason?: string; category?: string; contextType?: string; contextId?: string },
+      ack
+    ) => {
+      if (!requireAuth(ack)) return;
+      if (!isOptionalString(targetUserId, 200) || !isOptionalString(reason, 500)) return ack?.({ ok: false });
+      if (!isOptionalString(category, 40) || !isOptionalString(contextType, 40) || !isOptionalString(contextId, 200)) return ack?.({ ok: false });
+      const cat: ReportCategory = REPORT_CATEGORIES.includes(category as ReportCategory) ? (category as ReportCategory) : "other";
+      const details = (reason || "").trim();
+      // Eski surum: sebep zorunluydu. Yeni surum: kategori yeterli.
+      if (!category && !details) return ack?.({ ok: false });
       if (!allow("report:submit", 10, 60_000)) return ack?.({ ok: false, error: "Cok fazla rapor, biraz bekle." });
-      const ok = await submitReport(myDb!, targetUserId || null, targetMessageId || null, reason);
+      const ok = await submitReportV2(myDb!, {
+        targetUserId: targetUserId || null,
+        category: cat,
+        details,
+        contextType: contextType || null,
+        contextId: contextId || null,
+        evidence: null,
+      });
       ack?.({ ok });
     }
   );
+
 
   // Ayarlar ekranindaki "Hesabi Sil" - GERCEK ve GERI ALINAMAZ bir silme.
   // delete_own_account() RPC'si (bkz. migration 0012) sadece caginin KENDI

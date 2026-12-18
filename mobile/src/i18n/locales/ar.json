@@ -829,5 +829,17 @@
     "kickLast": "طرد آخر من انضم",
     "language": "اختيار اللغة",
     "signInWith": "تسجيل الدخول عبر {{provider}}"
+  },
+  "report": {
+    "titleGeneric": "إبلاغ",
+    "subtitle": "لماذا تقوم بالإبلاغ؟",
+    "catHarassment": "إساءة أو مضايقة",
+    "catSpam": "رسائل مزعجة أو احتيال",
+    "catInappropriate": "محتوى غير لائق",
+    "catFakeAccount": "حساب مزيف",
+    "catOther": "أخرى",
+    "detailsPlaceholder": "أضف تفاصيل إن أردت (اختياري)",
+    "bannedTitle": "تم تعليق حسابك",
+    "bannedBody": "لا يمكن لهذا الحساب استخدام LUNA بسبب مخالفة القواعد."
   }
 }

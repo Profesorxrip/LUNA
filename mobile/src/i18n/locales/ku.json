@@ -829,5 +829,17 @@
     "kickLast": "Yê dawî ketî derxe",
     "language": "Ziman hilbijêre",
     "signInWith": "Bi {{provider}} têkeve"
+  },
+  "report": {
+    "titleGeneric": "Gilî bike",
+    "subtitle": "Tu çima gilî dikî?",
+    "catHarassment": "Heqaret an tacîz",
+    "catSpam": "Spam an sextekarî",
+    "catInappropriate": "Naveroka neguncaw",
+    "catFakeAccount": "Hesabê sexte",
+    "catOther": "Yên din",
+    "detailsPlaceholder": "Heke bixwazî hûrgilî lê zêde bike (bijarte)",
+    "bannedTitle": "Hesabê te hat rawestandin",
+    "bannedBody": "Ji ber tevgera li dijî rêzikan ev hesab nikare LUNA bi kar bîne."
   }
 }

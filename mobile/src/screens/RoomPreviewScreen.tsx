@@ -1,3 +1,4 @@
+import { openReport } from "../components/ReportSheet";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
@@ -105,39 +106,29 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
   // bildirildikten sonra tekrar basmak YENI bir bildirim gondermez, gonderim
   // surerken de ikinci basis yok sayilir.
   const reportStateRef = useRef<"idle" | "sending" | "sent">("idle");
+  // Sebep ortak sikayet penceresinde sorulur (bkz. components/ReportSheet.tsx).
   function reportRoom() {
     if (reportStateRef.current === "sending") return;
     if (reportStateRef.current === "sent") {
       showAlert(t("discover.reportedTitle"), t("roomPreview.roomReportedBody"));
       return;
     }
-    showAlert(t("roomPreview.reportConfirmTitle"), t("roomPreview.reportConfirmBody"), [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("profileOptions.report"), style: "destructive", onPress: sendReport },
-    ]);
-  }
-
-  function sendReport() {
     const host = participants.find((p) => p.isHost);
-    const failed = () => {
-      reportStateRef.current = "idle";
+    if (!host?.userId) {
       showAlert(t("dm.reportFailedTitle"), t("dm.reportFailedBody"));
-    };
-    if (!host?.userId) return failed();
-    reportStateRef.current = "sending";
-    getSocket()
-      .timeout(8000)
-      .emit(
-        "report:submit",
-        { targetUserId: host.userId, reason: `Oda bildirildi: ${room.code} - ${room.title}` },
-        (err: any, res: any) => {
-          if (err || !res?.ok) return failed();
-          reportStateRef.current = "sent";
-          showAlert(t("discover.reportedTitle"), t("roomPreview.roomReportedBody"));
-        }
-      );
+      return;
+    }
+    openReport({
+      targetUserId: host.userId,
+      targetName: room.title,
+      contextType: "room",
+      contextId: room.code,
+      successBody: t("roomPreview.roomReportedBody"),
+      onDone: (ok) => {
+        reportStateRef.current = ok ? "sent" : "idle";
+      },
+    });
   }
-
 
   const hasDuration = room.durationSeconds != null && room.durationSeconds > 0;
   const hasEnded = hasDuration && position >= room.durationSeconds!;

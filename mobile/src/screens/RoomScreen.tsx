@@ -1,3 +1,4 @@
+import { openReport } from "../components/ReportSheet";
 import { onReconnected } from "../services/connection";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
@@ -2501,8 +2502,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
   function reportOptionsMessage() {
     if (optionsMessage?.id) {
-      socket.emit("message:report", { messageId: optionsMessage.id }, (res: any) => {
-        if (res?.ok) showAlert(t("discover.reportedTitle"), t("room.messageReportedBody"));
+      // Sebep sorulur; sunucu mesajin kopyasini sikayete kanit olarak ekler.
+      openReport({
+        roomMessageId: optionsMessage.id,
+        contextType: "room_message",
+        contextId: room.code,
+        successBody: t("room.messageReportedBody"),
       });
     }
     closeMessageOptions();
@@ -2722,13 +2727,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
   function reportParticipant(target: ProfileOptionsTarget) {
     if (!target.userId) return;
-    socket.emit(
-      "report:submit",
-      { targetUserId: target.userId, reason: "Katılımcı kartından bildirildi" },
-      (res: any) => {
-        if (res?.ok) showAlert(t("discover.reportedTitle"), t("discover.reportedBody"));
-      }
-    );
+    openReport({
+      targetUserId: target.userId,
+      targetName: target.name,
+      contextType: "room",
+      contextId: room.code,
+      successBody: t("discover.reportedBody"),
+    });
   }
 
   // Baglanti kopup geri gelince sunucu bizi odadan cikmis sayar - ayni odaya

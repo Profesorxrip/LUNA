@@ -829,5 +829,17 @@
     "kickLast": "Expulsar al último en entrar",
     "language": "Elegir idioma",
     "signInWith": "Iniciar sesión con {{provider}}"
+  },
+  "report": {
+    "titleGeneric": "Denunciar",
+    "subtitle": "¿Por qué lo denuncias?",
+    "catHarassment": "Insultos o acoso",
+    "catSpam": "Spam o estafa",
+    "catInappropriate": "Contenido inapropiado",
+    "catFakeAccount": "Cuenta falsa",
+    "catOther": "Otro",
+    "detailsPlaceholder": "Añade detalles si quieres (opcional)",
+    "bannedTitle": "Tu cuenta ha sido suspendida",
+    "bannedBody": "Esta cuenta no puede usar LUNA por incumplir las normas."
   }
 }

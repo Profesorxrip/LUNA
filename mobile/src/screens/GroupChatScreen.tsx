@@ -1,3 +1,4 @@
+import { openReport } from "../components/ReportSheet";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -733,9 +734,8 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   const [reportReason, setReportReason] = useState("");
   const [reportTarget, setReportTarget] = useState<{ userId: string; name: string } | null>(null);
   function openReportSheet(userId: string, name: string) {
-    setReportTarget({ userId, name });
-    setReportReason("");
-    setReportVisible(true);
+    // Ortak sikayet penceresi (sebep secimi) - bkz. components/ReportSheet.tsx
+    openReport({ targetUserId: userId, targetName: name, contextType: "group", contextId: group.id });
   }
   function submitReport() {
     const reason = reportReason.trim();

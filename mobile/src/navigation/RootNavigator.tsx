@@ -33,6 +33,7 @@ import { navAnimation, useAppearanceVersion } from "../utils/appearance";
 import TermsScreen from "../screens/TermsScreen";
 import NotificationSettingsScreen from "../screens/NotificationSettingsScreen";
 import BlockedUsersScreen from "../screens/BlockedUsersScreen";
+import AdminReportsScreen from "../screens/AdminReportsScreen";
 import StatsScreen from "../screens/StatsScreen";
 import BackgroundInfoScreen from "../screens/BackgroundInfoScreen";
 import UserProfileScreen from "../screens/UserProfileScreen";
@@ -101,6 +102,7 @@ export type RootStackParamList = {
   Notifications: undefined;
   Blocked: undefined;
   Stats: undefined;
+  AdminReports: undefined;
   BackgroundInfo: undefined;
   // Baska birinin profilini goruntülemek icin (own:false + peer) - kendi
   // profilimiz artik MainTabs icindeki "Profile" sekmesi (bkz. MyProfileRoute).
@@ -322,6 +324,7 @@ function AppSettingsRoute() {
       onOpenTerms={() => navigation.navigate("Terms")}
       onOpenNotifications={() => navigation.navigate("Notifications")}
       onOpenStats={() => navigation.navigate("Stats")}
+      onOpenAdminReports={() => navigation.navigate("AdminReports")}
       onOpenBackgroundInfo={() => navigation.navigate("BackgroundInfo")}
     />
   );
@@ -446,6 +449,11 @@ function NotificationsRoute() {
 function BlockedRoute() {
   const navigation = useNavigation<Nav>();
   return <BlockedUsersScreen onBack={() => navigation.goBack()} />;
+}
+
+function AdminReportsRoute() {
+  const navigation = useNavigation<Nav>();
+  return <AdminReportsScreen onBack={() => navigation.goBack()} />;
 }
 
 function StatsRoute() {
@@ -977,6 +985,7 @@ export default function RootNavigator() {
         <Stack.Screen name="Guide" component={GuideRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="Notifications" component={NotificationsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="Blocked" component={BlockedRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="AdminReports" component={AdminReportsRoute} />
         <Stack.Screen name="Stats" component={StatsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="BackgroundInfo" component={BackgroundInfoRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="UserProfile" component={UserProfileRoute} />

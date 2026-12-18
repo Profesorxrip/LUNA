@@ -251,3 +251,45 @@ export async function getProfileName(db: SupabaseClient, userId: string): Promis
   const name = (data as { name?: string | null } | null)?.name;
   return typeof name === "string" && name.trim() ? name.trim() : null;
 }
+
+export type ReportCategory = "harassment" | "spam" | "inappropriate" | "fakeAccount" | "other";
+export const REPORT_CATEGORIES: ReportCategory[] = ["harassment", "spam", "inappropriate", "fakeAccount", "other"];
+
+/** Sikayeti sebep (kategori), yer ve kanitla birlikte kaydeder (migration
+ * 0072). Migration henuz uygulanmadiysa eski, tek satirlik kayda duser. */
+export async function submitReportV2(
+  db: SupabaseClient,
+  input: {
+    targetUserId: string | null;
+    category: ReportCategory;
+    details: string;
+    contextType: string | null;
+    contextId: string | null;
+    evidence: Record<string, unknown> | null;
+  }
+): Promise<boolean> {
+  const res = await db.rpc("submit_report_v2", {
+    p_target_user: input.targetUserId,
+    p_category: input.category,
+    p_details: input.details,
+    p_context_type: input.contextType,
+    p_context_id: input.contextId,
+    p_evidence: input.evidence,
+  });
+  if (!res.error) return true;
+  const { error } = await db.rpc("submit_report", {
+    target_user: input.targetUserId,
+    target_message_id: null,
+    reason: (input.details || input.category).slice(0, 500),
+  });
+  return !error;
+}
+
+/** Hesap yonetici tarafindan uygulamadan uzaklastirilmis mi (migration 0072).
+ * Sutun henuz yoksa / okunamazsa "hayir" sayilir. */
+export async function getBanState(db: SupabaseClient, userId: string): Promise<{ banned: boolean; reason: string | null }> {
+  const { data, error } = await db.from("profiles").select("banned_at,ban_reason").eq("id", userId).maybeSingle();
+  if (error || !data) return { banned: false, reason: null };
+  const row = data as { banned_at?: string | null; ban_reason?: string | null };
+  return { banned: Boolean(row.banned_at), reason: row.ban_reason || null };
+}

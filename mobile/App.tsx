@@ -1,4 +1,5 @@
-import { setIdentityToken } from "./src/services/connection";
+import ReportSheetHost from "./src/components/ReportSheet";
+import { setIdentityToken, onAccountBanned } from "./src/services/connection";
 import ConnectionBanner from "./src/components/ConnectionBanner";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, StyleSheet, View } from "react-native";
@@ -10,13 +11,13 @@ import { supabase } from "./src/services/supabase";
 import LoginScreen from "./src/screens/LoginScreen";
 import RootNavigator from "./src/navigation/RootNavigator";
 import CallEngineProvider from "./src/contexts/CallEngineContext";
-import CustomAlertHost from "./src/components/CustomAlert";
+import CustomAlertHost, { showAlert } from "./src/components/CustomAlert";
 import AppBackground from "./src/components/AppBackground";
 import SplashScreen from "./src/components/SplashScreen";
 import { getSocket } from "./src/services/socket";
 import { registerForPushNotifications } from "./src/services/notifications";
 import { syncHideLocationFromServer } from "./src/utils/locationSettings";
-import { loadStoredLanguage } from "./src/i18n";
+import i18n, { loadStoredLanguage } from "./src/i18n";
 import { loadAppearance } from "./src/utils/appearance";
 
 // Yazi buyuklugu / hareketi azalt tercihleri (bkz. utils/appearance.ts).
@@ -108,6 +109,16 @@ export default function App() {
     }
   }, [session?.access_token]);
 
+  // Yonetici hesabi uzaklastirdiysa sunucu kimligi reddeder: kullaniciya
+  // soyle ve oturumu kapat.
+  useEffect(() => {
+    return onAccountBanned(() => {
+      supabase.auth.signOut().catch(() => {});
+      // Uyari, giris ekrani (ve onun uyari penceresi) yerlestikten sonra gosterilir.
+      setTimeout(() => showAlert(i18n.t("report.bannedTitle"), i18n.t("report.bannedBody")), 900);
+    });
+  }, []);
+
   if (checkingSession) {
     return (
       <View style={{ flex: 1 }}>
@@ -159,6 +170,7 @@ export default function App() {
               <RootNavigator />
             </CallEngineProvider>
             <ConnectionBanner />
+            <ReportSheetHost />
             <CustomAlertHost />
             <StatusBar style="light" />
           </SafeAreaProvider>

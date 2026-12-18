@@ -1,3 +1,4 @@
+import { openReport } from "../components/ReportSheet";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
@@ -218,13 +219,7 @@ export default function DiscoverScreen({
   }
   function reportParticipant(target: ProfileOptionsTarget) {
     if (!target.userId) return;
-    getSocket().emit(
-      "report:submit",
-      { targetUserId: target.userId, reason: "Keşfet oda kartından bildirildi" },
-      (res: any) => {
-        if (res?.ok) showAlert(t("discover.reportedTitle"), t("discover.reportedBody"));
-      }
-    );
+    openReport({ targetUserId: target.userId, targetName: target.name, contextType: "profile", successBody: t("discover.reportedBody") });
   }
 
   function joinByCode(code: string) {

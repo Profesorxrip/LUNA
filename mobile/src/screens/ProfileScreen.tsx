@@ -31,6 +31,7 @@ import {
   Activity,
   RadioTower,
   Trash,
+  TriangleAlert,
 } from "lucide-react-native";
 import { supabase } from "../services/supabase";
 import { unregisterPushTokenForSignOut } from "../services/notifications";
@@ -73,6 +74,8 @@ interface Props {
   onOpenTerms: () => void;
   onOpenNotifications: () => void;
   onOpenStats: () => void;
+  /** Sadece yonetici hesabinda gorunen "Sikayet Yonetimi" satiri icin. */
+  onOpenAdminReports?: () => void;
   onOpenBackgroundInfo: () => void;
 }
 
@@ -101,6 +104,7 @@ export default function ProfileScreen({
   onOpenTerms,
   onOpenNotifications,
   onOpenStats,
+  onOpenAdminReports,
   onOpenBackgroundInfo,
 }: Props) {
   const { t, i18n } = useTranslation();
@@ -117,6 +121,7 @@ export default function ProfileScreen({
 
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [name, setName] = useState("Kullanici");
+  const [isAdmin, setIsAdmin] = useState(false);
   // supabase/migrations/0018_is_premium.sql - su an herkeste false (henuz
   // gercek bir satin alma akisi yok, bkz. PremiumScreen.tsx).
   const [isPremium, setIsPremium] = useState(false);
@@ -156,6 +161,13 @@ export default function ProfileScreen({
         .eq("id", userId)
         .maybeSingle()
         .then(({ data: profile }) => {
+          // Yonetici mi (sutun migration 0072 ile gelir; yoksa sessizce gecilir).
+          supabase
+            .from("profiles")
+            .select("is_admin")
+            .eq("id", userId)
+            .maybeSingle()
+            .then(({ data: adminRow }) => setIsAdmin((adminRow as { is_admin?: boolean } | null)?.is_admin === true));
           if (!profile) return;
           if (profile.name) setName(profile.name);
           if (profile.handle) setHandle(profile.handle);
@@ -537,6 +549,9 @@ export default function ProfileScreen({
         <ChevronRow icon={<LockClosedIcon size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.privacyTitle")} onPress={onOpenPrivacy} />
         <ChevronRow icon={<Bell size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.notificationsTitle")} onPress={onOpenNotifications} />
         <ChevronRow icon={<ChartBar size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.statsTitle")} onPress={onOpenStats} />
+        {isAdmin && onOpenAdminReports && (
+          <ChevronRow icon={<TriangleAlert size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("admin.menuRow")} onPress={onOpenAdminReports} />
+        )}
         <ChevronRow icon={<Eraser size={30} color={ROW_ICON_COLOR} strokeWidth={2} />} title={t("profile.clearCacheTitle")} onPress={handleClearCache} />
         <GradientDivider />
 
