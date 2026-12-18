@@ -366,7 +366,9 @@
     "cameraModePhoto": "Wêne",
     "cameraModeVideo": "Vîdyo",
     "callNoAnswerTitle": "Bersiv neda",
-    "callNoAnswerBody": "Bang nehat vekirin. Tu dikarî paşê dîsa biceribînî."
+    "callNoAnswerBody": "Bang nehat vekirin. Tu dikarî paşê dîsa biceribînî.",
+    "cannotMessageTitle": "Peyam nehat şandin",
+    "cannotMessageBody": "Ev kes niha ji te peyaman qebûl nake."
   },
   "userProfile": {
     "historySaveFailed": "Guhertin nehat tomarkirin, dîsa biceribîne.",

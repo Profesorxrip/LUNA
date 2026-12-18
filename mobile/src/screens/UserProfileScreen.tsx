@@ -1911,7 +1911,10 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             <TouchableOpacity
               style={styles.pillOutlineButton}
               onPress={() =>
-                friendStatus === "friends" && onOpenDM
+                // Arkadas olmasak da sohbet acilir: mesaj atilip atilamayacagina
+                // karsi tarafin "Kimler Mesaj Atabilir" ayari karar verir
+                // (veritabani kurali) - izin yoksa DMScreen uyarir.
+                onOpenDM
                   ? onOpenDM({ userId: peerUserId, name, handle })
                   : placeholder(t("userProfile.message"))
               }

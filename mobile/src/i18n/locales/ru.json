@@ -366,7 +366,9 @@
     "cameraModePhoto": "Фото",
     "cameraModeVideo": "Видео",
     "callNoAnswerTitle": "Нет ответа",
-    "callNoAnswerBody": "На звонок не ответили. Попробуй позже."
+    "callNoAnswerBody": "На звонок не ответили. Попробуй позже.",
+    "cannotMessageTitle": "Сообщение не отправлено",
+    "cannotMessageBody": "Этот человек сейчас не принимает от тебя сообщения."
   },
   "userProfile": {
     "historySaveFailed": "Не удалось сохранить изменение, попробуй ещё раз.",

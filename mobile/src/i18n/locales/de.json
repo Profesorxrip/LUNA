@@ -366,7 +366,9 @@
     "cameraModePhoto": "Foto",
     "cameraModeVideo": "Video",
     "callNoAnswerTitle": "Keine Antwort",
-    "callNoAnswerBody": "Der Anruf wurde nicht angenommen. Versuch es später noch einmal."
+    "callNoAnswerBody": "Der Anruf wurde nicht angenommen. Versuch es später noch einmal.",
+    "cannotMessageTitle": "Nachricht nicht gesendet",
+    "cannotMessageBody": "Diese Person nimmt gerade keine Nachrichten von dir an."
   },
   "userProfile": {
     "historySaveFailed": "Änderung konnte nicht gespeichert werden, versuche es erneut.",

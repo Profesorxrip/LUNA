@@ -1251,7 +1251,15 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     }
     const replyTo = replyingTo;
     socket.emit("dm:send", { toUserId: peer.userId, text, replyTo }, (res: any) => {
-      if (res?.ok) setMessages((prev) => [...prev, res.message]);
+      if (res?.ok) {
+        setMessages((prev) => [...prev, res.message]);
+        return;
+      }
+      // Gonderilemedi (orn. karsi taraf sadece arkadaslarindan mesaj kabul
+      // ediyor ya da beni engellemis): sessizce kaybolmasin - nedenini soyle
+      // ve yazilan metni geri koy.
+      showAlert(t("dm.cannotMessageTitle"), res?.error === "blocked" ? t("dm.cannotMessageBody") : t("dm.genericSendErrorBody"));
+      setInput((current) => (current ? current : text));
     });
     setInput("");
     setReplyingTo(null);

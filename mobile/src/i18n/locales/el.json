@@ -366,7 +366,9 @@
     "cameraModePhoto": "Φωτογραφία",
     "cameraModeVideo": "Βίντεο",
     "callNoAnswerTitle": "Καμία απάντηση",
-    "callNoAnswerBody": "Η κλήση δεν απαντήθηκε. Δοκίμασε ξανά αργότερα."
+    "callNoAnswerBody": "Η κλήση δεν απαντήθηκε. Δοκίμασε ξανά αργότερα.",
+    "cannotMessageTitle": "Το μήνυμα δεν στάλθηκε",
+    "cannotMessageBody": "Αυτό το άτομο δεν δέχεται μηνύματα από εσένα αυτή τη στιγμή."
   },
   "userProfile": {
     "historySaveFailed": "Δεν ήταν δυνατή η αποθήκευση της αλλαγής, δοκίμασε ξανά.",

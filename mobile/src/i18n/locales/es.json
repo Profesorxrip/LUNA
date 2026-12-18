@@ -366,7 +366,9 @@
     "cameraModePhoto": "Foto",
     "cameraModeVideo": "Video",
     "callNoAnswerTitle": "Sin respuesta",
-    "callNoAnswerBody": "La llamada no fue contestada. Puedes intentarlo más tarde."
+    "callNoAnswerBody": "La llamada no fue contestada. Puedes intentarlo más tarde.",
+    "cannotMessageTitle": "Mensaje no enviado",
+    "cannotMessageBody": "Esta persona no acepta mensajes tuyos en este momento."
   },
   "userProfile": {
     "historySaveFailed": "No se pudo guardar el cambio, inténtalo de nuevo.",

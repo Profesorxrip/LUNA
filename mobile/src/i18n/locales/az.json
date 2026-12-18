@@ -366,7 +366,9 @@
     "cameraModePhoto": "Foto",
     "cameraModeVideo": "Video",
     "callNoAnswerTitle": "Cavab vermədi",
-    "callNoAnswerBody": "Zəng açılmadı. Sonra yenidən cəhd edə bilərsən."
+    "callNoAnswerBody": "Zəng açılmadı. Sonra yenidən cəhd edə bilərsən.",
+    "cannotMessageTitle": "Mesaj göndərilmədi",
+    "cannotMessageBody": "Bu şəxs hazırda səndən mesaj qəbul etmir."
   },
   "userProfile": {
     "historySaveFailed": "Dəyişiklik yadda saxlanılmadı, yenidən cəhd et.",

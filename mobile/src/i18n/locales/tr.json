@@ -366,7 +366,9 @@
     "cameraModePhoto": "Fotoğraf",
     "cameraModeVideo": "Video",
     "callNoAnswerTitle": "Cevap vermedi",
-    "callNoAnswerBody": "Arama açılmadı. Daha sonra tekrar deneyebilirsin."
+    "callNoAnswerBody": "Arama açılmadı. Daha sonra tekrar deneyebilirsin.",
+    "cannotMessageTitle": "Mesaj gönderilemedi",
+    "cannotMessageBody": "Bu kişi şu an senden mesaj kabul etmiyor."
   },
   "userProfile": {
     "historySaveFailed": "Değişiklik kaydedilemedi, tekrar dene.",

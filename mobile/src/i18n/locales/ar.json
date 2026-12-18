@@ -366,7 +366,9 @@
     "cameraModePhoto": "صورة",
     "cameraModeVideo": "فيديو",
     "callNoAnswerTitle": "لا يوجد رد",
-    "callNoAnswerBody": "لم يتم الرد على المكالمة. يمكنك المحاولة لاحقًا."
+    "callNoAnswerBody": "لم يتم الرد على المكالمة. يمكنك المحاولة لاحقًا.",
+    "cannotMessageTitle": "لم يتم إرسال الرسالة",
+    "cannotMessageBody": "هذا الشخص لا يقبل رسائل منك حاليًا."
   },
   "userProfile": {
     "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",
