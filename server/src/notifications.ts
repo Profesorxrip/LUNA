@@ -1,4 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
+import { adminDb, clientOwner } from "./supabase";
 
 export type PushPlatform = "ios" | "android" | "web";
 
@@ -18,6 +19,18 @@ export type NotifyCategory = "friendRequests" | "roomInvites" | "postActivity" |
 /** Hedef kullanicinin push token'larini getirir - sadece cagiran ile
  * gercek bir iliskisi varsa (bkz. migration'daki get_push_tokens_for_user). */
 async function tokensFor(db: SupabaseClient, targetUserId: string, category: NotifyCategory): Promise<string[]> {
+  // Sunucunun gizli anahtari tanimliysa anahtarlar SADECE onunla okunur
+  // (kullanicinin oturumu bu bilgiye hic dokunmaz - bkz. migration 0069).
+  const admin = adminDb();
+  const senderId = clientOwner(db);
+  if (admin && senderId) {
+    const adminRes = await admin.rpc("get_push_tokens_for_notification_admin", {
+      p_sender: senderId,
+      target: targetUserId,
+      p_category: category,
+    });
+    if (!adminRes.error) return (adminRes.data as string[]) || [];
+  }
   const res = await db.rpc("get_push_tokens_for_notification", { target: targetUserId, p_category: category });
   if (!res.error) return (res.data as string[]) || [];
   // Migration 0060 henuz uygulanmadiysa eski fonksiyona dus.

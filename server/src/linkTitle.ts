@@ -1,3 +1,5 @@
+import { safeFetch } from "./safeFetch";
+
 // "Web" ile girilip dogrudan bir .mp4/.m3u8 dosyasi OLMAYAN (yani "external"
 // turunde kalan) genel sayfa linkleri icin - oda/kart ismi olarak alan adi
 // yerine sayfanin KENDI gercek basligini (og:title/<title>) kullanabilmek
@@ -65,11 +67,15 @@ export async function fetchLinkTitle(rawUrl: string): Promise<string | null> {
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
 
   try {
-    const res = await fetch(url.toString(), {
-      signal: AbortSignal.timeout(TITLE_FETCH_TIMEOUT_MS),
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; LUNAbot/1.0; +link-preview)" },
+    // Ic aga giden adresler ve denetimsiz yonlendirmeler reddedilir (bkz. safeFetch.ts).
+    const res = await safeFetch(url.toString(), TITLE_FETCH_TIMEOUT_MS, {
+      "User-Agent": "Mozilla/5.0 (compatible; LUNAbot/1.0; +link-preview)",
     });
-    if (!res.ok || !res.body) return null;
+    if (!res) return null;
+    if (!res.ok || !res.body) {
+      res.body?.cancel().catch(() => {});
+      return null;
+    }
     const contentType = res.headers.get("content-type") || "";
     if (!contentType.includes("text/html")) return null;
 

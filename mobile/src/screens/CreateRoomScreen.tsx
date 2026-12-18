@@ -26,9 +26,14 @@ export default function CreateRoomScreen({ onRoomCreated, onPlatformScreenChange
   const { setBannerSuppressedByScreen } = useCallEngineContext();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      const email = data.user?.email;
-      if (email) setHostName(email.split("@")[0]);
+    // Oda sahibi ismi PROFILDEN okunur - eskiden e-postanin bas kismi
+    // kullaniliyordu (e-posta adresinin bir parcasi odadakilere gorunuyordu).
+    supabase.auth.getUser().then(async ({ data }) => {
+      const userId = data.user?.id;
+      if (!userId) return;
+      const { data: profile } = await supabase.from("profiles").select("name").eq("id", userId).maybeSingle();
+      const profileName = typeof profile?.name === "string" ? profile.name.trim() : "";
+      if (profileName) setHostName(profileName);
     });
   }, []);
 

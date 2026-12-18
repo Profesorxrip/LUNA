@@ -1,3 +1,4 @@
+import { readMyPrivateColumn } from "./privateSettings";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../services/supabase";
 
@@ -30,7 +31,7 @@ async function myUserId(): Promise<string | null> {
 export async function loadNotificationPrefsFromServer(): Promise<Partial<Record<NotificationCategory, boolean>> | null> {
   const uid = await myUserId();
   if (!uid) return null;
-  const { data, error } = await supabase.from("profiles").select("notification_prefs").eq("id", uid).maybeSingle();
+  const { data, error } = await readMyPrivateColumn(uid, "notification_prefs");
   if (error || !data) return null;
   const prefs = (data.notification_prefs || {}) as Record<string, unknown>;
   const result: Partial<Record<NotificationCategory, boolean>> = {};
@@ -48,7 +49,7 @@ export async function loadNotificationPrefsFromServer(): Promise<Partial<Record<
 export async function setNotificationCategoryEnabled(category: NotificationCategory, enabled: boolean): Promise<boolean> {
   const uid = await myUserId();
   if (!uid) return false;
-  const { data, error: readError } = await supabase.from("profiles").select("notification_prefs").eq("id", uid).maybeSingle();
+  const { data, error: readError } = await readMyPrivateColumn(uid, "notification_prefs");
   if (readError) return false;
   const prefs = { ...((data?.notification_prefs as Record<string, boolean>) || {}), [category]: enabled };
   const { error } = await supabase.from("profiles").update({ notification_prefs: prefs }).eq("id", uid);
@@ -81,7 +82,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 export async function loadQuietHours(): Promise<QuietHours | null> {
   const uid = await myUserId();
   if (!uid) return null;
-  const { data, error } = await supabase.from("profiles").select("notification_prefs").eq("id", uid).maybeSingle();
+  const { data, error } = await readMyPrivateColumn(uid, "notification_prefs");
   if (error || !data) return null;
   const raw = ((data.notification_prefs || {}) as Record<string, any>).quietHours;
   if (!raw || typeof raw !== "object") return DEFAULT_QUIET_HOURS;
@@ -95,7 +96,7 @@ export async function loadQuietHours(): Promise<QuietHours | null> {
 export async function saveQuietHours(next: QuietHours): Promise<boolean> {
   const uid = await myUserId();
   if (!uid) return false;
-  const { data, error: readError } = await supabase.from("profiles").select("notification_prefs").eq("id", uid).maybeSingle();
+  const { data, error: readError } = await readMyPrivateColumn(uid, "notification_prefs");
   if (readError) return false;
   const prefs = { ...((data?.notification_prefs as Record<string, unknown>) || {}), quietHours: { ...next, tz: deviceTimeZone() } };
   const { error } = await supabase.from("profiles").update({ notification_prefs: prefs }).eq("id", uid);

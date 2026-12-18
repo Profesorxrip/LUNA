@@ -1,3 +1,5 @@
+import { readMyPrivateColumn } from "../utils/privateSettings";
+import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
@@ -486,12 +488,29 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       supabase
         .from("profiles")
         .select(
-          "name,handle,bio,avatar_url,country,created_at,stat_visibility,bio_visible,posts_visibility,tagged_visibility,history_visibility,liked_visibility,banner_url,profile_location,birthday,is_premium"
+          "name,handle,bio,avatar_url,country,created_at,stat_visibility,bio_visible,posts_visibility,tagged_visibility,history_visibility,liked_visibility,banner_url,profile_location,is_premium"
         )
         .eq("id", userId)
         .maybeSingle()
-        .then(({ data: profile, error }) => {
+        .then(async ({ data: publicRow, error }) => {
           if (error) return;
+          // Dogum gunu ozel bir alan (baskalari tablodan okuyamaz) - sahibi
+          // ayri, guvenli yoldan okur.
+          const birthdayRes = await readMyPrivateColumn(userId, "birthday");
+          if (birthdayRes.error) return;
+          const profile = publicRow
+            ? { ...publicRow, birthday: (birthdayRes.data?.birthday as string | null) ?? null }
+            : null;
+          // Dogum gununu kimin gorecegi secimi (sutun henuz yoksa sessizce gecilir).
+          supabase
+            .from("profiles")
+            .select("birthday_visibility")
+            .eq("id", userId)
+            .maybeSingle()
+            .then(({ data: vis }) => {
+              const v = (vis as { birthday_visibility?: string } | null)?.birthday_visibility;
+              if (v === "public" || v === "private" || v === "friends") setBirthdayVisibility(v);
+            });
           savedRequiredRef.current = {
             name: profile?.name || "",
             handle: profile?.handle || "",
@@ -1254,7 +1273,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   async function uploadComposerImage(uri: string, type: "image" | "video" = "image", mimeType?: string | null): Promise<string> {
     const arrayBuffer = await uriToArrayBuffer(uri);
     const { ext, contentType } = postMediaFileInfo(uri, type, mimeType);
-    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
     const path = `${myUserId}/${fileName}`;
     const { error: uploadError } = await supabase.storage.from("post-images").upload(path, arrayBuffer, { contentType });
     if (uploadError) throw uploadError;
@@ -2837,9 +2856,18 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                       <TouchableOpacity
                         key={opt.key}
                         style={[styles.visibilityMenuRow, birthdayVisibility === opt.key && styles.visibilityMenuRowActive]}
-                        onPress={() => {
+                        onPress={async () => {
+                          const previous = birthdayVisibility;
                           setBirthdayVisibility(opt.key);
                           setBirthdayVisibilityMenuOpen(false);
+                          if (!myUserId || opt.key === previous) return;
+                          // Secim artik KAYDEDILIYOR - eskiden sadece ekranda
+                          // degisiyor, dogum gunu herkese gorunmeye devam ediyordu.
+                          const { error } = await supabase
+                            .from("profiles")
+                            .update({ birthday_visibility: opt.key })
+                            .eq("id", myUserId);
+                          if (error) setBirthdayVisibility(previous);
                         }}
                       >
                         <View style={{ marginTop: opt.iconOffset }}>

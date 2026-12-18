@@ -139,7 +139,7 @@ export interface PublicProfile {
 }
 
 const PUBLIC_PROFILE_COLUMNS =
-  "id,name,handle,avatar_url,bio,country,created_at,stat_visibility,gallery_visible,videos_visible,bio_visible,stats_visible,posts_visible,posts_visibility,tagged_visibility,history_visibility,liked_visibility,banner_text,banner_url,profile_location,birthday,default_auto_translate,is_premium";
+  "id,name,handle,avatar_url,bio,country,created_at,stat_visibility,gallery_visible,videos_visible,bio_visible,stats_visible,posts_visible,posts_visibility,tagged_visibility,history_visibility,liked_visibility,banner_text,banner_url,profile_location,default_auto_translate,is_premium";
 
 function rowToPublicProfile(row: any): PublicProfile {
   return {
@@ -175,7 +175,17 @@ function rowToPublicProfile(row: any): PublicProfile {
 export async function getPublicProfile(db: SupabaseClient, userId: string): Promise<PublicProfile | null> {
   const { data } = await db.from("profiles").select(PUBLIC_PROFILE_COLUMNS).eq("id", userId).maybeSingle();
   if (!data) return null;
-  return rowToPublicProfile(data);
+  const profile = rowToPublicProfile(data);
+  // Dogum gunu sahibinin sectigi gorunurluge (Genel / Arkadaslar / Sadece
+  // ben) gore doner - bkz. migration 0071. Migration henuz yoksa eski yol.
+  const res = await db.rpc("get_profile_birthday", { target: userId });
+  if (!res.error) {
+    profile.birthday = (res.data as string | null) || null;
+  } else {
+    const { data: old } = await db.from("profiles").select("birthday").eq("id", userId).maybeSingle();
+    profile.birthday = (old as { birthday?: string | null } | null)?.birthday || null;
+  }
+  return profile;
 }
 
 // Oda onizleme ekraninda katilimci listesini (gercek isim/handle/avatar/ulke
@@ -207,9 +217,37 @@ export async function ensureCountry(db: SupabaseClient, userId: string, ip: stri
 // kullanicilar icin cagrilir (bkz. index.ts user:identify) - gizli olanlarda
 // hic calistirilmaz, il hep null kalir.
 export async function ensureCity(db: SupabaseClient, userId: string, ip: string, lookup: (ip: string) => Promise<string | null>): Promise<string | null> {
-  const { data } = await db.from("profiles").select("city").eq("id", userId).maybeSingle();
-  if (data?.city) return data.city;
+  const priv = await getMyPrivateSettings(db, userId);
+  if (priv.city) return priv.city;
   const city = await lookup(ip);
   if (city) await db.from("profiles").update({ city }).eq("id", userId);
   return city;
+}
+
+export interface PrivateSettings {
+  city: string | null;
+  notification_prefs: Record<string, unknown> | null;
+  room_defaults: Record<string, unknown> | null;
+}
+
+/** Kullanicinin KENDI ozel ayarlari (il, bildirim tercihleri, oda
+ * varsayilanlari). Bu sutunlar migration 0069'dan sonra tablodan dogrudan
+ * okunamaz (herkes herkesinkini okuyabiliyordu) - sahibi bu fonksiyonla
+ * okur. Migration henuz uygulanmadiysa eski yola (dogrudan okuma) duser. */
+export async function getMyPrivateSettings(db: SupabaseClient, userId: string): Promise<PrivateSettings> {
+  const empty: PrivateSettings = { city: null, notification_prefs: null, room_defaults: null };
+  const res = await db.rpc("get_my_private_settings");
+  if (!res.error) return { ...empty, ...((res.data as Partial<PrivateSettings> | null) || {}) };
+  const { data } = await db.from("profiles").select("city,notification_prefs,room_defaults").eq("id", userId).maybeSingle();
+  if (data) return { ...empty, ...(data as Partial<PrivateSettings>) };
+  // room_defaults sutunu (0063) henuz yoksa en azindan ili oku.
+  const { data: cityOnly } = await db.from("profiles").select("city").eq("id", userId).maybeSingle();
+  return { ...empty, city: (cityOnly as { city?: string | null } | null)?.city ?? null };
+}
+
+/** Profildeki kayitli isim - yoksa null. */
+export async function getProfileName(db: SupabaseClient, userId: string): Promise<string | null> {
+  const { data } = await db.from("profiles").select("name").eq("id", userId).maybeSingle();
+  const name = (data as { name?: string | null } | null)?.name;
+  return typeof name === "string" && name.trim() ? name.trim() : null;
 }

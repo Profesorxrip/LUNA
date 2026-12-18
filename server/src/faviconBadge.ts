@@ -1,5 +1,6 @@
 import { Jimp } from "jimp";
 import { decodeIco, isIco } from "icojs";
+import { safeFetchBuffer } from "./safeFetch";
 
 // "Web" ile girilip EXTERNAL_PLATFORMS'taki markali platformlardan hicbiriyle
 // eslesmeyen genel siteler icin - sitenin KENDI favicon'unu ceker ve
@@ -129,14 +130,14 @@ function candidateUrls(domain: string): string[] {
 }
 
 const FETCH_TIMEOUT_MS = 4000;
+// Bir site ikonu icin fazlasiyla yeterli - dev dosya bellegi dolduramasin.
+const MAX_ICON_BYTES = 2_000_000;
 
 async function tryFetchImage(url: string): Promise<Buffer | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-    if (!res.ok) return null;
-    const arrayBuf = await res.arrayBuffer();
-    if (arrayBuf.byteLength < 16) return null; // bos/anlamsiz yanit
-    return Buffer.from(arrayBuf);
+    const buf = await safeFetchBuffer(url, MAX_ICON_BYTES, FETCH_TIMEOUT_MS);
+    if (!buf || buf.byteLength < 16) return null; // bos/anlamsiz yanit
+    return buf;
   } catch {
     return null;
   }

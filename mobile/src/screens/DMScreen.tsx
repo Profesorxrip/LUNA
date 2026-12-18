@@ -1,3 +1,4 @@
+import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
@@ -1430,7 +1431,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         const arrayBuffer = await uriToArrayBuffer(uri);
         const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg";
         const contentType = ext === "png" ? "image/png" : "image/jpeg";
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
         const path = `${myUserId}/${fileName}`;
         await uploadWithProgress("chat-media", path, arrayBuffer, contentType, (pct) => {
           setUploadProgress(Math.round(((i + pct / 100) / total) * 100));
@@ -1504,7 +1505,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       const arrayBuffer = await uriToArrayBuffer(uri);
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "mp4";
       const contentType = mimeType || (ext === "mov" ? "video/quicktime" : "video/mp4");
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
       const path = `${myUserId}/${fileName}`;
       await uploadWithProgress("chat-media", path, arrayBuffer, contentType, (pct) => setVideoUploadProgress(pct));
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
@@ -1670,7 +1671,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       for (const asset of filesToSend) {
         const arrayBuffer = await uriToArrayBuffer(asset.uri);
         const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-        const path = `${myUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
         await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", () => {});
         const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
         await new Promise<void>((resolve) => {
@@ -1741,7 +1742,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       for (const asset of filesToSend) {
         const arrayBuffer = await uriToArrayBuffer(asset.uri);
         const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-        const path = `${myUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
         await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", () => {});
         const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
         await new Promise<void>((resolve) => {
@@ -1791,7 +1792,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     try {
       const arrayBuffer = await uriToArrayBuffer(asset.uri);
       const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-      const path = `${myUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
       await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", setFileUploadProgress);
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       socket.emit(
@@ -1872,7 +1873,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     setSendingVoice(true);
     try {
       const arrayBuffer = await uriToArrayBuffer(uri);
-      const path = `${myUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.m4a`;
+      const path = `${myUserId}/${Date.now()}-${randomFileToken()}.m4a`;
       await uploadWithProgress("chat-media", path, arrayBuffer, "audio/m4a", () => {});
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       socket.emit(
@@ -1951,7 +1952,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     try {
       const arrayBuffer = await uriToArrayBuffer(uri);
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "png";
-      const path = `${myUserId}/${Date.now()}-sticker-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const path = `${myUserId}/${Date.now()}-sticker-${randomFileToken()}.${ext}`;
       await uploadWithProgress("chat-media", path, arrayBuffer, ext === "png" ? "image/png" : "image/jpeg", () => {});
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       const next = await addCustomSticker(publicUrlData.publicUrl);
@@ -1997,7 +1998,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     try {
       const arrayBuffer = await uriToArrayBuffer(uri);
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "gif";
-      const path = `${myUserId}/${Date.now()}-gif-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const path = `${myUserId}/${Date.now()}-gif-${randomFileToken()}.${ext}`;
       await uploadWithProgress("chat-media", path, arrayBuffer, "image/gif", () => {});
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       const next = await addCustomGif(publicUrlData.publicUrl);
@@ -2148,7 +2149,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         }
         const arrayBuffer = await uriToArrayBuffer(uri);
         const ext = uri.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${myUserId}/${Date.now()}-poll-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const path = `${myUserId}/${Date.now()}-poll-${randomFileToken()}.${ext}`;
         await uploadWithProgress("chat-media", path, arrayBuffer, "image/jpeg", () => {});
         const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
         uploadedImages.push(publicUrlData.publicUrl);

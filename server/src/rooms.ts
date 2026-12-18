@@ -160,6 +160,11 @@ export interface Room {
   // ederse yasak kalkar (bkz. index.ts "room:invite"). Oda hafizada
   // yasadigi icin oda kapaninca liste de kendiliginden silinir.
   bannedUserIds: Set<string>;
+  // Lider/moderatorun verdigi cezalar HESABA baglidir: kisi odadan cikip
+  // tekrar girince (yeni socket) "sohbete yazma" ve "mikrofon" cezasi
+  // kendiliginden silinmesin diye userId ile de tutulur (bkz. joinRoom).
+  chatBannedUserIds: Set<string>;
+  mutedUserIds: Set<string>;
   // Oda sohbetinde bir mesaja eklenen tepkiler - mesajlar gibi kalici degil,
   // sadece oda hafizadayken yasiyor (messageId -> socketId -> o kisinin
   // FARKLI emojilerle verdigi tepkiler, en fazla MAX_REACTIONS_PER_USER tane -
@@ -275,6 +280,8 @@ export function createRoom(
     createdAtMs: Date.now(),
     bufferingSocketIds: new Set(),
     bannedUserIds: new Set(),
+    chatBannedUserIds: new Set(),
+    mutedUserIds: new Set(),
     messageReactions: new Map(),
     messagePollVotes: new Map(),
     isAdult: isAdult ?? false,
@@ -506,7 +513,8 @@ export function joinRoom(
     socketId,
     name,
     isHost: false,
-    muted: false,
+    muted: Boolean(userId) && room.mutedUserIds.has(userId as string),
+    chatBanned: Boolean(userId) && room.chatBannedUserIds.has(userId as string),
     userId: userId ?? null,
     avatarUrl: avatarUrl ?? null,
     handle: handle ?? null,
@@ -908,6 +916,10 @@ export function setParticipantMuted(room: Room, requesterId: string, targetSocke
   const participant = room.participants.get(targetSocketId);
   if (!participant || participant.muted === muted) return false;
   participant.muted = muted;
+  if (participant.userId) {
+    if (muted) room.mutedUserIds.add(participant.userId);
+    else room.mutedUserIds.delete(participant.userId);
+  }
   return true;
 }
 
@@ -921,6 +933,10 @@ export function setChatBanned(room: Room, requesterId: string, targetSocketId: s
   const participant = room.participants.get(targetSocketId);
   if (!participant || participant.chatBanned === banned) return false;
   participant.chatBanned = banned;
+  if (participant.userId) {
+    if (banned) room.chatBannedUserIds.add(participant.userId);
+    else room.chatBannedUserIds.delete(participant.userId);
+  }
   return true;
 }
 

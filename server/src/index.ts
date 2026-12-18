@@ -143,6 +143,8 @@ import {
 } from "./group";
 import {
   setUserName,
+  getMyPrivateSettings,
+  getProfileName,
   getFriendStatus,
   sendRequest,
   cancelRequest,
@@ -158,7 +160,7 @@ import {
   ensureCountry,
   ensureCity,
 } from "./social";
-import { verifyAccessToken, clientForUser, isSupabaseConfigured, publicReadClient } from "./supabase";
+import { verifyAccessToken, clientForUser, isSupabaseConfigured, publicReadClient, rememberClientOwner } from "./supabase";
 import { renderProfileLinkPage } from "./profileLinkPage";
 import { lookupCountry, lookupCity, clientIpFromHandshake } from "./geoip";
 import { submitReport } from "./moderation";
@@ -168,6 +170,14 @@ import { startCall, getCall, acceptCall, addMember, removeMember, endCallForUser
 import { isNonEmptyString, isOptionalString, isBoolean, isFiniteNumber, isOneOf } from "./validate";
 import { translateToLanguages } from "./translate";
 import { isImageAdult, warmUpNsfwModel } from "./nsfwDetector";
+import { safeFetchBuffer } from "./safeFetch";
+
+// Sohbete gonderilen bir fotografin +18 denetimi icin indirilecegi en buyuk boyut.
+const MAX_CHAT_IMAGE_BYTES = 15_000_000;
+
+// "Verilerimi indir" icin profil satirinin tablodan dogrudan okunabilen sutunlari.
+const EXPORT_PROFILE_COLUMNS =
+  "id,name,handle,avatar_url,bio,country,created_at,stat_visibility,bio_visible,posts_visibility,tagged_visibility,history_visibility,liked_visibility,banner_text,banner_url,profile_location,default_auto_translate,default_reaction_emoji,invite_restriction,message_restriction,call_restriction,read_receipts,hide_adult_content,hide_location,is_premium";
 
 const SOURCE_TYPES = ["youtube", "hls", "mp4", "external"] as const;
 // Herkes AYNI mesaja en fazla bu kadar FARKLI emojiyle tepki verebilir
@@ -614,6 +624,15 @@ function makeRateLimiter() {
   };
 }
 
+// Son guvenlik agi: bir yerde yakalanmamis bir hata olursa sunucu KAPANMASIN
+// (kapanirsa tum odalar ve aramalar duser) - hata kaydedilip devam edilir.
+process.on("unhandledRejection", (reason) => {
+  console.error("[sunucu] yakalanmamis promise hatasi:", reason);
+});
+process.on("uncaughtException", (err) => {
+  console.error("[sunucu] yakalanmamis hata:", err);
+});
+
 io.on("connection", (socket: Socket) => {
   let currentRoomCode: string | null = null;
   // Bu socket su an hangi odanin SESLI SOHBETINE bagli (bkz. "voice:join").
@@ -635,6 +654,46 @@ io.on("connection", (socket: Socket) => {
   let myHideAdultContent = true;
   let myLanguage = "tr";
   const allow = makeRateLimiter();
+
+  // GUVENLIK AGI: bu baglantidaki TUM olay isleyicileri buradan gecer.
+  // 1) Bozuk/eksik bir istek (orn. veri hic gonderilmeden cagirmak, "ack"
+  //    yerine fonksiyon olmayan bir sey yollamak) isleyicide hata firlatirsa
+  //    eskiden TUM sunucu cokuyordu (giris yapmamis biri bile yapabiliyordu).
+  //    Artik hata burada yakalanir, sadece o istek basarisiz olur.
+  // 2) Odadan atilan (ya da odasi kapanan) kisinin baglantisi hala o odayi
+  //    "icinde" saniyordu; atilan kisi yazmaya devam edebiliyordu. Her
+  //    istekten once uyelik kontrol edilir, uye degilse oda baglantisi ve
+  //    sesli sohbet uyeligi dusurulur.
+  const rawOn = socket.on.bind(socket) as (event: string, handler: (...args: any[]) => any) => Socket;
+  (socket as any).on = (event: string, handler: (...args: any[]) => any) =>
+    rawOn(event, (...args: any[]) => {
+      const last = args[args.length - 1];
+      const fail = () => {
+        if (typeof last !== "function") return;
+        try {
+          last({ ok: false, error: "Gecersiz istek." });
+        } catch {
+          // istemci cevabi alamadi - yapacak bir sey yok
+        }
+      };
+      try {
+        if (currentRoomCode && !getRoom(currentRoomCode)?.participants.has(socket.id)) {
+          socket.leave(currentRoomCode);
+          currentRoomCode = null;
+          voiceLeave();
+        }
+        const result = handler(...args);
+        if (result && typeof result.then === "function") {
+          result.catch((err: unknown) => {
+            console.error(`[socket] "${event}" isleyicisinde hata:`, err);
+            fail();
+          });
+        }
+      } catch (err) {
+        console.error(`[socket] "${event}" isleyicisinde hata:`, err);
+        fail();
+      }
+    });
 
   // Giris yapmamis (anonim) bir istemci de Discover'da "acik" odalari
   // gorebilmeli - bu yuzden HERKES (identify olsun olmasin) buraya kaydedilir.
@@ -689,11 +748,14 @@ io.on("connection", (socket: Socket) => {
     if (!user) return ack?.({ ok: false, error: "Gecersiz oturum." });
 
     myUserId = user.id;
-    myName = user.email ? user.email.split("@")[0] : "Kullanici";
     myDb = clientForUser(accessToken);
+    rememberClientOwner(myDb, myUserId);
+    // Isim PROFILDEN okunur. Eskiden her giriste e-postanin bas kismi isim
+    // olarak profile YAZILIYORDU: kullanicinin sectigi isim siliniyor ve
+    // e-posta adresinin bir parcasi herkese gorunuyordu.
+    myName = (await getProfileName(myDb, myUserId).catch(() => null)) || "Kullanici";
     connectionMeta.set(socket.id, { userId: myUserId, country: myCountry, city: myCity, db: myDb, hideAdultContent: myHideAdultContent, language: myLanguage });
     setOnline(myUserId, socket.id);
-    await setUserName(myDb, myUserId, myName);
     ack?.({ ok: true, userId: myUserId, name: myName });
 
     // Kayitli "Yetiskin Icerigini Gizle" tercihini yukle - kritik degil,
@@ -740,12 +802,14 @@ io.on("connection", (socket: Socket) => {
     // hic sorgulanmaz - "Yakindakiler" bu kullaniciyi hic yakalayamaz.
     myDb
       .from("profiles")
-      .select("hide_location, city")
+      .select("hide_location")
       .eq("id", myUserId)
       .maybeSingle()
-      .then(({ data }) => {
-        myHideLocation = data?.hide_location !== false; // varsayilan: gizli
+      .then(async ({ data: hideRow }) => {
+        myHideLocation = hideRow?.hide_location !== false; // varsayilan: gizli
         if (myHideLocation) return;
+        // Il ozel bir alan - sahibi get_my_private_settings ile okur (0069).
+        const data = await getMyPrivateSettings(myDb!, myUserId!).catch(() => null);
         if (data?.city) {
           myCity = data.city;
           const meta = connectionMeta.get(socket.id);
@@ -1504,9 +1568,8 @@ io.on("connection", (socket: Socket) => {
       if (!allow("dm:send", 30, 10_000)) return ack?.({ ok: false, error: "Cok hizli mesaj gonderiyorsun." });
       let isAdult = false;
       try {
-        const res = await fetch(mediaUrl, { signal: AbortSignal.timeout(10_000) });
-        const buffer = Buffer.from(await res.arrayBuffer());
-        isAdult = await isImageAdult(buffer);
+        const buffer = await safeFetchBuffer(mediaUrl, MAX_CHAT_IMAGE_BYTES, 10_000);
+        if (buffer) isAdult = await isImageAdult(buffer);
       } catch (err) {
         console.error("Grup fotografi indirilemedi, +18 tespiti atlaniyor:", err);
       }
@@ -2052,9 +2115,8 @@ io.on("connection", (socket: Socket) => {
       if (!allow("dm:send", 30, 10_000)) return ack?.({ ok: false, error: "Cok hizli mesaj gonderiyorsun." });
       let isAdult = false;
       try {
-        const res = await fetch(mediaUrl, { signal: AbortSignal.timeout(10_000) });
-        const buffer = Buffer.from(await res.arrayBuffer());
-        isAdult = await isImageAdult(buffer);
+        const buffer = await safeFetchBuffer(mediaUrl, MAX_CHAT_IMAGE_BYTES, 10_000);
+        if (buffer) isAdult = await isImageAdult(buffer);
       } catch (err) {
         console.error("DM fotografi indirilemedi, +18 tespiti atlaniyor:", err);
       }
@@ -2711,8 +2773,7 @@ io.on("connection", (socket: Socket) => {
       let roomDefaults: { privacy?: PrivacyLevel; playbackMode?: PlaybackMode; micOpenToAll?: boolean } | null = null;
       if (myUserId && myDb) {
         try {
-          const { data } = await myDb.from("profiles").select("room_defaults").eq("id", myUserId).maybeSingle();
-          const raw = (data as { room_defaults?: Record<string, unknown> } | null)?.room_defaults;
+          const raw = (await getMyPrivateSettings(myDb, myUserId)).room_defaults;
           if (raw && typeof raw === "object") {
             roomDefaults = {
               privacy: ["open", "nearby", "friends", "invite"].includes(raw.privacy as string) ? (raw.privacy as PrivacyLevel) : undefined,
@@ -3453,9 +3514,8 @@ io.on("connection", (socket: Socket) => {
     const fromAvatarUrl = participant?.avatarUrl ?? null;
     let isAdult = false;
     try {
-      const res = await fetch(mediaUrl, { signal: AbortSignal.timeout(10_000) });
-      const buffer = Buffer.from(await res.arrayBuffer());
-      isAdult = await isImageAdult(buffer);
+      const buffer = await safeFetchBuffer(mediaUrl, MAX_CHAT_IMAGE_BYTES, 10_000);
+      if (buffer) isAdult = await isImageAdult(buffer);
     } catch (err) {
       console.error("fotograf indirilemedi, +18 tespiti atlaniyor:", err);
     }
@@ -3800,6 +3860,13 @@ io.on("connection", (socket: Socket) => {
       // Atilan kisi artik bu odayi goremez (bkz. Room.bannedUserIds): eski
       // daveti silinir, oda listeleri (ayni hesabin tum cihazlari dahil)
       // hemen yenilenir.
+      // Sesli sohbetten de hemen dusur - yoksa atilan kisi konusmaya/
+      // dinlemeye devam ederdi.
+      const kickedVoice = voiceRooms.get(currentRoomCode);
+      if (kickedVoice?.delete(targetSocketId)) {
+        if (kickedVoice.size === 0) voiceRooms.delete(currentRoomCode);
+        for (const other of kickedVoice.keys()) io.to(other).emit("voice:peer-left", { socketId: targetSocketId });
+      }
       if (targetUserId) pendingInvites.get(targetUserId)?.delete(currentRoomCode);
       void broadcastRoomsList();
       // Rave'deki gibi: odadan atma sohbet akisinda ozel ikonlu bir sistem
@@ -3911,7 +3978,15 @@ io.on("connection", (socket: Socket) => {
     try {
       const [profile, posts, postVotes, gallery, dmMessages, groupMessages, groupMemberships, roomEvents, roomLikes, blocks, friendsA, friendsB, requestsOut, requestsIn] =
         await Promise.all([
-          db.from("profiles").select("*").eq("id", uid).maybeSingle().then((r) => r.data),
+          // Ozel sutunlar (il, bildirim tercihleri, oda varsayilanlari) tablodan
+          // dogrudan okunamadigi icin (0069) ayrica eklenir. "*" izin hatasi
+          // verirse herkese acik sutunlarla devam edilir.
+          (async () => {
+            let { data: row } = await db.from("profiles").select("*").eq("id", uid).maybeSingle();
+            if (!row) row = (await db.from("profiles").select(EXPORT_PROFILE_COLUMNS).eq("id", uid).maybeSingle()).data as any;
+            const priv = await getMyPrivateSettings(db, uid).catch(() => null);
+            return row || priv ? { ...(row || {}), ...(priv || {}) } : null;
+          })(),
           rows("posts", "user_id", "created_at"),
           rows("post_poll_votes", "user_id"),
           rows("gallery_photos", "user_id"),
@@ -4075,7 +4150,8 @@ io.on("connection", (socket: Socket) => {
     myVoiceRoom = null;
     const members = voiceRooms.get(code);
     if (!members) return;
-    members.delete(socket.id);
+    // Zaten cikarilmissak (orn. odadan atilinca) tekrar haber vermeye gerek yok.
+    if (!members.delete(socket.id)) return;
     if (members.size === 0) voiceRooms.delete(code);
     for (const other of members.keys()) io.to(other).emit("voice:peer-left", { socketId: socket.id });
   }

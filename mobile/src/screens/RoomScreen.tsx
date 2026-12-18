@@ -1,3 +1,4 @@
+import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   View,
@@ -1839,7 +1840,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         const arrayBuffer = await uriToArrayBuffer(img.uri);
         const ext = img.uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg";
         const contentType = ext === "png" ? "image/png" : "image/jpeg";
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
         const path = `${userId}/${fileName}`;
         const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, arrayBuffer, { contentType });
         if (uploadError) throw uploadError;
@@ -1966,7 +1967,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
         }
         const arrayBuffer = await uriToArrayBuffer(uri);
         const ext = uri.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${myUserId}/${Date.now()}-poll-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const path = `${myUserId}/${Date.now()}-poll-${randomFileToken()}.${ext}`;
         await uploadWithProgress("chat-media", path, arrayBuffer, "image/jpeg", () => {});
         const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
         uploadedImages.push(publicUrlData.publicUrl);
@@ -2082,7 +2083,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       for (const asset of filesToSend) {
         const arrayBuffer = await uriToArrayBuffer(asset.uri);
         const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-        const path = `${myUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
         await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", () => {});
         const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
         await new Promise<void>((resolve) => {
@@ -2133,7 +2134,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       for (const asset of filesToSend) {
         const arrayBuffer = await uriToArrayBuffer(asset.uri);
         const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-        const path = `${myUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
         await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", () => {});
         const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
         await new Promise<void>((resolve) => {
@@ -2172,7 +2173,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     try {
       const arrayBuffer = await uriToArrayBuffer(asset.uri);
       const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-      const path = `${myUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
       await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", (pct) => setFileUploadProgress(pct));
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       const event = pendingAttachKind === "music" ? "chat:sendMusic" : "chat:sendFile";
@@ -2205,7 +2206,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     try {
       const arrayBuffer = await uriToArrayBuffer(uri);
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "png";
-      const path = `${myUserId}/${Date.now()}-sticker-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const path = `${myUserId}/${Date.now()}-sticker-${randomFileToken()}.${ext}`;
       await uploadWithProgress("chat-media", path, arrayBuffer, ext === "png" ? "image/png" : "image/jpeg", () => {});
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       const next = await addCustomSticker(publicUrlData.publicUrl);
@@ -2238,7 +2239,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     try {
       const arrayBuffer = await uriToArrayBuffer(uri);
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "gif";
-      const path = `${myUserId}/${Date.now()}-gif-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const path = `${myUserId}/${Date.now()}-gif-${randomFileToken()}.${ext}`;
       await uploadWithProgress("chat-media", path, arrayBuffer, "image/gif", () => {});
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       const next = await addCustomGif(publicUrlData.publicUrl);
@@ -2319,7 +2320,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       const arrayBuffer = await uriToArrayBuffer(uri);
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "mp4";
       const contentType = mimeType || (ext === "mov" ? "video/quicktime" : "video/mp4");
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
       const path = `${myUserId}/${fileName}`;
       await uploadWithProgress("chat-media", path, arrayBuffer, contentType, (pct) => setVideoUploadProgress(pct));
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);

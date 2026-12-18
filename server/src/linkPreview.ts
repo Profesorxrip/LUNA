@@ -81,7 +81,7 @@ function isPrivateAddress(ip: string): boolean {
 }
 
 /** http(s), standart port ve SADECE herkese acik adreslere cozulen alan adi. */
-async function isSafeUrl(url: URL): Promise<boolean> {
+export async function isSafeUrl(url: URL): Promise<boolean> {
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
   if (url.port && url.port !== "80" && url.port !== "443") return false;
   if (url.username || url.password) return false;

@@ -43,3 +43,30 @@ export function isSupabaseConfigured(): boolean {
 export function publicReadClient(): SupabaseClient | null {
   return authClient;
 }
+
+// --- Sunucunun GIZLI anahtari (istege bagli) -------------------------------
+// Sadece bildirim anahtarlarini (push token) okumak icin kullanilir: bu
+// anahtarlar kullanicinin kendi oturumuyla okunabilseydi, biri baskasinin
+// telefonuna istedigi bildirimi gonderebilirdi (bkz. migration 0069/0070).
+// Tanimli degilse sunucu eski yola (kullanicinin oturumu) duser.
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const adminClient: SupabaseClient | null =
+  SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
+    ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+    : null;
+
+export function adminDb(): SupabaseClient | null {
+  return adminClient;
+}
+
+// Bir kullanici client'inin HANGI kullaniciya ait oldugu - kimlik sunucuda
+// dogrulandiktan sonra (user:identify) kaydedilir.
+const clientOwners = new WeakMap<SupabaseClient, string>();
+
+export function rememberClientOwner(db: SupabaseClient, userId: string): void {
+  clientOwners.set(db, userId);
+}
+
+export function clientOwner(db: SupabaseClient): string | null {
+  return clientOwners.get(db) ?? null;
+}

@@ -1,3 +1,4 @@
+import { readMyPrivateColumn } from "../utils/privateSettings";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -62,11 +63,7 @@ export default function RoomDefaultsScreen({ onBack }: Props) {
           setAutoTranslate(profile.default_auto_translate === true);
           setHideAdult(profile.hide_adult_content !== false);
         });
-      supabase
-        .from("profiles")
-        .select("room_defaults")
-        .eq("id", userId)
-        .maybeSingle()
+      readMyPrivateColumn(userId, "room_defaults")
         .then(({ data: profile }) => {
           if (!profile) return;
           const parsed = parseRoomDefaults(profile.room_defaults);

@@ -1,3 +1,4 @@
+import { readMyPrivateColumn } from "../utils/privateSettings";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Linking, Modal } from "react-native";
 import {
@@ -348,11 +349,15 @@ function MainTabsRoute() {
         if (!userId) return finish("Discover");
         const { data: profile, error } = await supabase
           .from("profiles")
-          .select("name,handle,birthday")
+          .select("name,handle")
           .eq("id", userId)
           .maybeSingle();
         if (error) return finish("Discover");
-        finish(isProfileComplete(profile) ? "Discover" : "Profile");
+        // Dogum gunu ozel bir alan - sahibi ayri (guvenli) yoldan okur.
+        const birthdayRes = await readMyPrivateColumn(userId, "birthday");
+        if (birthdayRes.error) return finish("Discover");
+        const birthday = (birthdayRes.data?.birthday as string | null) ?? null;
+        finish(isProfileComplete(profile ? { ...profile, birthday } : null) ? "Discover" : "Profile");
       } catch {
         finish("Discover");
       }
