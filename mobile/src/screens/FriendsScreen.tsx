@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, Animated, PanResponder } from "react-native";
@@ -564,7 +565,7 @@ export default function FriendsScreen({
                     ? renderActionPill(t("friends.cancelRequestShort"), () => cancelSentRequestWithUndo(item))
                     : renderActionPill(t("profileOptions.addFriend"), () => sendFriendRequestWithUndo(item)))}
                 {effectiveInviteMode && (
-                  <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("select")} onPress={() => toggleSelect(item.userId)} hitSlop={8}>
                     <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
                       {isSelected && !hideInviteExtras && <Icon name="check" size={20} color="#04140D" />}
                     </View>
@@ -704,7 +705,7 @@ export default function FriendsScreen({
             {upper(groupPickerActive ? t("friends.selectMembersTitle") : headerTitle ?? t("friends.addToCallTitle"))}
           </Text>
           {headerSendButton && selected.size > 0 ? (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")}
               style={styles.iconTouch}
               onPress={() => onSendInvites?.(Array.from(selected))}
               hitSlop={8}
@@ -766,7 +767,7 @@ export default function FriendsScreen({
       {(!inviteMode || hideInviteExtras) && (
         <>
           <View style={styles.tabIconBar}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("friendsTab")}
               style={[styles.tabIconBtn, { transform: [{ translateX: 40 }] }]}
               onPress={() => selectTab("friends")}
               hitSlop={8}
@@ -779,7 +780,7 @@ export default function FriendsScreen({
                 <Users size={24} color="#FFFFFF" strokeWidth={1.8} />
               </View>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.tabIconBtn} onPress={() => selectTab("recent")} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("recentTab")} style={styles.tabIconBtn} onPress={() => selectTab("recent")} hitSlop={8}>
               <View style={{ opacity: tab === "recent" ? 1 : 0.35 }}>
                 {/* Icon.tsx'teki "clock" (CustomIcons ClockIcon) FARKLI bir
                     cizim - yanindaki Users ikonuyla (lucide) AYNI cizgi
@@ -788,7 +789,7 @@ export default function FriendsScreen({
                 <Clock size={24} color="#FFFFFF" strokeWidth={1.8} />
               </View>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("requestsTab")}
               style={[styles.tabIconBtn, { transform: [{ translateX: -40 }] }]}
               onPress={() => selectTab("requests")}
               hitSlop={8}
@@ -922,7 +923,7 @@ export default function FriendsScreen({
                       ? renderActionPill(t("friends.cancelRequestShort"), () => cancelSentRequestWithUndo(item))
                       : renderActionPill(t("profileOptions.addFriend"), () => sendFriendRequestWithUndo(item)))}
                   {effectiveInviteMode && (
-                    <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("select")} onPress={() => toggleSelect(item.userId)} hitSlop={8}>
                       <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
                         {isSelected && !hideInviteExtras && <Icon name="check" size={20} color="#04140D" />}
                       </View>
@@ -982,7 +983,7 @@ export default function FriendsScreen({
                     yerine sadece secme yuvarlagi - istek gonderen kisi de
                     odaya davet edilebilsin. */}
                 {effectiveInviteMode ? (
-                  <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("select")} onPress={() => toggleSelect(item.userId)} hitSlop={8}>
                     <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
                       {isSelected && !hideInviteExtras && <Icon name="check" size={20} color="#04140D" />}
                     </View>
@@ -1016,21 +1017,21 @@ export default function FriendsScreen({
                   {!!item.handle && <Text style={styles.rowHandle} numberOfLines={1}>@{item.handle}</Text>}
                 </View>
                 {inviteMode ? (
-                  <TouchableOpacity onPress={() => toggleSelect(item.userId)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("select")} onPress={() => toggleSelect(item.userId)} hitSlop={8}>
                     <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
                       {isSelected && !hideInviteExtras && <Icon name="check" size={20} color="#04140D" />}
                     </View>
                   </TouchableOpacity>
                 ) : sentRequests.has(item.userId) ? (
-                  <TouchableOpacity onPress={() => cancelSentRequest(item.userId)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cancelRequest")} onPress={() => cancelSentRequest(item.userId)} hitSlop={8}>
                     <Icon name="hourglass" size={22} color={MUTED} />
                   </TouchableOpacity>
                 ) : unblockedIds.has(item.userId) ? (
-                  <TouchableOpacity onPress={() => sendFriendRequest(item.userId)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addFriend")} onPress={() => sendFriendRequest(item.userId)} hitSlop={8}>
                     <Icon name="invite" size={26} color="#FFFFFF" />
                   </TouchableOpacity>
                 ) : (
-                  <TouchableOpacity onPress={() => unblock(item.userId)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("unblock")} onPress={() => unblock(item.userId)} hitSlop={8}>
                     <Icon name="personBan" size={26} color={MUTED} />
                   </TouchableOpacity>
                 )}

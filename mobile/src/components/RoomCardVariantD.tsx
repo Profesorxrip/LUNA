@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useState } from "react";
 import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView, StyleProp, ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -142,7 +143,7 @@ export default function RoomCardVariantD({
                     </LinearGradient>
                   );
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("openProfile")}
                       key={i}
                       disabled={!p.userId || (!onOpenParticipant && !onLongPressParticipant)}
                       onPress={() => p.userId && onOpenParticipant?.({ userId: p.userId, name: p.name })}

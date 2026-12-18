@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, Image, TouchableOpacity, FlatList, ScrollView, StyleSheet } from "react-native";
 import Spinner from "./Spinner";
@@ -193,7 +194,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
   const screenContent = (
       <View style={styles.screen}>
         <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
-          <TouchableOpacity style={styles.headerBtn} onPress={onClose} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.headerBtn} onPress={onClose} hitSlop={10}>
             <View style={{ transform: [{ rotate: "90deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />
             </View>
@@ -208,7 +209,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
               style={{ transform: [{ translateY: 1 }, { rotate: albumMenuOpen ? "180deg" : "0deg" }] }}
             />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.headerBtn} onPress={handleConfirm} disabled={!selectedIds.length} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("confirm")} style={styles.headerBtn} onPress={handleConfirm} disabled={!selectedIds.length} hitSlop={10}>
             <View style={{ transform: [{ rotate: "180deg" }] }}>
               <CircleArrowDown size={22} color={selectedIds.length ? "#FFFFFF" : theme.textMuted} />
             </View>

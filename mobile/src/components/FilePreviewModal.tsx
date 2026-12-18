@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -113,7 +114,7 @@ export default function FilePreviewModal({
   const screenContent = (
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
-          <TouchableOpacity style={styles.headerBtn} onPress={handleBack} disabled={uploading} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.headerBtn} onPress={handleBack} disabled={uploading} hitSlop={10}>
             <View style={{ transform: [{ rotate: "90deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />
             </View>
@@ -126,7 +127,7 @@ export default function FilePreviewModal({
           {hasFiles ? (
             <View style={styles.headerBtn} />
           ) : (
-            <TouchableOpacity style={styles.headerBtn} onPress={handleHeaderSend} disabled={!headerSendActive} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.headerBtn} onPress={handleHeaderSend} disabled={!headerSendActive} hitSlop={10}>
               <View style={{ transform: [{ rotate: "180deg" }] }}>
                 <CircleArrowDown size={22} color={headerSendActive ? "#FFFFFF" : "rgba(255,255,255,0.4)"} />
               </View>
@@ -166,7 +167,7 @@ export default function FilePreviewModal({
             )}
             <View style={[styles.composerRow, { paddingBottom: insets.bottom + 12 }]}>
               <View style={styles.captionBox}>
-                <TouchableOpacity onPress={() => setEmojiOpen((v) => !v)} hitSlop={6}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")} onPress={() => setEmojiOpen((v) => !v)} hitSlop={6}>
                   <FaceGrinning size={22} color="#9A8F80" />
                 </TouchableOpacity>
                 <TextInput
@@ -178,7 +179,7 @@ export default function FilePreviewModal({
                   maxLength={1000}
                 />
               </View>
-              <TouchableOpacity style={styles.sendCircle} onPress={onSend} hitSlop={6}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.sendCircle} onPress={onSend} hitSlop={6}>
                 <Send size={20} color="#141210" />
               </TouchableOpacity>
             </View>

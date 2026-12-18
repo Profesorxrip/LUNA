@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React from "react";
 import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -65,35 +66,35 @@ export default function MinimizedCallBanner(props: Props) {
       <View style={styles.actionsWrap}>
         {props.incoming ? (
           <>
-            <TouchableOpacity style={styles.actionButton} onPress={props.onMessage} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("message")} style={styles.actionButton} onPress={props.onMessage} hitSlop={8}>
               <MessageCircle size={20} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionButtonEnd} onPress={props.onDecline} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("decline")} style={styles.actionButtonEnd} onPress={props.onDecline} hitSlop={8}>
               <View style={{ transform: [{ rotate: "135deg" }] }}>
                 <Phone size={18} color="#FFFFFF" />
               </View>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionButtonAccept} onPress={props.onAccept} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("accept")} style={styles.actionButtonAccept} onPress={props.onAccept} hitSlop={8}>
               <Phone size={18} color="#FFFFFF" />
             </TouchableOpacity>
           </>
         ) : (
           <>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("speaker")}
               style={[styles.actionButton, props.speakerOn && styles.actionButtonActive]}
               onPress={props.onToggleSpeaker}
               hitSlop={8}
             >
               <Icon name="sesAcik1" size={20} color={props.speakerOn ? theme.bg : "#FFFFFF"} />
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")}
               style={[styles.actionButton, props.muted && styles.actionButtonActive]}
               onPress={props.onToggleMute}
               hitSlop={8}
             >
               <MicrophoneOutline size={20} color={props.muted ? theme.bg : "#FFFFFF"} strokeWidth={2} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionButtonEnd} onPress={props.onEndCall} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("endCall")} style={styles.actionButtonEnd} onPress={props.onEndCall} hitSlop={8}>
               <View style={{ transform: [{ rotate: "135deg" }] }}>
                 <Phone size={18} color="#FFFFFF" />
               </View>

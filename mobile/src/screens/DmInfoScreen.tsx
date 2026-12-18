@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Linking, useWindowDimensions } from "react-native";
@@ -59,7 +60,7 @@ const FILE_COLOR = "#22C55E";
 // ile AYNI ikon - ayni eylemin tutarli gorsel dili.
 function ShowInChatButton({ onPress }: { onPress: () => void }) {
   return (
-    <TouchableOpacity onPress={onPress} hitSlop={10}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("message")} onPress={onPress} hitSlop={10}>
       <MessageSquare size={17} color={theme.textMuted} />
     </TouchableOpacity>
   );
@@ -359,10 +360,10 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
         </View>
 
         <View style={styles.tabsRow}>
-          <TouchableOpacity style={styles.tabIconButton} onPress={() => setTab("media")} hitSlop={6}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("mediaTab")} style={styles.tabIconButton} onPress={() => setTab("media")} hitSlop={6}>
             <ImageIcon size={27.5} color={tab === "media" ? "#FFFFFF" : theme.textMuted} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.tabIconButton} onPress={() => setTab("files")} hitSlop={6}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("filesTab")} style={styles.tabIconButton} onPress={() => setTab("files")} hitSlop={6}>
             <View style={{ marginTop: 2 }}>
               <Paperclip size={24} color={tab === "files" ? "#FFFFFF" : theme.textMuted} />
             </View>
@@ -386,7 +387,7 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
               placeholderTextColor={theme.textMuted}
               autoFocus
             />
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("closeSearch")}
               onPress={() => {
                 setSearchVisible(false);
                 setSearchQuery("");

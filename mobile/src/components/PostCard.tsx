@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useEffect, useState } from "react";
 import FitText from "./FitText";
 import PremiumBadge from "./PremiumBadge";
@@ -169,7 +170,7 @@ export default function PostCard({
         </View>
         {menuInteractive ? (
           <View style={styles.menuAnchor}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               onPress={(e) => {
                 e.stopPropagation();
@@ -295,7 +296,7 @@ export default function PostCard({
       {!!text && <Text style={styles.body}>{text}</Text>}
 
       {imageUrls.length === 1 && (
-        <TouchableOpacity activeOpacity={0.9} onPress={() => onPressImage(imageUrls[0])} style={styles.imageSingleWrap}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("openPhoto")} activeOpacity={0.9} onPress={() => onPressImage(imageUrls[0])} style={styles.imageSingleWrap}>
           {isVideoUrl(imageUrls[0]) ? (
             <PostVideoThumb uri={imageUrls[0]} style={styles.imageSingle} />
           ) : (
@@ -307,7 +308,7 @@ export default function PostCard({
       {imageUrls.length === 2 && (
         <View style={styles.imagePairWrap}>
           {imageUrls.map((url) => (
-            <TouchableOpacity key={url} activeOpacity={0.9} onPress={() => onPressImage(url)} style={styles.imagePairItem}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("openPhoto")} key={url} activeOpacity={0.9} onPress={() => onPressImage(url)} style={styles.imagePairItem}>
               {isVideoUrl(url) ? (
                 <PostVideoThumb uri={url} style={styles.imagePairImage} badgeSize={40} />
               ) : (

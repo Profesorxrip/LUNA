@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Modal, PanResponder, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -181,10 +182,10 @@ export default function ParticipantsModal({
           <View style={styles.content}>
             <View style={styles.titleRow}>
               <View style={styles.titleActions}>
-                <TouchableOpacity onPress={onInvite} hitSlop={8}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("invite")} onPress={onInvite} hitSlop={8}>
                   <Icon name="personAdd" size={22} color={theme.text} />
                 </TouchableOpacity>
-                <TouchableOpacity onPress={onShowMap} hitSlop={8}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("showMap")} onPress={onShowMap} hitSlop={8}>
                   <Icon name="locate" size={22} color={theme.text} />
                 </TouchableOpacity>
               </View>
@@ -256,7 +257,7 @@ export default function ParticipantsModal({
                       degilse) moderator degistirebilir (bkz.
                       server/src/rooms.ts canModerate/setParticipantMuted). */}
                   {isSelf ? (
-                    <TouchableOpacity style={styles.micBtn} onPress={onToggleOwnMic} hitSlop={8}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")} style={styles.micBtn} onPress={onToggleOwnMic} hitSlop={8}>
                       <View style={styles.micIconStack}>
                         {mic.speaking ? (
                           <WaveFillIcon size={20} source={MIC_ICON_SOURCE} filledSource={MIC_ICON_FILLED_SOURCE} />
@@ -266,7 +267,7 @@ export default function ParticipantsModal({
                       </View>
                     </TouchableOpacity>
                   ) : (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("muteParticipant")}
                       style={styles.micBtn}
                       onPress={() => canModerateThisTarget && onMuteParticipant(item.socketId, !item.muted)}
                       disabled={!canModerateThisTarget}
@@ -289,7 +290,7 @@ export default function ParticipantsModal({
                       kendi uzerimde anlamsiz satirlar (odadan at/engelle vb.)
                       RoomScreen.tsx'teki ProfileOptionsSheet kablamasinda
                       ayiklanir, menu sadece gercekten anlamli olanlari gosterir. */}
-                  <TouchableOpacity style={styles.micBtn} onPress={() => onLongPressParticipant(item)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.micBtn} onPress={() => onLongPressParticipant(item)} hitSlop={8}>
                     <MoreVertical size={18} color={theme.textMuted} />
                   </TouchableOpacity>
                   </View>

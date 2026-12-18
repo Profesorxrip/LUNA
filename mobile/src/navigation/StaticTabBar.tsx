@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React from "react";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -39,7 +40,7 @@ export default function StaticTabBar({ activeTab, onSelect }: Props) {
 
         if (tab === "Create") {
           return (
-            <TouchableOpacity key={tab} onPress={() => onSelect(tab)} style={styles.tab} activeOpacity={0.85}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("createRoom")} key={tab} onPress={() => onSelect(tab)} style={styles.tab} activeOpacity={0.85}>
               <View style={styles.createWrap}>
                 {isFocused && <View style={styles.createGlow} />}
                 <LinearGradient colors={["#6E9BC0", "#FFFFFF"]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.createButton}>
@@ -51,7 +52,7 @@ export default function StaticTabBar({ activeTab, onSelect }: Props) {
         }
 
         return (
-          <TouchableOpacity key={tab} onPress={() => onSelect(tab)} style={styles.tab} activeOpacity={0.7}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("tab" + tab)} key={tab} onPress={() => onSelect(tab)} style={styles.tab} activeOpacity={0.7}>
             <TabGlowIcon name={tab} size={28} color={isFocused ? "#FFFFFF" : INACTIVE} glow={isFocused} strokeWidth={1.8} />
           </TouchableOpacity>
         );

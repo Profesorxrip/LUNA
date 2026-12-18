@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import React, { useEffect, useRef, useState } from "react";
@@ -162,16 +163,16 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
           </View>
         </TouchableOpacity>
         <View style={styles.headerRight}>
-          <TouchableOpacity onPress={reportRoom} hitSlop={10} style={styles.warningIconWrap}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("report")} onPress={reportRoom} hitSlop={10} style={styles.warningIconWrap}>
             <TriangleAlert size={28} color="#FFFFFF" strokeWidth={1.8} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={confirmHideRoom} hitSlop={10} style={styles.trashIconWrap}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("hideRoom")} onPress={confirmHideRoom} hitSlop={10} style={styles.trashIconWrap}>
             <Trash size={28} color={theme.danger} strokeWidth={1.8} />
           </TouchableOpacity>
         </View>
       </View>
 
-      <TouchableOpacity style={styles.coverWrap} activeOpacity={0.9} onPress={onJoin}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("joinRoom")} style={styles.coverWrap} activeOpacity={0.9} onPress={onJoin}>
         <RoomCover coverUrl={coverUrl} style={styles.cover} logoWidth={210} />
         {room.isAdult && <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />}
         {platform && (

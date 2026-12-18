@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -465,7 +466,7 @@ export default function SendMediaSheet({
       <KeyboardAvoidingView style={[styles.screen, cropping && styles.screenCropping]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {!cropping && (
           <View style={styles.header}>
-            <TouchableOpacity style={styles.iconTouch} onPress={onCancel} disabled={uploading} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.iconTouch} onPress={onCancel} disabled={uploading} hitSlop={10}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={22} color={theme.text} />
               </View>
@@ -476,13 +477,13 @@ export default function SendMediaSheet({
               </Text>
             )}
             <View style={styles.toolbarRow}>
-              <TouchableOpacity style={styles.iconTouch} onPress={rotateActive} disabled={busy || uploading} hitSlop={6}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("rotate")} style={styles.iconTouch} onPress={rotateActive} disabled={busy || uploading} hitSlop={6}>
                 <RotateCw size={20} color={theme.text} />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.iconTouch} onPress={enterCropMode} disabled={busy || uploading} hitSlop={6}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("crop")} style={styles.iconTouch} onPress={enterCropMode} disabled={busy || uploading} hitSlop={6}>
                 <Crop size={20} color={theme.text} />
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("draw")}
                 style={[styles.iconTouch, drawing && styles.iconTouchActive]}
                 onPress={() => setDrawing((d) => !d)}
                 disabled={uploading}
@@ -490,7 +491,7 @@ export default function SendMediaSheet({
               >
                 <PenLine size={20} color={theme.text} />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.iconTouch} onPress={addTextSticker} disabled={uploading} hitSlop={6}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addText")} style={styles.iconTouch} onPress={addTextSticker} disabled={uploading} hitSlop={6}>
                 <Type size={20} color={theme.text} />
               </TouchableOpacity>
             </View>
@@ -620,7 +621,7 @@ export default function SendMediaSheet({
                   />
                 );
               })}
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("pickColor")}
                 testID="sticker-color-rainbow"
                 onPress={() => {
                   const activeSticker = edits.stickers.find((s) => s.id === selectedStickerId);
@@ -666,7 +667,7 @@ export default function SendMediaSheet({
                 onPress={() => setDrawColor(c)}
               />
             ))}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("pickColor")}
               testID="draw-color-rainbow"
               onPress={() => {
                 setColorPaletteInitialHex(drawColor.toUpperCase());
@@ -687,11 +688,11 @@ export default function SendMediaSheet({
 
         {cropping && (
           <View style={styles.cropToolsRow}>
-            <TouchableOpacity testID="crop-cancel" style={styles.cropActionBtn} onPress={cancelCropMode} disabled={busy} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cancel")} testID="crop-cancel" style={styles.cropActionBtn} onPress={cancelCropMode} disabled={busy} hitSlop={8}>
               <X size={20} color={theme.text} />
             </TouchableOpacity>
             <Text style={styles.cropHintText}>{t("sendMedia.cropHint")}</Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("confirm")}
               testID="crop-confirm"
               style={[styles.cropActionBtn, styles.cropActionBtnConfirm]}
               onPress={confirmCrop}
@@ -708,9 +709,9 @@ export default function SendMediaSheet({
             {images.map((uri, i) => {
               const active = i === activeIndex;
               const cell = (
-                <TouchableOpacity style={[styles.thumbCell, active && styles.thumbCellActiveInner]} onPress={() => goToIndex(i)}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("selectPhoto")} style={[styles.thumbCell, active && styles.thumbCellActiveInner]} onPress={() => goToIndex(i)}>
                   <Image source={{ uri }} style={styles.thumbImage} />
-                  <TouchableOpacity style={styles.thumbRemove} onPress={() => onRemoveImage(i)} hitSlop={6}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("remove")} style={styles.thumbRemove} onPress={() => onRemoveImage(i)} hitSlop={6}>
                     <X size={11} color="#FFFFFF" />
                   </TouchableOpacity>
                 </TouchableOpacity>
@@ -727,7 +728,7 @@ export default function SendMediaSheet({
                 <View key={`${uri}-${i}`}>{cell}</View>
               );
             })}
-            <TouchableOpacity style={styles.thumbAdd} onPress={onAddMore}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addMore")} style={styles.thumbAdd} onPress={onAddMore}>
               <Plus size={20} color={theme.text} />
             </TouchableOpacity>
           </ScrollView>
@@ -746,7 +747,7 @@ export default function SendMediaSheet({
         {!cropping && (
           <View style={styles.composerRow}>
             <View style={styles.captionBox}>
-              <TouchableOpacity onPress={() => setEmojiOpen((o) => !o)} hitSlop={6}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")} onPress={() => setEmojiOpen((o) => !o)} hitSlop={6}>
                 <FaceGrinning size={22} color="#9A8F80" />
               </TouchableOpacity>
               <TextInput
@@ -758,7 +759,7 @@ export default function SendMediaSheet({
                 editable={!uploading}
                 maxLength={1000}
               />
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
                 onPress={() => setViewOnce((v) => !v)}
                 disabled={uploading}
                 hitSlop={6}

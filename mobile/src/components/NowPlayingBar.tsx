@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { useRef, useState } from "react";
 import { PanResponder, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Icon from "./Icon";
@@ -127,7 +128,7 @@ export default function NowPlayingBar({
       {/* wrap'in dogrudan cocugu - alignItems:"center" sayesinde rightCol'un
           (baslik+ilerletme cubugu) TAM ortasina, Rave'deki gibi bar
           boyunca dikey ortalanmis olarak oturur. */}
-      <TouchableOpacity onPress={onToggleFullscreen} hitSlop={8} style={styles.fullscreenTouch}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("fullscreen")} onPress={onToggleFullscreen} hitSlop={8} style={styles.fullscreenTouch}>
         <Icon name={isFullscreen ? "collapse" : "expand"} size={16} color={theme.text} />
       </TouchableOpacity>
     </View>

@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { onReconnected } from "../services/connection";
@@ -379,7 +380,7 @@ function ChatAvatar({ name, avatarUrl, isFriend, isHost, isModerator }: { name: 
 function PendingImageThumb({ uri, onRemove, disabled }: { uri: string; onRemove: () => void; disabled: boolean }) {
   const [revealed, setRevealed] = useState(false);
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("selectPhoto")}
       activeOpacity={0.85}
       onPress={() => setRevealed((v) => !v)}
       style={styles.pendingImageThumbWrap}
@@ -387,7 +388,7 @@ function PendingImageThumb({ uri, onRemove, disabled }: { uri: string; onRemove:
     >
       <Image source={{ uri }} style={styles.pendingImageThumb} />
       {revealed && (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("remove")}
           style={styles.pendingImageTrashOverlay}
           onPress={() => {
             setRevealed(false);
@@ -2910,18 +2911,18 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.leaveRoom")} style={[styles.iconTouch, styles.iconTouchClose]} onPress={() => setLeaveConfirmVisible(true)} hitSlop={8}>
           <Icon name="close" size={36} color={theme.text} strokeWidth={(3 * 24) / 36} />
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setSettingsVisible(true)} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setSettingsVisible(true)} hitSlop={8}>
           <Icon name="settings" size={28.5} color={theme.text} strokeWidth={(3 * 24) / 28.5} />
         </TouchableOpacity>
         {/* Deneme: logo geri geldi. */}
         <View style={styles.topBarLogoSlot}>
           <LunaLogo width={89} noStars />
         </View>
-        <TouchableOpacity style={[styles.iconTouch, styles.iconTouchNudge, !canPickMedia && styles.topIconDim]} onPress={openMediaPicker} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("chooseVideo")} style={[styles.iconTouch, styles.iconTouchNudge, !canPickMedia && styles.topIconDim]} onPress={openMediaPicker} hitSlop={8}>
           <Icon name="search" size={28.5} color={theme.text} strokeWidth={(3 * 24) / 28.5} />
         </TouchableOpacity>
         {/* Deneme: grup ikonu mikrofonun eski yerinde. */}
-        <TouchableOpacity style={styles.iconTouch} onPress={() => setParticipantsVisible(true)} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("participants")} style={styles.iconTouch} onPress={() => setParticipantsVisible(true)} hitSlop={8}>
           <UserGroup size={27} color={theme.text} strokeWidth={(3 * 24) / 27} />
         </TouchableOpacity>
       </View>
@@ -3329,7 +3330,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                       {meta.desc(item.byName)}
                     </Text>
                   </View>
-                  <TouchableOpacity onPress={() => sendReaction("❤️")} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("like")} onPress={() => sendReaction("❤️")} hitSlop={8}>
                     <Icon name="heartOutline" size={20} color={theme.danger} />
                   </TouchableOpacity>
                   {/* Kullanici: "çöp kutusunun yanına kalp koy" - begen (kalp)
@@ -3337,7 +3338,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                       cihazin yerel messages state'inden kaldiran (sunucuya
                       hicbir sey gonderilmiyor, digerlerinde kart gorunmeye
                       devam ediyor) bir cop kutusu eklendi. */}
-                  <TouchableOpacity onPress={() => setMessages((prev) => prev.filter((m) => m !== item))} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("delete")} onPress={() => setMessages((prev) => prev.filter((m) => m !== item))} hitSlop={8}>
                     <Icon name="trash" size={20} color={theme.textMuted} />
                   </TouchableOpacity>
                 </View>
@@ -3396,7 +3397,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               variant="composer"
             />
           </View>
-          <TouchableOpacity onPress={() => setReplyingTo(null)} hitSlop={8}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cancelReply")} onPress={() => setReplyingTo(null)} hitSlop={8}>
             <Icon name="close" size={16} color={theme.textMuted} />
           </TouchableOpacity>
         </View>
@@ -3441,7 +3442,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             Fonksiyonlar hala burada duruyor - baska bir yere (kullanicinin
             kendi sececegi) baglanmayi bekliyor. */}
         <View style={styles.inputPill}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")}
             onPress={() => {
               Keyboard.dismiss();
               setAttachSheetVisible(false);
@@ -3473,7 +3474,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             editable={!me?.chatBanned}
           />
           <View style={styles.inputPillIconsRow}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("attach")}
               onPress={() => {
                 Keyboard.dismiss();
                 setEmojiPanelVisible(false);
@@ -3486,12 +3487,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 <Paperclip size={23} color="#9CA3AF" strokeWidth={1.6} />
               </View>
             </TouchableOpacity>
-            <TouchableOpacity onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }] }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }] }}>
               <SimpleLineIcons name="camera" size={26} color="#9CA3AF" />
             </TouchableOpacity>
           </View>
         </View>
-        <TouchableOpacity style={styles.inputRoundBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.inputRoundBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
           {uploadingImage ? (
             <Spinner place="gonderButonlari" size="small" color="#141210" />
           ) : (
@@ -3591,10 +3592,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             <View style={styles.quickCameraDragHandle} />
           </View>
           <View style={styles.quickCameraTopBar}>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={() => setQuickCaptureActive(false)} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("close")} style={styles.quickCameraTopBtn} onPress={() => setQuickCaptureActive(false)} hitSlop={10}>
               <Icon name="close" size={28} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFlash} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flash")} style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFlash} hitSlop={10}>
               <Ionicons name={quickCameraFlash === "on" ? "flash-outline" : "flash-off-outline"} size={26} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -3613,10 +3614,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           </View>
 
           <View style={styles.quickCameraBottomBar}>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={handleQuickGalleryPress} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("gallery")} style={styles.quickCameraTopBtn} onPress={handleQuickGalleryPress} hitSlop={10}>
               <ImageIcon size={24} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shutter")}
               style={[styles.quickCameraShutterOuter, quickCameraMode === "video" && styles.quickCameraShutterOuterVideo]}
               onPress={handleQuickShutterPress}
               disabled={!quickCameraReady || (quickCameraMode === "photo" && capturingQuickPhoto)}
@@ -3631,7 +3632,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 ]}
               />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFacing} disabled={isRecordingVideo} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flipCamera")} style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFacing} disabled={isRecordingVideo} hitSlop={10}>
               <MaterialCommunityIcons name="camera-flip-outline" size={26} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -3956,10 +3957,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           <View style={styles.leaveCard}>
             <Text style={styles.leaveCardText}>{t("room.leaveConfirmText")}</Text>
             <View style={styles.leaveCardButtons}>
-              <TouchableOpacity style={styles.leaveCardButton} onPress={() => setLeaveConfirmVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cancel")} style={styles.leaveCardButton} onPress={() => setLeaveConfirmVisible(false)}>
                 <Icon name="close" size={20} color={theme.text} />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.leaveCardButton} onPress={leave}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("leaveRoom")} style={styles.leaveCardButton} onPress={leave}>
                 <Icon name="check" size={20} color={theme.text} />
               </TouchableOpacity>
             </View>

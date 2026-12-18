@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useMemo, useRef, useState } from "react";
 import { View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder, useWindowDimensions } from "react-native";
 import Spinner from "./Spinner";
@@ -235,7 +236,7 @@ export default function EmojiKeyboardPanel({
         <View style={styles.dragHandle} />
       </View>
       <View style={styles.mainTabsRow}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emojiTab")}
           style={[styles.mainTabButton, tab === "emoji" && styles.mainTabButtonActive]}
           onPress={() => setTab("emoji")}
         >
@@ -247,7 +248,7 @@ export default function EmojiKeyboardPanel({
         >
           <Text style={[styles.gifTabText, tab === "gif" && styles.gifTabTextActive]}>GIF</Text>
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("stickerTab")}
           style={[styles.mainTabButton, tab === "sticker" && styles.mainTabButtonActive]}
           onPress={() => setTab("sticker")}
         >
@@ -281,7 +282,7 @@ export default function EmojiKeyboardPanel({
               style={styles.searchInput}
             />
             {searching && (
-              <TouchableOpacity onPress={() => setQuery("")} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("clearSearch")} onPress={() => setQuery("")} hitSlop={10}>
                 <X size={14} color="rgba(255,255,255,0.5)" />
               </TouchableOpacity>
             )}
@@ -308,7 +309,7 @@ export default function EmojiKeyboardPanel({
             ) : (
               <ScrollView contentContainerStyle={styles.searchGrid}>
                 {searchResults.map((emoji) => (
-                  <TouchableOpacity key={emoji} style={styles.emojiCellWrap} onPress={() => onSelect(emoji)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={String(emoji)} key={emoji} style={styles.emojiCellWrap} onPress={() => onSelect(emoji)}>
                     <AnimatedEmoji emoji={emoji} size={26} />
                   </TouchableOpacity>
                 ))}
@@ -323,7 +324,7 @@ export default function EmojiKeyboardPanel({
               renderItem={({ item }) => (
                 <View style={styles.emojiRow}>
                   {item.emojis.map((emoji) => (
-                    <TouchableOpacity key={emoji} style={styles.emojiCell} onPress={() => onSelect(emoji)}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={String(emoji)} key={emoji} style={styles.emojiCell} onPress={() => onSelect(emoji)}>
                       <AnimatedEmoji emoji={emoji} size={24} />
                     </TouchableOpacity>
                   ))}
@@ -375,7 +376,7 @@ function PackSwitcherAndGrid({
       <View style={styles.packTabsRowWrap}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsRowContent}>
           {packs.map((p, i) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("stickerPack")}
               key={p.id}
               style={styles.packTabButton}
               onPress={() => onPackIndexChange(i)}
@@ -401,7 +402,7 @@ function PackSwitcherAndGrid({
         {pack.stickers.map((sticker) => {
           const customUrl = isCustomPack ? customItems.find((c) => c.id === sticker.id)?.url ?? null : null;
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("sendSticker")}
               key={sticker.id}
               style={styles.stickerGridCell}
               onPress={() => onSend(isCustomPack ? null : sticker.id, customUrl)}
@@ -448,7 +449,7 @@ function GifMasonryGrid({
         {columns.map((col, ci) => (
           <View key={ci} style={styles.gifColumn}>
             {col.map((item) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("sendGif")}
                 key={item.id}
                 style={[styles.gifTile, { aspectRatio: item.width / item.height }]}
                 onPress={() =>

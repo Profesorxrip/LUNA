@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -132,7 +133,7 @@ export default function RoomMapSheet({ visible, onClose, markers, hiddenCount }:
           baska bir ekran (orn. ParticipantsModal) hicbir zaman gorunmez. */}
       <View style={styles.screen}>
         <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
-          <TouchableOpacity style={styles.headerBtn} onPress={onClose} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.headerBtn} onPress={onClose} hitSlop={10}>
             <View style={{ transform: [{ rotate: "90deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />
             </View>

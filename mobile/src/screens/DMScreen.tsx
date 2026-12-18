@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { randomFileToken } from "../utils/randomFileToken";
@@ -2377,7 +2378,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       <View style={styles.header}>
         {actionMenuMessage ? (
           <>
-            <TouchableOpacity onPress={closeActionMenu} hitSlop={10} style={{ marginTop: 1 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={closeActionMenu} hitSlop={10} style={{ marginTop: 1 }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
@@ -2386,7 +2387,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               <Text style={styles.headerSelectionCountText}>1</Text>
             </View>
             {actionMenuItems.map((item) => (
-              <TouchableOpacity key={item.label} onPress={item.onPress} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={item.label} key={item.label} onPress={item.onPress} hitSlop={10}>
                 {item.icon}
               </TouchableOpacity>
             ))}
@@ -2461,7 +2462,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             placeholderTextColor={theme.textMuted}
             autoFocus
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("closeSearch")}
             onPress={() => {
               setSearchVisible(false);
               setSearchQuery("");
@@ -2719,7 +2720,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                   halka), basilinca "H" (dolu daire) gorunur - kullanicinin
                   gonderdigi iki referans gorsel, siyah alpha'ya cevrilerek
                   (bkz. CustomIcons.tsx VoiceOnce*Icon). */}
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
                 onPress={() => setVoiceOnceView((v) => !v)}
                 hitSlop={8}
                 style={{ width: 58, height: 58, marginRight: -1.5, alignItems: "center", justifyContent: "center" }}
@@ -2732,7 +2733,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               </TouchableOpacity>
             </View>
             <View style={styles.recordLockedBottomRow}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")}
                 onPress={cancelVoiceRecording}
                 hitSlop={8}
                 style={[styles.inputRoundBtn, { backgroundColor: "#FF4D4F" }]}
@@ -2769,7 +2770,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             >
               {voiceRecording ? (
                 <>
-                  <TouchableOpacity onPress={cancelVoiceRecording} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={cancelVoiceRecording} hitSlop={8}>
                     <Trash2 size={20} color={MUTED} />
                   </TouchableOpacity>
                   <View style={styles.recordingDot} />
@@ -3076,10 +3077,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             onCameraReady={handleQuickCameraReady}
           />
           <View style={styles.quickCameraTopBar}>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={() => setQuickCaptureActive(false)} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("close")} style={styles.quickCameraTopBtn} onPress={() => setQuickCaptureActive(false)} hitSlop={10}>
               <Icon name="close" size={28} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFlash} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flash")} style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFlash} hitSlop={10}>
               <Ionicons name={quickCameraFlash === "on" ? "flash-outline" : "flash-off-outline"} size={26} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -3110,10 +3111,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           <View style={styles.quickCameraBottomBar}>
             {/* Galeri SOL kenari X butonuyla AYNI hizada (kullanicinin
                 istegi) - bkz. ust bardaki AYNI left:16. */}
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={handleQuickGalleryPress} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("gallery")} style={styles.quickCameraTopBtn} onPress={handleQuickGalleryPress} hitSlop={10}>
               <ImageIcon size={24} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shutter")}
               style={[styles.quickCameraShutterOuter, quickCameraMode === "video" && styles.quickCameraShutterOuterVideo]}
               onPress={handleQuickShutterPress}
               disabled={!quickCameraReady || (quickCameraMode === "photo" && capturingQuickPhoto)}
@@ -3129,7 +3130,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               />
             </TouchableOpacity>
             {/* Kamera cevirme SAG kenari flas butonuyla AYNI hizada. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flipCamera")}
               style={styles.quickCameraTopBtn}
               onPress={toggleQuickCameraFacing}
               disabled={isRecordingVideo}

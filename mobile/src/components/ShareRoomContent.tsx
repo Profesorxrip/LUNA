@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import * as Clipboard from "expo-clipboard";
@@ -42,7 +43,7 @@ export default function ShareRoomContent({ roomCode, roomTitle }: Props) {
             {roomLink}
           </Text>
         </View>
-        <TouchableOpacity style={styles.copyButton} onPress={copyLink} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("copyLink")} style={styles.copyButton} onPress={copyLink} hitSlop={8}>
           <Icon name={copied ? "check" : "clipboard"} size={20} color={copied ? ACCENT : TEXT} />
         </TouchableOpacity>
       </View>

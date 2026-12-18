@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, PanResponder, ScrollView, LayoutChangeEvent } from "react-native";
@@ -552,19 +553,19 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
         {!cropping && (
           <View style={styles.topChromeAbs}>
             <View style={styles.header}>
-              <TouchableOpacity style={styles.iconTouch} onPress={onCancel} disabled={uploading} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.iconTouch} onPress={onCancel} disabled={uploading} hitSlop={10}>
                 <View style={{ transform: [{ rotate: "90deg" }] }}>
                   <CircleArrowDown size={22} color={theme.text} />
                 </View>
               </TouchableOpacity>
               <View style={styles.toolbarRow}>
-                <TouchableOpacity style={styles.iconTouch} onPress={rotateVideo} disabled={uploading} hitSlop={6}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("rotate")} style={styles.iconTouch} onPress={rotateVideo} disabled={uploading} hitSlop={6}>
                   <RotateCw size={20} color={theme.text} />
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.iconTouch} onPress={enterCropMode} disabled={uploading} hitSlop={6}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("crop")} style={styles.iconTouch} onPress={enterCropMode} disabled={uploading} hitSlop={6}>
                   <Crop size={20} color={theme.text} />
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("draw")}
                   style={[styles.iconTouch, drawing && styles.iconTouchActive]}
                   onPress={() => setDrawing((d) => !d)}
                   disabled={uploading}
@@ -572,7 +573,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
                 >
                   <PenLine size={20} color={theme.text} />
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.iconTouch} onPress={addTextSticker} disabled={uploading} hitSlop={6}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addText")} style={styles.iconTouch} onPress={addTextSticker} disabled={uploading} hitSlop={6}>
                   <Type size={20} color={theme.text} />
                 </TouchableOpacity>
               </View>
@@ -611,7 +612,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
 
             <View style={styles.toolsRow}>
               <View style={styles.infoGroup}>
-                <TouchableOpacity onPress={toggleMute} disabled={isGif} hitSlop={6} style={[styles.soundIconTouch, isGif && styles.soundIconTouchDisabled]}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("muteSound")} onPress={toggleMute} disabled={isGif} hitSlop={6} style={[styles.soundIconTouch, isGif && styles.soundIconTouchDisabled]}>
                   {muted ? <Icon name="sesKapali1" size={19} color={theme.text} /> : <Icon name="sesAcik1" size={19} color={theme.text} />}
                 </TouchableOpacity>
                 <Text style={styles.infoText}>
@@ -638,7 +639,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
                   onPress={() => changeStickerColor(selectedStickerId, c)}
                 />
               ))}
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("pickColor")}
                 onPress={() => {
                   const activeSticker = stickers.find((s) => s.id === selectedStickerId);
                   setColorPaletteInitialHex((activeSticker?.color ?? "#FF0000").toUpperCase());
@@ -681,7 +682,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
                     onPress={() => setDrawColor(c)}
                   />
                 ))}
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("pickColor")}
                   onPress={() => {
                     setColorPaletteInitialHex(drawColor.toUpperCase());
                     setColorPickerTarget("draw");
@@ -711,7 +712,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
 
             <View style={styles.composerRow}>
               <View style={styles.captionBox}>
-                <TouchableOpacity onPress={() => setEmojiOpen((o) => !o)} hitSlop={6}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")} onPress={() => setEmojiOpen((o) => !o)} hitSlop={6}>
                   <FaceGrinning size={22} color="#9A8F80" />
                 </TouchableOpacity>
                 <TextInput
@@ -723,7 +724,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
                   editable={!uploading}
                   maxLength={1000}
                 />
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
                   onPress={() => setViewOnce((v) => !v)}
                   disabled={uploading}
                   hitSlop={6}
@@ -746,11 +747,11 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
         {cropping && (
           <View style={styles.cropToolsRowAbs}>
             <View style={styles.cropToolsRow}>
-              <TouchableOpacity testID="video-crop-cancel" style={styles.cropActionBtn} onPress={cancelCropMode} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cancel")} testID="video-crop-cancel" style={styles.cropActionBtn} onPress={cancelCropMode} hitSlop={8}>
                 <X size={20} color={theme.text} />
               </TouchableOpacity>
               <Text style={styles.cropHintText}>{t("sendMedia.cropHint")}</Text>
-              <TouchableOpacity testID="video-crop-confirm" style={[styles.cropActionBtn, styles.cropActionBtnConfirm]} onPress={confirmCrop} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("confirm")} testID="video-crop-confirm" style={[styles.cropActionBtn, styles.cropActionBtnConfirm]} onPress={confirmCrop} hitSlop={8}>
                 <Check size={20} color="#FFFFFF" />
               </TouchableOpacity>
             </View>

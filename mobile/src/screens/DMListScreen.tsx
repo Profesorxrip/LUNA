@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Modal, PanResponder, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
@@ -565,7 +566,7 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
           {/* Arama cubugundan "kopmus bir parca" gibi - AYNI gradyan cerceve +
               AYNI koyu lacivert dolgu, sadece dairesel - icinde yeni mesaj
               basmak icin bir "+" (kullanicinin istegi). */}
-          <TouchableOpacity onPress={() => setNewChatVisible(true)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("newChat")} onPress={() => setNewChatVisible(true)}>
             <LinearGradient colors={["#FFFFFF", "#38BDF8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.newDmButtonBorder}>
               <LinearGradient colors={["#0c1a28", "#13293f", "#1b3752"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.newDmButtonInner}>
                 <Plus size={22} color="#FFFFFF" strokeWidth={2.4} />
@@ -579,7 +580,7 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
            Bebas Neue baslik + AYNI geri oku (CircleArrowDown, 90 derece
            dondurulmus) (kullanicinin istegi). */
         <View style={styles.archiveHeaderRow}>
-          <TouchableOpacity onPress={() => setShowArchived(false)} hitSlop={10} style={styles.archiveHeaderSideButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={() => setShowArchived(false)} hitSlop={10} style={styles.archiveHeaderSideButton}>
             <View style={{ transform: [{ rotate: "90deg" }] }}>
               <CircleArrowDown size={22} color="#FFFFFF" />
             </View>

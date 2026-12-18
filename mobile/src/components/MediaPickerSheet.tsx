@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -699,7 +700,7 @@ export default function MediaPickerSheet({
     }
     return (
       <View style={styles.playlistMenuAnchor}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           onPress={(e) => {
             e.stopPropagation();
@@ -953,7 +954,7 @@ export default function MediaPickerSheet({
               // DMScreen.tsx/GroupChatScreen.tsx onBack) CircleArrowDown'in
               // 90 derece dondurulmus hali - duz ChevronLeft yerine ONA
               // uyumlu hale getirildi.
-              <TouchableOpacity style={styles.backButton} onPress={mode === "grid" ? handleClose : handleBack} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.backButton} onPress={mode === "grid" ? handleClose : handleBack} hitSlop={10}>
                 <View style={{ transform: [{ rotate: "90deg" }] }}>
                   <CircleArrowDown size={26} color="#FFFFFF" />
                 </View>
@@ -1073,7 +1074,7 @@ export default function MediaPickerSheet({
                 (musicQuickMenuOpen || seriesFilmQuickMenuOpen || blankQuickMenuOpen) && { zIndex: 20 },
               ]}
             >
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("music")}
                 style={[styles.playlistTabBtn, { transform: [{ translateX: 3 }] }]}
                 onPress={() => {
                   if (playlistTab === "music") {
@@ -1089,7 +1090,7 @@ export default function MediaPickerSheet({
                   <Music size={22} color="#FFFFFF" strokeWidth={2.2} />
                 </View>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shows")}
                 style={styles.playlistTabBtn}
                 onPress={() => {
                   if (playlistTab === "seriesFilm") {
@@ -1105,7 +1106,7 @@ export default function MediaPickerSheet({
                   <Clapperboard size={22} color="#FFFFFF" strokeWidth={2.2} />
                 </View>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("playlist")}
                 style={[styles.playlistTabBtn, { transform: [{ translateX: -3 }] }]}
                 onPress={() => {
                   if (playlistTab === "empty") {

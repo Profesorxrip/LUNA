@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useState } from "react";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -32,7 +33,7 @@ export default function VideoMessageBubble({ uri, size = 280, borderRadius = 8, 
 
   return (
     <>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("playVideo")}
         activeOpacity={0.85}
         onPress={() => {
           setViewerOpen(true);

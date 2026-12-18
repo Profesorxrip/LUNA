@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
@@ -42,7 +43,7 @@ export default function PremiumScreen({ onClose }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onClose} hitSlop={10} style={styles.backTouch}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("close")} onPress={onClose} hitSlop={10} style={styles.backTouch}>
           <Icon name="chevronLeft" size={22} color="#FFFFFF" />
         </TouchableOpacity>
       </View>

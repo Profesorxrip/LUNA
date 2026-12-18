@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Modal,
@@ -406,7 +407,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
           <View style={styles.topBarLeft}>
-            <TouchableOpacity style={styles.iconBtn} onPress={onClose} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.iconBtn} onPress={onClose} hitSlop={10}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={22} color="#FFFFFF" />
               </View>
@@ -439,7 +440,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                 (scaleX: -1) Yanitla olur. Sadece onReply VERILMISSE
                 gosterilir - bkz. Props.onReply aciklamasi. */}
             {!!onReply && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("reply")}
                 style={styles.iconBtn}
                 onPress={() => {
                   onReply();
@@ -453,11 +454,11 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
               </TouchableOpacity>
             )}
             {!hideForward && (
-              <TouchableOpacity style={styles.iconBtn} onPress={() => setForwardVisible(true)} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("forward")} style={styles.iconBtn} onPress={() => setForwardVisible(true)} hitSlop={10}>
                 <Icon name="undoArrow" size={20} color="#FFFFFF" />
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.iconBtn} onPress={() => setMenuVisible(true)} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.iconBtn} onPress={() => setMenuVisible(true)} hitSlop={10}>
               <MoreVertical size={20} color="#FFFFFF" />
             </TouchableOpacity>
           </View>

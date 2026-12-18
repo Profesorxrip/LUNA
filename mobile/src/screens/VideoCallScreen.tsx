@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Animated, PanResponder, useWindowDimensions, Platform, ScrollView } from "react-native";
@@ -672,7 +673,7 @@ export default function VideoCallScreen({
   const showSelfCamera = realCall ? realCall.cameraEnabled : cameraOn && cameraPermission?.granted;
 
   const flipButton = (style: object, iconSize: number) => (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flipCamera")}
       style={style}
       onPress={() => (realCall ? realCall.flipCamera() : setFacing((f) => (f === "front" ? "back" : "front")))}
       hitSlop={6}
@@ -812,7 +813,7 @@ export default function VideoCallScreen({
 
       <View style={styles.topBar} pointerEvents="box-none">
         {controlsVisible && (
-          <TouchableOpacity style={styles.chipButton} onPress={onMinimize ?? placeholder} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("minimize")} style={styles.chipButton} onPress={onMinimize ?? placeholder} hitSlop={10}>
             <Minimize2 size={30} color="#FFFFFF" />
           </TouchableOpacity>
         )}
@@ -825,7 +826,7 @@ export default function VideoCallScreen({
           </TouchableOpacity>
         )}
         {controlsVisible && (
-          <TouchableOpacity style={styles.chipButton} onPress={() => setMoreVisible(true)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.chipButton} onPress={() => setMoreVisible(true)}>
             <MoreVertical size={30} color="#FFFFFF" />
           </TouchableOpacity>
         )}
@@ -862,7 +863,7 @@ export default function VideoCallScreen({
         <View style={styles.controlsGrid}>
           <View style={styles.controlRow}>
             <View style={styles.controlItem}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")}
                 style={[styles.controlButton, muted && styles.controlButtonActive]}
                 onPress={toggleMute}
               >
@@ -871,7 +872,7 @@ export default function VideoCallScreen({
               <Text style={styles.controlLabel}>{t("dm.callMute")}</Text>
             </View>
             <View style={styles.controlItem}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cameraToggle")}
                 style={[styles.controlButton, showSelfCamera && styles.controlButtonActive]}
                 onPress={toggleCamera}
               >
@@ -882,7 +883,7 @@ export default function VideoCallScreen({
               <Text style={styles.controlLabel}>{t("dm.callVideoLabel")}</Text>
             </View>
             <View style={styles.controlItem}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("speaker")}
                 style={[styles.controlButton, speakerButtonActive && styles.controlButtonActive]}
                 onPress={handleSpeakerPress}
               >
@@ -895,7 +896,7 @@ export default function VideoCallScreen({
               <Text style={styles.controlLabel}>{t("dm.callSpeaker")}</Text>
             </View>
             <View style={styles.controlItem}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shareScreen")}
                 style={[styles.controlButton, isSharingScreen && styles.controlButtonActive]}
                 onPress={() => (isSharingScreen ? stopSharing() : setShareMenuVisible(true))}
               >
@@ -904,7 +905,7 @@ export default function VideoCallScreen({
               <Text style={styles.controlLabel}>{t("dm.callShareLabel")}</Text>
             </View>
             <View style={styles.controlItem}>
-              <TouchableOpacity style={styles.endButton} onPress={handleEnd}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("endCall")} style={styles.endButton} onPress={handleEnd}>
                 <View style={{ transform: [{ rotate: "135deg" }] }}>
                   <Phone size={27} color="#FFFFFF" />
                 </View>
@@ -1344,7 +1345,7 @@ function GroupCallGrid({
 
       <View style={styles.topBar} pointerEvents="box-none">
         {controlsVisible && (
-          <TouchableOpacity style={styles.chipButton} onPress={onMinimize ?? (() => {})} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("minimize")} style={styles.chipButton} onPress={onMinimize ?? (() => {})} hitSlop={10}>
             <Minimize2 size={30} color="#FFFFFF" />
           </TouchableOpacity>
         )}
@@ -1357,7 +1358,7 @@ function GroupCallGrid({
           </View>
         )}
         {controlsVisible && (
-          <TouchableOpacity style={styles.chipButton} onPress={() => setMoreVisible(true)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.chipButton} onPress={() => setMoreVisible(true)}>
             <MoreVertical size={30} color="#FFFFFF" />
           </TouchableOpacity>
         )}
@@ -1447,7 +1448,7 @@ function GroupCallGrid({
             <View style={styles.groupControlsDock}>
               <View style={styles.controlRow}>
                 <View style={styles.controlItem}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")}
                     style={[styles.controlButton, muted && styles.controlButtonActive]}
                     onPress={() =>
                       setMuted((m) => {
@@ -1464,7 +1465,7 @@ function GroupCallGrid({
                   <Text style={styles.controlLabel}>{t("dm.callMute")}</Text>
                 </View>
                 <View style={styles.controlItem}>
-                  <TouchableOpacity style={[styles.controlButton, showSelfCamera && styles.controlButtonActive]} onPress={toggleCamera}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cameraToggle")} style={[styles.controlButton, showSelfCamera && styles.controlButtonActive]} onPress={toggleCamera}>
                     <View style={{ transform: [{ translateY: 1 }] }}>
                       {showSelfCamera ? <AppVideoIcon size={25} color={theme.bg} /> : <AppVideoOffIcon size={25} color="#FFFFFF" />}
                     </View>
@@ -1472,7 +1473,7 @@ function GroupCallGrid({
                   <Text style={styles.controlLabel}>{t("dm.callVideoLabel")}</Text>
                 </View>
                 <View style={styles.controlItem}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("speaker")}
                     style={[styles.controlButton, speakerButtonActive && styles.controlButtonActive]}
                     onPress={handleSpeakerPress}
                   >
@@ -1485,7 +1486,7 @@ function GroupCallGrid({
                   <Text style={styles.controlLabel}>{t("dm.callSpeaker")}</Text>
                 </View>
                 <View style={styles.controlItem}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shareScreen")}
                     style={[styles.controlButton, isSharingScreen && styles.controlButtonActive]}
                     onPress={() => (isSharingScreen ? stopSharing() : setShareMenuVisible(true))}
                   >
@@ -1494,7 +1495,7 @@ function GroupCallGrid({
                   <Text style={styles.controlLabel}>{t("dm.callShareLabel")}</Text>
                 </View>
                 <View style={styles.controlItem}>
-                  <TouchableOpacity style={styles.endButton} onPress={onEnd}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("endCall")} style={styles.endButton} onPress={onEnd}>
                     <View style={{ transform: [{ rotate: "135deg" }] }}>
                       <Phone size={27} color="#FFFFFF" />
                     </View>

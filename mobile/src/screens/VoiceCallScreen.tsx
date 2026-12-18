@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native";
@@ -235,7 +236,7 @@ export default function VoiceCallScreen({
       <AppBackground />
       {!!realCall && <RemoteAudioPlayer stream={realCall.remoteStreams[peer.userId] ?? null} realCall={realCall} />}
 
-      <TouchableOpacity style={styles.minimizeButton} onPress={onMinimize ?? placeholder} hitSlop={10}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("minimize")} style={styles.minimizeButton} onPress={onMinimize ?? placeholder} hitSlop={10}>
         <Minimize2 size={30} color="#FFFFFF" />
       </TouchableOpacity>
 
@@ -253,13 +254,13 @@ export default function VoiceCallScreen({
       <View style={styles.controlsGrid}>
         <View style={[styles.controlRow, styles.controlRowTop]}>
           <View style={styles.controlItem}>
-            <TouchableOpacity style={styles.controlButton} onPress={onAddCall ?? placeholder}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addPerson")} style={styles.controlButton} onPress={onAddCall ?? placeholder}>
               <Plus size={30} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callAddLabel")}</Text>
           </View>
           <View style={styles.controlItem}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")}
               style={[styles.controlButton, muted && styles.controlButtonActive]}
               onPress={toggleMute}
             >
@@ -268,7 +269,7 @@ export default function VoiceCallScreen({
             <Text style={styles.controlLabel}>{t("dm.callMute")}</Text>
           </View>
           <View style={styles.controlItem}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cameraToggle")}
               style={[styles.controlButton, cameraOn && styles.controlButtonActive]}
               onPress={async () => {
                 // Gercek aramada kamera butonu sesli aramayi GERCEKTEN
@@ -292,7 +293,7 @@ export default function VoiceCallScreen({
         </View>
         <View style={styles.controlRow}>
           <View style={styles.controlItem}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("speaker")}
               style={[styles.controlButton, speakerButtonActive && styles.controlButtonActive]}
               onPress={handleSpeakerPress}
             >
@@ -305,13 +306,13 @@ export default function VoiceCallScreen({
             <Text style={styles.controlLabel}>{t("dm.callSpeaker")}</Text>
           </View>
           <View style={styles.controlItem}>
-            <TouchableOpacity style={styles.controlButton} onPress={handleSharePress}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shareScreen")} style={styles.controlButton} onPress={handleSharePress}>
               <Cast size={30} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callShareLabel")}</Text>
           </View>
           <View style={styles.controlItem}>
-            <TouchableOpacity style={styles.controlButton} onPress={() => setMoreVisible(true)}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.controlButton} onPress={() => setMoreVisible(true)}>
               <MoreVertical size={30} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callMoreLabel")}</Text>
@@ -320,7 +321,7 @@ export default function VoiceCallScreen({
       </View>
 
       <View style={styles.endRow}>
-        <TouchableOpacity style={styles.endButton} onPress={handleEnd}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("endCall")} style={styles.endButton} onPress={handleEnd}>
           <View style={{ transform: [{ rotate: "135deg" }] }}>
             <Phone size={30} color="#FFFFFF" />
           </View>

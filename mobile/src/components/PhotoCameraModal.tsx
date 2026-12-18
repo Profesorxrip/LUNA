@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from "react-native";
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo-camera";
@@ -136,10 +137,10 @@ export default function PhotoCameraModal({ visible, onClose, onPhoto, onOpenGall
           />
         )}
         <View style={styles.topBar}>
-          <TouchableOpacity style={styles.roundBtn} onPress={onClose} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("close")} style={styles.roundBtn} onPress={onClose} hitSlop={10}>
             <Icon name="close" size={28} color="#FFFFFF" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.roundBtn} onPress={() => setFlash((f) => (f === "off" ? "on" : "off"))} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flash")} style={styles.roundBtn} onPress={() => setFlash((f) => (f === "off" ? "on" : "off"))} hitSlop={10}>
             <Ionicons name={flash === "on" ? "flash-outline" : "flash-off-outline"} size={26} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
@@ -155,10 +156,10 @@ export default function PhotoCameraModal({ visible, onClose, onPhoto, onOpenGall
           <CameraFilmstrip visible={visible} photosOnly={!videoEnabled} onOpenGallery={onOpenGallery} onPickAsset={handlePickAsset} />
         </View>
         <View style={styles.bottomBar}>
-          <TouchableOpacity style={styles.roundBtn} onPress={onOpenGallery} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("gallery")} style={styles.roundBtn} onPress={onOpenGallery} hitSlop={10}>
             <ImageIcon size={24} color="#FFFFFF" />
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shutter")}
             style={[styles.shutterOuter, mode === "video" && styles.shutterOuterVideo]}
             onPress={mode === "video" ? handleVideoShutter : handleShutter}
             disabled={!ready || (mode === "photo" && capturing)}
@@ -173,7 +174,7 @@ export default function PhotoCameraModal({ visible, onClose, onPhoto, onOpenGall
               ]}
             />
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flipCamera")}
             style={styles.roundBtn}
             onPress={() => setFacing((f) => (f === "back" ? "front" : "back"))}
             disabled={recording}

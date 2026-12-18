@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useMemo, useRef, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView } from "react-native";
@@ -76,7 +77,7 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose 
       <View style={styles.screen}>
         <AppBackground />
         <View style={styles.header}>
-          <TouchableOpacity onPress={handleClose} hitSlop={10} style={styles.backTouch}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={handleClose} hitSlop={10} style={styles.backTouch}>
             <Icon name="chevronLeft" size={24} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("emoji.quickReactionTitle"))}</Text>
@@ -99,7 +100,7 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose 
               style={styles.searchInput}
             />
             {searching && (
-              <TouchableOpacity onPress={() => setQuery("")} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("clearSearch")} onPress={() => setQuery("")} hitSlop={10}>
                 <Icon name="close" size={16} color="rgba(255,255,255,0.5)" />
               </TouchableOpacity>
             )}

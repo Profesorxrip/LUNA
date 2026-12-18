@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
@@ -200,7 +201,7 @@ export default function GroupInfoScreen({
           // "onayla/oluştur" olarak. readOnly'de ("onSave" verilmisse,
           // SADECE kurucu) AYNI ikon "kaydet" olarak - isim/pp
           // degistirilmeden (dirty=false) pasif durur.
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")}
             onPress={() => {
               if (readOnly) {
                 if (canSave) onSave?.();
@@ -221,7 +222,7 @@ export default function GroupInfoScreen({
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.profileBlock}>
-          <TouchableOpacity onPress={pickGroupAvatar} activeOpacity={0.8} disabled={!editable}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("changePhoto")} onPress={pickGroupAvatar} activeOpacity={0.8} disabled={!editable}>
             {groupAvatarUri ? (
               <Avatar name={groupName || "?"} avatarUrl={groupAvatarUri} size={88} ring={false} />
             ) : groupName.trim() ? (
@@ -259,13 +260,13 @@ export default function GroupInfoScreen({
           {/* Kullanici: "Galeri ikonu yerine grup ikonunu alsak galeri
               ikonunu ataç ikonunun yerine ataç ikonunuda grup ikonunun
               yerine geçicek şekilde ayarlasan" - sira: Grup, Galeri, Ataç. */}
-          <TouchableOpacity style={styles.tabIconButton} onPress={() => setTab("members")} hitSlop={6}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("membersTab")} style={styles.tabIconButton} onPress={() => setTab("members")} hitSlop={6}>
             <UserGroup size={24} color={tab === "members" ? "#FFFFFF" : theme.textMuted} strokeWidth={1.8} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.tabIconButton} onPress={() => setTab("media")} hitSlop={6}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("mediaTab")} style={styles.tabIconButton} onPress={() => setTab("media")} hitSlop={6}>
             <ImageIcon size={27.5} color={tab === "media" ? "#FFFFFF" : theme.textMuted} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.tabIconButton} onPress={() => setTab("files")} hitSlop={6}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("filesTab")} style={styles.tabIconButton} onPress={() => setTab("files")} hitSlop={6}>
             <View style={{ marginTop: 2 }}>
               <Paperclip size={24} color={tab === "files" ? "#FFFFFF" : theme.textMuted} />
             </View>
@@ -315,7 +316,7 @@ export default function GroupInfoScreen({
                     </Text>
                   )}
                   {!!creatorId && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")}
                       onPress={(e) => {
                         setMenuAnchor({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
                         setMenuTarget(item);

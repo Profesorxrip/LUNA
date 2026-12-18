@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Icon from "./Icon";
@@ -158,7 +159,7 @@ export default function VideoControlsOverlay({
 
           <View style={styles.topRightRow}>
             {showMic && (
-              <TouchableOpacity style={styles.smallIconTouch} onPress={onMicPress} onLongPress={onMicLongPress} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")} style={styles.smallIconTouch} onPress={onMicPress} onLongPress={onMicLongPress} hitSlop={10}>
                 <Icon
                   name={micConnected && micMuted ? "micOff" : "mic"}
                   size={18}
@@ -166,7 +167,7 @@ export default function VideoControlsOverlay({
                 />
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.smallIconTouch} onPress={onSettings} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={styles.smallIconTouch} onPress={onSettings} hitSlop={10}>
               <Icon name="settings" size={21} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -177,7 +178,7 @@ export default function VideoControlsOverlay({
                 <Icon name="rotateCcw" size={22} color="#FFFFFF" />
                 <Text style={styles.skipLabel}>10</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.playTouch} onPress={onPlayPause} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("playPause")} style={styles.playTouch} onPress={onPlayPause} hitSlop={10}>
                 <Icon name={isPlaying ? "pause" : "play"} size={30} color="#FFFFFF" />
               </TouchableOpacity>
               <TouchableOpacity style={styles.skipTouch} onPress={() => onSkip(10)} hitSlop={10}>

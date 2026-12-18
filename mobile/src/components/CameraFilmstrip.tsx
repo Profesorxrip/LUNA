@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useEffect, useRef, useState } from "react";
 import { View, FlatList, Image, TouchableOpacity, StyleSheet, PanResponder } from "react-native";
 import * as MediaLibrary from "expo-media-library/legacy";
@@ -73,7 +74,7 @@ export default function CameraFilmstrip({ visible, onOpenGallery, onPickAsset, p
   return (
     <View style={styles.wrap}>
       <View {...panResponder.panHandlers} style={styles.handleTouch} hitSlop={{ top: 10, bottom: 10, left: 60, right: 60 }}>
-        <TouchableOpacity onPress={() => setCollapsed((c) => !c)} hitSlop={10}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("toggleGalleryStrip")} onPress={() => setCollapsed((c) => !c)} hitSlop={10}>
           <View style={styles.handle} />
         </TouchableOpacity>
       </View>
@@ -85,7 +86,7 @@ export default function CameraFilmstrip({ visible, onOpenGallery, onPickAsset, p
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("pickMedia")}
               style={styles.thumb}
               activeOpacity={0.85}
               onPress={() => onPickAsset({ uri: item.uri, type: item.mediaType === "video" ? "video" : "image" })}

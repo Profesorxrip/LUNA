@@ -12,7 +12,7 @@ interface Props {
 // elle cizildi.
 export default function Toggle({ value, onValueChange, disabled }: Props) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="switch" accessibilityState={{ checked: value }}
       activeOpacity={0.8}
       disabled={disabled}
       onPress={() => onValueChange(!value)}

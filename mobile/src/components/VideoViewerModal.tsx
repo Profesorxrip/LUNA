@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
 import Spinner from "./Spinner";
@@ -137,7 +138,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
           <View style={styles.topBarLeft}>
-            <TouchableOpacity style={styles.iconBtn} onPress={onClose} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.iconBtn} onPress={onClose} hitSlop={10}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={22} color="#FFFFFF" />
               </View>
@@ -152,7 +153,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
           </View>
           <View style={styles.topBarRight}>
             {!!onReply && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("reply")}
                 style={styles.iconBtn}
                 onPress={() => {
                   onReply();
@@ -166,11 +167,11 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
               </TouchableOpacity>
             )}
             {!hideForward && (
-              <TouchableOpacity style={styles.iconBtn} onPress={() => setForwardVisible(true)} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("forward")} style={styles.iconBtn} onPress={() => setForwardVisible(true)} hitSlop={10}>
                 <Icon name="undoArrow" size={20} color="#FFFFFF" />
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.iconBtn} onPress={() => setMenuVisible(true)} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.iconBtn} onPress={() => setMenuVisible(true)} hitSlop={10}>
               <MoreVertical size={20} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -186,7 +187,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
         >
           {!!caption && <Text style={styles.captionText}>{caption}</Text>}
           <View style={styles.bottomBar}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("playPause")}
               style={styles.iconBtn}
               onPress={() => (playing ? player.pause() : player.play())}
               hitSlop={10}
@@ -207,7 +208,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
               />
             </View>
             <Text style={styles.bottomTime}>{formatDuration(duration)}</Text>
-            <TouchableOpacity style={styles.iconBtn} onPress={() => setMuted((m) => { player.muted = !m; return !m; })} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("muteSound")} style={styles.iconBtn} onPress={() => setMuted((m) => { player.muted = !m; return !m; })} hitSlop={10}>
               {muted ? <Icon name="sesKapali1" size={18} color="#FFFFFF" /> : <Icon name="sesAcik1" size={18} color="#FFFFFF" />}
             </TouchableOpacity>
           </View>

@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import React, { useEffect, useMemo } from "react";
 import { View, TouchableOpacity, StyleSheet, Image } from "react-native";
 import { Play, Pause } from "lucide-react-native";
@@ -65,7 +66,7 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
   }, [viewOnceUnplayed, status.didJustFinish, onPlay]);
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("playPause")}
       style={styles.row}
       activeOpacity={0.8}
       onPress={() => {

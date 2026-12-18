@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { readMyPrivateColumn } from "../utils/privateSettings";
@@ -1424,7 +1425,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     }
     return (
       <View style={styles.videoMenuAnchor}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           onPress={(e) => {
             e.stopPropagation();
@@ -1660,10 +1661,10 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           />
           {own ? (
             <View style={styles.bannerActionsRow}>
-              <TouchableOpacity style={styles.bannerActionButton} onPress={openComposer} hitSlop={6}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("newPost")} style={styles.bannerActionButton} onPress={openComposer} hitSlop={6}>
                 <Plus size={18} color={TEXT} strokeWidth={3} />
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")}
                 style={styles.bannerActionButton}
                 onPress={() => (onOpenSettings ? onOpenSettings() : placeholder(t("tabs.settings")))}
                 hitSlop={6}
@@ -1746,14 +1747,14 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             />
           ) : (
             <View style={[styles.nameRow, moreMenuOpen && { zIndex: 20 }]}>
-              <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("name")} style={styles.nameRowLeft}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("editName")} disabled={!own} onPress={() => toggleFieldEdit("name")} style={styles.nameRowLeft}>
                 <FitText style={styles.name} containerStyle={{ flex: 1 }} trailing={isPremium ? <PremiumBadge size={19} /> : null}>
                   {upper(name)}
                 </FitText>
               </TouchableOpacity>
               {!own && (
                 <View style={styles.moreMenuAnchor}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")}
                     onPress={(e) => {
                       e.stopPropagation();
                       setMoreMenuOpen((v) => !v);
@@ -1865,7 +1866,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             </View>
           ) : (
             !!profileLocation && (
-              <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("profile_location")} style={styles.metaRow}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("editLocation")} disabled={!own} onPress={() => toggleFieldEdit("profile_location")} style={styles.metaRow}>
                 <View style={styles.metaIconNudge}>
                   <Icon name="pin" size={14} color={MUTED} />
                 </View>
@@ -2313,7 +2314,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         <View style={styles.composerScreen}>
           <AppBackground />
           <View style={styles.composerHeaderRow}>
-            <TouchableOpacity onPress={() => setComposerVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={() => setComposerVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={22} color="#FFFFFF" />
               </View>
@@ -2321,7 +2322,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             <Text style={[styles.editHeaderTitle, editHeaderFontLoaded && styles.editHeaderTitleFontLoaded]}>
               {upper(t("userProfile.newPost"))}
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("share")}
               onPress={submitPost}
               disabled={postingBusy || !composerHasContent()}
               hitSlop={10}
@@ -2434,7 +2435,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                       ) : (
                         <Image source={{ uri }} style={styles.pvImage} />
                       )}
-                      <TouchableOpacity style={[styles.pvRemove, styles.pvRemoveOnImage]} onPress={() => removeComposerImage(uri)} hitSlop={8}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("remove")} style={[styles.pvRemove, styles.pvRemoveOnImage]} onPress={() => removeComposerImage(uri)} hitSlop={8}>
                         <X size={12} color="#FFFFFF" strokeWidth={3} />
                       </TouchableOpacity>
                     </View>
@@ -2457,10 +2458,10 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                       {composerValidPollOptions().join("  ·  ")}
                     </Text>
                   </View>
-                  <TouchableOpacity style={styles.pvRemove} onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("edit")} style={styles.pvRemove} onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
                     <Pencil size={12} color="#FFFFFF" strokeWidth={2.5} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.pvRemove} onPress={removeComposerPoll} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("remove")} style={styles.pvRemove} onPress={removeComposerPoll} hitSlop={8}>
                     <X size={12} color="#FFFFFF" strokeWidth={3} />
                   </TouchableOpacity>
                 </TouchableOpacity>
@@ -2482,7 +2483,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                           {composerLocation || t("userProfile.locationUnavailable")}
                         </Text>
                       )}
-                      <TouchableOpacity style={styles.pvRemove} onPress={removeComposerLocation} hitSlop={8}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("remove")} style={styles.pvRemove} onPress={removeComposerLocation} hitSlop={8}>
                         <X size={12} color="#FFFFFF" strokeWidth={3} />
                       </TouchableOpacity>
                     </TouchableOpacity>
@@ -2498,7 +2499,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         <Text style={styles.pvChipText} numberOfLines={1}>
                           {friend.name}
                         </Text>
-                        <TouchableOpacity style={styles.pvRemove} onPress={() => toggleComposerTag(id)} hitSlop={8}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("remove")} style={styles.pvRemove} onPress={() => toggleComposerTag(id)} hitSlop={8}>
                           <X size={12} color="#FFFFFF" strokeWidth={3} />
                         </TouchableOpacity>
                       </View>
@@ -2514,19 +2515,19 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             {/* Kullanici: soldan 1. mesajlardaki gonder butonunun yanindaki
                 kamera ikonu, sagindaki galeri ikonu olsun (eski video
                 kamera gorunumlu ikonun yerine). */}
-            <TouchableOpacity onPress={openComposerCamera} disabled={composerImages.length >= 2} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("camera")} onPress={openComposerCamera} disabled={composerImages.length >= 2} hitSlop={8}>
               <Camera size={26} color="#FFFFFF" strokeWidth={2} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={openComposerGallery} disabled={composerImages.length >= 2} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("gallery")} onPress={openComposerGallery} disabled={composerImages.length >= 2} hitSlop={8}>
               <ImageIcon size={26} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addPoll")} onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
               <ChartBar size={26} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity onPress={openComposerLocationPicker} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addLocation")} onPress={openComposerLocationPicker} hitSlop={8}>
               <MapPin size={24} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setComposerTagPickerVisible(true)} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("tagPeople")} onPress={() => setComposerTagPickerVisible(true)} hitSlop={8}>
               <Tag size={24} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -2643,7 +2644,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               {mustComplete ? (
                 <View style={styles.editHeaderSideButton} />
               ) : (
-                <TouchableOpacity onPress={() => setEditProfileVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={() => setEditProfileVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
                   <View style={{ transform: [{ rotate: "90deg" }] }}>
                     <CircleArrowDown size={22} color="#FFFFFF" />
                   </View>
@@ -2680,7 +2681,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   <Spinner place="fotoYukleme" />
                 </View>
               )}
-              <TouchableOpacity style={styles.editBannerCameraButton} onPress={() => setBannerSheetVisible(true)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("changeCover")} style={styles.editBannerCameraButton} onPress={() => setBannerSheetVisible(true)}>
                 <Camera size={18} color="#fff" />
               </TouchableOpacity>
             </View>
@@ -2695,7 +2696,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   </View>
                 )}
               </View>
-              <TouchableOpacity style={styles.editAvatarCameraButton} onPress={() => setAvatarSheetVisible(true)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("changePhoto")} style={styles.editAvatarCameraButton} onPress={() => setAvatarSheetVisible(true)}>
                 <Camera size={20} color="#fff" />
               </TouchableOpacity>
             </View>
@@ -2792,7 +2793,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     placeholder={t("userProfile.locationFieldPlaceholder")}
                     placeholderTextColor={MUTED}
                   />
-                  <TouchableOpacity onPress={() => setLocationVisibilityMenuOpen((v) => !v)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("visibility")} onPress={() => setLocationVisibilityMenuOpen((v) => !v)} hitSlop={8}>
                     {locationVisibility === "public" ? (
                       <WorldIcon size={22} color="#fff" />
                     ) : locationVisibility === "private" ? (
@@ -2853,7 +2854,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     keyboardType="number-pad"
                     maxLength={10}
                   />
-                  <TouchableOpacity onPress={() => setBirthdayVisibilityMenuOpen((v) => !v)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("visibility")} onPress={() => setBirthdayVisibilityMenuOpen((v) => !v)} hitSlop={8}>
                     {birthdayVisibility === "public" ? (
                       <WorldIcon size={22} color="#fff" />
                     ) : birthdayVisibility === "private" ? (

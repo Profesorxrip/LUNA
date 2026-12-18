@@ -1,3 +1,4 @@
+import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { randomFileToken } from "../utils/randomFileToken";
@@ -1954,7 +1955,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       <View style={styles.header}>
         {actionMenuMessage ? (
           <>
-            <TouchableOpacity onPress={closeActionMenu} hitSlop={10} style={{ marginTop: 1 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={closeActionMenu} hitSlop={10} style={{ marginTop: 1 }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
@@ -1963,7 +1964,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               <Text style={styles.headerSelectionCountText}>1</Text>
             </View>
             {actionMenuItems.map((item) => (
-              <TouchableOpacity key={item.label} onPress={item.onPress} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={item.label} key={item.label} onPress={item.onPress} hitSlop={10}>
                 {item.icon}
               </TouchableOpacity>
             ))}
@@ -2019,7 +2020,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
             placeholderTextColor={MUTED}
             autoFocus
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("closeSearch")}
             onPress={() => {
               setSearchVisible(false);
               setSearchQuery("");
@@ -2206,7 +2207,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                   <View key={i} style={[styles.recordLiveWaveBar, { height: h }]} />
                 ))}
               </View>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
                 onPress={() => setVoiceOnceView((v) => !v)}
                 hitSlop={8}
                 style={{ width: 58, height: 58, marginRight: -1.5, alignItems: "center", justifyContent: "center" }}
@@ -2215,7 +2216,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               </TouchableOpacity>
             </View>
             <View style={styles.recordLockedBottomRow}>
-              <TouchableOpacity onPress={cancelVoiceRecording} hitSlop={8} style={[styles.inputRoundBtn, { backgroundColor: "#FF4D4F" }]}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={cancelVoiceRecording} hitSlop={8} style={[styles.inputRoundBtn, { backgroundColor: "#FF4D4F" }]}>
                 <Trash2 size={20} color="#FFFFFF" />
               </TouchableOpacity>
               <TouchableOpacity onPress={pauseResumeRecording} hitSlop={8} style={styles.recordPausePill}>
@@ -2234,7 +2235,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
             <View style={[styles.inputPill, voiceRecording ? styles.inputPillNormal : replyingTo || editingMessage ? styles.inputPillWithReply : styles.inputPillNormal, voiceRecording && styles.recordingPill]}>
               {voiceRecording ? (
                 <>
-                  <TouchableOpacity onPress={cancelVoiceRecording} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={cancelVoiceRecording} hitSlop={8}>
                     <Trash2 size={20} color={MUTED} />
                   </TouchableOpacity>
                   <View style={styles.recordingDot} />
@@ -2395,10 +2396,10 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         <View style={styles.quickCameraOverlay}>
           <CameraView ref={cameraRef} style={styles.quickCameraView} facing={quickCameraFacing} flash={quickCameraFlash} onCameraReady={handleQuickCameraReady} />
           <View style={styles.quickCameraTopBar}>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={() => setQuickCaptureActive(false)} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("close")} style={styles.quickCameraTopBtn} onPress={() => setQuickCaptureActive(false)} hitSlop={10}>
               <Icon name="close" size={28} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFlash} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flash")} style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFlash} hitSlop={10}>
               <Ionicons name={quickCameraFlash === "on" ? "flash-outline" : "flash-off-outline"} size={26} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -2417,10 +2418,10 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           </View>
 
           <View style={styles.quickCameraBottomBar}>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={handleQuickGalleryPress} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("gallery")} style={styles.quickCameraTopBtn} onPress={handleQuickGalleryPress} hitSlop={10}>
               <ImageIcon size={24} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shutter")}
               style={[styles.quickCameraShutterOuter, quickCameraMode === "video" && styles.quickCameraShutterOuterVideo]}
               onPress={handleQuickShutterPress}
               disabled={!quickCameraReady || (quickCameraMode === "photo" && capturingQuickPhoto)}
@@ -2435,7 +2436,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                 ]}
               />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFacing} disabled={isRecordingVideo} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flipCamera")} style={styles.quickCameraTopBtn} onPress={toggleQuickCameraFacing} disabled={isRecordingVideo} hitSlop={10}>
               <MaterialCommunityIcons name="camera-flip-outline" size={26} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
