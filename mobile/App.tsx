@@ -1,3 +1,5 @@
+import { setIdentityToken } from "./src/services/connection";
+import ConnectionBanner from "./src/components/ConnectionBanner";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, StyleSheet, View } from "react-native";
 import { enableScreens } from "react-native-screens";
@@ -98,7 +100,9 @@ export default function App() {
   // demesine artik izin verilmiyor (roadmap AŞAMA 4, IDOR duzeltmesi).
   useEffect(() => {
     if (session?.access_token) {
-      getSocket().emit("user:identify", { accessToken: session.access_token });
+      // Kimlik bildirimi baglanti HER yeniden kuruldugunda tekrarlanir
+      // (bkz. services/connection.ts) - eskiden sadece bir kez yapiliyordu.
+      setIdentityToken(session.access_token);
       registerForPushNotifications();
       if (session.user?.id) syncHideLocationFromServer(session.user.id).catch(() => {});
     }
@@ -154,6 +158,7 @@ export default function App() {
             <CallEngineProvider>
               <RootNavigator />
             </CallEngineProvider>
+            <ConnectionBanner />
             <CustomAlertHost />
             <StatusBar style="light" />
           </SafeAreaProvider>

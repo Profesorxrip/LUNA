@@ -10,7 +10,8 @@
     "connectionIssueBody": "Sunucuya ulaşılamıyor (zaman aşımı). Bağlantını kontrol et.",
     "yes": "Evet",
     "no": "Hayır",
-    "couldntOpenTitle": "Açılamadı"
+    "couldntOpenTitle": "Açılamadı",
+    "connectionLost": "Bağlantı koptu, yeniden bağlanılıyor…"
   },
   "profile": {
     "sectionAccounts": "Bağlı Hesap",
@@ -112,7 +113,15 @@
     "verifyFailedTitle": "Doğrulama başarısız",
     "signInFailedTitle": "Giriş başarısız",
     "signInFailedBody": "Giriş başlatılamadı.",
-    "sessionFailedBody": "Oturum bilgisi alınamadı."
+    "sessionFailedBody": "Oturum bilgisi alınamadı.",
+    "resendCode": "Kodu tekrar gönder",
+    "resendCodeIn": "Kodu tekrar gönder ({{seconds}} sn)",
+    "codeResent": "Yeni kod gönderildi",
+    "errRateLimit": "Çok sık denedin. Biraz bekleyip tekrar dene.",
+    "errInvalidCode": "Kod yanlış ya da süresi dolmuş. Yeni bir kod iste.",
+    "errInvalidEmail": "E-posta adresi geçerli görünmüyor. Kontrol edip tekrar dene.",
+    "errNetwork": "İnternet bağlantısı kurulamadı. Bağlantını kontrol edip tekrar dene.",
+    "errGeneric": "Bir şeyler ters gitti. Lütfen tekrar dene."
   },
   "discover": {
     "searchPlaceholder": "ODA ARA",
@@ -552,7 +561,9 @@
     "participantsRoleMember": "ÜYE",
     "inviteScreenTitle": "Davet Et",
     "nearbyLocationTitle": "Konum gerekli",
-    "nearbyLocationBody": "Yakındakiler'e oda açmak için telefonunun konumunu açmalı ve LUNA'ya konum izni vermelisin."
+    "nearbyLocationBody": "Yakındakiler'e oda açmak için telefonunun konumunu açmalı ve LUNA'ya konum izni vermelisin.",
+    "rejoinFailedTitle": "Odadan düştün",
+    "rejoinFailedBody": "Bağlantı koptu ve odaya geri girilemedi. Oda kapanmış olabilir."
   },
   "backgroundInfo": {
     "title": "LUNA ARKA PLANDA DURDURULUYOR MU?",
@@ -863,5 +874,25 @@
     "addMembersNone": "Kimse eklenemedi. Yalnızca arkadaşlarını ekleyebilirsin.",
     "mentionEveryoneHint": "Üyeler",
     "draft": "Taslak:"
+  },
+  "a11y": {
+    "back": "Geri",
+    "close": "Kapat",
+    "send": "Gönder",
+    "voiceMessage": "Sesli mesaj kaydet",
+    "emoji": "Emoji",
+    "attach": "Dosya ekle",
+    "camera": "Kamera",
+    "call": "Ara",
+    "more": "Diğer seçenekler",
+    "cancelReply": "Yanıtı iptal et",
+    "leaveRoom": "Odadan çık",
+    "quickSettings": "Hızlı ayarlar",
+    "microphone": "Mikrofon",
+    "playlist": "Çalma listesi",
+    "inviteAll": "Herkesi davet et",
+    "kickLast": "Son gireni at",
+    "language": "Dil seç",
+    "signInWith": "{{provider}} ile giriş yap"
   }
 }

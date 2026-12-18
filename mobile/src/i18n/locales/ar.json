@@ -10,7 +10,8 @@
     "connectionIssueBody": "تعذر الوصول إلى الخادم (انتهت المهلة). تحقق من اتصالك.",
     "yes": "نعم",
     "no": "لا",
-    "couldntOpenTitle": "تعذر الفتح"
+    "couldntOpenTitle": "تعذر الفتح",
+    "connectionLost": "انقطع الاتصال، جارٍ إعادة الاتصال…"
   },
   "profile": {
     "sectionAccounts": "الحساب المرتبط",
@@ -112,7 +113,15 @@
     "verifyFailedTitle": "فشل التحقق",
     "signInFailedTitle": "فشل تسجيل الدخول",
     "signInFailedBody": "تعذر بدء تسجيل الدخول.",
-    "sessionFailedBody": "تعذر استرداد معلومات الجلسة."
+    "sessionFailedBody": "تعذر استرداد معلومات الجلسة.",
+    "resendCode": "إعادة إرسال الرمز",
+    "resendCodeIn": "إعادة إرسال الرمز ({{seconds}} ث)",
+    "codeResent": "تم إرسال رمز جديد",
+    "errRateLimit": "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
+    "errInvalidCode": "الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا.",
+    "errInvalidEmail": "يبدو أن البريد الإلكتروني غير صالح. تحقق منه وحاول مرة أخرى.",
+    "errNetwork": "تعذّر الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+    "errGeneric": "حدث خطأ ما. حاول مرة أخرى."
   },
   "discover": {
     "searchPlaceholder": "ابحث عن غرفة",
@@ -494,7 +503,9 @@
     "signInRequiredBody": "يجب تسجيل الدخول لإرسال الصور.",
     "inviteScreenTitle": "دعوة",
     "nearbyLocationTitle": "الموقع مطلوب",
-    "nearbyLocationBody": "لفتح غرفة «القريبون»، شغّل موقع هاتفك واسمح لـ LUNA باستخدامه."
+    "nearbyLocationBody": "لفتح غرفة «القريبون»، شغّل موقع هاتفك واسمح لـ LUNA باستخدامه.",
+    "rejoinFailedTitle": "خرجت من الغرفة",
+    "rejoinFailedBody": "انقطع الاتصال وتعذّرت العودة إلى الغرفة. ربما أُغلقت."
   },
   "backgroundInfo": {
     "title": "هل يتم إيقاف LUNA في الخلفية؟",
@@ -798,5 +809,25 @@
     "addMembersNone": "تعذرت إضافة أي شخص. يمكنك إضافة أصدقائك فقط.",
     "mentionEveryoneHint": "الأعضاء",
     "draft": "مسودة:"
+  },
+  "a11y": {
+    "back": "رجوع",
+    "close": "إغلاق",
+    "send": "إرسال",
+    "voiceMessage": "تسجيل رسالة صوتية",
+    "emoji": "رموز تعبيرية",
+    "attach": "إرفاق",
+    "camera": "الكاميرا",
+    "call": "اتصال",
+    "more": "خيارات أخرى",
+    "cancelReply": "إلغاء الرد",
+    "leaveRoom": "مغادرة الغرفة",
+    "quickSettings": "إعدادات سريعة",
+    "microphone": "الميكروفون",
+    "playlist": "قائمة التشغيل",
+    "inviteAll": "دعوة الجميع",
+    "kickLast": "طرد آخر من انضم",
+    "language": "اختيار اللغة",
+    "signInWith": "تسجيل الدخول عبر {{provider}}"
   }
 }

@@ -10,7 +10,8 @@
     "connectionIssueBody": "Can't reach the server (timed out). Check your connection.",
     "yes": "Yes",
     "no": "No",
-    "couldntOpenTitle": "Couldn't open"
+    "couldntOpenTitle": "Couldn't open",
+    "connectionLost": "Connection lost, reconnecting…"
   },
   "profile": {
     "sectionAccounts": "Linked Account",
@@ -112,7 +113,15 @@
     "verifyFailedTitle": "Verification failed",
     "signInFailedTitle": "Sign-in failed",
     "signInFailedBody": "Couldn't start sign-in.",
-    "sessionFailedBody": "Couldn't retrieve session info."
+    "sessionFailedBody": "Couldn't retrieve session info.",
+    "resendCode": "Resend code",
+    "resendCodeIn": "Resend code ({{seconds}}s)",
+    "codeResent": "A new code was sent",
+    "errRateLimit": "Too many attempts. Please wait a moment and try again.",
+    "errInvalidCode": "The code is wrong or has expired. Request a new one.",
+    "errInvalidEmail": "That email address doesn't look valid. Check it and try again.",
+    "errNetwork": "Couldn't connect. Check your internet connection and try again.",
+    "errGeneric": "Something went wrong. Please try again."
   },
   "discover": {
     "searchPlaceholder": "SEARCH ROOMS",
@@ -549,7 +558,9 @@
     "signInRequiredBody": "You need to be signed in to send photos.",
     "inviteScreenTitle": "Invite",
     "nearbyLocationTitle": "Location required",
-    "nearbyLocationBody": "To open a Nearby room, turn on your phone's location and allow LUNA to use it."
+    "nearbyLocationBody": "To open a Nearby room, turn on your phone's location and allow LUNA to use it.",
+    "rejoinFailedTitle": "You left the room",
+    "rejoinFailedBody": "The connection dropped and you couldn't be put back in the room. It may have closed."
   },
   "backgroundInfo": {
     "title": "IS LUNA BEING STOPPED IN THE BACKGROUND?",
@@ -853,5 +864,25 @@
     "addMembersNone": "No one could be added. You can only add your friends.",
     "mentionEveryoneHint": "Members",
     "draft": "Draft:"
+  },
+  "a11y": {
+    "back": "Back",
+    "close": "Close",
+    "send": "Send",
+    "voiceMessage": "Record voice message",
+    "emoji": "Emoji",
+    "attach": "Attach",
+    "camera": "Camera",
+    "call": "Call",
+    "more": "More options",
+    "cancelReply": "Cancel reply",
+    "leaveRoom": "Leave room",
+    "quickSettings": "Quick settings",
+    "microphone": "Microphone",
+    "playlist": "Playlist",
+    "inviteAll": "Invite everyone",
+    "kickLast": "Remove last joined",
+    "language": "Choose language",
+    "signInWith": "Sign in with {{provider}}"
   }
 }

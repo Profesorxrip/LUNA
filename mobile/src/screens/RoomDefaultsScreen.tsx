@@ -117,7 +117,7 @@ export default function RoomDefaultsScreen({ onBack }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.backTouch}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={styles.backTouch}>
           <Icon name="chevronLeft" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("roomDefaults.title"))}</Text>

@@ -767,8 +767,8 @@ export default function MediaPickerSheet({
             ) : (
               (
                 [
-                  { key: "music" as const, label: t("userProfile.playlistMusic"), PlaylistIcon: Music },
-                  { key: "video" as const, label: t("userProfile.playlistShows"), PlaylistIcon: Clapperboard },
+                  // Muzik ve Dizi/Film listeleri gecmisten KENDILIGINDEN olusur
+                  // (elle eklenemez) - eskiden bu iki satir "Yakinda" diyordu.
                   { key: "blank" as const, label: t("userProfile.playlistBlank"), PlaylistIcon: ListVideo },
                 ] as const
               ).map((opt) => (
@@ -778,13 +778,9 @@ export default function MediaPickerSheet({
                   onPress={async (e) => {
                     e.stopPropagation();
                     closeMenu();
-                    if (opt.key === "blank") {
-                      if (!item.mediaUrl) return;
-                      const urls = await addToBlankPlaylist(item.mediaUrl);
-                      setBlankPlaylistUrls(new Set(urls));
-                    } else {
-                      playlistAddToPlaceholder(opt.label);
-                    }
+                    if (!item.mediaUrl) return;
+                    const urls = await addToBlankPlaylist(item.mediaUrl);
+                    setBlankPlaylistUrls(new Set(urls));
                   }}
                 >
                   <opt.PlaylistIcon size={16} color="#FFFFFF" />

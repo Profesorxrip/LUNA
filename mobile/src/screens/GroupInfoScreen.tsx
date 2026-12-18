@@ -84,6 +84,10 @@ interface Props {
   // (orn. test ekrani) eski "yakinda" uyarisi gosterilir.
   onLeaveGroup?: () => void;
   onAddMembers?: () => void;
+  /** Sohbete donup mesajlarda arama cubugunu acar. Verilmezse dugme gosterilmez. */
+  onSearchInChat?: () => void;
+  /** Grup aramasi baslatir. Verilmezse dugme gosterilmez. */
+  onStartGroupCall?: () => void;
 }
 
 type Tab = "media" | "files" | "members";
@@ -120,6 +124,8 @@ export default function GroupInfoScreen({
   onRemoveMember,
   onLeaveGroup,
   onAddMembers,
+  onSearchInChat,
+  onStartGroupCall,
 }: Props) {
   const { t } = useTranslation();
   const [titleFontLoaded] = useFonts({ BebasNeue_400Regular });
@@ -160,10 +166,16 @@ export default function GroupInfoScreen({
     onChangeGroupAvatarUri(result.assets[0].uri);
   }
 
+  // Sadece GERCEKTEN calisan dugmeler gosterilir - eskiden Ara / Sessize Al /
+  // Grup Aramasi "Yakinda" uyarisi veriyordu. "Sessize Al" gruplarda henuz
+  // olmadigi icin (ayri bir is) simdilik gosterilmiyor.
   const actions: { icon: React.ReactNode; label: string; onPress: () => void; danger?: boolean }[] = [
-    { icon: <Search size={20} color={theme.text} />, label: t("dm.callAction"), onPress: () => placeholder(t("dm.callAction")) },
-    { icon: <BellOff size={20} color={theme.text} />, label: t("dm.menuMute"), onPress: () => placeholder(t("dm.menuMute")) },
-    { icon: <PhoneCall size={20} color={theme.text} />, label: t("friends.groupCallAction"), onPress: () => placeholder(t("friends.groupCallAction")) },
+    ...(onSearchInChat
+      ? [{ icon: <Search size={20} color={theme.text} />, label: t("dm.menuSearch"), onPress: onSearchInChat }]
+      : []),
+    ...(onStartGroupCall
+      ? [{ icon: <PhoneCall size={20} color={theme.text} />, label: t("friends.groupCallAction"), onPress: onStartGroupCall }]
+      : []),
     { icon: <LogOut size={20} color={theme.danger} />, label: t("friends.leaveGroup"), onPress: () => (onLeaveGroup ? onLeaveGroup() : placeholder(t("friends.leaveGroup"))), danger: true },
   ];
 
@@ -171,7 +183,7 @@ export default function GroupInfoScreen({
     <View style={styles.screen}>
       <AppBackground />
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.backTouch}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={styles.backTouch}>
           <View style={{ transform: [{ rotate: "90deg" }] }}>
             <CircleArrowDown size={22} color="#FFFFFF" />
           </View>

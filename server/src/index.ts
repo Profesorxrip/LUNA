@@ -3,7 +3,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import http from "http";
-import { randomUUID } from "crypto";
+import { randomUUID, createHmac } from "crypto";
 import { Server, Socket } from "socket.io";
 import { getFaviconBadge, getRawFavicon } from "./faviconBadge";
 import { fetchLinkTitle } from "./linkTitle";
@@ -742,6 +742,34 @@ io.on("connection", (socket: Socket) => {
   // belirler. Client'in "ben buyum" dedigi bir id ASLA kabul edilmez -
   // aksi halde biri baskasinin id'sini bilerek onun DM'lerini/arkadaslik
   // isteklerini yonetebilirdi (roadmap AŞAMA 4, IDOR).
+  // Aramalarda kullanilacak aktarma (TURN) sunuculari. Sunucunun ayar
+  // dosyasinda TURN_URLS tanimliysa onlar verilir; degilse null doner ve
+  // uygulama kendi icindeki ucretsiz ortak sunuculara duser (zor aglarda
+  // baglanmayabilir). Iki kimlik yolu desteklenir:
+  //   * TURN_SECRET  : sureli (12 saat) tek kullanimlik kimlik uretilir -
+  //                    kendi coturn sunucusu ("use-auth-secret") icin.
+  //   * TURN_USERNAME + TURN_CREDENTIAL : saglayicinin verdigi sabit kimlik.
+  socket.on("ice:config", (_payload: unknown, ack) => {
+    const reply = typeof _payload === "function" ? (_payload as (r: unknown) => void) : ack;
+    const urls = (process.env.TURN_URLS || "").split(",").map((u) => u.trim()).filter(Boolean);
+    if (urls.length === 0) return reply?.({ ok: true, iceServers: null });
+    let username = process.env.TURN_USERNAME || "";
+    let credential = process.env.TURN_CREDENTIAL || "";
+    const secret = process.env.TURN_SECRET || "";
+    if (secret) {
+      username = `${Math.floor(Date.now() / 1000) + 12 * 60 * 60}:${myUserId || "luna"}`;
+      credential = createHmac("sha1", secret).update(username).digest("base64");
+    }
+    if (!username || !credential) return reply?.({ ok: true, iceServers: null });
+    reply?.({
+      ok: true,
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls, username, credential },
+      ],
+    });
+  });
+
   socket.on("user:identify", async ({ accessToken }: { accessToken: string }, ack) => {
     if (!accessToken) return ack?.({ ok: false, error: "accessToken gerekli." });
     const user = await verifyAccessToken(accessToken);

@@ -16,6 +16,7 @@ import {
   PanResponder,
   useWindowDimensions,
   Platform,
+  Keyboard,
 } from "react-native";
 import Spinner from "../components/Spinner";
 import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, Music, Clapperboard, ListVideo, EllipsisVertical, X } from "lucide-react-native";
@@ -1544,8 +1545,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             {menuView === "playlist" &&
               (
                 [
-                  { key: "music" as const, label: t("userProfile.playlistMusic"), PlaylistIcon: Music },
-                  { key: "video" as const, label: t("userProfile.playlistShows"), PlaylistIcon: Clapperboard },
+                  // Muzik ve Dizi/Film listeleri gecmisten KENDILIGINDEN olusur
+                  // (elle eklenemez) - eskiden bu iki satir "Yakinda" diyordu.
                   { key: "blank" as const, label: t("userProfile.playlistBlank"), PlaylistIcon: ListVideo },
                 ] as const
               ).map((opt) => (
@@ -1555,11 +1556,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   onPress={(e) => {
                     e.stopPropagation();
                     closeMenu();
-                    if (opt.key === "blank") {
-                      if (item.mediaUrl) addToBlankPlaylist(item.mediaUrl);
-                    } else {
-                      placeholder(opt.label);
-                    }
+                    if (item.mediaUrl) addToBlankPlaylist(item.mediaUrl);
                   }}
                 >
                   <opt.PlaylistIcon size={16} color="#FFFFFF" />
@@ -1667,7 +1664,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           ) : (
             onBack && (
               <View style={styles.bannerActionsRow}>
-                <TouchableOpacity style={styles.bannerActionButton} onPress={onBack} hitSlop={10}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} style={styles.bannerActionButton} onPress={onBack} hitSlop={10}>
                   <View style={{ transform: [{ rotate: "-90deg" }] }}>
                     <CircleArrowDown size={20} color={TEXT} strokeWidth={2} />
                   </View>
@@ -2645,10 +2642,19 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               {/* Zorunlu doldurmada (ilk giris) bu buton "Kaydet ve devam et":
                   alanlar gecerli degilse soluk, basilinca hatalar gosterilir. */}
               <TouchableOpacity
-                onPress={mustComplete ? saveRequiredProfile : () => placeholder(t("userProfile.editProfile"))}
+                onPress={
+                  mustComplete
+                    ? saveRequiredProfile
+                    : () => {
+                        // "Tamam": alanlar kutudan cikinca zaten kaydediliyor -
+                        // klavyeyi kapat (son alan da kaydolsun) ve sayfayi kapat.
+                        Keyboard.dismiss();
+                        setEditProfileVisible(false);
+                      }
+                }
                 hitSlop={10}
                 style={[styles.editHeaderSideButton, mustComplete && !requiredValid && styles.completeSaveButtonDisabled]}
-                accessibilityLabel={mustComplete ? t("userProfile.completeProfileSave") : undefined}
+                accessibilityLabel={mustComplete ? t("userProfile.completeProfileSave") : t("common.ok")}
               >
                 {completeSaving ? <Spinner place="kaydetButonlari" /> : <CircleArrowDown size={22} color="#FFFFFF" />}
               </TouchableOpacity>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -67,6 +67,28 @@ const REDIRECT_URL = "luna://login-callback";
 // kaydi cok daha az surtunmeli (isim+callback URL, onay/captcha yok).
 type Provider = "google" | "spotify" | "github" | "x" | "twitch";
 
+const RESEND_COOLDOWN_SECONDS = 60;
+
+/** Supabase'in Ingilizce hata metni yerine kullanicinin dilinde gosterilecek
+ * yazinin anahtari. Taninmayan hatalar genel bir yaziya duser. */
+function authErrorKey(error: { message?: string; code?: string; status?: number }): string {
+  const code = (error.code || "").toLowerCase();
+  const message = (error.message || "").toLowerCase();
+  if (error.status === 429 || code.includes("rate_limit") || message.includes("rate limit") || message.includes("security purposes")) {
+    return "login.errRateLimit";
+  }
+  if (code === "otp_expired" || message.includes("expired") || message.includes("invalid token") || message.includes("token has")) {
+    return "login.errInvalidCode";
+  }
+  if (code === "email_address_invalid" || code === "validation_failed" || (message.includes("email") && message.includes("invalid"))) {
+    return "login.errInvalidEmail";
+  }
+  if (message.includes("network") || message.includes("failed to fetch") || message.includes("timeout")) {
+    return "login.errNetwork";
+  }
+  return "login.errGeneric";
+}
+
 export default function LoginScreen() {
   const [loadingProvider, setLoadingProvider] = useState<Provider | null>(null);
   // Slogan icin ozel bir yazi tipi (Bebas Neue - sik, dar/condensed buyuk
@@ -80,6 +102,13 @@ export default function LoginScreen() {
   const currentLanguageCode = i18n.language.toUpperCase();
 
   const [emailStep, setEmailStep] = useState<EmailStep>("closed");
+  // "Kodu tekrar gonder" icin geri sayim (saniye) - 0 olunca dugme acilir.
+  const [resendIn, setResendIn] = useState(0);
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((v) => Math.max(0, v - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
@@ -96,7 +125,7 @@ export default function LoginScreen() {
     });
     if (error || !data?.url) {
       setLoadingProvider(null);
-      showAlert(t("login.signInFailedTitle"), error?.message || t("login.signInFailedBody"));
+      showAlert(t("login.signInFailedTitle"), error ? t(authErrorKey(error)) : t("login.signInFailedBody"));
       return;
     }
     const result = await WebBrowser.openAuthSessionAsync(data.url, REDIRECT_URL);
@@ -134,10 +163,30 @@ export default function LoginScreen() {
     });
     setEmailLoading(false);
     if (error) {
-      showAlert(t("login.sendFailedTitle"), error.message);
+      showAlert(t("login.sendFailedTitle"), t(authErrorKey(error)));
       return;
     }
     setEmailStep("enter-code");
+    setResendIn(RESEND_COOLDOWN_SECONDS);
+  }
+
+  // "Kodu tekrar gonder": kod gelmediyse ayni adrese yenisini ister. Art arda
+  // basilmasin diye (Supabase de sinirliyor) bir sure geri sayim gosterilir.
+  async function resendEmailCode() {
+    if (resendIn > 0 || emailLoading) return;
+    setEmailLoading(true);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: { shouldCreateUser: true },
+    });
+    setEmailLoading(false);
+    if (error) {
+      showAlert(t("login.sendFailedTitle"), t(authErrorKey(error)));
+      return;
+    }
+    setCode("");
+    setResendIn(RESEND_COOLDOWN_SECONDS);
+    showAlert(t("login.codeResent"));
   }
 
   // Kullanicinin mailine gelen kodu Supabase'e dogrulatir - basarili olursa
@@ -157,7 +206,7 @@ export default function LoginScreen() {
     });
     setEmailLoading(false);
     if (error) {
-      showAlert(t("login.verifyFailedTitle"), error.message);
+      showAlert(t("login.verifyFailedTitle"), t(authErrorKey(error)));
       return;
     }
   }
@@ -169,7 +218,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.outer}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.language")}
         style={styles.languageButton}
         onPress={() => setLanguageSheetVisible(true)}
         hitSlop={8}
@@ -189,7 +238,7 @@ export default function LoginScreen() {
       </Text>
 
       <View style={[styles.providerRow, emailStep !== "closed" && styles.providerRowCompact]}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.signInWith", { provider: "Google" })}
           style={styles.providerButton}
           onPress={() => signInWithProvider("google")}
           disabled={loadingProvider !== null}
@@ -199,7 +248,7 @@ export default function LoginScreen() {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.signInWith", { provider: "Twitch" })}
           style={styles.providerButton}
           onPress={() => signInWithProvider("twitch")}
           disabled={loadingProvider !== null}
@@ -213,7 +262,7 @@ export default function LoginScreen() {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.signInWith", { provider: "Spotify" })}
           style={styles.providerButton}
           onPress={() => signInWithProvider("spotify")}
           disabled={loadingProvider !== null}
@@ -227,7 +276,7 @@ export default function LoginScreen() {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.signInWith", { provider: "GitHub" })}
           style={styles.providerButton}
           onPress={() => signInWithProvider("github")}
           disabled={loadingProvider !== null}
@@ -241,7 +290,7 @@ export default function LoginScreen() {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.signInWith", { provider: "X" })}
           style={styles.providerButton}
           onPress={() => signInWithProvider("x")}
           disabled={loadingProvider !== null}
@@ -318,6 +367,17 @@ export default function LoginScreen() {
             >
               <Text style={styles.emailToggleText}>{t("login.useOtherEmail")}</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              onPress={resendEmailCode}
+              disabled={resendIn > 0 || emailLoading}
+              hitSlop={8}
+              style={styles.switchEmailButton}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.emailToggleText, (resendIn > 0 || emailLoading) && { opacity: 0.45, textDecorationLine: "none" }]}>
+                {resendIn > 0 ? t("login.resendCodeIn", { seconds: resendIn }) : t("login.resendCode")}
+              </Text>
+            </TouchableOpacity>
           </>
         )}
       </View>
@@ -350,7 +410,7 @@ export default function LoginScreen() {
             degrade'i burada KENDI basina tekrar ciziyoruz. */}
         <AppBackground />
         {infoModal === "terms" ? <TermsScreen /> : <PrivacyScreen />}
-        <TouchableOpacity style={styles.infoModalClose} onPress={() => setInfoModal(null)} hitSlop={10}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.close")} style={styles.infoModalClose} onPress={() => setInfoModal(null)} hitSlop={10}>
           <Text style={styles.infoModalCloseText}>✕</Text>
         </TouchableOpacity>
       </Modal>

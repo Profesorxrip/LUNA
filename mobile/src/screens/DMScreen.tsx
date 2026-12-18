@@ -2359,7 +2359,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           </>
         ) : (
           <>
-            <TouchableOpacity onPress={onBack} hitSlop={10} style={{ marginTop: 1 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={{ marginTop: 1 }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
@@ -2403,13 +2403,13 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                 ) : null}
               </View>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.call")}
               onPress={() => (onStartVoiceCall ? onStartVoiceCall(peerAvatarUrl) : placeholder(t("dm.callAction")))}
               hitSlop={10}
             >
               <Phone size={21} color={TEXT} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setMenuVisible(true)} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.more")} onPress={() => setMenuVisible(true)} hitSlop={10}>
               <MoreVertical size={23} color={TEXT} />
             </TouchableOpacity>
           </>
@@ -2711,7 +2711,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                   {recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.inputRoundBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
                 {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <Send size={20} color="#141210" />}
               </TouchableOpacity>
             </View>
@@ -2773,7 +2773,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                           {editingMessage.text}
                         </Text>
                       </View>
-                      <TouchableOpacity onPress={cancelEdit} hitSlop={8} style={styles.replyBarClose}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.close")} onPress={cancelEdit} hitSlop={8} style={styles.replyBarClose}>
                         <Icon name="close" size={16} color={MUTED} />
                       </TouchableOpacity>
                     </View>
@@ -2792,13 +2792,13 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                           variant="composer"
                         />
                       </View>
-                      <TouchableOpacity onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyBarClose}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.cancelReply")} onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyBarClose}>
                         <Icon name="close" size={16} color={MUTED} />
                       </TouchableOpacity>
                     </View>
                   )}
                   <View style={styles.inputIconsRow}>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.emoji")}
                       onPress={() => {
                         Keyboard.dismiss();
                         setAttachSheetVisible(false);
@@ -2824,7 +2824,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                       }}
                     />
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.attach")}
                         onPress={() => {
                           Keyboard.dismiss();
                           setEmojiPanelVisible(false);
@@ -2834,7 +2834,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                       >
                         <View style={{ transform: [{ rotate: "-45deg" }] }}><Paperclip size={23} color="#9CA3AF" strokeWidth={1.7} /></View>
                       </TouchableOpacity>
-                      <TouchableOpacity onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5 }}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5 }}>
                         <SimpleLineIcons name="camera" size={25} color="#9CA3AF" />
                       </TouchableOpacity>
                     </View>
@@ -2843,7 +2843,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               )}
             </View>
             {!voiceRecording && input.trim() ? (
-              <TouchableOpacity style={styles.inputRoundBtn} onPress={sendMessage} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendMessage} hitSlop={8}>
                 <Send size={20} color="#141210" />
               </TouchableOpacity>
             ) : (

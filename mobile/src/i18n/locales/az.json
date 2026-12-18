@@ -10,7 +10,8 @@
     "connectionIssueBody": "Serverə qoşulmaq mümkün olmadı (vaxt bitdi). Bağlantını yoxla.",
     "yes": "Bəli",
     "no": "Xeyr",
-    "couldntOpenTitle": "Açılmadı"
+    "couldntOpenTitle": "Açılmadı",
+    "connectionLost": "Bağlantı kəsildi, yenidən qoşulur…"
   },
   "profile": {
     "sectionAccounts": "Bağlı Hesab",
@@ -112,7 +113,15 @@
     "verifyFailedTitle": "Təsdiqləmə uğursuz oldu",
     "signInFailedTitle": "Giriş uğursuz oldu",
     "signInFailedBody": "Giriş başladıla bilmədi.",
-    "sessionFailedBody": "Sessiya məlumatı alına bilmədi."
+    "sessionFailedBody": "Sessiya məlumatı alına bilmədi.",
+    "resendCode": "Kodu yenidən göndər",
+    "resendCodeIn": "Kodu yenidən göndər ({{seconds}} san)",
+    "codeResent": "Yeni kod göndərildi",
+    "errRateLimit": "Çox tez-tez cəhd etdin. Bir az gözlə və yenidən yoxla.",
+    "errInvalidCode": "Kod səhvdir və ya vaxtı bitib. Yeni kod istə.",
+    "errInvalidEmail": "E-poçt ünvanı düzgün görünmür. Yoxla və yenidən cəhd et.",
+    "errNetwork": "Bağlantı qurulmadı. İnternetini yoxla və yenidən cəhd et.",
+    "errGeneric": "Nəsə səhv getdi. Yenidən cəhd et."
   },
   "discover": {
     "searchPlaceholder": "OTAQ AXTAR",
@@ -494,7 +503,9 @@
     "signInRequiredBody": "Şəkil göndərmək üçün giriş etmiş olmalısan.",
     "inviteScreenTitle": "Dəvət et",
     "nearbyLocationTitle": "Məkan tələb olunur",
-    "nearbyLocationBody": "Yaxındakılar otağı açmaq üçün telefonunun məkanını aç və LUNA-ya məkan icazəsi ver."
+    "nearbyLocationBody": "Yaxındakılar otağı açmaq üçün telefonunun məkanını aç və LUNA-ya məkan icazəsi ver.",
+    "rejoinFailedTitle": "Otaqdan düşdün",
+    "rejoinFailedBody": "Bağlantı kəsildi və otağa qayıtmaq olmadı. Otaq bağlanmış ola bilər."
   },
   "backgroundInfo": {
     "title": "LUNA ARXA FONDA DAYANDIRILIRMI?",
@@ -798,5 +809,25 @@
     "addMembersNone": "Heç kim əlavə edilmədi. Yalnız dostlarını əlavə edə bilərsən.",
     "mentionEveryoneHint": "Üzvlər",
     "draft": "Qaralama:"
+  },
+  "a11y": {
+    "back": "Geri",
+    "close": "Bağla",
+    "send": "Göndər",
+    "voiceMessage": "Səsli mesaj yaz",
+    "emoji": "Emoji",
+    "attach": "Fayl əlavə et",
+    "camera": "Kamera",
+    "call": "Zəng et",
+    "more": "Digər seçimlər",
+    "cancelReply": "Cavabı ləğv et",
+    "leaveRoom": "Otaqdan çıx",
+    "quickSettings": "Sürətli ayarlar",
+    "microphone": "Mikrofon",
+    "playlist": "Pleylist",
+    "inviteAll": "Hamını dəvət et",
+    "kickLast": "Son girəni çıxar",
+    "language": "Dil seç",
+    "signInWith": "{{provider}} ilə daxil ol"
   }
 }

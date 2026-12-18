@@ -1,3 +1,4 @@
+import { onReconnected } from "../services/connection";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
@@ -17,6 +18,7 @@ import {
   Modal,
   Keyboard,
   ScrollView,
+  BackHandler,
 } from "react-native";
 import Spinner from "../components/Spinner";
 import { BlurView } from "expo-blur";
@@ -101,6 +103,9 @@ import { theme } from "../theme";
 interface Props {
   initialRoom: RoomState;
   onLeave: () => void;
+  /** Ekran onde mi (ustune baska ekran acilmamis mi) - Android geri tusu
+   * sadece o zaman cikis kutusunu acar. Verilmezse onde sayilir. */
+  isFocused?: boolean;
   // Katilimci secenek panelindeki (bkz. ProfileOptionsSheet.tsx) "Profil"
   // satirina basilinca - DiscoverScreen/FriendsScreen/DMScreen'deki AYNI
   // "onOpenParticipant" deseni (bkz. RootNavigator.tsx).
@@ -680,7 +685,7 @@ const NOW_PLAYING_META: Record<NonNullable<ChatMessage["nowPlayingReason"]>, { i
   autoplay: { icon: "autoplayQueue", desc: () => i18n.t("room.npAutoplay") },
 };
 
-export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: Props) {
+export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onOpenParticipant }: Props) {
   const { t } = useTranslation();
   const socket = getSocket();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -2726,6 +2731,43 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
     );
   }
 
+  // Baglanti kopup geri gelince sunucu bizi odadan cikmis sayar - ayni odaya
+  // sessizce geri gir. Oda kapanmissa / atilmissak bunu soyle ve cik.
+  const roomCodeRef = useRef(room.code);
+  roomCodeRef.current = room.code;
+  const onLeaveRef = useRef(onLeave);
+  onLeaveRef.current = onLeave;
+  useEffect(() => {
+    return onReconnected(() => {
+      socket.timeout(8000).emit("room:join", { code: roomCodeRef.current }, (err: any, res: any) => {
+        if (!err && res?.ok && res.room) {
+          setRoom(res.room);
+          return;
+        }
+        // Zaman asimi: baglanti yine kopmus olabilir - bir sonraki yeniden
+        // baglanmada tekrar denenir, kullanici odadan atilmaz.
+        if (err) return;
+        voice.leave();
+        showAlert(t("room.rejoinFailedTitle"), t("room.rejoinFailedBody"));
+        onLeaveRef.current();
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Android GERI tusu: sol ustteki X ile AYNI "odadan cikmak istiyor musun"
+  // kutusunu acar (kutu zaten aciksa kapatir). Eskiden geri tusu ekrandan
+  // dogrudan cikiyordu - sunucuya "odadan ciktim" bilgisi gitmedigi icin
+  // kisi odada "hayalet katilimci" olarak kaliyordu.
+  useEffect(() => {
+    if (!isFocused) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setLeaveConfirmVisible((visible) => !visible);
+      return true;
+    });
+    return () => sub.remove();
+  }, [isFocused]);
+
   function leave() {
     socket.emit("room:leave");
     voice.leave();
@@ -2852,7 +2894,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
       >
         {/* Dort ikonun cizgisi ekranda AYNI kalinlikta (3px) olsun diye
             kalinlik her ikonun kendi boyutuna gore hesaplanir. */}
-        <TouchableOpacity style={[styles.iconTouch, styles.iconTouchClose]} onPress={() => setLeaveConfirmVisible(true)} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.leaveRoom")} style={[styles.iconTouch, styles.iconTouchClose]} onPress={() => setLeaveConfirmVisible(true)} hitSlop={8}>
           <Icon name="close" size={36} color={theme.text} strokeWidth={(3 * 24) / 36} />
         </TouchableOpacity>
         <TouchableOpacity style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setSettingsVisible(true)} hitSlop={8}>
@@ -3143,13 +3185,13 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
           { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + (isHost || isModerator ? 4 : 3) * 42 + 4] }) },
         ]}
       >
-        <TouchableOpacity style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
           <Animated.View style={{ transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
             <Plus size={25} color="#0B1B33" strokeWidth={2.8} />
           </Animated.View>
         </TouchableOpacity>
         <Animated.View style={{ opacity: quickMenuAnim }} pointerEvents={quickMenuOpen ? "auto" : "none"}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.microphone")}
             style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
             onPress={handleMicPress}
             onLongPress={handleMicLongPress}
@@ -3168,7 +3210,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
               </Svg>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.playlist")}
             style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
             onPress={cycleQuickPlaylistTab}
             onLongPress={openQuickPlaylist}
@@ -3182,7 +3224,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
               <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
             )}
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.inviteAll")}
             style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
             onPress={() => {
               // Kutu ACIK kalir; toplu davet (bkz. inviteEveryone).
@@ -3193,7 +3235,7 @@ export default function RoomScreen({ initialRoom, onLeave, onOpenParticipant }: 
             <PlaneOutlineIcon size={24} color="#0B1B33" />
           </TouchableOpacity>
           {(isHost || isModerator) && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.kickLast")}
               style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
               onPress={() => {
                 // Kutu ACIK kalir (kullanici istegi).

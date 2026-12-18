@@ -10,7 +10,8 @@
     "connectionIssueBody": "Impossible de joindre le serveur (délai dépassé). Vérifie ta connexion.",
     "yes": "Oui",
     "no": "Non",
-    "couldntOpenTitle": "Impossible d'ouvrir"
+    "couldntOpenTitle": "Impossible d'ouvrir",
+    "connectionLost": "Connexion perdue, reconnexion…"
   },
   "profile": {
     "sectionAccounts": "Compte Lié",
@@ -112,7 +113,15 @@
     "verifyFailedTitle": "Échec de la vérification",
     "signInFailedTitle": "Échec de la connexion",
     "signInFailedBody": "Impossible de démarrer la connexion.",
-    "sessionFailedBody": "Impossible de récupérer les informations de session."
+    "sessionFailedBody": "Impossible de récupérer les informations de session.",
+    "resendCode": "Renvoyer le code",
+    "resendCodeIn": "Renvoyer le code ({{seconds}} s)",
+    "codeResent": "Un nouveau code a été envoyé",
+    "errRateLimit": "Trop de tentatives. Patiente un instant puis réessaie.",
+    "errInvalidCode": "Le code est incorrect ou a expiré. Demandes-en un nouveau.",
+    "errInvalidEmail": "Cette adresse e-mail ne semble pas valide. Vérifie-la et réessaie.",
+    "errNetwork": "Connexion impossible. Vérifie ta connexion internet et réessaie.",
+    "errGeneric": "Une erreur s'est produite. Réessaie."
   },
   "discover": {
     "searchPlaceholder": "CHERCHER UN SALON",
@@ -494,7 +503,9 @@
     "signInRequiredBody": "Tu dois être connecté(e) pour envoyer des photos.",
     "inviteScreenTitle": "Inviter",
     "nearbyLocationTitle": "Localisation requise",
-    "nearbyLocationBody": "Pour ouvrir un salon À proximité, active la localisation de ton téléphone et autorise LUNA à l'utiliser."
+    "nearbyLocationBody": "Pour ouvrir un salon À proximité, active la localisation de ton téléphone et autorise LUNA à l'utiliser.",
+    "rejoinFailedTitle": "Tu as quitté le salon",
+    "rejoinFailedBody": "La connexion a été coupée et le retour dans le salon a échoué. Il a peut-être été fermé."
   },
   "backgroundInfo": {
     "title": "LUNA EST-ELLE ARRÊTÉE EN ARRIÈRE-PLAN ?",
@@ -798,5 +809,25 @@
     "addMembersNone": "Personne n'a pu être ajouté. Vous ne pouvez ajouter que vos amis.",
     "mentionEveryoneHint": "Membres",
     "draft": "Brouillon :"
+  },
+  "a11y": {
+    "back": "Retour",
+    "close": "Fermer",
+    "send": "Envoyer",
+    "voiceMessage": "Enregistrer un message vocal",
+    "emoji": "Emoji",
+    "attach": "Joindre",
+    "camera": "Appareil photo",
+    "call": "Appeler",
+    "more": "Plus d'options",
+    "cancelReply": "Annuler la réponse",
+    "leaveRoom": "Quitter le salon",
+    "quickSettings": "Réglages rapides",
+    "microphone": "Micro",
+    "playlist": "Playlist",
+    "inviteAll": "Inviter tout le monde",
+    "kickLast": "Exclure le dernier arrivé",
+    "language": "Choisir la langue",
+    "signInWith": "Se connecter avec {{provider}}"
   }
 }

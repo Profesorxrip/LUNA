@@ -10,7 +10,8 @@
     "backgroundColor": "#0A0A0C",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.luna.app"
+      "bundleIdentifier": "com.luna.app",
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.luna.app",
@@ -19,7 +20,8 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"

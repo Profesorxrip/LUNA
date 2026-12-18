@@ -719,7 +719,7 @@ export default function FriendsScreen({
       ) : (
         !embedded && (
           <View style={styles.header}>
-            <TouchableOpacity style={styles.iconTouch} onPress={onBack} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} style={styles.iconTouch} onPress={onBack} hitSlop={8}>
               <ChevronLeft size={26} color={TEXT} strokeWidth={3} />
             </TouchableOpacity>
           </View>

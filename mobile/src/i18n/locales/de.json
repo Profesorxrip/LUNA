@@ -10,7 +10,8 @@
     "connectionIssueBody": "Server nicht erreichbar (Zeitüberschreitung). Überprüfe deine Verbindung.",
     "yes": "Ja",
     "no": "Nein",
-    "couldntOpenTitle": "Konnte nicht geöffnet werden"
+    "couldntOpenTitle": "Konnte nicht geöffnet werden",
+    "connectionLost": "Verbindung getrennt, verbinde erneut…"
   },
   "profile": {
     "sectionAccounts": "Verknüpftes Konto",
@@ -112,7 +113,15 @@
     "verifyFailedTitle": "Bestätigung fehlgeschlagen",
     "signInFailedTitle": "Anmeldung fehlgeschlagen",
     "signInFailedBody": "Anmeldung konnte nicht gestartet werden.",
-    "sessionFailedBody": "Sitzungsdaten konnten nicht abgerufen werden."
+    "sessionFailedBody": "Sitzungsdaten konnten nicht abgerufen werden.",
+    "resendCode": "Code erneut senden",
+    "resendCodeIn": "Code erneut senden ({{seconds}} s)",
+    "codeResent": "Ein neuer Code wurde gesendet",
+    "errRateLimit": "Zu viele Versuche. Bitte warte kurz und versuche es erneut.",
+    "errInvalidCode": "Der Code ist falsch oder abgelaufen. Fordere einen neuen an.",
+    "errInvalidEmail": "Diese E-Mail-Adresse scheint ungültig zu sein. Prüfe sie und versuche es erneut.",
+    "errNetwork": "Keine Verbindung. Prüfe deine Internetverbindung und versuche es erneut.",
+    "errGeneric": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
   },
   "discover": {
     "searchPlaceholder": "RAUM SUCHEN",
@@ -494,7 +503,9 @@
     "signInRequiredBody": "Du musst angemeldet sein, um Fotos zu senden.",
     "inviteScreenTitle": "Einladen",
     "nearbyLocationTitle": "Standort erforderlich",
-    "nearbyLocationBody": "Um einen Raum unter „In der Nähe“ zu öffnen, schalte den Standort deines Handys ein und erlaube LUNA den Zugriff."
+    "nearbyLocationBody": "Um einen Raum unter „In der Nähe“ zu öffnen, schalte den Standort deines Handys ein und erlaube LUNA den Zugriff.",
+    "rejoinFailedTitle": "Du bist aus dem Raum gefallen",
+    "rejoinFailedBody": "Die Verbindung wurde getrennt und du konntest nicht zurück in den Raum. Er wurde vielleicht geschlossen."
   },
   "backgroundInfo": {
     "title": "WIRD LUNA IM HINTERGRUND BEENDET?",
@@ -798,5 +809,25 @@
     "addMembersNone": "Niemand konnte hinzugefügt werden. Du kannst nur Freunde hinzufügen.",
     "mentionEveryoneHint": "Mitglieder",
     "draft": "Entwurf:"
+  },
+  "a11y": {
+    "back": "Zurück",
+    "close": "Schließen",
+    "send": "Senden",
+    "voiceMessage": "Sprachnachricht aufnehmen",
+    "emoji": "Emoji",
+    "attach": "Anhängen",
+    "camera": "Kamera",
+    "call": "Anrufen",
+    "more": "Weitere Optionen",
+    "cancelReply": "Antwort abbrechen",
+    "leaveRoom": "Raum verlassen",
+    "quickSettings": "Schnelleinstellungen",
+    "microphone": "Mikrofon",
+    "playlist": "Playlist",
+    "inviteAll": "Alle einladen",
+    "kickLast": "Zuletzt Beigetretenen entfernen",
+    "language": "Sprache wählen",
+    "signInWith": "Mit {{provider}} anmelden"
   }
 }

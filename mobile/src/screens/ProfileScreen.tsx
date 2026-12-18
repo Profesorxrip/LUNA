@@ -450,7 +450,7 @@ export default function ProfileScreen({
           title={t("profile.sectionAccounts")}
           fontsLoaded={fontsLoaded}
           right={
-            <TouchableOpacity onPress={onBack} hitSlop={12}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={12}>
               <View style={{ transform: [{ rotate: "-90deg" }] }}>
                 <CircleArrowDown size={26} color="#FFFFFF" />
               </View>

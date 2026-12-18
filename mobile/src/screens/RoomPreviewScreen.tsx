@@ -164,7 +164,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
       <View style={styles.header}>
         {/* DM/Mesajlar ekranlarindaki AYNI geri ikonu - yuvarlak icindeki ok
             (CircleArrowDown 90 derece dondurulup sola baktiriliyor). */}
-        <TouchableOpacity onPress={onBack} hitSlop={10}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10}>
           <View style={{ transform: [{ rotate: "90deg" }] }}>
             <CircleArrowDown size={28} color="#FFFFFF" strokeWidth={1.8} />
           </View>

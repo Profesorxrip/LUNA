@@ -168,7 +168,7 @@ export interface GroupPeer {
 interface Props {
   group: GroupPeer;
   onBack: () => void;
-  onOpenInfo?: (detail: GroupDetail) => void;
+  onOpenInfo?: (detail: GroupDetail, actions: { openSearch: () => void; startCall: () => void }) => void;
   // Ust bardaki telefon ikonuna basilinca cagirilir - GERCEK grup aramasini
   // baslatmasi icin aramak istenen (kendim HARIC) tum uye listesini verir.
   // Verilmezse (orn. __DevHarness.tsx - WebRTC/kamera-mikrofon erisimi bu
@@ -1961,12 +1961,12 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           </>
         ) : (
           <>
-            <TouchableOpacity onPress={onBack} hitSlop={10} style={{ marginTop: 1 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={{ marginTop: 1 }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.headerProfileTouch} activeOpacity={0.75} onPress={() => onOpenInfo?.(groupDetail)}>
+            <TouchableOpacity style={styles.headerProfileTouch} activeOpacity={0.75} onPress={() => onOpenInfo?.(groupDetail, { openSearch: () => setSearchVisible(true), startCall: handleCallPress })}>
               <View style={{ marginLeft: -1 }}>
                 <Avatar name={groupDetail.name} avatarUrl={groupDetail.avatarUrl} size={38} />
               </View>
@@ -1989,10 +1989,10 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                 )}
               </View>
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleCallPress} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.call")} onPress={handleCallPress} hitSlop={10}>
               <Phone size={21} color={TEXT} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setMenuVisible(true)} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.more")} onPress={() => setMenuVisible(true)} hitSlop={10}>
               <MoreVertical size={23} color={TEXT} />
             </TouchableOpacity>
           </>
@@ -2215,7 +2215,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                   {recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.inputRoundBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
                 {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <Send size={20} color="#141210" />}
               </TouchableOpacity>
             </View>
@@ -2249,7 +2249,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                           {editingMessage.text}
                         </Text>
                       </View>
-                      <TouchableOpacity onPress={cancelEdit} hitSlop={8} style={styles.replyBarClose}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.close")} onPress={cancelEdit} hitSlop={8} style={styles.replyBarClose}>
                         <Icon name="close" size={16} color={MUTED} />
                       </TouchableOpacity>
                     </View>
@@ -2260,13 +2260,13 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                       <View style={styles.replyBarText}>
                         <ReplyPreviewContent fromName={replyingTo.fromName} text={replyingTo.text} kind={replyingTo.kind} mediaUrl={replyingTo.mediaUrl} viewOnce={replyingTo.viewOnce} stickerId={replyingTo.stickerId} variant="composer" />
                       </View>
-                      <TouchableOpacity onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyBarClose}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.cancelReply")} onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyBarClose}>
                         <Icon name="close" size={16} color={MUTED} />
                       </TouchableOpacity>
                     </View>
                   )}
                   <View style={styles.inputIconsRow}>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.emoji")}
                       onPress={() => {
                         Keyboard.dismiss();
                         setAttachSheetVisible(false);
@@ -2292,7 +2292,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                       }}
                     />
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.attach")}
                         onPress={() => {
                           Keyboard.dismiss();
                           setEmojiPanelVisible(false);
@@ -2304,7 +2304,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                           <Paperclip size={23} color="#9CA3AF" strokeWidth={1.7} />
                         </View>
                       </TouchableOpacity>
-                      <TouchableOpacity onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5 }}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5 }}>
                         <SimpleLineIcons name="camera" size={25} color="#9CA3AF" />
                       </TouchableOpacity>
                     </View>
@@ -2313,7 +2313,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               )}
             </View>
             {!voiceRecording && input.trim() ? (
-              <TouchableOpacity style={styles.inputRoundBtn} onPress={sendMessage} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendMessage} hitSlop={8}>
                 <Send size={20} color="#141210" />
               </TouchableOpacity>
             ) : (

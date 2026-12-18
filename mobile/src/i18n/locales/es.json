@@ -10,7 +10,8 @@
     "connectionIssueBody": "No se puede contactar con el servidor (tiempo agotado). Revisa tu conexión.",
     "yes": "Sí",
     "no": "No",
-    "couldntOpenTitle": "No se pudo abrir"
+    "couldntOpenTitle": "No se pudo abrir",
+    "connectionLost": "Conexión perdida, reconectando…"
   },
   "profile": {
     "sectionAccounts": "Cuenta Vinculada",
@@ -112,7 +113,15 @@
     "verifyFailedTitle": "Error de verificación",
     "signInFailedTitle": "Error al iniciar sesión",
     "signInFailedBody": "No se pudo iniciar el acceso.",
-    "sessionFailedBody": "No se pudo obtener la información de sesión."
+    "sessionFailedBody": "No se pudo obtener la información de sesión.",
+    "resendCode": "Reenviar código",
+    "resendCodeIn": "Reenviar código ({{seconds}} s)",
+    "codeResent": "Se envió un código nuevo",
+    "errRateLimit": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
+    "errInvalidCode": "El código es incorrecto o ha caducado. Solicita uno nuevo.",
+    "errInvalidEmail": "Ese correo no parece válido. Revísalo e inténtalo de nuevo.",
+    "errNetwork": "No se pudo conectar. Revisa tu conexión a internet e inténtalo de nuevo.",
+    "errGeneric": "Algo salió mal. Inténtalo de nuevo."
   },
   "discover": {
     "searchPlaceholder": "BUSCAR SALA",
@@ -494,7 +503,9 @@
     "signInRequiredBody": "Debes haber iniciado sesión para enviar fotos.",
     "inviteScreenTitle": "Invitar",
     "nearbyLocationTitle": "Se necesita ubicación",
-    "nearbyLocationBody": "Para abrir una sala Cercana, activa la ubicación de tu teléfono y permite que LUNA la use."
+    "nearbyLocationBody": "Para abrir una sala Cercana, activa la ubicación de tu teléfono y permite que LUNA la use.",
+    "rejoinFailedTitle": "Saliste de la sala",
+    "rejoinFailedBody": "Se perdió la conexión y no se pudo volver a la sala. Puede que se haya cerrado."
   },
   "backgroundInfo": {
     "title": "¿SE ESTÁ DETENIENDO LUNA EN SEGUNDO PLANO?",
@@ -798,5 +809,25 @@
     "addMembersNone": "No se pudo añadir a nadie. Solo puedes añadir a tus amigos.",
     "mentionEveryoneHint": "Miembros",
     "draft": "Borrador:"
+  },
+  "a11y": {
+    "back": "Atrás",
+    "close": "Cerrar",
+    "send": "Enviar",
+    "voiceMessage": "Grabar mensaje de voz",
+    "emoji": "Emoji",
+    "attach": "Adjuntar",
+    "camera": "Cámara",
+    "call": "Llamar",
+    "more": "Más opciones",
+    "cancelReply": "Cancelar respuesta",
+    "leaveRoom": "Salir de la sala",
+    "quickSettings": "Ajustes rápidos",
+    "microphone": "Micrófono",
+    "playlist": "Lista de reproducción",
+    "inviteAll": "Invitar a todos",
+    "kickLast": "Expulsar al último en entrar",
+    "language": "Elegir idioma",
+    "signInWith": "Iniciar sesión con {{provider}}"
   }
 }

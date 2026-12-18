@@ -9,6 +9,7 @@ import {
   createNavigationContainerRef,
   useNavigation,
   useRoute,
+  useIsFocused,
 } from "@react-navigation/native";
 import { createNativeStackNavigator, NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { createBottomTabNavigator, BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
@@ -107,7 +108,7 @@ export type RootStackParamList = {
   DM: { peer: DMPeer };
   DmInfo: { peer: DMPeer } & DmInfoOpenParams;
   GroupChat: { group: GroupPeer };
-  GroupInfo: { group: GroupDetail };
+  GroupInfo: { group: GroupDetail; onSearchInChat?: () => void; onStartCall?: () => void };
   // additionalMemberIds: SADECE grup sohbetinden baslatilan aramalarda dolu -
   // ilk uyeyle (peer) normal 1'e 1 arama kurulur kurulmaz, kalanlar sirayla
   // "Arama Ekle" (addToCall) ile ayni aramaya eklenir (bkz. GroupChatRoute/
@@ -511,7 +512,9 @@ function GroupChatRoute() {
     <GroupChatScreen
       group={params.group}
       onBack={() => navigation.goBack()}
-      onOpenInfo={(detail) => navigation.navigate("GroupInfo", { group: detail })}
+      onOpenInfo={(detail, actions) =>
+        navigation.navigate("GroupInfo", { group: detail, onSearchInChat: actions.openSearch, onStartCall: actions.startCall })
+      }
       onStartVoiceCall={(members) => {
         const [first, ...rest] = members;
         // VoiceCall DEGIL - VoiceCallScreen'de grup icin bir izgara (grid)
@@ -677,6 +680,15 @@ function GroupInfoRoute() {
       readOnly
       onLeaveGroup={handleLeaveGroup}
       onAddMembers={handleOpenAddMembers}
+      onSearchInChat={
+        params.onSearchInChat
+          ? () => {
+              navigation.goBack();
+              params.onSearchInChat?.();
+            }
+          : undefined
+      }
+      onStartGroupCall={params.onStartCall}
       members={members}
       groupName={groupName}
       onChangeGroupName={setGroupName}
@@ -898,9 +910,11 @@ function RoomPreviewRoute() {
 function RoomRoute() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<RootStackParamList, "Room">>();
+  const isFocused = useIsFocused();
   return (
     <RoomScreen
       initialRoom={params.room}
+      isFocused={isFocused}
       onLeave={() => navigation.goBack()}
       onOpenParticipant={(peer) => navigation.navigate("UserProfile", { own: false, peer })}
     />

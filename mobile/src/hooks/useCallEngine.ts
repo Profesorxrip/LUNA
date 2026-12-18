@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { getSocket } from "../services/socket";
-import { ICE_SERVERS, getWebRTCGlobals } from "../utils/webrtc";
+import { getIceServers, getWebRTCGlobals } from "../utils/webrtc";
 import { GOOD_MS, MEDIUM_MS, type ConnectionQuality } from "./useConnectionQuality";
 import {
   generateCallKeyPair,
@@ -289,7 +289,7 @@ export function useCallEngine() {
     // Insertable Streams bayragi - native'de bu alani hic GONDERMEYIZ (bkz.
     // utils/callEncryption.ts - react-native-webrtc'nin boyle bir API'si yok).
     const pc = new webrtc.RTCPeerConnection(
-      e2eeSupported ? { iceServers: ICE_SERVERS, encodedInsertableStreams: true } : { iceServers: ICE_SERVERS }
+      e2eeSupported ? { iceServers: getIceServers(), encodedInsertableStreams: true } : { iceServers: getIceServers() }
     );
     stream.getTracks().forEach((track) => {
       const sender = pc.addTrack(track, stream);

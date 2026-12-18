@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { getSocket } from "../services/socket";
-import { ICE_SERVERS, getWebRTCGlobals } from "../utils/webrtc";
+import { getIceServers, getWebRTCGlobals } from "../utils/webrtc";
 
 /** Oda ici sesli sohbet - DM aramalariyla (useCallEngine.ts) AYNI kendi
  * WebRTC altyapimiz, LiveKit'in sunucusu KULLANILMIYOR.
@@ -173,7 +173,7 @@ export function useVoiceChat() {
   function createPeer(id: string, isOfferer: boolean) {
     const webrtc = getWebRTCGlobals();
     if (!webrtc) throw new Error("Bu cihazda sesli sohbet desteklenmiyor.");
-    const pc = new webrtc.RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new webrtc.RTCPeerConnection({ iceServers: getIceServers() });
     // Teklif eden taraf ses "kanalini" kendisi acar; cevap veren taraf
     // teklifle gelen kanali kullanir (bkz. onSignal - parca orada konur).
     if (isOfferer) {

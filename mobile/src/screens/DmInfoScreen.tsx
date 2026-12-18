@@ -324,7 +324,7 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
     <View style={styles.screen}>
       <AppBackground />
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.backTouch}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={styles.backTouch}>
           <View style={{ transform: [{ rotate: "90deg" }] }}>
             <CircleArrowDown size={22} color="#FFFFFF" />
           </View>

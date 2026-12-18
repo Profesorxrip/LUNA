@@ -1,3 +1,4 @@
+import { refreshIceServers } from "../utils/webrtc";
 import { io, Socket } from "socket.io-client";
 
 // Gercek cihazdan test ederken mobile/.env dosyasina
@@ -11,6 +12,9 @@ let socket: Socket | null = null;
 export function getSocket(): Socket {
   if (!socket) {
     socket = io(SERVER_URL, { transports: ["websocket"] });
+    // Her baglantida aramalar icin guncel aktarma sunucusu listesini al.
+    const connected = socket;
+    connected.on("connect", () => refreshIceServers(connected));
   }
   return socket;
 }

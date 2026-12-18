@@ -10,7 +10,8 @@
     "connectionIssueBody": "Negihîştin serverê (dem qediya). Girêdana xwe kontrol bike.",
     "yes": "Erê",
     "no": "Na",
-    "couldntOpenTitle": "Nehat vekirin"
+    "couldntOpenTitle": "Nehat vekirin",
+    "connectionLost": "Girêdan qut bû, dîsa tê girêdan…"
   },
   "profile": {
     "sectionAccounts": "Hesabê Girêdayî",
@@ -112,7 +113,15 @@
     "verifyFailedTitle": "Piştrastkirin serneket",
     "signInFailedTitle": "Têketin serneket",
     "signInFailedBody": "Têketin nehat destpêkirin.",
-    "sessionFailedBody": "Agahiyên danişînê nehatin stendin."
+    "sessionFailedBody": "Agahiyên danişînê nehatin stendin.",
+    "resendCode": "Kodê dîsa bişîne",
+    "resendCodeIn": "Kodê dîsa bişîne ({{seconds}} ç)",
+    "codeResent": "Kodeke nû hat şandin",
+    "errRateLimit": "Te pir caran ceriband. Hinekî bisekine û dîsa biceribîne.",
+    "errInvalidCode": "Kod şaş e an jî dema wê qediyaye. Kodeke nû bixwaze.",
+    "errInvalidEmail": "Navnîşana e-nameyê ne derbasdar xuya dike. Kontrol bike û dîsa biceribîne.",
+    "errNetwork": "Girêdan çênebû. Înterneta xwe kontrol bike û dîsa biceribîne.",
+    "errGeneric": "Tiştek şaş çû. Ji kerema xwe dîsa biceribîne."
   },
   "discover": {
     "searchPlaceholder": "LI ODÊ BIGERE",
@@ -494,7 +503,9 @@
     "signInRequiredBody": "Ji bo şandina wêneyan divê tu têketî bî.",
     "inviteScreenTitle": "Vexwendin",
     "nearbyLocationTitle": "Cih pêwîst e",
-    "nearbyLocationBody": "Ji bo vekirina odeyeke Nêzîk, cihê telefona xwe veke û destûrê bide LUNA ku bikar bîne."
+    "nearbyLocationBody": "Ji bo vekirina odeyeke Nêzîk, cihê telefona xwe veke û destûrê bide LUNA ku bikar bîne.",
+    "rejoinFailedTitle": "Tu ji odeyê ketî",
+    "rejoinFailedBody": "Girêdan qut bû û vegera odeyê çênebû. Dibe ku ode hatibe girtin."
   },
   "backgroundInfo": {
     "title": "MA LUNA LI PAŞ ÇAVAN TÊ RAWESTANDIN?",
@@ -798,5 +809,25 @@
     "addMembersNone": "Kes nehat zêdekirin. Tu tenê dikarî hevalên xwe zêde bikî.",
     "mentionEveryoneHint": "Endam",
     "draft": "Reşnivîs:"
+  },
+  "a11y": {
+    "back": "Paş",
+    "close": "Bigire",
+    "send": "Bişîne",
+    "voiceMessage": "Peyama dengî tomar bike",
+    "emoji": "Emojî",
+    "attach": "Pelê lê zêde bike",
+    "camera": "Kamera",
+    "call": "Telefon bike",
+    "more": "Vebijarkên din",
+    "cancelReply": "Bersivê betal bike",
+    "leaveRoom": "Ji odeyê derkeve",
+    "quickSettings": "Mîhengên bilez",
+    "microphone": "Mîkrofon",
+    "playlist": "Lîsteya lêdanê",
+    "inviteAll": "Hemûyan vexwîne",
+    "kickLast": "Yê dawî ketî derxe",
+    "language": "Ziman hilbijêre",
+    "signInWith": "Bi {{provider}} têkeve"
   }
 }
