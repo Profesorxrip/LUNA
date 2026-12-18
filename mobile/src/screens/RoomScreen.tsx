@@ -1,3 +1,4 @@
+import { useAndroidBack } from "../utils/androidBack";
 import { setRoomFrameHeight, useRoomHeight } from "../utils/roomFrame";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -2777,14 +2778,21 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // kutusunu acar (kutu zaten aciksa kapatir). Eskiden geri tusu ekrandan
   // dogrudan cikiyordu - sunucuya "odadan ciktim" bilgisi gitmedigi icin
   // kisi odada "hayalet katilimci" olarak kaliyordu.
-  useEffect(() => {
-    if (!isFocused) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      setLeaveConfirmVisible((visible) => !visible);
-      return true;
-    });
-    return () => sub.remove();
-  }, [isFocused]);
+  // Acik bir panel varsa geri tusu once ONU kapatir (emoji, kamera, atac
+  // menusu ve sayfalari, tam ekran video); hicbiri acik degilse cikis kutusu.
+  useAndroidBack(isFocused, () => {
+    if (fullscreenVideo) toggleFullscreenVideo();
+    else if (quickCaptureActive) setQuickCaptureActive(false);
+    else if (emojiPanelVisible) setEmojiPanelVisible(false);
+    else if (pollComposerVisible) setPollComposerVisible(false);
+    else if (filePreviewVisible) setFilePreviewVisible(false);
+    else if (locationPickerVisible) setLocationPickerVisible(false);
+    else if (galleryPickerVisible) setGalleryPickerVisible(false);
+    else if (contactPickerVisible) setContactPickerVisible(false);
+    else if (attachSheetVisible) setAttachSheetVisible(false);
+    else if (quickMenuOpen) setQuickMenuOpen(false);
+    else setLeaveConfirmVisible((visible) => !visible);
+  });
 
   function leave() {
     socket.emit("room:leave");

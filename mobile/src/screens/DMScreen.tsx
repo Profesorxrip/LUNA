@@ -1,3 +1,4 @@
+import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
@@ -2085,6 +2086,38 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     if (message.deletedForEveryone) return;
     setActionMenuMessage(message);
   }
+  // Android GERI tusu: acik bir panel varsa once ONU kapat; hicbiri acik
+  // degilse tus her zamanki gibi ekrandan cikar.
+  const backTargetOpen =
+    quickCaptureActive ||
+    emojiPanelVisible ||
+    Boolean(actionMenuMessage) ||
+    searchVisible ||
+    Boolean(editingMessage) ||
+    attachSheetVisible ||
+    galleryPickerVisible ||
+    locationPickerVisible ||
+    filePreviewVisible ||
+    contactPickerVisible ||
+    pollComposerVisible ||
+    menuVisible;
+  useAndroidBack(backTargetOpen, () => {
+    if (quickCaptureActive) setQuickCaptureActive(false);
+    else if (emojiPanelVisible) setEmojiPanelVisible(false);
+    else if (actionMenuMessage) closeActionMenu();
+    else if (pollComposerVisible) setPollComposerVisible(false);
+    else if (filePreviewVisible) setFilePreviewVisible(false);
+    else if (locationPickerVisible) setLocationPickerVisible(false);
+    else if (galleryPickerVisible) setGalleryPickerVisible(false);
+    else if (contactPickerVisible) setContactPickerVisible(false);
+    else if (attachSheetVisible) setAttachSheetVisible(false);
+    else if (menuVisible) setMenuVisible(false);
+    else if (searchVisible) {
+      setSearchVisible(false);
+      setSearchQuery("");
+    } else if (editingMessage) cancelEdit();
+  });
+
   function closeActionMenu() {
     setActionMenuMessage(null);
   }

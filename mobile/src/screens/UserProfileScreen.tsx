@@ -1,3 +1,4 @@
+import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
@@ -768,6 +769,14 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   function unblockPeer() {
     getSocket().emit("friend:unblock", { userId: peerUserId }, () => setFriendStatus("none"));
   }
+
+  // Android GERI tusu: acik kucuk menu varsa once onu kapat.
+  useAndroidBack(moreMenuOpen || Boolean(videoMenuTarget) || locationVisibilityMenuOpen || birthdayVisibilityMenuOpen, () => {
+    if (moreMenuOpen) setMoreMenuOpen(false);
+    else if (videoMenuTarget) setVideoMenuTarget(null);
+    else if (locationVisibilityMenuOpen) setLocationVisibilityMenuOpen(false);
+    else setBirthdayVisibilityMenuOpen(false);
+  });
 
   function reportPost(post: Post) {
     openReport({

@@ -1,3 +1,4 @@
+import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -593,6 +594,10 @@ export default function MediaPickerSheet({
     setWebUrlInput("");
     setMode("grid");
   }
+
+  // Android GERI tusu ("Olustur" sekmesi): platform ekranindayken baska
+  // sekmeye atmak yerine platform listesine doner.
+  useAndroidBack(Boolean(embedded) && mode !== "grid", handleBack);
 
   // DRM'li platformun (Netflix/Disney+ vb.) gezinme WebView'inde GERCEK bir
   // <video> etiketi belirince (bkz. EXTERNAL_VIDEO_DETECT_JS) cagrilir - o an

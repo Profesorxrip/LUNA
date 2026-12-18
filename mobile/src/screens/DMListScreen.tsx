@@ -1,3 +1,4 @@
+import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -263,6 +264,8 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showArchived, setShowArchived] = useState(false);
+  // Android GERI tusu: arsiv gorunumundeyken once normal listeye don.
+  useAndroidBack(showArchived, () => setShowArchived(false));
   const [optionsTarget, setOptionsTarget] = useState<DMConversationOptionsTarget | null>(null);
   const [optionsVisible, setOptionsVisible] = useState(false);
   // Kullanici: "Arkadaş seçip yeni sohbet başlatabilen ve yeni grup

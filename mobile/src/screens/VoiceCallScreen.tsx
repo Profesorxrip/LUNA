@@ -1,3 +1,4 @@
+import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
@@ -117,6 +118,9 @@ export default function VoiceCallScreen({
   realCall,
 }: Props) {
   const { t } = useTranslation();
+  // Android GERI tusu: aramayi KAPATMADAN ekrani kucultur (ustteki kucult
+  // dugmesiyle ayni). Eskiden ekran kapaniyor ama arama gorunmeden suruyordu.
+  useAndroidBack(Boolean(onMinimize), () => onMinimize?.());
   const [connectedMock, setConnectedMock] = useState(false);
   const connected = realCall ? realCall.phase === "connected" : connectedMock;
   const [elapsedMock, setElapsedMock] = useState(0);
