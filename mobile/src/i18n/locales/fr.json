@@ -209,7 +209,7 @@
     "archiveEntryLabel": "Archive"
   },
   "dm": {
-    "encryptionNotice": "Les messages et les appels sont chiffrés de bout en bout. Seules les personnes de cette discussion peuvent les lire, les écouter ou les partager.",
+    "encryptionNotice": "Tes messages sont envoyés via une connexion sécurisée et stockés sur nos serveurs. Les appels sont chiffrés entre les participants.",
     "expiryOff": "Désactivé",
     "expiry1Hour": "1 Heure",
     "expiry1Day": "1 Jour",

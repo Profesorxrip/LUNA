@@ -209,7 +209,7 @@
     "archiveEntryLabel": "Archive"
   },
   "dm": {
-    "encryptionNotice": "Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them.",
+    "encryptionNotice": "Your messages are sent over a secure connection and stored on our servers. Calls are encrypted between participants.",
     "expiryOff": "Off",
     "expiry1Hour": "1 Hour",
     "expiry1Day": "1 Day",

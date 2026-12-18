@@ -209,7 +209,7 @@
     "archiveEntryLabel": "Archivo"
   },
   "dm": {
-    "encryptionNotice": "Los mensajes y las llamadas están cifrados de extremo a extremo. Solo las personas de este chat pueden leerlos, escucharlos o compartirlos.",
+    "encryptionNotice": "Tus mensajes se envían por una conexión segura y se guardan en nuestros servidores. Las llamadas se cifran entre los participantes.",
     "expiryOff": "Desactivado",
     "expiry1Hour": "1 Hora",
     "expiry1Day": "1 Día",

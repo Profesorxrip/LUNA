@@ -209,7 +209,7 @@
     "archiveEntryLabel": "Arşiv"
   },
   "dm": {
-    "encryptionNotice": "Mesajlar ve aramalar uçtan uca şifrelidir. Yalnızca bu sohbetteki kişiler bu içerikleri okuyabilir, dinleyebilir veya paylaşabilir.",
+    "encryptionNotice": "Mesajların güvenli bağlantıyla iletilir ve sunucularımızda saklanır. Aramalar kişiler arasında şifreli olarak yapılır.",
     "expiryOff": "Kapalı",
     "expiry1Hour": "1 Saat",
     "expiry1Day": "1 Gün",

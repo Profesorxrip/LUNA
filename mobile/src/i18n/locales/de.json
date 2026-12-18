@@ -209,7 +209,7 @@
     "archiveEntryLabel": "Archiv"
   },
   "dm": {
-    "encryptionNotice": "Nachrichten und Anrufe sind Ende-zu-Ende-verschlüsselt. Nur Personen in diesem Chat können sie lesen, anhören oder teilen.",
+    "encryptionNotice": "Deine Nachrichten werden über eine sichere Verbindung gesendet und auf unseren Servern gespeichert. Anrufe werden zwischen den Teilnehmern verschlüsselt.",
     "expiryOff": "Aus",
     "expiry1Hour": "1 Stunde",
     "expiry1Day": "1 Tag",
