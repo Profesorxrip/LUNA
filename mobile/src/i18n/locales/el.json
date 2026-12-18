@@ -948,7 +948,9 @@
     "ctx_dm_message": "Προσωπικό μήνυμα",
     "ctx_group_message": "Ομαδικό μήνυμα",
     "ctx_profile": "Προφίλ",
-    "ctx_other": "Άλλο"
+    "ctx_other": "Άλλο",
+    "ctx_post": "Δημοσίευση",
+    "evidencePhotos": "{{count}} φωτογραφίες"
   },
   "errorScreen": {
     "title": "Κάτι πήγε στραβά",

@@ -768,6 +768,16 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     getSocket().emit("friend:unblock", { userId: peerUserId }, () => setFriendStatus("none"));
   }
 
+  function reportPost(post: Post) {
+    openReport({
+      targetUserId: post.userId,
+      targetName: profileCache[post.userId]?.name || name,
+      contextType: "post",
+      contextId: post.id,
+      successBody: t("discover.reportedBody"),
+    });
+  }
+
   function reportPeer() {
     openReport({ targetUserId: peerUserId, targetName: name, contextType: "profile", successBody: t("discover.reportedBody") });
   }
@@ -2047,7 +2057,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         onRemove={own ? () => confirmDeletePost(post) : undefined}
                         isBlocked={friendStatus === "blocked"}
                         onToggleBlock={!own ? (friendStatus === "blocked" ? unblockPeer : blockPeer) : undefined}
-                        onReport={!own ? reportPeer : undefined}
+                        onReport={post.userId !== myUserId ? () => reportPost(post) : undefined}
                         onPressImage={(url) => openPostPhotos(post, url, profileCache[post.userId]?.name || name)}
                         onLongPress={own ? () => confirmDeletePost(post) : undefined}
                       />
@@ -2094,7 +2104,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     onRemove={own ? () => confirmRemoveTag(post) : undefined}
                     isBlocked={friendStatus === "blocked"}
                     onToggleBlock={!own ? (friendStatus === "blocked" ? unblockPeer : blockPeer) : undefined}
-                    onReport={!own ? reportPeer : undefined}
+                    onReport={post.userId !== myUserId ? () => reportPost(post) : undefined}
                     onPressImage={(url) => openPostPhotos(post, url, profileCache[post.userId]?.name || "")}
                   />
                 </React.Fragment>

@@ -948,7 +948,9 @@
     "ctx_dm_message": "Mensaje directo",
     "ctx_group_message": "Mensaje de grupo",
     "ctx_profile": "Perfil",
-    "ctx_other": "Otro"
+    "ctx_other": "Otro",
+    "ctx_post": "Publicación",
+    "evidencePhotos": "{{count}} foto(s)"
   },
   "errorScreen": {
     "title": "Algo salió mal",

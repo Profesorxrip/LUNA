@@ -948,7 +948,9 @@
     "ctx_dm_message": "Direct message",
     "ctx_group_message": "Group message",
     "ctx_profile": "Profile",
-    "ctx_other": "Other"
+    "ctx_other": "Other",
+    "ctx_post": "Post",
+    "evidencePhotos": "{{count}} photo(s)"
   },
   "errorScreen": {
     "title": "Something went wrong",

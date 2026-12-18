@@ -948,7 +948,9 @@
     "ctx_dm_message": "Peyama kesane",
     "ctx_group_message": "Peyama komê",
     "ctx_profile": "Profîl",
-    "ctx_other": "Yên din"
+    "ctx_other": "Yên din",
+    "ctx_post": "Şandî",
+    "evidencePhotos": "{{count}} wêne"
   },
   "errorScreen": {
     "title": "Pirsgirêkek çêbû",

@@ -948,7 +948,9 @@
     "ctx_dm_message": "رسالة خاصة",
     "ctx_group_message": "رسالة مجموعة",
     "ctx_profile": "الملف الشخصي",
-    "ctx_other": "أخرى"
+    "ctx_other": "أخرى",
+    "ctx_post": "منشور",
+    "evidencePhotos": "{{count}} صورة"
   },
   "errorScreen": {
     "title": "حدث خطأ ما",

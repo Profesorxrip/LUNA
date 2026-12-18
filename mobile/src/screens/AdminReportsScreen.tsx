@@ -1,6 +1,6 @@
 import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, FlatList, TextInput } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, FlatList, TextInput, Image } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { supabase } from "../services/supabase";
@@ -48,7 +48,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   fakeAccount: "report.catFakeAccount",
   other: "report.catOther",
 };
-const KNOWN_CONTEXTS = ["dm", "group", "room", "room_message", "dm_message", "group_message", "profile"];
+const KNOWN_CONTEXTS = ["dm", "group", "room", "room_message", "dm_message", "group_message", "profile", "post"];
 
 /** Ayarlar > "Sikayet Yonetimi" - SADECE yonetici hesabi (profiles.is_admin)
  * gorebilir; yetki veritabaninda denetlenir (admin_* fonksiyonlari, bkz.
@@ -124,7 +124,9 @@ export default function AdminReportsScreen({ onBack }: Props) {
 
   function renderRow({ item }: { item: ReportRow }) {
     const busy = busyId === item.id;
-    const evidenceText: string | null = item.evidence?.text || (item.evidence?.mediaUrl ? item.evidence.mediaUrl : null);
+    const evidenceImages: string[] = Array.isArray(item.evidence?.imageUrls) ? item.evidence!.imageUrls.filter((u: unknown) => typeof u === "string").slice(0, 4) : [];
+    const evidenceText: string | null =
+      item.evidence?.text || (item.evidence?.mediaUrl ? item.evidence.mediaUrl : null) || (evidenceImages.length > 0 ? t("admin.evidencePhotos", { count: evidenceImages.length }) : null);
     const when = new Date(item.created_at).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" });
     return (
       <View style={styles.card}>
@@ -162,6 +164,13 @@ export default function AdminReportsScreen({ onBack }: Props) {
           <Text style={[styles.evidenceText, !evidenceText && styles.evidenceEmpty]}>
             {evidenceText ? `${item.evidence?.fromName ? item.evidence.fromName + ": " : ""}${evidenceText}` : t("admin.noEvidence")}
           </Text>
+          {evidenceImages.length > 0 && (
+            <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
+              {evidenceImages.map((url) => (
+                <Image key={url} source={{ uri: url }} style={{ width: 64, height: 64, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.08)" }} />
+              ))}
+            </View>
+          )}
         </View>
 
         {!!item.resolution_note && (
