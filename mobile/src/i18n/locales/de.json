@@ -845,5 +845,10 @@
     "detailsPlaceholder": "Details hinzufügen (optional)",
     "bannedTitle": "Dein Konto wurde gesperrt",
     "bannedBody": "Dieses Konto kann LUNA wegen Regelverstößen nicht nutzen."
+  },
+  "errorScreen": {
+    "title": "Etwas ist schiefgelaufen",
+    "body": "Ein unerwarteter Fehler ist aufgetreten. Ein neuer Versuch hilft meistens.",
+    "retry": "ERNEUT VERSUCHEN"
   }
 }

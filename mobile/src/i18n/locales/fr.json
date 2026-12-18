@@ -845,5 +845,10 @@
     "detailsPlaceholder": "Ajoute des détails si tu veux (facultatif)",
     "bannedTitle": "Ton compte a été suspendu",
     "bannedBody": "Ce compte ne peut pas utiliser LUNA en raison d'un comportement contraire aux règles."
+  },
+  "errorScreen": {
+    "title": "Un problème est survenu",
+    "body": "Une erreur inattendue s'est produite. Réessayer règle souvent le problème.",
+    "retry": "RÉESSAYER"
   }
 }

@@ -845,5 +845,10 @@
     "detailsPlaceholder": "Heke bixwazî hûrgilî lê zêde bike (bijarte)",
     "bannedTitle": "Hesabê te hat rawestandin",
     "bannedBody": "Ji ber tevgera li dijî rêzikan ev hesab nikare LUNA bi kar bîne."
+  },
+  "errorScreen": {
+    "title": "Pirsgirêkek çêbû",
+    "body": "Çewtiyeke nediyar çêbû. Dîsa ceribandin bi piranî çareser dike.",
+    "retry": "DÎSA BICERIBÎNE"
   }
 }

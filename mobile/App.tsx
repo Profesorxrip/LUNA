@@ -14,6 +14,7 @@ import CallEngineProvider from "./src/contexts/CallEngineContext";
 import CustomAlertHost, { showAlert } from "./src/components/CustomAlert";
 import AppBackground from "./src/components/AppBackground";
 import SplashScreen from "./src/components/SplashScreen";
+import ErrorBoundary from "./src/components/ErrorBoundary";
 import * as NativeSplash from "expo-splash-screen";
 import { getSocket } from "./src/services/socket";
 import { registerForPushNotifications } from "./src/services/notifications";
@@ -45,7 +46,17 @@ enableScreens();
 
 const SCREEN_H = Dimensions.get("window").height;
 
+// Tum uygulama hata yakalayiciyla sarili: beklenmedik bir hatada bembeyaz
+// ekran yerine "Bir sorun olustu / Yeniden dene" ekrani gorunur.
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppInner />
+    </ErrorBoundary>
+  );
+}
+
+function AppInner() {
   const [session, setSession] = useState<Session | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const isAuthed = Boolean(session) || PREVIEW_SKIP_AUTH;

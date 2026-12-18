@@ -937,5 +937,10 @@
     "ctx_group_message": "Group message",
     "ctx_profile": "Profile",
     "ctx_other": "Other"
+  },
+  "errorScreen": {
+    "title": "Something went wrong",
+    "body": "An unexpected error occurred. Trying again usually fixes it.",
+    "retry": "TRY AGAIN"
   }
 }

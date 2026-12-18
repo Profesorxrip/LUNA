@@ -947,5 +947,10 @@
     "ctx_group_message": "Grup mesajı",
     "ctx_profile": "Profil",
     "ctx_other": "Diğer"
+  },
+  "errorScreen": {
+    "title": "Bir sorun oluştu",
+    "body": "Beklenmedik bir hata oldu. Yeniden denemek çoğu zaman düzeltir.",
+    "retry": "YENİDEN DENE"
   }
 }

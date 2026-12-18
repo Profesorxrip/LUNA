@@ -845,5 +845,10 @@
     "detailsPlaceholder": "İstəsən ətraflı yaz (istəyə bağlı)",
     "bannedTitle": "Hesabın uzaqlaşdırıldı",
     "bannedBody": "Qaydalara zidd davranışa görə bu hesab LUNA-dan istifadə edə bilməz."
+  },
+  "errorScreen": {
+    "title": "Xəta baş verdi",
+    "body": "Gözlənilməz xəta oldu. Yenidən cəhd etmək çox vaxt düzəldir.",
+    "retry": "YENİDƏN CƏHD ET"
   }
 }
