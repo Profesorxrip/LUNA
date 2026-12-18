@@ -13,7 +13,9 @@
       "bundleIdentifier": "com.luna.app",
       "buildNumber": "1",
       "infoPlist": {
-        "UIBackgroundModes": ["audio"]
+        "UIBackgroundModes": [
+          "audio"
+        ]
       }
     },
     "android": {
@@ -63,7 +65,16 @@
           "supportsBackgroundPlayback": true
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#0d1828"
+        }
+      ]
     ]
   }
 }

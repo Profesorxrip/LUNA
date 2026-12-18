@@ -14,6 +14,7 @@ import CallEngineProvider from "./src/contexts/CallEngineContext";
 import CustomAlertHost, { showAlert } from "./src/components/CustomAlert";
 import AppBackground from "./src/components/AppBackground";
 import SplashScreen from "./src/components/SplashScreen";
+import * as NativeSplash from "expo-splash-screen";
 import { getSocket } from "./src/services/socket";
 import { registerForPushNotifications } from "./src/services/notifications";
 import { syncHideLocationFromServer } from "./src/utils/locationSettings";
@@ -22,6 +23,10 @@ import { loadAppearance } from "./src/utils/appearance";
 
 // Yazi buyuklugu / hareketi azalt tercihleri (bkz. utils/appearance.ts).
 loadAppearance();
+
+// Acilis ekrani kendiliginden kapanmasin - uygulama hazir olunca biz
+// kapatiyoruz (bkz. asagidaki checkingSession efekti).
+NativeSplash.preventAutoHideAsync().catch(() => {});
 
 // Roadmap AŞAMA 3: gercek authentication artik zorunlu. Google OAuth
 // Supabase'de etkinlestirildigi icin artik gercekten test edilebilir,
@@ -118,6 +123,18 @@ export default function App() {
       setTimeout(() => showAlert(i18n.t("report.bannedTitle"), i18n.t("report.bannedBody")), 900);
     });
   }, []);
+
+  // Telefonun kendi acilis ekrani (LUNA logosu, bkz. app.json expo-splash-screen)
+  // oturum kontrolu bitene kadar ekranda kalir; boylece bos ekran gorunmez.
+  // Kontrol bir sebeple takilirsa 6 sn sonra yine de kaldirilir.
+  useEffect(() => {
+    if (!checkingSession) {
+      NativeSplash.hideAsync().catch(() => {});
+      return;
+    }
+    const timer = setTimeout(() => NativeSplash.hideAsync().catch(() => {}), 6000);
+    return () => clearTimeout(timer);
+  }, [checkingSession]);
 
   if (checkingSession) {
     return (
