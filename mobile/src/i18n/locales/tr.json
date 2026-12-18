@@ -364,7 +364,9 @@
     "galleryPermissionDenied": "Galeriye erişim izni verilmedi. Ayarlardan izin verip tekrar dene.",
     "galleryTitle": "Galeri",
     "cameraModePhoto": "Fotoğraf",
-    "cameraModeVideo": "Video"
+    "cameraModeVideo": "Video",
+    "callNoAnswerTitle": "Cevap vermedi",
+    "callNoAnswerBody": "Arama açılmadı. Daha sonra tekrar deneyebilirsin."
   },
   "userProfile": {
     "historySaveFailed": "Değişiklik kaydedilemedi, tekrar dene.",
@@ -563,7 +565,9 @@
     "nearbyLocationTitle": "Konum gerekli",
     "nearbyLocationBody": "Yakındakiler'e oda açmak için telefonunun konumunu açmalı ve LUNA'ya konum izni vermelisin.",
     "rejoinFailedTitle": "Odadan düştün",
-    "rejoinFailedBody": "Bağlantı koptu ve odaya geri girilemedi. Oda kapanmış olabilir."
+    "rejoinFailedBody": "Bağlantı koptu ve odaya geri girilemedi. Oda kapanmış olabilir.",
+    "replacedTitle": "Oda başka cihazında açıldı",
+    "replacedBody": "Bu odaya başka bir cihazından girdin. Oda o cihazda devam ediyor."
   },
   "backgroundInfo": {
     "title": "LUNA ARKA PLANDA DURDURULUYOR MU?",

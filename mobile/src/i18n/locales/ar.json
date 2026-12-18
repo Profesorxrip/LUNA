@@ -364,7 +364,9 @@
     "galleryPermissionDenied": "تم رفض الوصول إلى المعرض. امنح الإذن من الإعدادات وحاول مرة أخرى.",
     "galleryTitle": "المعرض",
     "cameraModePhoto": "صورة",
-    "cameraModeVideo": "فيديو"
+    "cameraModeVideo": "فيديو",
+    "callNoAnswerTitle": "لا يوجد رد",
+    "callNoAnswerBody": "لم يتم الرد على المكالمة. يمكنك المحاولة لاحقًا."
   },
   "userProfile": {
     "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",
@@ -505,7 +507,9 @@
     "nearbyLocationTitle": "الموقع مطلوب",
     "nearbyLocationBody": "لفتح غرفة «القريبون»، شغّل موقع هاتفك واسمح لـ LUNA باستخدامه.",
     "rejoinFailedTitle": "خرجت من الغرفة",
-    "rejoinFailedBody": "انقطع الاتصال وتعذّرت العودة إلى الغرفة. ربما أُغلقت."
+    "rejoinFailedBody": "انقطع الاتصال وتعذّرت العودة إلى الغرفة. ربما أُغلقت.",
+    "replacedTitle": "تم فتح الغرفة على جهاز آخر",
+    "replacedBody": "لقد دخلت هذه الغرفة من جهاز آخر. الغرفة مستمرة هناك."
   },
   "backgroundInfo": {
     "title": "هل يتم إيقاف LUNA في الخلفية؟",

@@ -364,7 +364,9 @@
     "galleryPermissionDenied": "Destûra gihîştina galeriyê nehat dayîn. Ji mîhengan destûrê bide û dîsa biceribîne.",
     "galleryTitle": "Galerî",
     "cameraModePhoto": "Wêne",
-    "cameraModeVideo": "Vîdyo"
+    "cameraModeVideo": "Vîdyo",
+    "callNoAnswerTitle": "Bersiv neda",
+    "callNoAnswerBody": "Bang nehat vekirin. Tu dikarî paşê dîsa biceribînî."
   },
   "userProfile": {
     "historySaveFailed": "Guhertin nehat tomarkirin, dîsa biceribîne.",
@@ -505,7 +507,9 @@
     "nearbyLocationTitle": "Cih pêwîst e",
     "nearbyLocationBody": "Ji bo vekirina odeyeke Nêzîk, cihê telefona xwe veke û destûrê bide LUNA ku bikar bîne.",
     "rejoinFailedTitle": "Tu ji odeyê ketî",
-    "rejoinFailedBody": "Girêdan qut bû û vegera odeyê çênebû. Dibe ku ode hatibe girtin."
+    "rejoinFailedBody": "Girêdan qut bû û vegera odeyê çênebû. Dibe ku ode hatibe girtin.",
+    "replacedTitle": "Ode li cîhazeke din vebû",
+    "replacedBody": "Tu ji cîhazeke din ketî vê odeyê. Ode li wir berdewam dike."
   },
   "backgroundInfo": {
     "title": "MA LUNA LI PAŞ ÇAVAN TÊ RAWESTANDIN?",

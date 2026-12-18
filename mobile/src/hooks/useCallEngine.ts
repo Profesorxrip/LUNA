@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { getSocket } from "../services/socket";
+import { showAlert } from "../components/CustomAlert";
+import i18n from "../i18n";
 import { getIceServers, getWebRTCGlobals } from "../utils/webrtc";
 import { GOOD_MS, MEDIUM_MS, type ConnectionQuality } from "./useConnectionQuality";
 import {
@@ -701,7 +703,7 @@ export function useCallEngine() {
       });
     }
 
-    function onDeclined({ userId }: { callId: string; userId?: string }) {
+    function onDeclined({ userId, reason }: { callId: string; userId?: string; reason?: string }) {
       // Grup aramasinda "decline" SADECE o kisinin katilmadigi anlamina
       // gelir - geri kalan arama devam eder (bkz. userId varsa onu cikar).
       if (userId && peersRef.current.size > 0) {
@@ -709,6 +711,9 @@ export function useCallEngine() {
         return;
       }
       resetAll();
+      // Sunucu 30 sn icinde acilmayan aramayi kendisi bitirir (bkz.
+      // server index.ts scheduleRingTimeout) - arayan nedenini bilsin.
+      if (reason === "timeout") showAlert(i18n.t("dm.callNoAnswerTitle"), i18n.t("dm.callNoAnswerBody"));
     }
     function onCancelled() {
       resetAll();

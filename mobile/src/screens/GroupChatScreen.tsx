@@ -849,6 +849,13 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     }
     socket.on("group:reaction", handleReaction);
 
+    // "Benden sil" baska bir cihazimda yapildi - burada da kaybolsun.
+    function handleDeletedForMe({ groupId, messageId }: { groupId: string; messageId: string }) {
+      if (groupId !== group.id) return;
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      setPinnedMessages((prev) => prev.filter((p) => p.message.id !== messageId));
+    }
+    socket.on("group:message:deletedForMe", handleDeletedForMe);
     function handleDeletedForEveryone({ groupId, messageId }: { groupId: string; messageId: string }) {
       if (groupId !== group.id) return;
       setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, deletedForEveryone: true } : m)));
@@ -890,6 +897,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       socket.off("group:message:mediaOnceConsumed", handleMediaOnceConsumed);
       socket.off("group:pollVote", handlePollVote);
       socket.off("group:reaction", handleReaction);
+      socket.off("group:message:deletedForMe", handleDeletedForMe);
       socket.off("group:message:deletedForEveryone", handleDeletedForEveryone);
       socket.off("group:message:pinned", handlePinned);
       socket.off("group:message:unpinned", handleUnpinned);

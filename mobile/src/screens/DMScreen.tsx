@@ -1036,25 +1036,37 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     // konusmasina ait oldugunu (karsi tarafi) belirtir.
     function handleOwnMessage({ toUserId, message }: { toUserId: string; message: DMMessage }) {
       if (toUserId !== peer.userId) return;
-      setMessages((prev) => [...prev, message]);
+      // Ayni mesaj iki kez eklenmesin (baska cihazimdan gonderdigim mesaj
+      // da buraya gelir - bkz. server mirrorOwnDm).
+      setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
     }
     function handleSeen({ byUserId, at }: { byUserId: string; at: number }) {
       if (byUserId !== peer.userId) return;
       setSeenUpTo(at);
     }
-    function handleExpiry({ byUserId, ms }: { byUserId: string; ms: number | null }) {
-      if (byUserId !== peer.userId) return;
+    function handleExpiry({ byUserId, ms, withUserId }: { byUserId: string; ms: number | null; withUserId?: string }) {
+      // withUserId: ayari BEN baska bir cihazimdan degistirdim (bkz. server).
+      if (byUserId !== peer.userId && withUserId !== peer.userId) return;
       setExpiresAfterMs(ms);
     }
     function handleReaction({
       fromUserId,
       messageId,
       emoji,
+      withUserId,
     }: {
       fromUserId: string;
       messageId: string;
       emoji: string | null;
+      withUserId?: string;
     }) {
+      // Tepkiyi BEN baska bir cihazimdan verdiysem (withUserId dolu gelir)
+      // kendi tepkim olarak islenir.
+      if (withUserId) {
+        if (withUserId !== peer.userId) return;
+        setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, myReaction: emoji } : m)));
+        return;
+      }
       if (fromUserId !== peer.userId) return;
       setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, peerReaction: emoji } : m)));
     }
@@ -1062,6 +1074,11 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     // TASIMIYOR - sunucu her iki tarafa da (ben dahil) yayinliyor, bu
     // ekranin ILGILI konusmaya ait olup olmadigi dogal olarak "bu messageId
     // benim mesajlarimda var mi" kontroluyle anlasiliyor (yoksa zaten no-op).
+    // "Benden sil" baska bir cihazimda yapildi - burada da kaybolsun.
+    function handleDeletedForMe({ messageId }: { messageId: string }) {
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      setPinnedMessages((prev) => prev.filter((p) => p.message.id !== messageId));
+    }
     function handleDeletedForEveryone({ messageId }: { messageId: string }) {
       setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, deletedForEveryone: true } : m)));
     }
@@ -1097,6 +1114,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     socket.on("dm:expiry", handleExpiry);
     socket.on("dm:reaction", handleReaction);
     socket.on("dm:message:deletedForEveryone", handleDeletedForEveryone);
+    socket.on("dm:message:deletedForMe", handleDeletedForMe);
     socket.on("dm:message:pinned", handlePinned);
     socket.on("dm:message:unpinned", handleUnpinned);
     socket.on("dm:message:voiceOnceConsumed", handleVoiceOnceConsumed);
@@ -1114,6 +1132,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       socket.off("dm:expiry", handleExpiry);
       socket.off("dm:reaction", handleReaction);
       socket.off("dm:message:deletedForEveryone", handleDeletedForEveryone);
+      socket.off("dm:message:deletedForMe", handleDeletedForMe);
       socket.off("dm:message:pinned", handlePinned);
       socket.off("dm:message:unpinned", handleUnpinned);
       socket.off("dm:message:voiceOnceConsumed", handleVoiceOnceConsumed);

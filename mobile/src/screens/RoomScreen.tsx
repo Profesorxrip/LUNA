@@ -1048,6 +1048,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       showAlert(t("room.kickedTitle"), t("room.kickedBody"));
       onLeave();
     }
+    // Ayni hesapla bu odaya baska bir cihazdan girildi - oda o cihaza gecti.
+    function handleReplaced() {
+      showAlert(t("room.replacedTitle"), t("room.replacedBody"));
+      onLeave();
+    }
     function handleTyping({ socketId, name, isTyping }: { socketId: string; name: string; isTyping: boolean }) {
       if (typingTimeoutsRef.current[socketId]) {
         clearTimeout(typingTimeoutsRef.current[socketId]);
@@ -1081,6 +1086,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     socket.on("room:messageReaction", handleMessageReaction);
     socket.on("room:pollVote", handlePollVote);
     socket.on("room:kicked", handleKicked);
+    socket.on("room:replaced", handleReplaced);
     socket.on("room:typing", handleTyping);
     return () => {
       socket.off("room:state", handleRoomState);
@@ -1089,6 +1095,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       socket.off("room:messageReaction", handleMessageReaction);
       socket.off("room:pollVote", handlePollVote);
       socket.off("room:kicked", handleKicked);
+      socket.off("room:replaced", handleReplaced);
       socket.off("room:typing", handleTyping);
       if (fullscreenCaptionTimerRef.current) clearTimeout(fullscreenCaptionTimerRef.current);
       Object.values(typingTimeoutsRef.current).forEach(clearTimeout);

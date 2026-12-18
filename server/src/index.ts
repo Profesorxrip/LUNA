@@ -97,6 +97,8 @@ import {
   setOnline,
   removeOnlineBySocket,
   getSocketIdForUser,
+  getSocketIdsForUser,
+  userRoom,
   deleteMessageForEveryone,
   editMessage,
   deleteMessageForMe,
@@ -174,7 +176,7 @@ import { lookupCountry, lookupCity, clientIpFromHandshake } from "./geoip";
 import { submitReport } from "./moderation";
 import { logRoomEvent, logLikeEvent } from "./analytics";
 import { registerPushToken, unregisterPushToken, notifyIfOffline, PushPlatform } from "./notifications";
-import { startCall, getCall, acceptCall, addMember, removeMember, endCallForUser, isUserBusy } from "./calls";
+import { startCall, getCall, getCallForUser, acceptCall, addMember, removeMember, endCallForUser, isUserBusy } from "./calls";
 import { isNonEmptyString, isOptionalString, isBoolean, isFiniteNumber, isOneOf } from "./validate";
 import { translateToLanguages } from "./translate";
 import { isImageAdult, warmUpNsfwModel } from "./nsfwDetector";
@@ -196,6 +198,9 @@ interface RoomMessageRecord {
   ts: number;
 }
 const ROOM_MESSAGE_KEEP = 300;
+// Acilmayan arama bu kadar calar, sonra kendiliginden biter.
+const CALL_RING_TIMEOUT_MS = 30_000;
+
 const recentRoomMessages = new Map<string, Map<string, RoomMessageRecord>>();
 
 function rememberRoomMessage(code: string, userId: string | null, payload: Record<string, any>): void {
@@ -474,6 +479,12 @@ async function broadcastRoomsList() {
 // davet geldiginde TUM baglantilari degil, SADECE o kisiyi guncellemek icin
 // (bkz. "room:invite").
 async function broadcastRoomsListTo(socketId: string) {
+  // Hesap odasi verildiyse (bkz. dm.ts userRoom) o hesabin her cihazina
+  // AYRI AYRI gonder - liste cihaza gore (konum vb.) degisebilir.
+  if (socketId.startsWith("user:")) {
+    for (const sid of getSocketIdsForUser(socketId.slice(5))) await broadcastRoomsListTo(sid);
+    return;
+  }
   const meta = connectionMeta.get(socketId);
   if (!meta) return;
   const friendIds = meta.userId && meta.db ? new Set((await listFriends(meta.db, meta.userId)).map((f) => f.userId)) : new Set<string>();
@@ -830,6 +841,11 @@ io.on("connection", (socket: Socket) => {
     const ban = await getBanState(candidateDb, user.id).catch(() => ({ banned: false, reason: null }));
     if (ban.banned) return ack?.({ ok: false, banned: true, reason: ban.reason, error: "Hesabin uzaklastirildi." });
 
+    // Ayni baglanti baska bir hesaba gecerse eski hesabin odasindan cik.
+    if (myUserId && myUserId !== user.id) {
+      socket.leave(userRoom(myUserId));
+      removeOnlineBySocket(socket.id);
+    }
     myUserId = user.id;
     myDb = candidateDb;
     rememberClientOwner(myDb, myUserId);
@@ -839,6 +855,8 @@ io.on("connection", (socket: Socket) => {
     myName = (await getProfileName(myDb, myUserId).catch(() => null)) || "Kullanici";
     connectionMeta.set(socket.id, { userId: myUserId, country: myCountry, city: myCity, db: myDb, hideAdultContent: myHideAdultContent, language: myLanguage });
     setOnline(myUserId, socket.id);
+    // Ayni hesabin tum cihazlari ayni odada: mesajlar hepsine ulasir.
+    socket.join(userRoom(myUserId));
     ack?.({ ok: true, userId: myUserId, name: myName });
 
     // Kayitli "Yetiskin Icerigini Gizle" tercihini yukle - kritik degil,
@@ -1471,6 +1489,7 @@ io.on("connection", (socket: Socket) => {
       if (!result.ok || !result.message) return ack?.({ ok: false, error: result.error });
       ack?.({ ok: true, message: result.message });
       const memberIds = await groupMemberUserIds(myDb!, groupId);
+      socket.to(userRoom(myUserId!)).emit("group:message:edited", { groupId, message: result.message }); // diger cihazlarim
       for (const memberId of memberIds) {
         if (memberId === myUserId) continue;
         const memberSocketId = getSocketIdForUser(memberId);
@@ -1491,6 +1510,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(withUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message:edited", { fromUserId: myUserId, message: result.message });
+      socket.to(userRoom(myUserId!)).emit("dm:message:edited", { fromUserId: myUserId, message: result.message, withUserId });
     }
   );
 
@@ -1596,6 +1616,8 @@ io.on("connection", (socket: Socket) => {
     const memberIds = await groupMemberUserIds(myDb!, groupId);
     // Grubu sessize alanlara bildirim gitmez (mesaj yine ulasir).
     const mutedIds = await groupMutedUserIds(groupId).catch(() => new Set<string>());
+    // Benim diger acik cihazlarim da mesaji gorsun (gonderen cihaz haric).
+    if (myUserId) socket.to(userRoom(myUserId)).emit("group:message", { groupId, message });
     for (const memberId of memberIds) {
       if (memberId === myUserId) continue;
       const memberSocketId = getSocketIdForUser(memberId);
@@ -1910,6 +1932,7 @@ io.on("connection", (socket: Socket) => {
       if (!result.ok) return ack?.({ ok: false });
       ack?.({ ok: true, votes: result.votes });
       const memberIds = await groupMemberUserIds(myDb!, groupId);
+      socket.to(userRoom(myUserId!)).emit("group:pollVote", { groupId, messageId, votes: result.votes, voterUserId: myUserId }); // diger cihazlarim
       for (const memberId of memberIds) {
         if (memberId === myUserId) continue;
         const memberSocketId = getSocketIdForUser(memberId);
@@ -1953,6 +1976,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true });
       await setGroupReaction(myDb!, messageId, emoji).catch(() => false);
       const memberIds = await groupMemberUserIds(myDb!, groupId);
+      socket.to(userRoom(myUserId!)).emit("group:reaction", { groupId, fromUserId: myUserId, messageId, emoji }); // diger cihazlarim
       for (const memberId of memberIds) {
         if (memberId === myUserId) continue;
         const memberSocketId = getSocketIdForUser(memberId);
@@ -1973,6 +1997,7 @@ io.on("connection", (socket: Socket) => {
       const ok = forEveryone ? await deleteGroupMessageForEveryone(myDb!, messageId) : await deleteGroupMessageForMe(myDb!, messageId);
       if (!ok) return ack?.({ ok: false });
       ack?.({ ok: true });
+      if (!forEveryone) socket.to(userRoom(myUserId!)).emit("group:message:deletedForMe", { groupId, messageId });
       if (forEveryone) {
         const memberIds = await groupMemberUserIds(myDb!, groupId);
         for (const memberId of memberIds) {
@@ -2034,6 +2059,7 @@ io.on("connection", (socket: Socket) => {
         if (result.ok && result.message) {
           const peerSocketId = getSocketIdForUser(toUserId);
           if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+          mirrorOwnDm(toUserId, result.message);
           socket.emit("dm:message:self", { toUserId, message: result.message });
         }
       }
@@ -2110,10 +2136,11 @@ io.on("connection", (socket: Socket) => {
       const ok = forEveryone ? await deleteMessageForEveryone(myDb!, messageId) : await deleteMessageForMe(myDb!, messageId);
       if (!ok) return ack?.({ ok: false });
       ack?.({ ok: true });
+      if (!forEveryone) socket.to(userRoom(myUserId!)).emit("dm:message:deletedForMe", { messageId });
       if (forEveryone) {
         const peerSocketId = getSocketIdForUser(withUserId);
         if (peerSocketId) io.to(peerSocketId).emit("dm:message:deletedForEveryone", { messageId });
-        socket.emit("dm:message:deletedForEveryone", { messageId });
+        io.to(userRoom(myUserId!)).emit("dm:message:deletedForEveryone", { messageId });
       }
     }
   );
@@ -2128,7 +2155,7 @@ io.on("connection", (socket: Socket) => {
     ack?.({ ok: true, ...payload });
     const peerSocketId = getSocketIdForUser(withUserId);
     if (peerSocketId) io.to(peerSocketId).emit("dm:message:pinned", payload);
-    socket.emit("dm:message:pinned", payload);
+    io.to(userRoom(myUserId!)).emit("dm:message:pinned", payload);
   });
 
   socket.on("dm:unpinMessage", async ({ withUserId, messageId }: { withUserId: string; messageId: string }, ack) => {
@@ -2140,7 +2167,7 @@ io.on("connection", (socket: Socket) => {
     ack?.({ ok: true });
     const peerSocketId = getSocketIdForUser(withUserId);
     if (peerSocketId) io.to(peerSocketId).emit("dm:message:unpinned", { messageId });
-    socket.emit("dm:message:unpinned", { messageId });
+    io.to(userRoom(myUserId!)).emit("dm:message:unpinned", { messageId });
   });
 
   // Ilet: AYNI mesaji birden fazla kisiye tek tek yeniden gonderir - her
@@ -2163,6 +2190,7 @@ io.on("connection", (socket: Socket) => {
         if (result.ok && result.message) {
           const peerSocketId = getSocketIdForUser(toUserId);
           if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+          mirrorOwnDm(toUserId, result.message);
           socket.emit("dm:message:self", { toUserId, message: result.message });
         }
       }
@@ -2194,6 +2222,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, text.trim().slice(0, 120), "dm").catch(() => {});
     }
   );
@@ -2230,6 +2259,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📷 Fotoğraf gönderdi", "dm").catch(() => {});
     }
   );
@@ -2255,6 +2285,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🎤 Sesli mesaj gönderdi", "dm").catch(() => {});
     }
   );
@@ -2274,7 +2305,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true });
       const peerSocketId = getSocketIdForUser(withUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message:voiceOnceConsumed", { messageId });
-      socket.emit("dm:message:voiceOnceConsumed", { messageId });
+      io.to(userRoom(myUserId!)).emit("dm:message:voiceOnceConsumed", { messageId });
     }
   );
 
@@ -2292,7 +2323,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true });
       const peerSocketId = getSocketIdForUser(withUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message:mediaOnceConsumed", { messageId });
-      socket.emit("dm:message:mediaOnceConsumed", { messageId });
+      io.to(userRoom(myUserId!)).emit("dm:message:mediaOnceConsumed", { messageId });
     }
   );
 
@@ -2324,6 +2355,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🎥 Video gönderdi", "dm").catch(() => {});
     }
   );
@@ -2350,6 +2382,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📍 Konum gönderdi", "dm").catch(() => {});
     }
   );
@@ -2389,6 +2422,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, `📎 ${fileName}`, "dm").catch(() => {});
     }
   );
@@ -2410,6 +2444,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "👤 Kişi paylaştı", "dm").catch(() => {});
     }
   );
@@ -2448,6 +2483,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "📊 Anket gönderdi", "dm").catch(() => {});
     }
   );
@@ -2471,6 +2507,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, votes: result.votes });
       const peerSocketId = getSocketIdForUser(withUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:pollVote", { messageId, votes: result.votes, voterUserId: myUserId });
+      socket.to(userRoom(myUserId!)).emit("dm:pollVote", { messageId, votes: result.votes, voterUserId: myUserId, withUserId });
     }
   );
 
@@ -2509,6 +2546,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, `🎵 ${fileName}`, "dm").catch(() => {});
     }
   );
@@ -2532,6 +2570,7 @@ io.on("connection", (socket: Socket) => {
       ack?.({ ok: true, message: result.message });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+      mirrorOwnDm(toUserId, result.message);
       notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), myName, "🏷️ Çıkartma", "dm").catch(() => {});
     }
   );
@@ -2554,6 +2593,7 @@ io.on("connection", (socket: Socket) => {
       await setDmReaction(myDb!, messageId, emoji).catch(() => false);
       const peerSocketId = getSocketIdForUser(withUserId);
       if (peerSocketId) io.to(peerSocketId).emit("dm:reaction", { fromUserId: myUserId, messageId, emoji });
+      socket.to(userRoom(myUserId!)).emit("dm:reaction", { fromUserId: myUserId, messageId, emoji, withUserId });
     }
   );
 
@@ -2564,7 +2604,14 @@ io.on("connection", (socket: Socket) => {
     ack?.({ ok: true });
     const peerSocketId = getSocketIdForUser(withUserId);
     if (peerSocketId) io.to(peerSocketId).emit("dm:expiry", { byUserId: myUserId, ms });
+    socket.to(userRoom(myUserId!)).emit("dm:expiry", { byUserId: myUserId, ms, withUserId });
   });
+
+  // Ayni hesabin DIGER acik cihazlari da benim gonderdigim mesaji gorsun
+  // (gonderen cihaz haric - o zaten ack ile aliyor).
+  function mirrorOwnDm(toUserId: string, message: unknown) {
+    if (myUserId) socket.to(userRoom(myUserId)).emit("dm:message:self", { toUserId, message });
+  }
 
   // Arama bitince (kapatildi/reddedildi/cevap verilmedi) DM sohbetine bir
   // kayit mesaji dusurur - SADECE saf 1'e 1 aramalarda cagrilir (bkz.
@@ -2578,7 +2625,34 @@ io.on("connection", (socket: Socket) => {
     if (!result.ok || !result.message) return;
     const peerSocketId = getSocketIdForUser(toUserId);
     if (peerSocketId) io.to(peerSocketId).emit("dm:message", { fromUserId: myUserId, message: result.message });
+    mirrorOwnDm(toUserId, result.message);
     socket.emit("dm:message:self", { toUserId, message: result.message });
+  }
+
+  // Acilmayan arama sonsuza kadar calmasin: davet edilen kisi
+  // CALL_RING_TIMEOUT_MS icinde kabul/red etmediyse sunucu onu aramadan
+  // cikarir. Aranan tarafa "call:cancelled" (zil susar), arayan tarafa
+  // "call:declined" + reason "timeout" ("Cevap vermedi") gider; saf 1'e 1
+  // aramada sohbete "Cevapsiz arama" kaydi duser.
+  function scheduleRingTimeout(callId: string, toUserId: string) {
+    setTimeout(() => {
+      try {
+        const call = getCall(callId);
+        if (!call || !call.members.has(toUserId) || call.accepted.has(toUserId)) return;
+        const targetSocketId = call.members.get(toUserId);
+        const acceptedSocketIds = Array.from(call.members.entries())
+          .filter(([uid]) => call.accepted.has(uid))
+          .map(([, sid]) => sid);
+        const wasOneToOne = call.members.size === 2;
+        const isVideo = call.isVideo;
+        removeMember(callId, toUserId);
+        if (targetSocketId) io.to(targetSocketId).emit("call:cancelled", { callId, reason: "timeout" });
+        for (const sid of acceptedSocketIds) io.to(sid).emit("call:declined", { callId, userId: toUserId, reason: "timeout" });
+        if (wasOneToOne && myDb && myUserId) logCallMessage(toUserId, isVideo, "missed").catch(() => {});
+      } catch (err) {
+        console.warn("Arama zaman asimi islenemedi:", (err as Error).message);
+      }
+    }, CALL_RING_TIMEOUT_MS);
   }
 
   // ---- DM sesli/goruntulu arama sinyallesmesi (1'e 1 VE grup) ----
@@ -2628,6 +2702,7 @@ io.on("connection", (socket: Socket) => {
       const callerProfile = await getPublicProfile(myDb!, myUserId!);
       const call = startCall(myUserId!, socket.id, toUserId, peerSocketId, isVideo);
       ack?.({ ok: true, callId: call.callId });
+      scheduleRingTimeout(call.callId, toUserId);
       io.to(peerSocketId).emit("call:incoming", {
         callId: call.callId,
         fromUserId: myUserId,
@@ -2665,6 +2740,7 @@ io.on("connection", (socket: Socket) => {
       addMember(callId, toUserId, peerSocketId);
       const existingProfiles = await profilesFor(myDb!, Array.from(call.accepted));
       ack?.({ ok: true });
+      scheduleRingTimeout(callId, toUserId);
       io.to(peerSocketId).emit("call:incoming", {
         callId,
         fromUserId: myUserId,
@@ -2685,8 +2761,12 @@ io.on("connection", (socket: Socket) => {
     if (!allow("call:lifecycle", 20, 60_000)) return ack?.({ ok: false, error: "Cok fazla deneme, biraz bekle." });
     const call = getCall(callId);
     if (!call || !call.members.has(myUserId!)) return ack?.({ ok: false, error: "Bu arama artik gecerli degil." });
+    // Bu hesap aramayi baska bir cihazinda zaten actiysa ikinci kez acilamaz.
+    if (call.accepted.has(myUserId!)) return ack?.({ ok: false, error: "Bu arama baska bir cihazinda acildi." });
     const existingAcceptedIds = Array.from(call.accepted);
-    acceptCall(callId, myUserId!);
+    acceptCall(callId, myUserId!, socket.id);
+    // Diger cihazlarimda zil sussun.
+    socket.to(userRoom(myUserId!)).emit("call:cancelled", { callId, reason: "answeredElsewhere" });
     const existingProfiles = await profilesFor(myDb!, existingAcceptedIds);
     ack?.({
       ok: true,
@@ -2725,6 +2805,8 @@ io.on("connection", (socket: Socket) => {
     const isVideo = call.isVideo;
     removeMember(callId, myUserId!);
     ack?.({ ok: true });
+    // Bir cihazimda reddettim: diger cihazlarimda da zil sussun.
+    socket.to(userRoom(myUserId!)).emit("call:cancelled", { callId, reason: "declinedElsewhere" });
     for (const sid of inviterSocketIds) io.to(sid).emit("call:declined", { callId, userId: myUserId });
     if (otherUserId) logCallMessage(otherUserId, isVideo, "missed").catch(() => {});
   });
@@ -3040,13 +3122,37 @@ io.on("connection", (socket: Socket) => {
         }
       }
     }
+    // Ayni hesap bu odada BASKA bir cihazla zaten varsa odada iki ayri kisi
+    // gibi gorunmesin: koltuk (liderlik/moderatorluk dahil) yeni cihaza
+    // gecer, eski cihaz odadan cikarilir ve "baska cihazinda acildi" uyarisi
+    // alir. Kisa bir baglanti kopmasindan sonra ayni cihazin geri donmesi de
+    // ayni yoldan sessizce cozulur.
+    let tookOverSeat = false;
+    if (myUserId) {
+      const mine = room.participants.get(socket.id);
+      for (const old of Array.from(room.participants.values())) {
+        if (!mine || old.socketId === socket.id || old.userId !== myUserId) continue;
+        if (old.isHost) transferHost(room, old.socketId, socket.id);
+        if (old.isModerator) mine.isModerator = true;
+        mine.joinedAtMs = old.joinedAtMs;
+        leaveRoom(room.code, old.socketId);
+        io.sockets.sockets.get(old.socketId)?.leave(room.code);
+        io.to(old.socketId).emit("room:replaced");
+        const oldVoice = voiceRooms.get(room.code);
+        if (oldVoice?.delete(old.socketId)) {
+          if (oldVoice.size === 0) voiceRooms.delete(room.code);
+          for (const other of oldVoice.keys()) io.to(other).emit("voice:peer-left", { socketId: old.socketId });
+        }
+        tookOverSeat = true;
+      }
+    }
     voiceLeave();
     currentRoomCode = room.code;
     socket.join(room.code);
     ack?.({ ok: true, room: roomToPublicState(room) });
     broadcastRoom(room.code);
     broadcastRoomsList();
-    io.to(room.code).emit("room:chat", {
+    if (!tookOverSeat) io.to(room.code).emit("room:chat", {
       system: true,
       kind: "joined",
       targetSocketId: socket.id,
@@ -3074,7 +3180,14 @@ io.on("connection", (socket: Socket) => {
     setSocketGps(socket.id, null);
     handleLeave();
     if (myUserId) {
-      const result = endCallForUser(myUserId);
+      // Aramayi SADECE bu cihaz tasiyorsa bitir. Ayni hesabin baska bir
+      // cihazi aramadaysa (ya da zil hala baska cihazlarinda caliyorsa) bu
+      // cihazin kapanmasi aramayi etkilemez.
+      const myCall = getCallForUser(myUserId);
+      const myCallSocket = myCall?.members.get(myUserId);
+      const otherDevices = getSocketIdsForUser(myUserId).filter((sid) => sid !== socket.id);
+      const callIsOnThisDevice = myCallSocket === socket.id || (myCallSocket === userRoom(myUserId) && otherDevices.length === 0);
+      const result = callIsOnThisDevice ? endCallForUser(myUserId) : undefined;
       if (result) {
         for (const [uid, sid] of result.call.members) {
           io.to(sid).emit("call:peer-left", { callId: result.call.callId, userId: myUserId, reason: "disconnected" });

@@ -364,7 +364,9 @@
     "galleryPermissionDenied": "Se denegó el acceso a la galería. Concede el permiso en ajustes e inténtalo de nuevo.",
     "galleryTitle": "Galería",
     "cameraModePhoto": "Foto",
-    "cameraModeVideo": "Video"
+    "cameraModeVideo": "Video",
+    "callNoAnswerTitle": "Sin respuesta",
+    "callNoAnswerBody": "La llamada no fue contestada. Puedes intentarlo más tarde."
   },
   "userProfile": {
     "historySaveFailed": "No se pudo guardar el cambio, inténtalo de nuevo.",
@@ -505,7 +507,9 @@
     "nearbyLocationTitle": "Se necesita ubicación",
     "nearbyLocationBody": "Para abrir una sala Cercana, activa la ubicación de tu teléfono y permite que LUNA la use.",
     "rejoinFailedTitle": "Saliste de la sala",
-    "rejoinFailedBody": "Se perdió la conexión y no se pudo volver a la sala. Puede que se haya cerrado."
+    "rejoinFailedBody": "Se perdió la conexión y no se pudo volver a la sala. Puede que se haya cerrado.",
+    "replacedTitle": "Sala abierta en otro dispositivo",
+    "replacedBody": "Entraste a esta sala desde otro dispositivo. La sala continúa allí."
   },
   "backgroundInfo": {
     "title": "¿SE ESTÁ DETENIENDO LUNA EN SEGUNDO PLANO?",

@@ -364,7 +364,9 @@
     "galleryPermissionDenied": "Der Zugriff auf die Galerie wurde verweigert. Erteile die Berechtigung in den Einstellungen und versuche es erneut.",
     "galleryTitle": "Galerie",
     "cameraModePhoto": "Foto",
-    "cameraModeVideo": "Video"
+    "cameraModeVideo": "Video",
+    "callNoAnswerTitle": "Keine Antwort",
+    "callNoAnswerBody": "Der Anruf wurde nicht angenommen. Versuch es später noch einmal."
   },
   "userProfile": {
     "historySaveFailed": "Änderung konnte nicht gespeichert werden, versuche es erneut.",
@@ -505,7 +507,9 @@
     "nearbyLocationTitle": "Standort erforderlich",
     "nearbyLocationBody": "Um einen Raum unter „In der Nähe“ zu öffnen, schalte den Standort deines Handys ein und erlaube LUNA den Zugriff.",
     "rejoinFailedTitle": "Du bist aus dem Raum gefallen",
-    "rejoinFailedBody": "Die Verbindung wurde getrennt und du konntest nicht zurück in den Raum. Er wurde vielleicht geschlossen."
+    "rejoinFailedBody": "Die Verbindung wurde getrennt und du konntest nicht zurück in den Raum. Er wurde vielleicht geschlossen.",
+    "replacedTitle": "Raum auf anderem Gerät geöffnet",
+    "replacedBody": "Du bist diesem Raum von einem anderen Gerät beigetreten. Der Raum läuft dort weiter."
   },
   "backgroundInfo": {
     "title": "WIRD LUNA IM HINTERGRUND BEENDET?",

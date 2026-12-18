@@ -364,7 +364,9 @@
     "galleryPermissionDenied": "L'accès à la galerie a été refusé. Accorde l'autorisation dans les paramètres et réessaie.",
     "galleryTitle": "Galerie",
     "cameraModePhoto": "Photo",
-    "cameraModeVideo": "Vidéo"
+    "cameraModeVideo": "Vidéo",
+    "callNoAnswerTitle": "Pas de réponse",
+    "callNoAnswerBody": "L'appel n'a pas été pris. Tu peux réessayer plus tard."
   },
   "userProfile": {
     "historySaveFailed": "Impossible d'enregistrer la modification, réessaie.",
@@ -505,7 +507,9 @@
     "nearbyLocationTitle": "Localisation requise",
     "nearbyLocationBody": "Pour ouvrir un salon À proximité, active la localisation de ton téléphone et autorise LUNA à l'utiliser.",
     "rejoinFailedTitle": "Tu as quitté le salon",
-    "rejoinFailedBody": "La connexion a été coupée et le retour dans le salon a échoué. Il a peut-être été fermé."
+    "rejoinFailedBody": "La connexion a été coupée et le retour dans le salon a échoué. Il a peut-être été fermé.",
+    "replacedTitle": "Salon ouvert sur un autre appareil",
+    "replacedBody": "Tu as rejoint ce salon depuis un autre appareil. Le salon continue là-bas."
   },
   "backgroundInfo": {
     "title": "LUNA EST-ELLE ARRÊTÉE EN ARRIÈRE-PLAN ?",

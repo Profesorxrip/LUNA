@@ -364,7 +364,9 @@
     "galleryPermissionDenied": "Qalereyaya giriş icazəsi verilmədi. Ayarlardan icazə verib yenidən cəhd et.",
     "galleryTitle": "Qalereya",
     "cameraModePhoto": "Foto",
-    "cameraModeVideo": "Video"
+    "cameraModeVideo": "Video",
+    "callNoAnswerTitle": "Cavab vermədi",
+    "callNoAnswerBody": "Zəng açılmadı. Sonra yenidən cəhd edə bilərsən."
   },
   "userProfile": {
     "historySaveFailed": "Dəyişiklik yadda saxlanılmadı, yenidən cəhd et.",
@@ -505,7 +507,9 @@
     "nearbyLocationTitle": "Məkan tələb olunur",
     "nearbyLocationBody": "Yaxındakılar otağı açmaq üçün telefonunun məkanını aç və LUNA-ya məkan icazəsi ver.",
     "rejoinFailedTitle": "Otaqdan düşdün",
-    "rejoinFailedBody": "Bağlantı kəsildi və otağa qayıtmaq olmadı. Otaq bağlanmış ola bilər."
+    "rejoinFailedBody": "Bağlantı kəsildi və otağa qayıtmaq olmadı. Otaq bağlanmış ola bilər.",
+    "replacedTitle": "Otaq başqa cihazında açıldı",
+    "replacedBody": "Bu otağa başqa cihazından girdin. Otaq o cihazda davam edir."
   },
   "backgroundInfo": {
     "title": "LUNA ARXA FONDA DAYANDIRILIRMI?",

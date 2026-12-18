@@ -75,14 +75,23 @@ export function startCall(
   return call;
 }
 
+/** Kullanicinin o an icinde oldugu (calan ya da kabul edilmis) arama. */
+export function getCallForUser(userId: string): ActiveCall | undefined {
+  const callId = callIdByUserId.get(userId);
+  return callId ? activeCalls.get(callId) : undefined;
+}
+
 export function getCall(callId: string): ActiveCall | undefined {
   return activeCalls.get(callId);
 }
 
-export function acceptCall(callId: string, userId: string): ActiveCall | undefined {
+export function acceptCall(callId: string, userId: string, socketId?: string): ActiveCall | undefined {
   const call = activeCalls.get(callId);
   if (!call || !call.members.has(userId)) return undefined;
   call.accepted.add(userId);
+  // Ayni hesap birden fazla cihazda calmis olabilir: bundan sonra arama
+  // SADECE kabul eden cihazla surer (WebRTC sinyalleri ona gider).
+  if (socketId) call.members.set(userId, socketId);
   if (call.connectedAt === undefined && call.accepted.size >= 2) call.connectedAt = Date.now();
   return call;
 }
@@ -112,9 +121,15 @@ export function removeMember(callId: string, userId: string): RemoveResult | und
   call.members.delete(userId);
   call.accepted.delete(userId);
   callIdByUserId.delete(userId);
-  const callDeleted = call.members.size === 0;
-  if (callDeleted) activeCalls.delete(callId);
   const lastRemainingUserId = call.members.size === 1 ? Array.from(call.members.keys())[0] : null;
+  // Tek kisi kalan arama artik bir arama degildir: aramayi kapat ve o
+  // kisinin "mesgul" kaydini da sil. Eskiden kayit kaliyordu; reddedilen ya
+  // da acilmayan bir aramadan sonra o kisi yeniden baglanana kadar ne
+  // arayabiliyor ne aranabiliyordu ("Zaten bir aramadasin"). call.members
+  // BILEREK degistirilmiyor - cagiranlar kalan kisiyi oradan okuyor.
+  if (lastRemainingUserId) callIdByUserId.delete(lastRemainingUserId);
+  const callDeleted = call.members.size <= 1;
+  if (callDeleted) activeCalls.delete(callId);
   return { call, lastRemainingUserId, callDeleted };
 }
 

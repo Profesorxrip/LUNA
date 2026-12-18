@@ -364,7 +364,9 @@
     "galleryPermissionDenied": "Gallery access was denied. Grant permission in settings and try again.",
     "galleryTitle": "Gallery",
     "cameraModePhoto": "Photo",
-    "cameraModeVideo": "Video"
+    "cameraModeVideo": "Video",
+    "callNoAnswerTitle": "No answer",
+    "callNoAnswerBody": "The call wasn't answered. You can try again later."
   },
   "userProfile": {
     "historySaveFailed": "Couldn't save the change, try again.",
@@ -560,7 +562,9 @@
     "nearbyLocationTitle": "Location required",
     "nearbyLocationBody": "To open a Nearby room, turn on your phone's location and allow LUNA to use it.",
     "rejoinFailedTitle": "You left the room",
-    "rejoinFailedBody": "The connection dropped and you couldn't be put back in the room. It may have closed."
+    "rejoinFailedBody": "The connection dropped and you couldn't be put back in the room. It may have closed.",
+    "replacedTitle": "Room opened on another device",
+    "replacedBody": "You joined this room from another device. The room continues there."
   },
   "backgroundInfo": {
     "title": "IS LUNA BEING STOPPED IN THE BACKGROUND?",

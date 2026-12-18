@@ -88,24 +88,42 @@ export interface DMPinnedMessage {
   pinnedAt: number;
 }
 
-// userId -> socketId. Sadece hangi acik socket'in hangi kullanici oldugunu
-// (gercek zamanli event yonlendirmesi icin) tutar - mesaj/iliski verisi
+// userId -> o hesabin ACIK tum baglantilari (ayni hesap ayni anda birden
+// fazla cihazda acik olabilir: telefon + tablet). Mesaj/iliski verisi
 // degildir, bu yuzden RAM'de kalmasi sorun yaratmaz (baglanti kopunca zaten
 // anlamsizlasir).
-const onlineUsers = new Map<string, string>();
+const onlineUsers = new Map<string, Set<string>>();
+
+/** Bir hesabin TUM cihazlarinin dinledigi socket.io odasi. Her baglanti
+ * kimligini bildirince bu odaya katilir (bkz. index.ts user:identify);
+ * boylece io.to(userRoom(id)).emit(...) o hesabin acik her cihazina ulasir. */
+export function userRoom(userId: string): string {
+  return `user:${userId}`;
+}
 
 export function setOnline(userId: string, socketId: string) {
-  onlineUsers.set(userId, socketId);
+  let set = onlineUsers.get(userId);
+  if (!set) onlineUsers.set(userId, (set = new Set()));
+  set.add(socketId);
 }
 
 export function removeOnlineBySocket(socketId: string) {
-  for (const [userId, sid] of onlineUsers) {
-    if (sid === socketId) onlineUsers.delete(userId);
+  for (const [userId, set] of onlineUsers) {
+    if (set.delete(socketId) && set.size === 0) onlineUsers.delete(userId);
   }
 }
 
+/** Hesap cevrimiciyse (en az bir cihazi acik) o hesabin ODA adini doner,
+ * degilse undefined. Adi tarihsel: eskiden tek bir baglanti id'si donerdi;
+ * artik donen deger io.to(...) ile kullanildiginda hesabin TUM cihazlarina
+ * yayin yapar. Tek bir cihaza ozel isler icin getSocketIdsForUser kullan. */
 export function getSocketIdForUser(userId: string): string | undefined {
-  return onlineUsers.get(userId);
+  return onlineUsers.has(userId) ? userRoom(userId) : undefined;
+}
+
+/** Hesabin acik baglantilarinin gercek id'leri (cihaz basina bir tane). */
+export function getSocketIdsForUser(userId: string): string[] {
+  return Array.from(onlineUsers.get(userId) || []);
 }
 
 function mapRow(row: any): DMMessage {
