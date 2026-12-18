@@ -539,6 +539,7 @@ function resolvePollAndBroadcast(code: string) {
 // gerekiyorsa liderin telefonunu BEKLEMEDEN herkeste ayni anda bitirir
 // (oylama herkese ayni anda acilir); (2) tek bir kisinin uzun suren
 // "yukleniyor" durumu odayi en fazla BUFFER_FREEZE_MAX_MS dondurur.
+const SOLO_ROOM_GRACE_MS = 30_000;
 const END_GRACE_SECONDS = 1.5;
 const AUTO_END_DEDUPE_MS = 6000;
 const BUFFER_FREEZE_MAX_MS = 10_000;
@@ -3225,7 +3226,20 @@ io.on("connection", (socket: Socket) => {
 
   socket.on("disconnect", () => {
     setSocketGps(socket.id, null);
-    handleLeave();
+    // Odada TEK kisi varken baglanti bir an koparsa oda hemen kapanmasin:
+    // SOLO_ROOM_GRACE_MS kadar bekle. Kisi bu surede geri gelirse (istemci
+    // yeniden baglaninca "room:join" yollar; ayni hesap oldugu icin koltugu
+    // devralir) oda, video ve sira aynen kalir. Gelmezse oda kapanir.
+    const soloRoom = currentRoomCode && myUserId ? getRoom(currentRoomCode) : undefined;
+    if (soloRoom && soloRoom.participants.size === 1 && soloRoom.participants.has(socket.id)) {
+      const graceCode = soloRoom.code;
+      voiceLeave();
+      setTimeout(() => {
+        if (getRoom(graceCode)?.participants.has(socket.id)) handleLeave();
+      }, SOLO_ROOM_GRACE_MS).unref();
+    } else {
+      handleLeave();
+    }
     if (myUserId) {
       // Aramayi SADECE bu cihaz tasiyorsa bitir. Ayni hesabin baska bir
       // cihazi aramadaysa (ya da zil hala baska cihazlarinda caliyorsa) bu

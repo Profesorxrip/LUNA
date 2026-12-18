@@ -1232,6 +1232,13 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     setInput("");
   }
 
+  // Sunucu "blocked" derse (karsi taraf sadece arkadaslarindan mesaj aliyor
+  // ya da beni engellemis) ham kelime yerine anlasilir bir aciklama goster.
+  function sendErrorText(raw: unknown, fallback: string): string {
+    if (raw === "blocked") return t("dm.cannotMessageBody");
+    return typeof raw === "string" && raw ? raw : fallback;
+  }
+
   function sendMessage() {
     if (!input.trim() || !myUserId) return;
     typingEmitter.stopTyping();
@@ -1483,7 +1490,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       }
       setPendingImages([]);
     } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.imageSendErrorBody"));
+      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.imageSendErrorBody")));
     } finally {
       setUploadingImage(false);
       setUploadProgress(0);
@@ -1590,7 +1597,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       { toUserId: peer.userId, latitude: loc.latitude, longitude: loc.longitude },
       (res: any) => {
         if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-        else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+        else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
       }
     );
   }
@@ -1710,14 +1717,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             { toUserId: peer.userId, mediaUrl: publicUrlData.publicUrl, fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType },
             (res: any) => {
               if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-              else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+              else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
               resolve();
             }
           );
         });
       }
     } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
+      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
     } finally {
       setSendingFile(false);
     }
@@ -1781,14 +1788,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             { toUserId: peer.userId, mediaUrl: publicUrlData.publicUrl, fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType },
             (res: any) => {
               if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-              else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+              else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
               resolve();
             }
           );
         });
       }
     } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
+      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
     } finally {
       setSendingFile(false);
     }
@@ -1837,7 +1844,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         },
         (res: any) => {
           if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-          else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+          else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
         }
       );
       setPendingFiles([]);
@@ -1845,7 +1852,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       setPendingAttachKind("file");
       setFilePreviewVisible(false);
     } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
+      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
     } finally {
       setSendingFile(false);
     }
@@ -1911,11 +1918,11 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         { toUserId: peer.userId, mediaUrl: publicUrlData.publicUrl, durationMs, viewOnce },
         (res: any) => {
           if (res?.ok) setMessages((prev) => [...prev, res.message]);
-          else showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+          else showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
         }
       );
     } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
+      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
     } finally {
       setSendingVoice(false);
       setVoiceOnceView(false);
@@ -1965,7 +1972,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     setEmojiPanelVisible(false);
     socket.emit("dm:sendSticker", { toUserId: peer.userId, stickerId: stickerId ?? undefined, mediaUrl: mediaUrl ?? undefined }, (res: any) => {
       if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-      else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+      else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
     });
   }
 
@@ -1988,7 +1995,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       const next = await addCustomSticker(publicUrlData.publicUrl);
       setCustomStickers(next);
     } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
+      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
     } finally {
       setCreatingSticker(false);
     }
@@ -2034,7 +2041,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       const next = await addCustomGif(publicUrlData.publicUrl);
       setCustomGifs(next);
     } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
+      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
     } finally {
       setCreatingGif(false);
     }
@@ -2153,7 +2160,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     userIds.forEach((sharedUserId) => {
       socket.emit("dm:sendContact", { toUserId: peer.userId, sharedUserId }, (res: any) => {
         if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-        else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+        else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
       });
     });
   }
@@ -2193,12 +2200,12 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             setMessages((prev) => [...prev, res.message]);
             setPollComposerVisible(false);
           } else if (!res?.ok) {
-            showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+            showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
           }
         }
       );
     } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
+      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
     } finally {
       setSendingPoll(false);
     }
