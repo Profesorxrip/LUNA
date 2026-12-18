@@ -1,3 +1,4 @@
+import { useRoomHeight } from "../utils/roomFrame";
 import { a11y } from "../utils/a11y";
 import React, { useMemo, useRef, useState } from "react";
 import { View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder, useWindowDimensions } from "react-native";
@@ -125,7 +126,7 @@ export default function EmojiKeyboardPanel({
   fullTopOffset,
 }: Props) {
   const { t, i18n } = useTranslation();
-  const { height: windowHeight } = useWindowDimensions();
+  const windowHeight = useRoomHeight();
   const [tab, setTab] = useState<Tab>("emoji");
   const [stickerPackIndex, setStickerPackIndex] = useState(0);
 

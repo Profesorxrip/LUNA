@@ -1,3 +1,4 @@
+import { useRoomHeight } from "../utils/roomFrame";
 import React, { useRef } from "react";
 import { View, StyleSheet, PanResponder, useWindowDimensions } from "react-native";
 
@@ -29,7 +30,7 @@ interface Props extends RoomAnchor {
  * "roomAnchor" prop'u - verilmezse eski hal).
  */
 export default function RoomAnchoredSheet({ visible, onClose, videoHidden, videoNaturalHeight, topBarHeight, onSetVideoHidden, children }: Props) {
-  const { height: windowHeight } = useWindowDimensions();
+  const windowHeight = useRoomHeight();
   const shownHeight = Math.max(0, windowHeight - (topBarHeight + (videoNaturalHeight ?? 0)));
   const hiddenHeight = Math.max(0, windowHeight - topBarHeight);
   const shownHeightRef = useRef(shownHeight);

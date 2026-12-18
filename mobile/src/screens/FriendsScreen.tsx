@@ -67,6 +67,9 @@ interface Props {
    * yerine sag taraftakiyle ayni gorunmez bosluk gosterilir. RoomScreen.tsx'
    * teki davet-modu Modal kullanimini ETKILEMEZ (orada verilmiyor). */
   embedded?: boolean;
+  /** Oda icindeki kutuda (videonun altinda) aciliyorsa ustteki buyuk
+   * bosluk (tam ekran icin durum cubugu payi) birakilmaz. */
+  compactTop?: boolean;
   // Kullanici: "Arkadaş seçip yeni sohbet başlatabilen ve yeni grup
   // oluşturabilen bir ekran istiyorum" - DMListScreen'in "+" dugmesinden
   // acilan "Yeni Sohbet" modunda (hideInviteExtras + !inviteMode) "Arkadaslar"
@@ -115,6 +118,7 @@ export default function FriendsScreen({
   roomCode,
   roomTitle,
   embedded = false,
+  compactTop = false,
   allowCreateGroup = false,
   hideFriendActions = false,
   onOpenGroup,
@@ -682,7 +686,7 @@ export default function FriendsScreen({
           kapliyor. Davet modunda (RoomScreen.tsx Modal icinde) hala odaya
           donus icin bir geri oku gerekiyor. */}
       {!embedded && hideInviteExtras ? (
-        <View style={styles.header}>
+        <View style={[styles.header, compactTop && styles.headerCompact]}>
           <TouchableOpacity
             style={styles.iconTouch}
             onPress={() => {
@@ -720,7 +724,7 @@ export default function FriendsScreen({
         </View>
       ) : (
         !embedded && (
-          <View style={styles.header}>
+          <View style={[styles.header, compactTop && styles.headerCompact]}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} style={styles.iconTouch} onPress={onBack} hitSlop={8}>
               <ChevronLeft size={26} color={TEXT} strokeWidth={3} />
             </TouchableOpacity>
@@ -1200,6 +1204,7 @@ const styles = StyleSheet.create({
     paddingTop: st(50),
     paddingBottom: 12,
   },
+  headerCompact: { paddingTop: 4, paddingBottom: 6 },
   iconTouch: { width: 38, height: 38, justifyContent: "center", alignItems: "center" },
   editHeaderTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "800", letterSpacing: 0.3, marginTop: 1 },
   editHeaderTitleFontLoaded: { fontFamily: "BebasNeue_400Regular", fontWeight: "400", fontSize: 22, letterSpacing: 1.4 },

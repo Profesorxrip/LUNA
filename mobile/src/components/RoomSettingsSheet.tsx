@@ -109,6 +109,10 @@ export interface RoomSettingsBodyProps {
   onVoiceVolumeChange: (v: number) => void;
   videoVolume: number;
   onVideoVolumeChange: (v: number) => void;
+  /** Icerigin altinda BOS kalan yukseklik (odadaki panel olcup verir). Bu
+   * bosluk bolum aralarina ve ses cubuklarinin boyuna dagitilir - boylece
+   * icerik her telefonda kutuyu en alta kadar doldurur. */
+  extraSpace?: number;
 }
 
 /** Panelin ICERIGI (gizlilik / kontrol / genel + ses cubuklari + iki
@@ -131,8 +135,14 @@ export function RoomSettingsBody({
   onVoiceVolumeChange,
   videoVolume,
   onVideoVolumeChange,
+  extraSpace = 0,
 }: RoomSettingsBodyProps) {
   const { t } = useTranslation();
+  // Fazla yuksekligin yarisi ses cubuklarina (en fazla +220), kalani iki
+  // bolum arasina esit olarak gider.
+  const barExtra = Math.min(220, Math.max(0, extraSpace) * 0.5);
+  const sectionGap = (Math.max(0, extraSpace) - barExtra) / 2;
+  const barHeight = 200 + barExtra;
   const PRIVACY_OPTIONS = getPrivacyOptions(t);
   const PLAYBACK_OPTIONS = getPlaybackOptions(t);
   const micOpen = micOpenToAll;
@@ -142,7 +152,7 @@ export function RoomSettingsBody({
 
       {/* Deneme: Erişim kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
       {true && (
-        <View style={styles.optionsRow}>
+        <View style={[styles.optionsRow, { marginBottom: sectionGap }]}>
           {PRIVACY_OPTIONS.map((opt) => (
             <TouchableOpacity
               key={opt.key}
@@ -161,7 +171,7 @@ export function RoomSettingsBody({
       {/* Deneme: Kontrol kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
       <Text style={styles.header}>KONTROL</Text>
       {true && (
-        <View style={styles.optionsRow}>
+        <View style={[styles.optionsRow, { marginBottom: sectionGap }]}>
           {PLAYBACK_OPTIONS.map((opt) => (
             <TouchableOpacity
               key={opt.key}
@@ -218,6 +228,7 @@ export function RoomSettingsBody({
       <View style={styles.verticalVolumeRow}>
         <View style={styles.verticalVolumeItem}>
           <VerticalVolumeBar
+            height={barHeight}
             value={voiceVolume}
             onValueChange={onVoiceVolumeChange}
             icon={voiceVolume <= VOLUME_MUTE_THRESHOLD ? "phoneOff" : "phoneDevice"}
@@ -227,6 +238,7 @@ export function RoomSettingsBody({
         </View>
         <View style={styles.verticalVolumeItem}>
           <VerticalVolumeBar
+            height={barHeight}
             value={videoVolume}
             onValueChange={onVideoVolumeChange}
             icon={videoVolume <= VOLUME_MUTE_THRESHOLD ? "sesKapali1" : "sesAcik1"}
@@ -299,7 +311,15 @@ export default function RoomSettingsSheet({
 }: Props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  // Kutunun alt kenari: pencere yuksekligi yerine bu pencerenin (Modal) GERCEK
+  // olculen yuksekligi - Android'de pencere yuksekligi alt/ust cubuklari her
+  // zaman saymadigi icin kutu en alta inmiyordu.
   const { height: windowHeight } = useWindowDimensions();
+  const [modalHeight, setModalHeight] = useState<number | null>(null);
+  // Icerigi kutuya yaymak icin: kullanilabilir yukseklik - icerigin dogal boyu.
+  const [bodyAvail, setBodyAvail] = useState<number | null>(null);
+  const [bodyNatural, setBodyNatural] = useState<number | null>(null);
+  const extraSpace = bodyAvail != null && bodyNatural != null ? Math.max(0, Math.floor(bodyAvail - bodyNatural)) : 0;
   const [expanded, setExpanded] = useState<"privacy" | "playback" | "mic" | null>(null);
 
   // Video gorunurken (topOffset > fullTopOffset, yani "yarim ekran" tabani)
@@ -353,6 +373,7 @@ export default function RoomSettingsSheet({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <TouchableOpacity
         style={styles.backdrop}
+        onLayout={(e) => setModalHeight(e.nativeEvent.layout.height)}
         activeOpacity={1}
         onPress={() => {
           if (!isDraggingHandleRef.current) onClose();
@@ -364,8 +385,8 @@ export default function RoomSettingsSheet({
             styles.sheet,
             {
               top: effectiveTopOffset,
-              height: Math.max(0, windowHeight - effectiveTopOffset),
-              paddingBottom: 30 + insets.bottom,
+              height: Math.max(0, (modalHeight ?? windowHeight) - effectiveTopOffset),
+              paddingBottom: 14 + insets.bottom,
             },
           ]}
           onPress={() => {}}
@@ -376,8 +397,16 @@ export default function RoomSettingsSheet({
           <View style={styles.dragHandleArea} {...dragPanResponder.panHandlers}>
             <View style={styles.dragHandle} />
           </View>
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView showsVerticalScrollIndicator={false} onLayout={(e) => setBodyAvail(e.nativeEvent.layout.height)}>
+            <View
+              onLayout={(e) => {
+                // Dogal (bosluk eklenmemis) icerik yuksekligi = olculen - eklenen.
+                const natural = Math.round(e.nativeEvent.layout.height - extraSpace);
+                setBodyNatural((prev) => (prev != null && Math.abs(prev - natural) < 2 ? prev : natural));
+              }}
+            >
             <RoomSettingsBody
+              extraSpace={extraSpace}
               isHost={isHost}
               privacy={privacy}
               playbackMode={playbackMode}
@@ -394,6 +423,7 @@ export default function RoomSettingsSheet({
               videoVolume={videoVolume}
               onVideoVolumeChange={onVideoVolumeChange}
             />
+            </View>
           </ScrollView>
         </TouchableOpacity>
       </TouchableOpacity>
@@ -413,14 +443,14 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     alignSelf: "center",
     backgroundColor: "#122238",
-    paddingTop: 18,
-    paddingBottom: 30,
+    paddingTop: 14,
+    paddingBottom: 14,
   },
   // Tutamacin GORSEL boyutundan daha genis bir dokunma alani - yukari/asagi
   // surukleme (bkz. dragPanResponder) parmagin tam o 5px'lik cizgiye
   // denk gelmesini beklemesin diye.
   dragHandleArea: {
-    paddingVertical: 10,
+    paddingVertical: 7,
     marginBottom: 2,
     marginTop: -14,
   },

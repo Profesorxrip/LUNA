@@ -122,8 +122,12 @@ export default function ParticipantsModal({
   onShowMap,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  // Kutunun alt kenari: pencere yuksekligi yerine bu pencerenin (Modal) GERCEK
+  // olculen yuksekligi - Android'de pencere yuksekligi alt/ust cubuklari her
+  // zaman saymadigi icin kutu en alta inmiyordu.
   const { height: windowHeight } = useWindowDimensions();
+  const [modalHeight, setModalHeight] = useState<number | null>(null);
+  const { t } = useTranslation();
 
   // Asagidaki surukleme mantigi RoomSettingsSheet.tsx ile BIREBIR AYNI -
   // bkz. oradaki yorumlar icin ayrintili aciklama.
@@ -157,6 +161,7 @@ export default function ParticipantsModal({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <TouchableOpacity
         style={styles.backdrop}
+        onLayout={(e) => setModalHeight(e.nativeEvent.layout.height)}
         activeOpacity={1}
         onPress={() => {
           if (!isDraggingHandleRef.current) onClose();
@@ -168,8 +173,8 @@ export default function ParticipantsModal({
             styles.sheet,
             {
               top: effectiveTopOffset,
-              height: Math.max(0, windowHeight - effectiveTopOffset),
-              paddingBottom: 30 + insets.bottom,
+              height: Math.max(0, (modalHeight ?? windowHeight) - effectiveTopOffset),
+              paddingBottom: 14 + insets.bottom,
             },
           ]}
           onPress={() => {}}
@@ -318,11 +323,11 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     alignSelf: "center",
     backgroundColor: "#122238",
-    paddingTop: 18,
+    paddingTop: 14,
   },
   // Tutamacin GORSEL boyutundan daha genis bir dokunma alani - Ayarlar
   // kutusuyla AYNI (bkz. RoomSettingsSheet.tsx).
-  dragHandleArea: { paddingVertical: 10, marginBottom: 2, marginTop: -14 },
+  dragHandleArea: { paddingVertical: 7, marginBottom: 2, marginTop: -14 },
   dragHandle: {
     alignSelf: "center",
     width: 40,

@@ -10,11 +10,13 @@ interface Props {
   // farkini HEMEN gosterebilsin diye ayri tutuluyor - sadece dolgu
   // yuksekligine bakarak "acik mi kapali mi" ayirt etmek zordu.
   muted: boolean;
+  /** Cubugun yuksekligi (verilmezse 200). */
+  height?: number;
 }
 
 // Deneme: "ses çubukları" - yatay kaydırıcı yerine dikey, hap (kapsül)
 // şeklinde bir ses seviyesi göstergesi/kaydırıcısı.
-export default function VerticalVolumeBar({ value, onValueChange, icon, muted }: Props) {
+export default function VerticalVolumeBar({ value, onValueChange, icon, muted, height }: Props) {
   const heightRef = useRef(1);
   const [trackHeight, setTrackHeight] = useState(1);
 
@@ -44,7 +46,7 @@ export default function VerticalVolumeBar({ value, onValueChange, icon, muted }:
   const capRadius = Math.min(28, filledHeight / 2);
 
   return (
-    <View style={styles.wrap} onLayout={handleLayout} {...panResponder.panHandlers}>
+    <View style={[styles.wrap, height != null && { height }]} onLayout={handleLayout} {...panResponder.panHandlers}>
       <View
         style={[
           styles.filled,

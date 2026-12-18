@@ -1,3 +1,4 @@
+import { setRoomFrameHeight, useRoomHeight } from "../utils/roomFrame";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
@@ -691,7 +692,10 @@ const NOW_PLAYING_META: Record<NonNullable<ChatMessage["nowPlayingReason"]>, { i
 export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onOpenParticipant }: Props) {
   const { t } = useTranslation();
   const socket = getSocket();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const windowHeight = useRoomHeight();
+  // Odadan cikinca olcumu birak - bir sonraki oda kendi olcumunu yapsin.
+  useEffect(() => () => setRoomFrameHeight(null), []);
   const isDesktop = windowWidth >= DESKTOP_BREAKPOINT;
   const [room, setRoom] = useState<RoomState>(initialRoom);
   const roomRef = useRef(room);
@@ -2896,7 +2900,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const isProfileOptionsTargetSelf = Boolean(liveProfileOptionsTarget && liveProfileOptionsTarget.socketId === socket.id);
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      onLayout={(e) => setRoomFrameHeight(e.nativeEvent.layout.height)}
+    >
       {/* Ust bar (Rave'deki X / ayarlar / logo / ara / katilimci duzeni) - medya
           alaninin uzerine binmez, kendi satirinda durur, video tam altinda baslar.
           Tam ekran yatay modda TAMAMEN gizlenir - video butun ekrani kaplar,
@@ -3719,6 +3727,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               excludeUserIds={[]}
               headerTitle={t("dm.contactPickerTitle")}
               confirmButtonLabel={(count) => t("dm.contactShareSendCount", { count })}
+              compactTop
               onSendInvites={sendContacts}
             />
           );
