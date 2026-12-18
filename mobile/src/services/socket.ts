@@ -493,4 +493,8 @@ export interface GroupConversationSummary {
   name: string;
   avatarUrl: string | null;
   lastMessage: GroupMessage | null;
+  // Kisiye ozel liste durumu (bkz. migration 0073) - eski sunucuda gelmez.
+  pinned?: boolean;
+  muted?: boolean;
+  unreadCount?: number;
 }

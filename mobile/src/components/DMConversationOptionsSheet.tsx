@@ -14,6 +14,8 @@ export interface DMConversationOptionsTarget {
   muted: boolean;
   archived: boolean;
   unread: boolean;
+  // Grup satiri: sadece Sabitle ve Sessize al gosterilir (bkz. migration 0073).
+  isGroup?: boolean;
 }
 
 interface Props {
@@ -66,7 +68,7 @@ export default function DMConversationOptionsSheet({
     };
   }
 
-  const rows = [
+  const allRows = [
     {
       key: "pin",
       icon: target.pinned ? PinOff : Pin,
@@ -99,6 +101,7 @@ export default function DMConversationOptionsSheet({
       onPress: act(onDelete),
     },
   ];
+  const rows = target.isGroup ? allRows.filter((r) => r.key === "pin" || r.key === "mute") : allRows;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>

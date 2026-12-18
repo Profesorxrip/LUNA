@@ -108,11 +108,11 @@ function groupToRow(g: GroupConversationSummary): DMConversationSummary & { isGr
           stickerId: g.lastMessage.stickerId,
         }
       : null,
-    unread: false,
-    unreadCount: 0,
+    unread: (g.unreadCount || 0) > 0,
+    unreadCount: g.unreadCount || 0,
     isFriend: false,
-    pinned: false,
-    muted: false,
+    pinned: !!g.pinned,
+    muted: !!g.muted,
     archived: false,
     isGroup: true,
     groupId: g.groupId,
@@ -378,18 +378,33 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
       muted: item.muted,
       archived: item.archived,
       unread: item.unread,
+      isGroup: !!(item as any).isGroup,
     });
     setOptionsVisible(true);
   }
 
+  function patchGroup(groupId: string, patch: Partial<GroupConversationSummary>) {
+    setGroups((prev) => prev.map((g) => (g.groupId === groupId ? { ...g, ...patch } : g)));
+  }
+
   function togglePinned(target: DMConversationOptionsTarget) {
     const next = !target.pinned;
+    if (target.isGroup) {
+      patchGroup(target.peerId, { pinned: next });
+      getSocket().emit("group:setPinned", { groupId: target.peerId, pinned: next }, () => {});
+      return;
+    }
     patchConversation(target.peerId, { pinned: next });
     getSocket().emit("dm:setPinned", { userId: target.peerId, pinned: next }, () => {});
   }
 
   function toggleMuted(target: DMConversationOptionsTarget) {
     const next = !target.muted;
+    if (target.isGroup) {
+      patchGroup(target.peerId, { muted: next });
+      getSocket().emit("group:setMuted", { groupId: target.peerId, muted: next }, () => {});
+      return;
+    }
     patchConversation(target.peerId, { muted: next });
     getSocket().emit("dm:setMuted", { userId: target.peerId, muted: next }, () => {});
   }
@@ -654,7 +669,7 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
                   ? onOpenGroup({ id: item.peerId, name: item.peerName, avatarUrl: item.peerAvatarUrl })
                   : onOpenDM({ userId: item.peerId, name: item.peerName, handle: item.peerHandle ?? undefined })
               }
-              onLongPress={() => !(item as any).isGroup && openOptionsFor(item)}
+              onLongPress={() => openOptionsFor(item)}
               delayLongPress={350}
             >
               <Avatar name={item.peerName} avatarUrl={item.peerAvatarUrl} size={48} isFriend={item.isFriend} />

@@ -117,6 +117,10 @@ import {
   groupMembers,
   editGroupMessage,
   markGroupRead,
+  markGroupSeen,
+  setGroupPinned,
+  setGroupMuted,
+  groupMutedUserIds,
   openGroup,
   loadOlderGroupMessages,
   setGroupReaction,
@@ -1441,6 +1445,8 @@ io.on("connection", (socket: Socket) => {
   socket.on("group:markRead", async ({ groupId }: { groupId: string }, ack) => {
     if (!requireAuth(ack) || !isNonEmptyString(groupId, 200)) return ack?.({ ok: false });
     if (!allow("group:markRead", 40, 10_000)) return ack?.({ ok: false });
+    // Okunmamis sayisi "Goruldu Bilgisi" ayarindan bagimsizdir (bkz. 0073).
+    await markGroupSeen(myDb!, groupId).catch(() => {});
     const at = await markGroupRead(myDb!, groupId).catch(() => null);
     ack?.({ ok: true });
     if (!at) return;
@@ -1495,12 +1501,27 @@ io.on("connection", (socket: Socket) => {
     ack?.({ ok: true, groups });
   });
 
+  // Mesaj listesinde gruba basili tutunca cikan menu - SADECE benim
+  // listemi etkiler, diger uyeler bilmez (bkz. migration 0073).
+  socket.on("group:setPinned", async ({ groupId, pinned }: { groupId: string; pinned: boolean }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(groupId, 200) || !isBoolean(pinned)) return ack?.({ ok: false });
+    if (!allow("group:setState", 30, 10_000)) return ack?.({ ok: false });
+    ack?.({ ok: await setGroupPinned(myDb!, groupId, pinned) });
+  });
+
+  socket.on("group:setMuted", async ({ groupId, muted }: { groupId: string; muted: boolean }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(groupId, 200) || !isBoolean(muted)) return ack?.({ ok: false });
+    if (!allow("group:setState", 30, 10_000)) return ack?.({ ok: false });
+    ack?.({ ok: await setGroupMuted(myDb!, groupId, muted) });
+  });
+
   // GroupChatScreen.tsx acilinca gecmis mesajlari + guncel uye listesini
   // getirir - RLS sayesinde uye DEGILSEM group_conversations bos doner.
   socket.on("group:open", async ({ groupId }: { groupId: string }, ack) => {
     if (!requireAuth(ack) || !isNonEmptyString(groupId, 200)) return ack?.({ ok: false });
     const result = await openGroup(myDb!, myUserId!, groupId);
     if (!result) return ack?.({ ok: false, error: "Grup bulunamadi." });
+    markGroupSeen(myDb!, groupId).catch(() => {});
     ack?.({
       ok: true,
       group: result.group,
@@ -1573,10 +1594,13 @@ io.on("connection", (socket: Socket) => {
   // UCU AYNI, bu yuzden ortak bir yardimci.
   async function broadcastGroupMessage(groupId: string, message: any, notifyBody: string, mentionedUserIds?: Set<string>) {
     const memberIds = await groupMemberUserIds(myDb!, groupId);
+    // Grubu sessize alanlara bildirim gitmez (mesaj yine ulasir).
+    const mutedIds = await groupMutedUserIds(groupId).catch(() => new Set<string>());
     for (const memberId of memberIds) {
       if (memberId === myUserId) continue;
       const memberSocketId = getSocketIdForUser(memberId);
       if (memberSocketId) io.to(memberSocketId).emit("group:message", { groupId, message });
+      if (mutedIds.has(memberId)) continue;
       const body = mentionedUserIds?.has(memberId) ? `Seni etiketledi: ${notifyBody}` : notifyBody;
       notifyIfOffline(myDb!, memberId, Boolean(memberSocketId), myName, body, "group").catch(() => {});
     }

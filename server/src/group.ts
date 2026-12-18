@@ -1,3 +1,4 @@
+import { adminDb } from "./supabase";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getSocketIdForUser } from "./dm";
 
@@ -97,6 +98,11 @@ export interface GroupConversationSummary {
   name: string;
   avatarUrl: string | null;
   lastMessage: GroupMessage | null;
+  // Kisiye ozel liste durumu (bkz. migration 0073) - migration henuz
+  // uygulanmadiysa hepsi varsayilan (false/0) doner.
+  pinned: boolean;
+  muted: boolean;
+  unreadCount: number;
 }
 
 function mapMessageRow(row: any): GroupMessage {
@@ -615,10 +621,13 @@ export async function listMyGroups(db: SupabaseClient, myUserId: string): Promis
   const groupIds = (memberRows || []).map((r: any) => r.group_id);
   if (!groupIds.length) return [];
 
-  const [{ data: convos }, { data: messages }] = await Promise.all([
+  const [{ data: convos }, { data: messages }, statesRes] = await Promise.all([
     db.from("group_conversations").select("id,name,avatar_url").in("id", groupIds),
     db.from("group_messages").select("*").in("group_id", groupIds).order("created_at", { ascending: false }),
+    db.rpc("get_my_group_states"),
   ]);
+  const stateByGroup = new Map<string, { pinned: boolean; muted: boolean; unread_count: number }>();
+  if (!statesRes.error) for (const row of (statesRes.data as any[]) || []) stateByGroup.set(row.group_id, row);
 
   const lastRowByGroup = new Map<string, any>();
   for (const row of messages || []) {
@@ -633,8 +642,37 @@ export async function listMyGroups(db: SupabaseClient, myUserId: string): Promis
       name: c.name,
       avatarUrl: c.avatar_url ?? null,
       lastMessage: lastRow ? mapMessageRow(lastRow) : null,
+      pinned: !!stateByGroup.get(c.id)?.pinned,
+      muted: !!stateByGroup.get(c.id)?.muted,
+      unreadCount: Number(stateByGroup.get(c.id)?.unread_count) || 0,
     };
   });
+}
+
+/** Grubu actim / acikken mesaj aldim - okunmamis sayisi sifirlanir. */
+export async function markGroupSeen(db: SupabaseClient, groupId: string): Promise<void> {
+  await db.rpc("mark_group_seen", { gid: groupId });
+}
+
+export async function setGroupPinned(db: SupabaseClient, groupId: string, pinned: boolean): Promise<boolean> {
+  const { error } = await db.rpc("set_group_pinned", { gid: groupId, p_pinned: pinned });
+  return !error;
+}
+
+export async function setGroupMuted(db: SupabaseClient, groupId: string, muted: boolean): Promise<boolean> {
+  const { error } = await db.rpc("set_group_muted", { gid: groupId, p_muted: muted });
+  return !error;
+}
+
+/** Grubu sessize almis uyeler - bildirim gonderirken atlanirlar. Kimin
+ * sessize aldigi ozel bir bilgi oldugu icin SADECE sunucunun gizli
+ * anahtariyla okunur; anahtar yoksa bos doner (herkese bildirim gider). */
+export async function groupMutedUserIds(groupId: string): Promise<Set<string>> {
+  const admin = adminDb();
+  if (!admin) return new Set();
+  const { data, error } = await admin.rpc("group_muted_user_ids_admin", { gid: groupId });
+  if (error) return new Set();
+  return new Set(((data as any[]) || []).map((r) => (typeof r === "string" ? r : r?.group_muted_user_ids_admin)).filter(Boolean));
 }
 
 export async function groupMemberUserIds(db: SupabaseClient, groupId: string): Promise<string[]> {
