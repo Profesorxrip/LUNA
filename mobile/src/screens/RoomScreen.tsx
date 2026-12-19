@@ -1,3 +1,4 @@
+import { LogoCountdownSwap } from "../components/PollCountdown";
 import { useAndroidBack } from "../utils/androidBack";
 import { setRoomFrameHeight, useRoomHeight } from "../utils/roomFrame";
 import { a11y } from "../utils/a11y";
@@ -1310,8 +1311,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         removeFromBlankPlaylist(endedSource.url);
         markMediaWatched(endedSource.url);
       }
+      // Secim ekrani artik KENDILIGINDEN acilmiyor (kullanici istegi) -
+      // isteyen buyutecle kendisi acar; acarsa ilgili videolar gorunur.
       setPollRelatedVideoId(endedSource?.type === "youtube" ? endedSource.url : null);
-      setPickerVisible(true);
     } else if (!hasPoll && hadPollRef.current) {
       setPickerVisible(false);
       setPollRelatedVideoId(undefined);
@@ -2932,7 +2934,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         </TouchableOpacity>
         {/* Deneme: logo geri geldi. */}
         <View style={styles.topBarLogoSlot}>
-          <LunaLogo width={89} noStars />
+          {/* Sureli oylama ("Oda Oylasin") surerken logonun yerinde geri sayim
+              saati durur; sure bitince tekrar logo gelir. */}
+          <LogoCountdownSwap deadlineMs={room.poll && room.playbackMode === "vote" ? room.poll.deadlineMs : null}>
+            <LunaLogo width={89} noStars />
+          </LogoCountdownSwap>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("chooseVideo")} style={[styles.iconTouch, styles.iconTouchNudge, !canPickMedia && styles.topIconDim]} onPress={openMediaPicker} hitSlop={8}>
           <Icon name="search" size={28.5} color={theme.text} strokeWidth={(3 * 24) / 28.5} />
@@ -3166,36 +3172,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           </Animated.View>
 
 
-          {room.poll && (
-            <View style={styles.pollBanner}>
-              <View style={styles.pollHeaderRow}>
-                <Text style={styles.pollTitle}>{t("room.pollTitle")}</Text>
-                <Text style={styles.pollTimer}>
-                  {t("room.pollSecondsLeft", { seconds: Math.max(0, Math.ceil((room.poll.deadlineMs - Date.now()) / 1000)) })}
-                </Text>
-              </View>
-              {room.poll.proposals.map((p) => {
-                const voteCount = Object.values(room.poll!.votes).filter((id) => id === p.id).length;
-                const myVote = socket.id ? room.poll!.votes[socket.id] : undefined;
-                const isMine = myVote === p.id;
-                return (
-                  <TouchableOpacity
-                    key={p.id}
-                    style={[styles.pollOption, isMine && styles.pollOptionActive]}
-                    onPress={() => castVote(p.id)}
-                  >
-                    <Text style={styles.pollOptionText} numberOfLines={1}>
-                      {p.source.label || p.source.type} · {p.proposedByName}
-                    </Text>
-                    <Text style={styles.pollOptionVotes}>{t("room.pollVotes", { count: voteCount })}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-              <TouchableOpacity onPress={openMediaPicker}>
-                <Text style={styles.pollAddLink}>{t("room.changeChoice")}</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          {/* Videonun altindaki oylama kutusu kaldirildi (kullanici istegi);
+              kalan sure ust cubukta logonun yerindeki saatte gorunur. */}
         </View>
 
         {!fullscreenVideo && (
