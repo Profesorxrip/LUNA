@@ -954,7 +954,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // rooms.ts canControlTransport - sunucu tarafinda AYNI kural zorunlu
   // kilinir). Video SECME yetkisi (openMediaPicker/selectSource'ta ayrica
   // kontrol edilir) modlara gore baska turlu degisebilir ("vote"/"autoplay").
-  const canControlTransport = isHost || room.playbackMode === "playOnly";
+  // Moderatorler de oynat/durdur/sarma yapabilir (video SECEMEZ, mod degistiremez).
+  const canControlTransport = isHost || isModerator || room.playbackMode === "playOnly";
   // "Sadece Oynat" modunda HERKES video ekleyebilir (siraya girer, bkz.
   // selectSource) - "vote"/"autoplay" modlarinda da herkes oneri sunabilir
   // (oylamaya girer, autoplay'de SURESIZ - bkz. selectSource ve server/src/
@@ -1245,6 +1246,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     [isHost]
   );
 
+  // Sunucunun video onerisini/sira eklemeyi reddetme sebebini kullaniciya soyler.
+  function showSourceError(error?: string) {
+    if (error === "videoPlaying") showAlert(t("room.voteAfterVideoTitle"), t("room.voteAfterVideoBody"));
+    else if (error === "pollFull") showAlert(t("room.pollFullTitle"), t("room.pollFullBody"));
+    else if (error === "queueFull") showAlert(t("room.queueFullTitle"), t("room.queueFullBody"));
+    else if (error === "tooFast") showAlert(t("room.tooFastTitle"), t("room.tooFastBody"));
+  }
+
   function selectSource(source: MediaSource) {
     // "Akis Durmaz"ta henuz HIC video oynamiyorsa (oda yeni acildi/mod yeni
     // degisti) kesilecek bir "akis" zaten YOK - bu durumda oy/oneri
@@ -1257,7 +1266,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       // toplanan oylar, video DOGAL olarak bitince (bkz. advancePastCurrentVideo)
       // hemen uygulanir, kimse oy vermemisse eski otomatik YouTube onerisine
       // duser - akis HICBIR ZAMAN "oylama bekleniyor" ekraniyla durmaz.
-      socket.emit("room:proposeSource", { source }, () => {});
+      socket.emit("room:proposeSource", { source }, (res?: { ok?: boolean; error?: string }) => showSourceError(res?.error));
       setPickerVisible(false);
       return;
     }
@@ -1267,7 +1276,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       // yeni/degismeyen kaynagi yukardaki useEffect (satir ~344) zaten
       // yukleyip oynatacak - burada AYRICA loadVideo cagirmiyoruz.
       if (source.url) addToBlankPlaylist(source.url);
-      socket.emit("room:enqueueSource", { source }, () => {});
+      socket.emit("room:enqueueSource", { source }, (res?: { ok?: boolean; error?: string }) => showSourceError(res?.error));
       return;
     }
     // "external" (Netflix/Disney+ vb.) icin de artik isPlaying true - host bu
@@ -1759,6 +1768,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
 
   function changePlaybackMode(playbackMode: PlaybackMode) {
+    if (!isHost) {
+      showAlert(t("room.hostOnlyModeTitle"), t("room.hostOnlyModeBody"));
+      return;
+    }
     socket.emit("room:settings", { playbackMode }, () => {});
   }
 

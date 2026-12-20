@@ -175,7 +175,7 @@ export function RoomSettingsBody({
           {PLAYBACK_OPTIONS.map((opt) => (
             <TouchableOpacity
               key={opt.key}
-              style={styles.optionItem}
+              style={[styles.optionItem, !isHost && styles.optionItemDisabled]}
               onPress={() => {
                 onChangePlaybackMode(opt.key);
               }}

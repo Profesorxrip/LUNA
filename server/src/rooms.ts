@@ -544,7 +544,8 @@ export function leaveRoom(code: string, socketId: string): { room: Room | null; 
 
   const wasHost = room.hostSocketId === socketId;
   room.participants.delete(socketId);
-  room.bufferingSocketIds.delete(socketId);
+  forgetBuffering(room, socketId);
+  forgetVoter(room, socketId);
 
   if (room.participants.size === 0) {
     rooms.delete(room.code);
@@ -553,12 +554,25 @@ export function leaveRoom(code: string, socketId: string): { room: Room | null; 
 
   let newHostId: string | null = null;
   if (wasHost) {
-    const next = room.participants.values().next().value as Participant;
+    // Liderlik once bir moderatore gecer (lider onlara zaten guvenmis);
+    // moderator yoksa odadaki en eski kisiye.
+    const all = Array.from(room.participants.values());
+    const next = all.find((p) => p.isModerator) ?? all[0];
     next.isHost = true;
     room.hostSocketId = next.socketId;
     newHostId = next.socketId;
   }
   return { room, newHostId, roomDeleted: false };
+}
+
+/** Odadan ayrilan/atilan kisinin verdigi oylari siler - yoksa gitmis birinin
+ * oyu sayilmaya devam eder ve "herkes oy verdi" / "cogunluk saglandi"
+ * kontrolleri yanlis tetiklenirdi. */
+export function forgetVoter(room: Room, socketId: string) {
+  room.poll?.votes.delete(socketId);
+  room.nextVideoVotes.delete(socketId);
+  room.previousVideoVotes.delete(socketId);
+  room.adultSkipVotes.delete(socketId);
 }
 
 export function isHost(room: Room, socketId: string): boolean {
@@ -626,7 +640,8 @@ export function transferHost(room: Room, requesterId: string, targetId: string):
 
 export function kickParticipant(room: Room, requesterId: string, targetId: string): boolean {
   if (!canModerate(room, requesterId, targetId)) return false;
-  room.bufferingSocketIds.delete(targetId);
+  forgetBuffering(room, targetId);
+  forgetVoter(room, targetId);
   const targetUserId = room.participants.get(targetId)?.userId;
   const removed = room.participants.delete(targetId);
   if (removed && targetUserId) room.bannedUserIds.add(targetUserId);
@@ -638,14 +653,38 @@ export function kickParticipant(room: Room, requesterId: string, targetId: strin
  * "beklemede" sayilir - boylece yavas internetli biri geride kalmaz. */
 const bufferingSince = new Map<string, number>();
 
+// Ayni kisi "yukleniyor"u kapatip hemen yeniden acarak 10 sn'lik siniri
+// sifirlayip odayi surekli bekletemesin diye: kisa aralarla (15 sn icinde)
+// tekrar acilan bekletme ESKI baslangictan saymaya devam eder; sinir dolunca
+// o kisi 30 sn boyunca odayi bekletemez (kendisi yetisince dogru saniyeye atlar).
+const BUFFER_RESUME_WINDOW_MS = 15_000;
+const BUFFER_COOLDOWN_MS = 30_000;
+const bufferingReleased = new Map<string, { since: number; releasedAt: number }>();
+const bufferingCooldownUntil = new Map<string, number>();
+
 export function setBuffering(room: Room, socketId: string, isBuffering: boolean) {
+  const now = Date.now();
   if (isBuffering) {
-    if (!room.bufferingSocketIds.has(socketId)) bufferingSince.set(socketId, Date.now());
+    if ((bufferingCooldownUntil.get(socketId) ?? 0) > now) return;
+    if (!room.bufferingSocketIds.has(socketId)) {
+      const prev = bufferingReleased.get(socketId);
+      bufferingSince.set(socketId, prev && now - prev.releasedAt < BUFFER_RESUME_WINDOW_MS ? prev.since : now);
+      bufferingReleased.delete(socketId);
+    }
     room.bufferingSocketIds.add(socketId);
   } else {
-    room.bufferingSocketIds.delete(socketId);
+    const since = bufferingSince.get(socketId);
+    if (room.bufferingSocketIds.delete(socketId) && since !== undefined) bufferingReleased.set(socketId, { since, releasedAt: now });
     bufferingSince.delete(socketId);
   }
+}
+
+/** Odadan ayrilan/atilan kisinin bekletme kayitlarini temizler. */
+function forgetBuffering(room: Room, socketId: string) {
+  room.bufferingSocketIds.delete(socketId);
+  bufferingSince.delete(socketId);
+  bufferingReleased.delete(socketId);
+  bufferingCooldownUntil.delete(socketId);
 }
 
 /** Tek bir kisinin yavas interneti odayi SONSUZA KADAR dondurmasin: "maxMs"ten
@@ -661,6 +700,8 @@ export function expireStaleBuffering(room: Room, maxMs: number, now = Date.now()
     } else if (now - since >= maxMs) {
       room.bufferingSocketIds.delete(id);
       bufferingSince.delete(id);
+      bufferingReleased.delete(id);
+      bufferingCooldownUntil.set(id, now + BUFFER_COOLDOWN_MS);
       changed = true;
     }
   }
@@ -712,8 +753,10 @@ export function canSelectSource(room: Room, socketId: string): boolean {
 // Oynat" ("playOnly") modunda ISTISNA: HERKES kullanabilir (bkz. mobile/src/
 // screens/RoomScreen.tsx canControlTransport - istemci AYNI kurali
 // uyguluyor, burasi onu sunucu tarafinda da zorunlu kiliyor).
+// Moderatorler de her modda oynat/duraklat/sarma yapabilir (video SECEMEZ,
+// hiz ve oda ayarlarini degistiremez - onlar liderde kalir).
 export function canControlTransport(room: Room, socketId: string): boolean {
-  return isHost(room, socketId) || room.playbackMode === "playOnly";
+  return isHost(room, socketId) || room.playbackMode === "playOnly" || Boolean(room.participants.get(socketId)?.isModerator);
 }
 
 // Host kontrolu YAPMADAN dogrudan uygular - sadece bu dosya icindeki, zaten
@@ -761,12 +804,22 @@ export function updatePlayback(
   requesterId: string,
   update: Partial<Pick<PlaybackState, "source" | "isPlaying" | "positionSeconds" | "durationSeconds">>
 ): boolean {
-  if (update.source !== undefined) {
+  // SADECE bu dort alan uygulanir - istemciden gelen nesnede baska bir alan
+  // (orn. playbackRate) olsa bile oda durumuna SIZMAZ.
+  const clean: Partial<Pick<PlaybackState, "source" | "isPlaying" | "positionSeconds" | "durationSeconds">> = {};
+  if (update.source !== undefined) clean.source = update.source;
+  if (update.isPlaying !== undefined) clean.isPlaying = update.isPlaying;
+  if (update.positionSeconds !== undefined) clean.positionSeconds = update.positionSeconds;
+  // Video suresini sadece lider bildirebilir: sunucu videoyu bu sureye gore
+  // kendi bitiriyor, baskasi kisa bir sure yollayip videoyu bitiremesin.
+  if (update.durationSeconds !== undefined && isHost(room, requesterId)) clean.durationSeconds = update.durationSeconds;
+  if (Object.keys(clean).length === 0) return false;
+  if (clean.source !== undefined) {
     if (!canSelectSource(room, requesterId)) return false;
   } else if (!canControlTransport(room, requesterId)) {
     return false;
   }
-  applyPlayback(room, update);
+  applyPlayback(room, clean);
   return true;
 }
 
@@ -861,7 +914,12 @@ export function canEnqueueSource(room: Room): boolean {
   return room.playbackMode === "playOnly";
 }
 
-export type EnqueueResult = "now" | "queued" | "duplicate";
+export type EnqueueResult = "now" | "queued" | "duplicate" | "full";
+
+/** Siradaki video listesi ve oylamadaki aday sayisi icin ust sinirlar - tek
+ * bir kisi listeyi sisirip odadaki herkese giden veriyi buyutemesin. */
+export const MAX_QUEUE_LENGTH = 100;
+export const MAX_POLL_PROPOSALS = 20;
 
 export function enqueueSource(room: Room, source: MediaSource): EnqueueResult {
   if (room.playback.source && sourcesMatch(room.playback.source, source)) return "duplicate";
@@ -870,6 +928,7 @@ export function enqueueSource(room: Room, source: MediaSource): EnqueueResult {
     applyPlayback(room, { source, isPlaying: source.type !== "external", positionSeconds: 0, durationSeconds: null });
     return "now";
   }
+  if (room.videoQueue.length >= MAX_QUEUE_LENGTH) return "full";
   room.videoQueue.push(source);
   return "queued";
 }
@@ -934,9 +993,11 @@ export function updateRoomSettings(
     }
   }
   if (updates.playbackMode) {
+    // Playback modu GERCEKTEN degisince yarim kalmis bir oylama anlamsizlasir.
+    // (Eskiden "vote"a gecerken silinmiyordu: "Akis Durmaz"dan kalan suresiz
+    // oylama, sayaci olmadan "Oda Oylasin"da sonsuza kadar asili kaliyordu.)
+    if (updates.playbackMode !== room.playbackMode) room.poll = null;
     room.playbackMode = updates.playbackMode;
-    // Playback modu degisince yarim kalmis bir oylama varsa anlamsizlasir.
-    if (updates.playbackMode !== "vote") room.poll = null;
   }
   if (updates.autoTranslateChat !== undefined) room.autoTranslateChat = updates.autoTranslateChat;
   if (updates.isAdult !== undefined) room.isAdult = updates.isAdult;
@@ -1043,12 +1104,14 @@ function sourcesMatch(a: MediaSource, b: MediaSource): boolean {
  * adaya oy eklenir - "ayni videoya kim daha cok oy verirse o kazanir"
  * mantigi boyle calisiyor. Aktif oylama yoksa yenisini baslatir (elle
  * "+ oner" ile, video sonu disinda da baslatilabilir). */
-export function proposeSource(room: Room, source: MediaSource, proposedByName: string, voterSocketId: string): Poll {
+export function proposeSource(room: Room, source: MediaSource, proposedByName: string, voterSocketId: string): Poll | null {
   if (!room.poll) {
     room.poll = { proposals: [], votes: new Map(), deadlineMs: Date.now() + POLL_DURATION_MS };
   }
   let proposal = room.poll.proposals.find((p) => sourcesMatch(p.source, source));
   if (!proposal) {
+    // Aday listesi doluysa yeni aday eklenmez (mevcut adaylara oy verilebilir).
+    if (room.poll.proposals.length >= MAX_POLL_PROPOSALS) return null;
     proposal = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, source, proposedByName };
     room.poll.proposals.push(proposal);
   }

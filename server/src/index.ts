@@ -3330,6 +3330,8 @@ io.on("connection", (socket: Socket) => {
     "playback:update",
     (update: { source?: MediaSource | null; isPlaying?: boolean; positionSeconds?: number; durationSeconds?: number }) => {
       if (!currentRoomCode) return;
+      if (!update || typeof update !== "object") return;
+      if (!allow("playback:update", 150, 10_000)) return;
       if (update.source && !isValidMediaSource(update.source)) return;
       if (update.isPlaying !== undefined && !isBoolean(update.isPlaying)) return;
       if (update.positionSeconds !== undefined && !isFiniteNumber(update.positionSeconds, 0, 10_000_000)) return;
@@ -3450,7 +3452,9 @@ io.on("connection", (socket: Socket) => {
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
     if (!canEnqueueSource(room)) return ack?.({ ok: false, error: "Bu ozellik sadece 'Sadece Oynat' modunda kullanilabilir." });
+    if (!allow("room:enqueueSource", 8, 10_000)) return ack?.({ ok: false, error: "tooFast" });
     const result = enqueueSource(room, source);
+    if (result === "full") return ack?.({ ok: false, error: "queueFull" });
     ack?.({ ok: true, status: result });
     if (result === "duplicate") return;
     broadcastRoom(currentRoomCode);
@@ -3507,7 +3511,8 @@ io.on("connection", (socket: Socket) => {
         return ack?.({ ok: false, error: "locationRequired" });
       const applied = updateRoomSettings(room, socket.id, updates, myCountry, myCity);
       if (!applied) return ack?.({ ok: false, error: "Sadece lider ayarlari degistirebilir." });
-      if (updates.playbackMode && updates.playbackMode !== "vote") clearPollTimer(currentRoomCode);
+      // Mod degisince oylama silinir (bkz. updateRoomSettings) - sayaci da dursun.
+      if (updates.playbackMode && !room.poll) clearPollTimer(currentRoomCode);
       ack?.({ ok: true });
       broadcastRoom(currentRoomCode);
       broadcastRoomsList();
@@ -3573,11 +3578,29 @@ io.on("connection", (socket: Socket) => {
     // hic gelmemesi gerekir.
     if (room.playbackMode === "autoplay" && !room.playback.source)
       return ack?.({ ok: false, error: "Henuz oynayan video yok." });
+    if (!allow("room:proposeSource", 8, 10_000)) return ack?.({ ok: false, error: "tooFast" });
+    const code = currentRoomCode;
+    // "Oda Oylasin"da oylama SADECE video bitince (ya da hic video yokken)
+    // acilir. Eskiden herhangi biri video OYNARKEN de oylama baslatip 10 sn
+    // sonra herkesin videosunu degistirebiliyordu. Acik bir oylama varsa ona
+    // aday/oy eklemek serbest.
+    if (room.playbackMode === "vote" && !room.poll && room.playback.source) {
+      const p = room.playback;
+      const ended =
+        autoEndedUrl.get(code) === p.source!.url ||
+        playbackShouldHaveEnded(room, 0) ||
+        (!p.isPlaying && !!p.durationSeconds && p.positionSeconds >= p.durationSeconds - 2);
+      if (!ended) return ack?.({ ok: false, error: "videoPlaying" });
+    }
     const wasActive = Boolean(room.poll);
     const proposerName = room.participants.get(socket.id)?.name || myName;
-    proposeSource(room, source, proposerName, socket.id);
+    const poll = proposeSource(room, source, proposerName, socket.id);
+    if (!poll) return ack?.({ ok: false, error: "pollFull" });
     if (!wasActive && room.playbackMode === "vote") {
-      pollTimers.set(currentRoomCode, setTimeout(() => resolvePollAndBroadcast(currentRoomCode!), POLL_DURATION_MS));
+      // DIKKAT: "code" sabiti kullaniliyor - currentRoomCode degil. Oneren
+      // kisi 10 sn dolmadan odadan cikarsa currentRoomCode null oluyor ve
+      // oylama hic sonuclanmiyordu.
+      pollTimers.set(code, setTimeout(() => resolvePollAndBroadcast(code), POLL_DURATION_MS));
     }
     ack?.({ ok: true });
     // Odadaki HERKES zaten secim/oy kullandiysa suresi dolmasini beklemeden
@@ -3601,6 +3624,9 @@ io.on("connection", (socket: Socket) => {
     // "bitti" sinyali SIRADAKI videoyu da atlamasin.
     if (Date.now() - (lastAutoEndAt.get(currentRoomCode) ?? 0) < AUTO_END_DEDUPE_MS) return;
     lastAutoEndAt.set(currentRoomCode, Date.now());
+    // Bu video "bitti" olarak isaretlenir: sunucu saati ayni videoyu ikinci
+    // kez bitirmesin, "Oda Oylasin"da da bundan sonra oneri kabul edilsin.
+    if (room.playback.source?.url) autoEndedUrl.set(currentRoomCode, room.playback.source.url);
     await advancePastCurrentVideo(room, currentRoomCode);
   });
 
@@ -3634,8 +3660,10 @@ io.on("connection", (socket: Socket) => {
     const applied = castVote(room, socket.id, proposalId);
     if (!applied) return ack?.({ ok: false, error: "Aktif bir oylama yok." });
     ack?.({ ok: true });
-    // Odadaki HERKES oy kullandiysa suresi dolmasini beklemeden hemen sonuclandir.
-    if (room.poll && room.poll.votes.size >= room.participants.size) {
+    // Odadaki HERKES oy kullandiysa suresi dolmasini beklemeden hemen
+    // sonuclandir - SADECE "vote" modunda ("autoplay"da oylama video oynarken
+    // acik durur, video bitince sonuclanir; erken sonuclanip videoyu kesmesin).
+    if (room.playbackMode === "vote" && room.poll && room.poll.votes.size >= room.participants.size) {
       resolvePollAndBroadcast(currentRoomCode);
     } else {
       broadcastRoom(currentRoomCode);
@@ -3647,6 +3675,8 @@ io.on("connection", (socket: Socket) => {
    * durdurup, tamponlanan kisi yetisince otomatik devam edebilir. */
   socket.on("playback:buffering", ({ isBuffering }: { isBuffering: boolean }) => {
     if (!currentRoomCode) return;
+    if (!isBoolean(isBuffering)) return;
+    if (!allow("playback:buffering", 30, 10_000)) return;
     const room = getRoom(currentRoomCode);
     if (!room) return;
     setBuffering(room, socket.id, isBuffering);
