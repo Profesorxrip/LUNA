@@ -69,7 +69,18 @@ import {
 // Oda kodu -> (socketId -> mikrofon acik mi). Sadece SESLI SOHBETE bagli
 // olanlar burada; ses cihazlar arasi dogrudan (WebRTC) gider, sunucu sadece
 // kimin bagli oldugunu tutar ve SDP/ICE mesajlarini iletir.
-const voiceRooms = new Map<string, Map<string, { micOn: boolean }>>();
+const voiceRooms = new Map<string, Map<string, { micOn: boolean; level?: number; levelAtMs?: number }>>();
+
+// Odadaki HERKESE (sesli sohbete girmemis olanlar dahil) kimin mikrofonunun
+// acik oldugunu yayinlar - ust cubukta logonun yerinde ses acanlarin profil
+// resimleri gorunsun diye (bkz. mobile VoiceAvatarStack.tsx).
+function roomMicsOf(code: string): Record<string, boolean> {
+  const members = voiceRooms.get(code);
+  return members ? Object.fromEntries(Array.from(members.entries()).map(([sid, m]) => [sid, m.micOn])) : {};
+}
+function emitRoomMics(code: string) {
+  io.to(code).emit("voice:roomMics", { mics: roomMicsOf(code) });
+}
 import {
   openConversation,
   loadOlderMessages,
@@ -3190,6 +3201,7 @@ io.on("connection", (socket: Socket) => {
         if (oldVoice?.delete(old.socketId)) {
           if (oldVoice.size === 0) voiceRooms.delete(room.code);
           for (const other of oldVoice.keys()) io.to(other).emit("voice:peer-left", { socketId: old.socketId });
+          emitRoomMics(room.code);
         }
         tookOverSeat = true;
       }
@@ -4173,6 +4185,7 @@ io.on("connection", (socket: Socket) => {
       if (kickedVoice?.delete(targetSocketId)) {
         if (kickedVoice.size === 0) voiceRooms.delete(currentRoomCode);
         for (const other of kickedVoice.keys()) io.to(other).emit("voice:peer-left", { socketId: targetSocketId });
+        emitRoomMics(currentRoomCode);
       }
       if (targetUserId) pendingInvites.get(targetUserId)?.delete(currentRoomCode);
       void broadcastRoomsList();
@@ -4471,6 +4484,7 @@ io.on("connection", (socket: Socket) => {
     for (const other of members.keys()) {
       if (other !== sid) io.to(other).emit("voice:micState", { socketId: sid, on: false });
     }
+    emitRoomMics(code);
   }
 
   function voiceLeave() {
@@ -4483,6 +4497,7 @@ io.on("connection", (socket: Socket) => {
     if (!members.delete(socket.id)) return;
     if (members.size === 0) voiceRooms.delete(code);
     for (const other of members.keys()) io.to(other).emit("voice:peer-left", { socketId: socket.id });
+    emitRoomMics(code);
   }
 
   socket.on("voice:join", (data: { micOn?: boolean } | undefined, ack) => {
@@ -4506,6 +4521,30 @@ io.on("connection", (socket: Socket) => {
       io.to(p.socketId).emit("voice:peer-joined", { socketId: socket.id });
       io.to(p.socketId).emit("voice:micState", { socketId: socket.id, on: micOn });
     }
+    emitRoomMics(code);
+  });
+
+  // Odaya yeni giren (ya da sesli sohbete girmemis) biri o an kimin
+  // mikrofonunun acik oldugunu sorar.
+  socket.on("voice:roomMics:get", (ack) => {
+    if (typeof ack !== "function") return;
+    ack({ ok: true, mics: currentRoomCode ? roomMicsOf(currentRoomCode) : {} });
+  });
+
+  // Konusan kisi kendi ses seviyesini (0-1) bildirir; odadaki herkese
+  // iletilir ki sesli sohbete girmemis olanlar da kimin konustugunu gorsun.
+  // 0 = sustu. Sik gelirse (150 ms'den once) yoksayilir, 0 haric.
+  socket.on("voice:level", (data: { level?: number } | undefined) => {
+    if (!myVoiceRoom || typeof data?.level !== "number" || !Number.isFinite(data.level)) return;
+    const me = voiceRooms.get(myVoiceRoom)?.get(socket.id);
+    if (!me) return;
+    const level = me.micOn ? Math.max(0, Math.min(1, data.level)) : 0;
+    const now = Date.now();
+    if (level === (me.level ?? 0)) return;
+    if (level > 0 && now - (me.levelAtMs ?? 0) < 150) return;
+    me.level = level;
+    me.levelAtMs = now;
+    io.to(myVoiceRoom).emit("voice:level", { socketId: socket.id, level });
   });
 
   socket.on("voice:leave", () => {
@@ -4533,9 +4572,11 @@ io.on("connection", (socket: Socket) => {
     ack?.({ ok: true });
     if (me.micOn === data!.on) return;
     me.micOn = data!.on!;
+    if (!me.micOn) me.level = 0;
     for (const other of members.keys()) {
       if (other !== socket.id) io.to(other).emit("voice:micState", { socketId: socket.id, on: me.micOn });
     }
+    emitRoomMics(myVoiceRoom);
   });
 });
 

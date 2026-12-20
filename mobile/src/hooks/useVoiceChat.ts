@@ -40,6 +40,13 @@ export function useVoiceChat() {
   // WebRTC istatistiklerinden (audioLevel) okunur (bkz. pollLevels).
   const [speakingIds, setSpeakingIds] = useState<string[]>([]);
   const [speakingLevels, setSpeakingLevels] = useState<Record<string, number>>({});
+  // Odadaki HERKES icin (biz sesli sohbete girmemis olsak bile): kimin
+  // mikrofonu acik (sunucunun "voice:roomMics" yayini) ve kim hangi ses
+  // seviyesinde konusuyor ("voice:level"). Ust cubuktaki profil resimleri
+  // bunlardan beslenir (bkz. VoiceAvatarStack.tsx).
+  const [roomMics, setRoomMics] = useState<Record<string, boolean>>({});
+  const [roomLevels, setRoomLevels] = useState<Record<string, number>>({});
+  const lastSentLevelRef = useRef(0);
 
   const connectedRef = useRef(false);
   const mutedRef = useRef(false);
@@ -139,6 +146,7 @@ export function useVoiceChat() {
     setRemoteMicOn({});
     setSpeakingIds([]);
     setSpeakingLevels({});
+    lastSentLevelRef.current = 0;
   }
 
   function localAudioTrack(): any {
@@ -239,6 +247,13 @@ export function useVoiceChat() {
       })
     );
     if (myId && !mutedRef.current && myLevel > 0) levels[myId] = myLevel;
+    // Kendi ses seviyemizi odaya bildir (0.05'lik adimlarla, sadece
+    // degisince) - sesli sohbete girmemis olanlar da konustugumuzu gorsun.
+    const outLevel = !mutedRef.current && myLevel >= SPEAKING_THRESHOLD ? Math.max(0.05, Math.round(myLevel * 20) / 20) : 0;
+    if (outLevel !== lastSentLevelRef.current) {
+      lastSentLevelRef.current = outLevel;
+      getSocket().emit("voice:level", { level: outLevel });
+    }
     const speaking = Object.entries(levels)
       .filter(([id, l]) => l >= SPEAKING_THRESHOLD && effectiveVolume(id) > 0)
       .map(([id]) => id);
@@ -329,6 +344,33 @@ export function useVoiceChat() {
       if (connectedRef.current) cleanupAll();
     }
 
+    function onRoomMics({ mics }: { mics: Record<string, boolean> }) {
+      const next = mics || {};
+      setRoomMics(next);
+      // Mikrofonu kapanan/ayrilan kisinin "konusuyor" bilgisi kalmasin.
+      setRoomLevels((prev) => {
+        const kept = Object.fromEntries(Object.entries(prev).filter(([id]) => next[id]));
+        return Object.keys(kept).length === Object.keys(prev).length ? prev : kept;
+      });
+    }
+    function onRoomLevel({ socketId, level }: { socketId: string; level: number }) {
+      setRoomLevels((prev) => {
+        if (level > 0) return prev[socketId] === level ? prev : { ...prev, [socketId]: level };
+        if (!(socketId in prev)) return prev;
+        const next = { ...prev };
+        delete next[socketId];
+        return next;
+      });
+    }
+    function requestRoomMics() {
+      socket.emit("voice:roomMics:get", (res: { ok?: boolean; mics?: Record<string, boolean> } | undefined) => {
+        if (res?.mics) onRoomMics({ mics: res.mics });
+      });
+    }
+    requestRoomMics();
+
+    socket.on("voice:roomMics", onRoomMics);
+    socket.on("voice:level", onRoomLevel);
     socket.on("voice:peer-joined", onPeerJoined);
     socket.on("voice:peer-left", onPeerLeft);
     socket.on("voice:signal", onSignal);
@@ -336,6 +378,8 @@ export function useVoiceChat() {
     socket.on("voice:forceMute", onForceMute);
     socket.on("disconnect", onDisconnect);
     return () => {
+      socket.off("voice:roomMics", onRoomMics);
+      socket.off("voice:level", onRoomLevel);
       socket.off("voice:peer-joined", onPeerJoined);
       socket.off("voice:peer-left", onPeerLeft);
       socket.off("voice:signal", onSignal);
@@ -472,5 +516,7 @@ export function useVoiceChat() {
     remoteMicOn,
     speakingIds,
     speakingLevels,
+    roomMics,
+    roomLevels,
   };
 }

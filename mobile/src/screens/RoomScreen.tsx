@@ -1,4 +1,6 @@
-import { LogoCountdownSwap } from "../components/PollCountdown";
+import PollCountdown, { usePollActive } from "../components/PollCountdown";
+import TopBarFlipSwap from "../components/TopBarFlipSwap";
+import VoiceAvatarStack, { type VoicePerson } from "../components/VoiceAvatarStack";
 import { useAndroidBack } from "../utils/androidBack";
 import { setRoomFrameHeight, useRoomHeight } from "../utils/roomFrame";
 import { a11y } from "../utils/a11y";
@@ -1822,14 +1824,31 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     socket.emit("room:vote", { proposalId }, () => {});
   }
 
-  // Oylama aktifken geri sayimi canli gostermek icin saniyede bir yeniden
-  // render tetikler - baska bir amaci yok.
-  const [, forceTick] = useState(0);
-  useEffect(() => {
-    if (!room.poll) return;
-    const timer = setInterval(() => forceTick((n) => n + 1), 1000);
-    return () => clearInterval(timer);
-  }, [room.poll]);
+  // Ust cubugun ortasi: normalde LUNA logosu. Sureli oylama surerken yerine
+  // geri sayim, odada biri mikrofonunu acinca yerine mikrofonu acik
+  // olanlarin profil resimleri gelir - gecisler TopBarFlipSwap'te.
+  const pollActive = usePollActive(room.poll && room.playbackMode === "vote" ? room.poll.deadlineMs : null);
+  const voicePeople = useMemo<VoicePerson[]>(() => {
+    const myId = socket.id;
+    const list: VoicePerson[] = [];
+    for (const p of room.participants) {
+      const isMe = p.socketId === myId;
+      // Baskalarinin mikrofonu: sunucunun odadaki herkese yaptigi yayin
+      // (roomMics) - biz sesli sohbete girmemis olsak da gelir.
+      const micOn = isMe ? voice.connected && !voice.muted : Boolean(voice.roomMics[p.socketId] || voice.remoteMicOn[p.socketId]);
+      // Kendimiz sesli sohbetteysek mikrofon kapaliyken de (soluk) gorunuruz.
+      if (!micOn && !(isMe && voice.connected)) continue;
+      list.push({
+        id: p.socketId,
+        name: p.name,
+        avatarUrl: p.avatarUrl,
+        level: micOn ? voice.speakingLevels[p.socketId] ?? voice.roomLevels[p.socketId] ?? 0 : 0,
+        micOff: !micOn,
+      });
+    }
+    return list;
+  }, [voice.connected, voice.muted, voice.remoteMicOn, voice.roomMics, voice.speakingLevels, voice.roomLevels, room.participants]);
+  const topBarCenterKey = pollActive && room.poll ? "clock" : voicePeople.length > 0 ? "voice" : "logo";
 
   function removePendingImage(id: string) {
     setPendingImages((prev) => prev.filter((img) => img.id !== id));
@@ -2934,11 +2953,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         </TouchableOpacity>
         {/* Deneme: logo geri geldi. */}
         <View style={styles.topBarLogoSlot}>
-          {/* Sureli oylama ("Oda Oylasin") surerken logonun yerinde geri sayim
-              saati durur; sure bitince tekrar logo gelir. */}
-          <LogoCountdownSwap deadlineMs={room.poll && room.playbackMode === "vote" ? room.poll.deadlineMs : null}>
-            <LunaLogo width={89} noStars />
-          </LogoCountdownSwap>
+          <TopBarFlipSwap swapKey={topBarCenterKey}>
+            {topBarCenterKey === "clock" && room.poll ? (
+              <PollCountdown deadlineMs={room.poll.deadlineMs} />
+            ) : topBarCenterKey === "voice" ? (
+              <VoiceAvatarStack people={voicePeople} />
+            ) : (
+              <LunaLogo width={89} noStars />
+            )}
+          </TopBarFlipSwap>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("chooseVideo")} style={[styles.iconTouch, styles.iconTouchNudge, !canPickMedia && styles.topIconDim]} onPress={openMediaPicker} hitSlop={8}>
           <Icon name="search" size={28.5} color={theme.text} strokeWidth={(3 * 24) / 28.5} />

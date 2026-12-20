@@ -116,8 +116,6 @@ const TILE_BG = "#1E2A3F";
 const TILE_BORDER = "rgba(255,255,255,0.18)";
 
 const styles = StyleSheet.create({
-  swap: { alignItems: "center", justifyContent: "center" },
-  swapClock: { position: "absolute", width: TILE_W * 2 + 4, height: TILE_H },
   row: { flexDirection: "row", gap: 4 },
   tile: { width: TILE_W, height: TILE_H },
   half: {
@@ -145,21 +143,10 @@ const styles = StyleSheet.create({
   },
 });
 
-const SWAP_MS = 520;
-
-/** Oda ust cubugunda logo <-> geri sayim gecisi. Oylama baslayinca logo
- * takvim yapragi gibi one dogru devrilip kaybolur, saat arkadan donerek
- * gelir; sure bitince ayni hareket tersine oynar ve logo geri gelir.
- * children = logo. deadlineMs null ya da gecmisse logo gorunur. */
-export function LogoCountdownSwap({ deadlineMs, children }: { deadlineMs: number | null; children: React.ReactNode }) {
+/** Oylama su an suruyor mu? Sure dolunca kendiliginden false olur (sunucudan
+ * "oylama bitti" gelmesini beklemeden ust cubuk logoya donebilsin diye). */
+export function usePollActive(deadlineMs: number | null): boolean {
   const [active, setActive] = useState(() => deadlineMs != null && deadlineMs > Date.now());
-  // Cikis animasyonu boyunca saati ekranda tutabilmek icin son sureyi sakla.
-  const lastDeadlineRef = useRef<number | null>(deadlineMs);
-  if (deadlineMs != null) lastDeadlineRef.current = deadlineMs;
-  const anim = useRef(new Animated.Value(active ? 1 : 0)).current;
-  // Saat, cikis animasyonu bitene kadar agacta kalir.
-  const [mounted, setMounted] = useState(active);
-
   useEffect(() => {
     if (deadlineMs == null) {
       setActive(false);
@@ -174,61 +161,5 @@ export function LogoCountdownSwap({ deadlineMs, children }: { deadlineMs: number
     const timer = setTimeout(() => setActive(false), left);
     return () => clearTimeout(timer);
   }, [deadlineMs]);
-
-  useEffect(() => {
-    if (active) setMounted(true);
-    const animation = Animated.timing(anim, {
-      toValue: active ? 1 : 0,
-      duration: SWAP_MS,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: true,
-    });
-    animation.start(({ finished }) => {
-      if (finished && !active) setMounted(false);
-    });
-    return () => animation.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
-
-  // Saati ekranda TAM piksele oturt: yarim piksele denk gelirse donen
-  // yapraklarla sabit yarilar arasinda kayma gorunuyor.
-  const wrapRef = useRef<View>(null);
-  const [clockPos, setClockPos] = useState<{ left: number; top: number } | null>(null);
-  const measure = () => {
-    wrapRef.current?.measureInWindow((x, y, w, h) => {
-      if (!w || !h) return;
-      const clockW = TILE_W * 2 + 4;
-      const left = Math.round(x + (w - clockW) / 2) - x;
-      const top = Math.round(y + (h - TILE_H) / 2) - y;
-      setClockPos((prev) => (prev && Math.abs(prev.left - left) < 0.01 && Math.abs(prev.top - top) < 0.01 ? prev : { left, top }));
-    });
-  };
-
-  const logoStyle = {
-    opacity: anim.interpolate({ inputRange: [0, 0.45, 0.5, 1], outputRange: [1, 1, 0, 0] }),
-    transform: [
-      { perspective: 400 },
-      { rotateX: anim.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["0deg", "90deg", "90deg"] }) },
-      { scale: anim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.85, 0.85] }) },
-    ],
-  };
-  const clockStyle = {
-    opacity: anim.interpolate({ inputRange: [0, 0.5, 0.55, 1], outputRange: [0, 0, 1, 1] }),
-    transform: [
-      { perspective: 400 },
-      { rotateX: anim.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-90deg", "-90deg", "0deg"] }) },
-      { scale: anim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.85, 0.85, 1] }) },
-    ],
-  };
-
-  return (
-    <View ref={wrapRef} style={styles.swap} pointerEvents="none" onLayout={measure}>
-      <Animated.View style={logoStyle}>{children}</Animated.View>
-      {mounted && clockPos && lastDeadlineRef.current != null && (
-        <Animated.View style={[styles.swapClock, clockPos, clockStyle]}>
-          <PollCountdown deadlineMs={lastDeadlineRef.current} />
-        </Animated.View>
-      )}
-    </View>
-  );
+  return active;
 }
