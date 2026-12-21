@@ -192,6 +192,14 @@ export interface Room {
   // oynayani KESMIYOR, siraya giriyor (bkz. enqueueSource). Video dogal
   // olarak bitince sıradaki otomatik oynatiliyor (bkz. advanceQueue).
   videoQueue: MediaSource[];
+  // Secme ekraninda uye onerilerinin yaninda gosterilen PLATFORM onerileri
+  // (oynayan YouTube videosunun ilgili videolari - bkz. index.ts
+  // refreshSuggestions). suggestionsFor: hangi video icin cekildigi.
+  suggestions: MediaSource[];
+  suggestionsFor: string | null;
+  // Dogal olarak BITEN videonun adresi (video degisince/yeniden oynatilinca
+  // silinir) - istemciler "video bitti" durumunda secme ekranini acar.
+  endedUrl: string | null;
   // Ayri bir ayar DEGIL - host'un KENDI mikrofonunun su an acik olup
   // olmadigini yansitir (bkz. index.ts "voice:hostMicOpen"). Host mikrofonunu
   // actiginda (Ses: Acik) HERKES mikrofon acabilir, host kapattiginda/sesli
@@ -290,6 +298,9 @@ export function createRoom(
     isAdult: isAdult ?? false,
     videoHistory: [],
     videoQueue: [],
+    suggestions: [],
+    suggestionsFor: null,
+    endedUrl: null,
     micOpenToAll: defaults?.micOpenToAll === true,
     adultSkipVotes: new Set(),
     nextVideoVotes: new Set(),
@@ -790,6 +801,18 @@ function applyPlayback(room: Room, update: Partial<PlaybackState>, recordHistory
     // Yeni video "normal" hizda baslasin - bir onceki videoda 2x izleniyor
     // olmasi yeni secilen videoyu da sessizce 2x baslatmasin diye.
     room.playback.playbackRate = 1;
+    room.endedUrl = null;
+    // Oynamaya baslayan video oneriler arasindaysa oradan duser (or. lider
+    // secme ekranindan bir oneriyi oynatti) - digerleri kalir.
+    if (update.source && room.poll) {
+      const src = update.source;
+      const gone = new Set(room.poll.proposals.filter((p) => sourcesMatch(p.source, src)).map((p) => p.id));
+      if (gone.size > 0) {
+        room.poll.proposals = room.poll.proposals.filter((p) => !gone.has(p.id));
+        for (const [voter, id] of room.poll.votes) if (gone.has(id)) room.poll.votes.delete(voter);
+      }
+      if (room.poll.proposals.length === 0 && room.poll.deadlineMs == null) room.poll = null;
+    }
   }
   // Sadece "sure" bilgisi geldiyse (konum/oynat durumu yok) zaman damgasini
   // YENILEMIYORUZ - yoksa beklenen konum birkac saniye GERIYE kayardi.
@@ -800,6 +823,11 @@ function applyPlayback(room: Room, update: Partial<PlaybackState>, recordHistory
     update.positionSeconds === undefined;
   room.playback = { ...room.playback, ...update, updatedAtMs: onlyDuration ? room.playback.updatedAtMs : Date.now() };
   if (update.source?.label) room.title = update.source.label;
+  // Biten video yeniden oynatildiysa/geri sarildiysa artik "bitti" degil.
+  if (room.endedUrl && update.source === undefined && (update.isPlaying === true || update.positionSeconds !== undefined)) {
+    const d = room.playback.durationSeconds;
+    if (!d || room.playback.positionSeconds < d - 3) room.endedUrl = null;
+  }
 }
 
 export function updatePlayback(
@@ -1235,6 +1263,8 @@ export function roomToPublicState(room: Room) {
     // "Sadece Oynat" modunda sıradaki videolar - kullanicinin kendi eklediginin
     // sıraya girdigini gorebilmesi icin (bkz. MediaPickerSheet/RoomScreen).
     videoQueue: room.videoQueue,
+    suggestions: room.suggestions,
+    videoEnded: Boolean(room.playback.source && room.endedUrl === room.playback.source.url),
     micOpenToAll: room.micOpenToAll,
     // "+18 icerik" icin "Atla" oy sayisi - kimlerin oy verdigini DEGIL,
     // sadece sayiyi paylasiyoruz (bkz. RoomScreen.tsx, voteSkipAdultContent).

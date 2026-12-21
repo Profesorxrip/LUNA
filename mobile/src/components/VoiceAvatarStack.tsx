@@ -75,7 +75,9 @@ function VoiceAvatar({ person, place: target, front }: { person: VoicePerson; pl
 
   return (
     <Animated.View style={[styles.item, { zIndex: front ? 6 : target.z, transform: [{ translateX: x }, { scale: slotScale }] }]}>
-      <Animated.View style={[styles.ring, { transform: [{ scale: voice }] }]}>
+      {/* Konusurken ALT kenar sabit kalir, resim YUKARI dogru buyur - en
+          yuksek seste bile alttaki videonun ustune binmez. */}
+      <Animated.View style={[styles.ring, { transformOrigin: "center bottom", transform: [{ scale: voice }] }]}>
         <View style={person.micOff ? styles.dim : undefined}>
           <Avatar name={person.name} size={SIZE} avatarUrl={person.avatarUrl} ring={false} />
         </View>

@@ -9,7 +9,7 @@ import { getFaviconBadge, getRawFavicon } from "./faviconBadge";
 import { fetchLinkTitle } from "./linkTitle";
 import { getLinkPreview } from "./linkPreview";
 import { encodeGif, isValidGifInput } from "./gifEncoder";
-import { pickNextAutoplayVideo } from "./youtubeRelated";
+import { getRelatedVideos, pickNextAutoplayVideo } from "./youtubeRelated";
 import {
   createRoom,
   getRoom,
@@ -561,11 +561,67 @@ const BUFFER_FREEZE_MAX_MS = 10_000;
 const lastAutoEndAt = new Map<string, number>();
 const autoEndedUrl = new Map<string, string>();
 
+// Secme ekraninda gosterilen platform onerileri: oynayan YouTube videosunun
+// ilgili videolari. Video degistikce yenilenir; video bitip kaynak bosalinca
+// son oneriler KALIR (secme ekrani bos kalmasin).
+const MAX_SUGGESTIONS = 12;
+async function refreshSuggestions(room: Room): Promise<void> {
+  const src = room.playback.source;
+  if (!src || room.suggestionsFor === src.url) return;
+  room.suggestionsFor = src.url;
+  if (src.type !== "youtube") {
+    if (room.suggestions.length > 0) {
+      room.suggestions = [];
+      broadcastRoom(room.code);
+    }
+    return;
+  }
+  try {
+    const related = await getRelatedVideos(src.url);
+    const fresh = getRoom(room.code);
+    if (!fresh || fresh.suggestionsFor !== src.url) return;
+    const played = playedYoutubeIdsInRoom(fresh);
+    fresh.suggestions = related
+      .filter((v) => !played.has(v.videoId))
+      .slice(0, MAX_SUGGESTIONS)
+      .map((v) => ({
+        type: "youtube" as const,
+        url: v.videoId,
+        label: v.title || "YouTube Videosu",
+        ...(v.durationSeconds ? { durationSeconds: v.durationSeconds } : {}),
+      }));
+    broadcastRoom(room.code);
+  } catch (err) {
+    console.error("[oneriler] hata", room.code, err);
+  }
+}
+
+/** Video bitince, video oynarken toplanan SURESIZ oylamayi sonuclandirir:
+ * en cok oy alan hemen oynar, digerleri siraya girer. Oneri yoksa false. */
+function resolveUntimedPollOnEnd(room: Room, roomCode: string): boolean {
+  if (!room.poll) return false;
+  const winner = resolvePoll(room);
+  if (!winner) return false;
+  broadcastRoom(roomCode);
+  broadcastRoomsList();
+  const title = winner.label || winner.type;
+  io.to(roomCode).emit("room:chat", {
+    system: true,
+    kind: "nowPlaying",
+    title,
+    nowPlayingReason: "vote",
+    text: `Simdi ${title} oynatiliyor`,
+    ts: Date.now(),
+  });
+  return true;
+}
+
 async function roomSyncTick(now = Date.now()): Promise<void> {
   for (const room of allRooms()) {
     const code = room.code;
     try {
       if (expireStaleBuffering(room, BUFFER_FREEZE_MAX_MS, now)) broadcastRoom(code);
+      void refreshSuggestions(room);
       if (room.playbackMode === "leader") continue;
       // Geri sayimi BASLAMIS oylama varken bekle; suresiz (video oynarken
       // toplanan) oylama video bitisinin algilanmasini engellemez.
@@ -583,6 +639,7 @@ async function roomSyncTick(now = Date.now()): Promise<void> {
       if (now - (lastAutoEndAt.get(code) ?? 0) < AUTO_END_DEDUPE_MS) continue;
       lastAutoEndAt.set(code, now);
       if (url) autoEndedUrl.set(code, url);
+      room.endedUrl = url;
       await advancePastCurrentVideo(room, code);
     } catch (err) {
       console.error("[roomSync] hata", code, err);
@@ -633,6 +690,8 @@ async function advancePastCurrentVideo(room: Room, roomCode: string): Promise<vo
     pollTimers.set(roomCode, setTimeout(() => resolvePollAndBroadcast(roomCode), POLL_DURATION_MS));
     broadcastRoom(roomCode);
   } else if (room.playbackMode === "playOnly") {
+    // Video oynarken secilen videolar oy sayilir: en cok oy alan oynar.
+    if (resolveUntimedPollOnEnd(room, roomCode)) return;
     const next = advanceQueue(room);
     if (next) {
       broadcastRoom(roomCode);
@@ -664,23 +723,7 @@ async function advancePastCurrentVideo(room: Room, roomCode: string): Promise<vo
     // advanceQueue). Kimse hic oneri vermediyse (ne poll ne kuyruk var)
     // eski otomatik "ilgili YouTube videosu" davranisina duser - akis boylece
     // HICBIR ZAMAN bir "oylama bekleniyor" ekraniyla durmaz.
-    if (room.poll) {
-      const winner = resolvePoll(room);
-      broadcastRoom(roomCode);
-      broadcastRoomsList();
-      if (winner) {
-        const title = winner.label || winner.type;
-        io.to(roomCode).emit("room:chat", {
-          system: true,
-          kind: "nowPlaying",
-          title,
-          nowPlayingReason: "vote",
-          text: `Simdi ${title} oynatiliyor`,
-          ts: Date.now(),
-        });
-      }
-      return;
-    }
+    if (resolveUntimedPollOnEnd(room, roomCode)) return;
     const queuedNext = advanceQueue(room);
     if (queuedNext) {
       broadcastRoom(roomCode);
@@ -3585,13 +3628,13 @@ io.on("connection", (socket: Socket) => {
     if (!isValidMediaSource(source)) return ack?.({ ok: false, error: "Gecersiz medya kaynagi." });
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
-    if (room.playbackMode !== "vote" && room.playbackMode !== "autoplay")
-      return ack?.({ ok: false, error: "Oylama modu acik degil." });
+    // Oneri TUM modlarda yapilabilir: "Lider"de uyeler onerir, lider secer;
+    // digerlerinde secim ayni zamanda oydur.
     // "Akis Durmaz"ta kesilecek bir akis yokken (henuz hic video oynamadiysa)
     // oy mekanizmasina gerek yok - istemci bu durumda zaten dogrudan
     // "playback:update" gonderir (bkz. RoomScreen.tsx selectSource), buraya
     // hic gelmemesi gerekir.
-    if (room.playbackMode === "autoplay" && !room.playback.source)
+    if ((room.playbackMode === "autoplay" || room.playbackMode === "playOnly") && !room.playback.source)
       return ack?.({ ok: false, error: "Henuz oynayan video yok." });
     if (!allow("room:proposeSource", 8, 10_000)) return ack?.({ ok: false, error: "tooFast" });
     const code = currentRoomCode;
@@ -3643,6 +3686,7 @@ io.on("connection", (socket: Socket) => {
     // Bu video "bitti" olarak isaretlenir: sunucu saati ayni videoyu ikinci
     // kez bitirmesin, "Oda Oylasin"da da bundan sonra oneri kabul edilsin.
     if (room.playback.source?.url) autoEndedUrl.set(currentRoomCode, room.playback.source.url);
+    room.endedUrl = room.playback.source?.url ?? null;
     await advancePastCurrentVideo(room, currentRoomCode);
   });
 
@@ -3673,6 +3717,8 @@ io.on("connection", (socket: Socket) => {
     if (!isNonEmptyString(proposalId, 100)) return ack?.({ ok: false, error: "Gecersiz oy." });
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
+    // "Lider" modunda secme ekranindan sadece lider secer (dogrudan oynatir).
+    if (room.playbackMode === "leader") return ack?.({ ok: false, error: "Sadece lider secebilir." });
     const applied = castVote(room, socket.id, proposalId);
     if (!applied) return ack?.({ ok: false, error: "Aktif bir oylama yok." });
     ack?.({ ok: true });

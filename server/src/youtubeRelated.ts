@@ -10,6 +10,15 @@ const FETCH_TIMEOUT_MS = 6000;
 export interface RelatedVideo {
   videoId: string;
   title: string;
+  /** Video suresi (saniye) - sayfada yoksa/canli yayinsa undefined. */
+  durationSeconds?: number;
+}
+
+/** "1:02:03" / "12:34" bicimindeki sure metnini saniyeye cevirir. */
+function parseLength(field: unknown): number | undefined {
+  const text = field && typeof field === "object" ? (field as Record<string, unknown>).simpleText : null;
+  if (typeof text !== "string" || !/^\d{1,2}(:\d{2}){1,2}$/.test(text)) return undefined;
+  return text.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
 }
 
 interface CacheEntry {
@@ -82,7 +91,8 @@ function collectCompactVideoRenderers(node: unknown, out: RelatedVideo[], seen: 
     const videoId = typeof r.videoId === "string" ? r.videoId : null;
     if (videoId && !seen.has(videoId)) {
       seen.add(videoId);
-      out.push({ videoId, title: extractTitle(r.title) });
+      const durationSeconds = parseLength(r.lengthText);
+      out.push({ videoId, title: extractTitle(r.title), ...(durationSeconds ? { durationSeconds } : {}) });
     }
   }
   for (const key of Object.keys(obj)) {

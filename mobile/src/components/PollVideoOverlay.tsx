@@ -1,10 +1,10 @@
-import React, { useState } from "react";
-import { Animated, Image, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Image, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
-import type { Participant, Poll, PollProposal } from "../services/socket";
+import type { MediaSource, Participant, Poll } from "../services/socket";
 import { theme } from "../theme";
 
 // Oylama, video kutusunun ICINDE bir izgara olarak gosterilir: kutu, onerilen
@@ -14,7 +14,15 @@ import { theme } from "../theme";
 // sag ustte o videoyu secenlerin profil resimleri. Geri sayim burada DEGIL, ust cubukta logonun yerinde (bkz.
 // PollCountdown).
 
-function coverOf(p: PollProposal): string | null {
+// Izgaradaki bir kutu: uye onerisi (proposalId dolu, oy alabilir) ya da
+// platform onerisi (proposalId yok - secilince oneriye donusur).
+interface Tile {
+  id: string;
+  source: MediaSource;
+  proposalId: string | null;
+}
+
+function coverOf(p: Tile): string | null {
   if (p.source.type === "youtube") return `https://img.youtube.com/vi/${p.source.url}/hqdefault.jpg`;
   return p.source.coverUrl ?? null;
 }
@@ -22,7 +30,16 @@ function coverOf(p: PollProposal): string | null {
 interface Props {
   poll: Poll | null;
   participants: Participant[];
+  // Platform onerileri (oynayan videonun ilgili videolari) - uye onerilerinin
+  // ARDINDAN, bos kalan kutulari doldurur.
+  suggestions: MediaSource[];
+  // Su an oynayan videonun adresi - oneriler arasinda tekrar gosterilmez.
+  currentUrl: string | null;
+  // false: kutulara dokunulamaz ("Lider" modunda lider disindakiler).
+  canChoose: boolean;
   onVote: (proposalId: string) => void;
+  // Platform onerisi secildi (oneri/oy olarak gonderilir ya da dogrudan oynar).
+  onPick: (source: MediaSource) => void;
   // true: su an oynayan video SOL USTTEKI kutuda oynamaya devam ediyor (bkz.
   // RoomScreen.tsx - oynatici o kutunun boyutuna kuculur ve izgaranin
   // USTUNDE durur). Bu durumda ilk kutu BOS birakilir ve en fazla 13
@@ -32,8 +49,9 @@ interface Props {
   scrollX: Animated.Value;
 }
 
-export const POLL_GRID_GAP = 1;
+export const POLL_GRID_GAP = 3;
 const MAX_WITH_LIVE = 13;
+const MAX_TILES = 14;
 
 const GAP = POLL_GRID_GAP;
 
@@ -47,10 +65,17 @@ function formatDuration(total: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
-export default function PollVideoOverlay({ poll, participants, onVote, liveSlot, scrollX }: Props) {
+export default function PollVideoOverlay({ poll, participants, suggestions, currentUrl, canChoose, onVote, onPick, liveSlot, scrollX }: Props) {
   const { t } = useTranslation();
-  const allProposals = poll?.proposals ?? [];
-  const proposals = liveSlot ? allProposals.slice(0, MAX_WITH_LIVE) : allProposals;
+  const tiles: Tile[] = (poll?.proposals ?? []).map((x) => ({ id: x.id, source: x.source, proposalId: x.id }));
+  const seen = new Set(tiles.map((x) => `${x.source.type}:${x.source.url}`));
+  for (const source of suggestions) {
+    const key = `${source.type}:${source.url}`;
+    if (seen.has(key) || source.url === currentUrl) continue;
+    seen.add(key);
+    tiles.push({ id: `s:${key}`, source, proposalId: null });
+  }
+  const proposals = tiles.slice(0, liveSlot ? MAX_WITH_LIVE : MAX_TILES);
   const votes = poll?.votes ?? {};
   const counts: Record<string, number> = {};
   for (const id of Object.values(votes)) counts[id] = (counts[id] ?? 0) + 1;
@@ -61,26 +86,56 @@ export default function PollVideoOverlay({ poll, participants, onVote, liveSlot,
   // gider, bu ScrollView'in kendi dogal davranisi). 1-2 oneri varsa tek
   // satir kutunun tamamini doldurur.
   // "live" = oynayan videonun kutusu (her zaman en basta, sol ustte).
-  const slots: (PollProposal | "live")[] = liveSlot ? ["live", ...proposals] : proposals;
+  const slots: (Tile | "live")[] = liveSlot ? ["live", ...proposals] : proposals;
   const single = !liveSlot && slots.length <= 2;
-  const columns: (PollProposal | "live")[][] = [];
+  const columns: (Tile | "live")[][] = [];
   if (single) slots.forEach((p) => columns.push([p]));
   else for (let k = 0; k < slots.length; k += 2) columns.push(slots.slice(k, k + 2));
   const [size, setSize] = useState({ width: 0, height: 0 });
   const { width, height } = size;
   const colWidth = columns.length === 1 && !liveSlot ? width : (width - GAP) / 2;
 
-  const cell = (p: PollProposal | "live") => {
+  // Acilis animasyonu: ekran "tik" diye belirmesin diye kutular sirayla
+  // (sol ust -> sag alt) hafifce buyuyup belirerek gelir. Oynayan video
+  // varken (liveSlot) panel zaten parmagi takip ederek acilir - orada
+  // video kuculurken arkasindaki izgara hazir bekler, ayrica animasyon yok.
+  const enter = useRef(new Animated.Value(liveSlot ? 1 : 0)).current;
+  useEffect(() => {
+    if (liveSlot) return;
+    Animated.timing(enter, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== "web" }).start();
+    // Sadece ilk acilista calisir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const enterStyle = (order: number) => {
+    const from = Math.min(order, 5) * 0.11;
+    const range = [from, from + 0.45];
+    return {
+      flex: 1,
+      opacity: enter.interpolate({ inputRange: range, outputRange: [0, 1], extrapolate: "clamp" as const }),
+      transform: [
+        { scale: enter.interpolate({ inputRange: range, outputRange: [0.86, 1], extrapolate: "clamp" as const }) },
+        { translateY: enter.interpolate({ inputRange: range, outputRange: [14, 0], extrapolate: "clamp" as const }) },
+      ],
+    };
+  };
+
+  const cell = (p: Tile | "live", order: number) => {
     // Canli kutu: bos yer - oynatici (kuculmus halde) bunun USTUNDE durur.
     if (p === "live") return <View key="live" style={{ flex: 1 }} />;
     const count = counts[p.id] ?? 0;
     // Hic oy yokken kimse "geride" degil - hepsi parlak gorunur.
     const dimmed = top > 0 && count < top;
-    const voters = participants.filter((x) => votes[x.socketId] === p.id);
+    const voters = p.proposalId ? participants.filter((x) => votes[x.socketId] === p.proposalId) : [];
     const duration = p.source.durationSeconds;
     const cover = coverOf(p);
     return (
-      <TouchableOpacity key={p.id} activeOpacity={0.85} onPress={() => onVote(p.id)} style={styles.cell}>
+      <Animated.View key={p.id} style={enterStyle(order)}>
+      <TouchableOpacity
+        activeOpacity={canChoose ? 0.85 : 1}
+        disabled={!canChoose}
+        onPress={() => (p.proposalId ? onVote(p.proposalId) : onPick(p.source))}
+        style={styles.cell}
+      >
         {cover ? (
           <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : (
@@ -113,6 +168,7 @@ export default function PollVideoOverlay({ poll, participants, onVote, liveSlot,
           {p.source.label || p.source.channelName || t("room.pollOverlayVideo")}
         </Text>
       </TouchableOpacity>
+      </Animated.View>
     );
   };
   return (
@@ -136,7 +192,7 @@ export default function PollVideoOverlay({ poll, participants, onVote, liveSlot,
         >
           {columns.map((col, k) => (
             <View key={k} style={{ width: colWidth, height, gap: GAP }}>
-              {col.map(cell)}
+              {col.map((p, row) => cell(p, k + row))}
               {/* Tek kalan son videonun alti bos kalir (ustteki yarim boyda dursun). */}
               {!single && col.length === 1 && <View style={{ flex: 1, backgroundColor: "#060A12" }} />}
             </View>

@@ -139,6 +139,10 @@ export interface RoomState {
   // "Sadece Oynat" modunda beklemede olan videolar (bkz. server/src/rooms.ts
   // enqueueSource/advanceQueue) - diger modlarda hep bos dizi gelir.
   videoQueue: MediaSource[];
+  // Secme ekranindaki platform onerileri (oynayan videonun ilgili videolari).
+  suggestions?: MediaSource[];
+  // Oynayan video dogal olarak bitti (yeniden oynatilinca false olur).
+  videoEnded?: boolean;
   // true ise sesli sohbette HERKES mikrofonunu acabilir; false ise SADECE
   // host acabilir (bkz. server/src/rooms.ts micOpenToAll).
   micOpenToAll: boolean;

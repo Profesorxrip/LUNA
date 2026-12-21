@@ -40,7 +40,7 @@ import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard } from "lucide-react-native";
+import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import i18n from "../i18n";
 import { getSocket, RoomState, ChatMessage } from "../services/socket";
@@ -962,7 +962,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // (oylamaya girer, autoplay'de SURESIZ - bkz. selectSource ve server/src/
   // index.ts "room:proposeSource"/advancePastCurrentVideo). Sadece "leader"
   // modunda secim hala tek basina host'a ozel.
-  const canPickMedia = isHost || room.playbackMode === "vote" || room.playbackMode === "playOnly" || room.playbackMode === "autoplay";
+  // Herkes video secebilir: "Lider" modunda uyelerin sectigi video ONERI
+  // olur (secme ekraninda gorunur, lider oynatir) - bkz. selectSource.
+  const canPickMedia = true;
   // "external" (Netflix/Disney+/Prime/HBO Max vb.) ARTIK syncable - gercek
   // oynaticisi var (bkz. DrmWebViewPlayer.tsx, uygulama ICI WebView'de
   // oynat/durdur/saniye yakalayip masaustu tarayici eklentimizle AYNI
@@ -1261,7 +1263,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // mekanizmasina GIRMEDEN, ilk basilan video DOGRUDAN oynamaya baslar
     // (asagidaki varsayilan dal). Bir video OYNAMAYA basladiktan SONRAKI
     // secimler ise gercek birer oy/oneridir (bkz. asagisi).
-    if (room.playbackMode === "vote" || (room.playbackMode === "autoplay" && room.playback.source)) {
+    // "Herkes Oynatir"da da video oynarken yapilan secim bir oy/oneridir
+    // (video bitince en cok oy alan oynar). "Lider" modunda uyelerin secimi
+    // sadece oneridir - secme ekraninda gorunur, lider dokununca oynar.
+    if (
+      room.playbackMode === "vote" ||
+      ((room.playbackMode === "autoplay" || room.playbackMode === "playOnly") && room.playback.source) ||
+      (room.playbackMode === "leader" && !isHost)
+    ) {
       // "Akis Durmaz"ta da AYNI oneri/oy mekanizmasi (bkz. server/src/
       // index.ts "room:proposeSource") - tek fark, SURESI YOK: video oynarken
       // toplanan oylar, video DOGAL olarak bitince (bkz. advancePastCurrentVideo)
@@ -1612,14 +1621,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
   const videoGestureKindRef = useRef<"hide" | "poll">("hide");
   const pollSwipeEnabledRef = useRef(false);
-  pollSwipeEnabledRef.current = room.playbackMode === "vote" || room.playbackMode === "autoplay";
-  useEffect(() => {
-    if (room.playbackMode !== "vote" && room.playbackMode !== "autoplay") {
-      setPollPanelOpen(false);
-      setPollDragging(false);
-      pollOpenAnim.setValue(0);
-    }
-  }, [room.playbackMode, pollOpenAnim]);
+  // Secme ekrani TUM modlarda acilabilir.
+  pollSwipeEnabledRef.current = true;
   const hideVideoPanResponder = useRef(
     PanResponder.create({
       // CAPTURE fazinda (cocuklardan ONCE) sorulur - video uzerindeki
@@ -1920,7 +1923,23 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }, [room.playback.source?.url]);
 
   function castVote(proposalId: string) {
+    // "Lider" modunda oy yok: lider dokundugu oneriyi dogrudan oynatir.
+    if (room.playbackMode === "leader") {
+      const proposal = room.poll?.proposals.find((x) => x.id === proposalId);
+      if (proposal && isHost) pickPollSuggestion(proposal.source);
+      return;
+    }
     socket.emit("room:vote", { proposalId }, () => {});
+  }
+  // Secme ekraninda bir platform onerisine dokunuldu: moda gore oneri/oy
+  // olarak gonderilir ya da (lider / oynayan video yokken) dogrudan oynar.
+  function pickPollSuggestion(source: MediaSource) {
+    selectSource(source);
+    if (room.playbackMode === "leader") {
+      setPollPanelOpen(false);
+      setPollDragging(false);
+      pollOpenAnim.setValue(0);
+    }
   }
 
   // Ust cubugun ortasi: normalde LUNA logosu. Sureli oylama surerken yerine
@@ -1929,11 +1948,19 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const pollActive = usePollActive(room.poll && room.playbackMode === "vote" ? room.poll.deadlineMs : null);
   // Oneriler paneli video kutusunu kapliyor mu (geri sayim suruyor YA DA
   // kullanici capraz kaydirip acti) - aciksa video kontrolleri gizlenir.
-  const pollPanelShown =
-    (pollActive || ((pollPanelOpen || pollDragging) && (room.playbackMode === "vote" || room.playbackMode === "autoplay"))) && !videoHidden && !fullscreenVideo;
+  const pollSuggestions = room.suggestions ?? [];
+  // "Oda Oylasin" disindaki modlarda geri sayim yok: video bitince (ya da
+  // oynayan video kalmayinca) gosterilecek oneri varsa ekran kendiliginden acilir.
+  const pollEndedOpen =
+    room.playbackMode !== "vote" &&
+    (room.poll?.proposals.length ?? 0) + pollSuggestions.length > 0 &&
+    (!room.playback.source || Boolean(room.videoEnded));
+  const pollPanelShown = (pollActive || pollEndedOpen || pollPanelOpen || pollDragging) && !videoHidden && !fullscreenVideo;
+  // "Lider" modunda kutulara sadece lider dokunabilir (dokununca oynar).
+  const pollCanChoose = room.playbackMode !== "leader" || isHost;
   // Panel video OYNARKEN acildiysa (geri sayim yok, bir video var) oynayan
   // video izgaranin sol ustteki kutusunda oynamaya devam eder.
-  const pollLiveSlot = pollPanelShown && !pollActive && Boolean(room.playback.source);
+  const pollLiveSlot = pollPanelShown && !pollActive && !pollEndedOpen && Boolean(room.playback.source);
   const pollScrollX = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!pollLiveSlot) pollScrollX.setValue(0);
@@ -1962,7 +1989,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     }
     return list;
   }, [voice.connected, voice.muted, voice.remoteMicOn, voice.roomMics, voice.speakingLevels, voice.roomLevels, room.participants]);
-  const topBarCenterKey = pollActive && room.poll ? "clock" : voicePeople.length > 0 ? "voice" : "logo";
+  const topBarCenterKey = voicePeople.length > 0 ? "voice" : pollActive && room.poll ? "clock" : "logo";
 
   function removePendingImage(id: string) {
     setPendingImages((prev) => prev.filter((img) => img.id !== id));
@@ -3059,11 +3086,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       >
         {/* Dort ikonun cizgisi ekranda AYNI kalinlikta (3px) olsun diye
             kalinlik her ikonun kendi boyutuna gore hesaplanir. */}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.leaveRoom")} style={[styles.iconTouch, styles.iconTouchClose]} onPress={() => setLeaveConfirmVisible(true)} hitSlop={8}>
-          <Icon name="close" size={36} color={theme.text} strokeWidth={(3 * 24) / 36} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("participants")} style={styles.iconTouch} onPress={() => setParticipantsVisible(true)} hitSlop={8}>
+          <Users size={26.8} color={theme.text} strokeWidth={(2.8 * 24) / 26.8} />
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setSettingsVisible(true)} hitSlop={8}>
-          <Icon name="settings" size={28.5} color={theme.text} strokeWidth={(3 * 24) / 28.5} />
+          <Cog size={24.1} color={theme.text} strokeWidth={(2.8 * 24) / 24.1} />
         </TouchableOpacity>
         {/* Deneme: logo geri geldi. */}
         <View style={styles.topBarLogoSlot}>
@@ -3073,16 +3100,16 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             ) : topBarCenterKey === "voice" ? (
               <VoiceAvatarStack people={voicePeople} />
             ) : (
-              <LunaLogo width={89} noStars />
+              <LunaLogo width={84} noStars />
             )}
           </TopBarFlipSwap>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("chooseVideo")} style={[styles.iconTouch, styles.iconTouchNudge, !canPickMedia && styles.topIconDim]} onPress={openMediaPicker} hitSlop={8}>
-          <Icon name="search" size={28.5} color={theme.text} strokeWidth={(3 * 24) / 28.5} />
+          <Icon name="search" size={26.8} color={theme.text} strokeWidth={(2.8 * 24) / 26.8} />
         </TouchableOpacity>
         {/* Deneme: grup ikonu mikrofonun eski yerinde. */}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("participants")} style={styles.iconTouch} onPress={() => setParticipantsVisible(true)} hitSlop={8}>
-          <UserGroup size={27} color={theme.text} strokeWidth={(3 * 24) / 27} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.leaveRoom")} style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setLeaveConfirmVisible(true)} hitSlop={8}>
+          <LogOut size={26.8} color={theme.text} strokeWidth={(2.8 * 24) / 26.8} />
         </TouchableOpacity>
       </View>
       )}
@@ -3259,7 +3286,17 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               )}
               {/* Oylama surerken oneriler video kutusunun ICINDE gosterilir. */}
               {pollPanelShown && (
-                <PollVideoOverlay poll={room.poll ?? null} participants={room.participants} onVote={castVote} liveSlot={pollLiveSlot} scrollX={pollScrollX} />
+                <PollVideoOverlay
+                  poll={room.poll ?? null}
+                  participants={room.participants}
+                  suggestions={pollSuggestions}
+                  currentUrl={room.playback.source?.url ?? null}
+                  canChoose={pollCanChoose}
+                  onVote={castVote}
+                  onPick={pickPollSuggestion}
+                  liveSlot={pollLiveSlot}
+                  scrollX={pollScrollX}
+                />
               )}
               {adultBlurActive && (
                 <View style={StyleSheet.absoluteFill}>
@@ -4280,7 +4317,7 @@ const styles = StyleSheet.create({
     borderColor: theme.border,
     paddingTop: 8,
   },
-  iconTouch: { width: 32, height: 32, justifyContent: "center", alignItems: "center" },
+  iconTouch: { width: 32, height: 30, justifyContent: "center", alignItems: "center" },
   // Carpinin cizimi kendi karesinin yarisi kadar, bu yuzden digerlerinden
   // buyuk (36) cizilir: gorunen yuksekligi 21. Diger ikonlarla TAM ayni
   // yukseklikte (24) iken kosegenleri yuzunden goze fazla buyuk geliyordu
@@ -4292,7 +4329,7 @@ const styles = StyleSheet.create({
   iconTouchNudge: { transform: [{ translateY: -1 / 3 }] },
   topIconDim: { opacity: 0.35 },
   // Kullanici: "luna logosunu 5 px yukarı kaydır".
-  topBarLogoSlot: { width: 32, height: 32, justifyContent: "center", alignItems: "center" },
+  topBarLogoSlot: { width: 32, height: 30, justifyContent: "center", alignItems: "center" },
   pollBanner: {
     marginHorizontal: 12,
     marginTop: 6,
