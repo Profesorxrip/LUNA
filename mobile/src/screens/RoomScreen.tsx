@@ -41,7 +41,7 @@ import * as ScreenOrientation from "expo-screen-orientation";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users } from "lucide-react-native";
-import { SimpleLineIcons, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import i18n from "../i18n";
 import { getSocket, RoomState, ChatMessage } from "../services/socket";
 import type { MediaSource, DMReply, FriendUser, Participant } from "../services/socket";
@@ -708,6 +708,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
+  // Mesaj kutusu yazdikca buyur (en fazla 10 satir, sonrasi kutunun icinde
+  // kaydirilir). Yukseklik, ayni yazinin gorunmez bir kopyasindan olculur
+  // (hem telefonda hem tarayicida ayni sonucu verir).
+  const [chatTextHeight, setChatTextHeight] = useState(CHAT_LINE_HEIGHT);
+  const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / CHAT_LINE_HEIGHT))) * CHAT_LINE_HEIGHT + CHAT_INPUT_PAD * 2 - CHAT_CLIP_INSET * 2;
+  const chatHasText = chatInput.length > 0;
   const [chatFocused, setChatFocused] = useState(false);
   // Su an yazan katilimcilar: socketId -> isim (bkz. handleTyping/notifyTyping
   // asagida). Sunucu HICBIR STATE tutmadigi icin (room:typing sadece
@@ -3086,10 +3092,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       >
         {/* Dort ikonun cizgisi ekranda AYNI kalinlikta (3px) olsun diye
             kalinlik her ikonun kendi boyutuna gore hesaplanir. */}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("participants")} style={styles.iconTouch} onPress={() => setParticipantsVisible(true)} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("participants")} style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setParticipantsVisible(true)} hitSlop={8}>
           <Users size={26.8} color={theme.text} strokeWidth={(2.8 * 24) / 26.8} />
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setSettingsVisible(true)} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={styles.iconTouch} onPress={() => setSettingsVisible(true)} hitSlop={8}>
           <Cog size={24.1} color={theme.text} strokeWidth={(2.8 * 24) / 24.1} />
         </TouchableOpacity>
         {/* Deneme: logo geri geldi. */}
@@ -3100,7 +3106,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             ) : topBarCenterKey === "voice" ? (
               <VoiceAvatarStack people={voicePeople} />
             ) : (
-              <LunaLogo width={84} noStars />
+              <LunaLogo width={84} noStars style={styles.topBarLogoNudge} />
             )}
           </TopBarFlipSwap>
         </View>
@@ -3656,11 +3662,29 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               setEmojiPanelVisible((v) => !v);
             }}
             hitSlop={6}
+            style={styles.inputPillIconSlot}
           >
-            <Laugh size={25} color="#9CA3AF" strokeWidth={1.6} />
+            <Laugh size={25} color="#9CA3AF" strokeWidth={1.6 + (0.3 * 24) / 25} />
           </TouchableOpacity>
+          <View style={styles.chatInputWrap}>
+          {/* Yuksekligi olcmek icin yazinin gorunmez kopyasi (sondaki bos satir
+              da sayilsin diye sonuna gorunmez bir karakter eklenir). */}
+          <Text style={styles.chatInputMirror} pointerEvents="none" onLayout={(e) => setChatTextHeight(e.nativeEvent.layout.height)}>
+            {chatInput + "\u200b"}
+          </Text>
           <TextInput
-            style={styles.chatInput}
+            style={[styles.chatInput, { height: chatInputHeight }]}
+            multiline
+            scrollEnabled
+            // Tarayicida (PC) Enter gonderir, Shift+Enter alt satira gecer;
+            // telefonda Enter alt satira gecer, gonder dugmesi gonderir.
+            onKeyPress={(e) => {
+              const ev = e.nativeEvent as unknown as { key: string; shiftKey?: boolean };
+              if (Platform.OS === "web" && ev.key === "Enter" && !ev.shiftKey) {
+                (e as unknown as { preventDefault?: () => void }).preventDefault?.();
+                sendPendingImagesAndText();
+              }
+            }}
             placeholder={me?.chatBanned ? t("room.chatDisabledPlaceholder") : t("room.messagePlaceholder")}
             placeholderTextColor={theme.textMuted}
             value={chatInput}
@@ -3680,6 +3704,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             }}
             editable={!me?.chatBanned}
           />
+          </View>
           <View style={styles.inputPillIconsRow}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("attach")}
               onPress={() => {
@@ -3688,15 +3713,18 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 setAttachSheetVisible((v) => !v);
               }}
               hitSlop={6}
-              style={{ transform: [{ translateX: -10 }] }}
+              // Yazi yazilinca kamera kalkar, atac kameranin yerine gecer.
+              style={{ transform: [{ translateX: chatHasText ? -8 : -10 }] }}
             >
               <View style={{ transform: [{ rotate: "-45deg" }] }}>
-                <Paperclip size={23} color="#9CA3AF" strokeWidth={1.6} />
+                <Paperclip size={23} color="#9CA3AF" strokeWidth={1.6 + (0.3 * 24) / 23} />
               </View>
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }] }}>
-              <SimpleLineIcons name="camera" size={26} color="#9CA3AF" />
-            </TouchableOpacity>
+            {!chatHasText && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }, { translateY: 1 }] }}>
+                <SimpleLineIcons name="camera" size={28.5} color="#9CA3AF" />
+              </TouchableOpacity>
+            )}
           </View>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.inputRoundBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
@@ -3709,8 +3737,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             // piksel-agirlik-merkezi analiziyle dogrulandi). Bu yuzden
             // kutuyu degil, SADECE ikonu optik olarak dengelemek icin hafif
             // ters yonde (sol-asagi) kaydiriyoruz.
-            <View style={{ transform: [{ translateX: -1 }, { translateY: 1.5 }] }}>
-              <Send size={20} color="#141210" />
+            // Dort ikonun (emoji, atac, kamera, gonder) gorunen boyu ve dikey
+            // hizasi AYNI (23 px) - ust cubuktaki gibi.
+            <View style={{ transform: [{ translateX: -1 }, { translateY: 0 }] }}>
+              <FontAwesome6 name="paper-plane" solid size={23} color="#141210" />
             </View>
           )}
         </TouchableOpacity>
@@ -4223,6 +4253,13 @@ const QUICK_PLAYLIST_TAB_KEY = "room_quick_playlist_tab";
 const INVITE_ALL_SKIP_CONFIRM_KEY = "room_invite_all_skip_confirm";
 const KICK_LAST_SKIP_CONFIRM_KEY = "room_kick_last_skip_confirm";
 
+// Mesaj kutusu: satir yuksekligi, tek satirda kutu 48 px olsun diye ust/alt
+// ic bosluk, ve kutunun buyuyebilecegi en fazla satir sayisi.
+const CHAT_LINE_HEIGHT = 20;
+const CHAT_INPUT_PAD = 14;
+const CHAT_CLIP_INSET = 8;
+const CHAT_MAX_LINES = 10;
+
 const styles = StyleSheet.create({
   // Artik App.tsx'teki paylasilan AppBackground (degrade) arkada duruyor.
   container: { flex: 1, backgroundColor: "transparent" },
@@ -4327,6 +4364,8 @@ const styles = StyleSheet.create({
   // Cark ve buyutec, kesirli boyutlari yuzunden digerlerinden bir ekran
   // pikseli asagida kaliyordu - bes ogenin ortasi AYNI cizgide olsun diye.
   iconTouchNudge: { transform: [{ translateY: -1 / 3 }] },
+  // Logo, ikonlarla AYNI cizgide (ust ve alt kenari ayni) dursun diye.
+  topBarLogoNudge: { transform: [{ translateY: -1 }] },
   topIconDim: { opacity: 0.35 },
   // Kullanici: "luna logosunu 5 px yukarı kaydır".
   topBarLogoSlot: { width: 32, height: 30, justifyContent: "center", alignItems: "center" },
@@ -4690,9 +4729,11 @@ const styles = StyleSheet.create({
   // yukari kaydirma/ozel dolgu da kaldirildi.
   bottomBar: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
+    // Mesaj kutusu buyudugunde gonder dugmesi altta kalir.
+    alignItems: "flex-end",
+    // Mesaj kutusu genis dursun diye kenar bosluklari dar (kullanici istegi).
+    gap: 8,
+    paddingHorizontal: 10,
     paddingTop: 5,
     paddingBottom: 15,
   },
@@ -4709,12 +4750,18 @@ const styles = StyleSheet.create({
   chatInput: {
     // Gorunur bir "kutu" degil - mikrofon ve saglardaki ikonlar disindaki
     // tum bos alan bu TextInput, dokununca yine de yazi yazilabiliyor.
-    flex: 1,
-    minWidth: 0,
-    alignSelf: "stretch",
     color: theme.text,
+    fontSize: 14,
+    lineHeight: CHAT_LINE_HEIGHT,
     paddingLeft: 3,
     paddingRight: 10,
+    // Yazi, yanindaki ikonlarla AYNI yatay cizgide (dikeyde ortali) dursun:
+    // Android'in varsayilan ust/alt ic boslugu kapatilir, ikonlarin
+    // ortasiyla ayni hizaya 2/3 px indirilir.
+    paddingTop: CHAT_INPUT_PAD - CHAT_CLIP_INSET,
+    paddingBottom: CHAT_INPUT_PAD - CHAT_CLIP_INSET,
+    textAlignVertical: "top",
+    transform: [{ translateY: 5 / 3 }],
     // Web onizlemesindeki varsayilan odak cercevesini (beyaz kare) kapatiyor -
     // gercek Android/iOS'ta zaten yok, sadece tarayici davranisi.
     outlineWidth: 0,
@@ -4834,7 +4881,8 @@ const styles = StyleSheet.create({
   inputPill: {
     flex: 1,
     flexDirection: "row",
-    alignItems: "center",
+    // Kutu yazdikca YUKARI dogru buyur; ikonlar altta (ilk satir hizasinda) kalir.
+    alignItems: "flex-end",
     gap: 10,
     // Kullanici: "mesaj barı ve gönder butonunun yüksekliğini düşürebilir
     // miyiz" (alt barin ekranin altiyla arasindaki bosluk - bkz. bottomBar -
@@ -4843,11 +4891,25 @@ const styles = StyleSheet.create({
     // mesaj kutusuyla eskiden BIREBIR AYNI (55px) idi, artik Room'a ozel.
     backgroundColor: "#15202B",
     borderRadius: 24,
-    height: 48,
+    minHeight: 48,
     paddingLeft: 14,
     paddingRight: 10,
   },
-  inputPillIconsRow: { flexDirection: "row", alignItems: "center" },
+  inputPillIconSlot: { height: 48, justifyContent: "center" },
+  inputPillIconsRow: { flexDirection: "row", alignItems: "center", height: 48 },
+  // Ust/alt bosluk: kaydirilan yazi kutunun kenarina yapismadan kesilsin diye.
+  chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET },
+  chatInputMirror: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: CHAT_CLIP_INSET,
+    opacity: 0,
+    paddingLeft: 3,
+    paddingRight: 10,
+    fontSize: 14,
+    lineHeight: CHAT_LINE_HEIGHT,
+  },
   // GroupChatScreen.tsx'teki gonder butonuyla eskiden BIREBIR AYNI (55x55)
   // idi - yukaridaki inputPill ile AYNI yukseklikte kalmasi icin birlikte
   // kucultuldu (bkz. yukaridaki not).
