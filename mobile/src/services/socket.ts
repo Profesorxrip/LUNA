@@ -69,6 +69,9 @@ export interface MediaSource {
   // altindaki kompakt "su an oynatiliyor" barinda baslik altinda gosterilir
   // (bkz. NowPlayingBar.tsx). Diger kaynak turlerinde dolmaz.
   channelName?: string;
+  // Videonun suresi (saniye) - SADECE gosterim icin (oylama kartindaki sure
+  // etiketi); bilinmiyorsa dolmaz ve etiket gosterilmez.
+  durationSeconds?: number;
 }
 
 export interface PlaybackState {
@@ -101,7 +104,7 @@ export interface PollProposal {
 export interface Poll {
   proposals: PollProposal[];
   votes: Record<string, string>; // voterSocketId -> proposalId
-  deadlineMs: number;
+  deadlineMs: number | null; // null = suresiz (video oynarken toplanan oneriler)
 }
 
 export interface RoomState {

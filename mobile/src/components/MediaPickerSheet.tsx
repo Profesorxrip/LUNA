@@ -25,7 +25,7 @@ import { supabase } from "../services/supabase";
 import { theme } from "../theme";
 import { badgeInfoForSource, EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
 import PlatformBadge from "./PlatformBadge";
-import { extractYouTubeId, fetchYouTubeMeta } from "../utils/youtube";
+import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
 import Icon from "./Icon";
 import AppBackground from "./AppBackground";
@@ -620,9 +620,15 @@ export default function MediaPickerSheet({
     if (!videoId || videoId === detectedVideoRef.current) return;
     detectedVideoRef.current = videoId;
     setLoadingTitle(true);
-    const meta = await fetchYouTubeMeta(videoId);
+    const [meta, durationSeconds] = await Promise.all([fetchYouTubeMeta(videoId), fetchYouTubeDuration(videoId)]);
     setLoadingTitle(false);
-    onSelect({ type: "youtube", url: videoId, label: meta.title || t("mediaPicker.youtubeFallbackTitle"), channelName: meta.channelName || undefined });
+    onSelect({
+      type: "youtube",
+      url: videoId,
+      label: meta.title || t("mediaPicker.youtubeFallbackTitle"),
+      channelName: meta.channelName || undefined,
+      durationSeconds: durationSeconds ?? undefined,
+    });
     handleClose();
   }
 

@@ -1,4 +1,5 @@
 import PollCountdown, { usePollActive } from "../components/PollCountdown";
+import PollVideoOverlay, { POLL_GRID_GAP } from "../components/PollVideoOverlay";
 import TopBarFlipSwap from "../components/TopBarFlipSwap";
 import VoiceAvatarStack, { type VoicePerson } from "../components/VoiceAvatarStack";
 import { useAndroidBack } from "../utils/androidBack";
@@ -1541,14 +1542,19 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   camHiddenHeightRef.current = camHiddenHeight;
   const camDragStartHeightRef = useRef(0);
   const CAM_CLOSE_DRAG_PX = 80;
+  // Kamera sayfasi suruklenirken parmagi takip eder (bkz. RoomAnchoredSheet).
+  const camExtraY = useRef(new Animated.Value(0)).current;
   function finishCamDrag(gesture: { dy: number }) {
     const current = camDragStartHeightRef.current - gesture.dy;
     const minH = camShownHeightRef.current;
     const maxH = camHiddenHeightRef.current;
     if (current < minH - CAM_CLOSE_DRAG_PX) {
       setQuickCaptureActive(false);
+      camExtraY.setValue(0);
+      finishVideoDrag(false);
       return;
     }
+    Animated.timing(camExtraY, { toValue: 0, duration: 150, useNativeDriver: false }).start();
     finishVideoDrag(current >= (minH + maxH) / 2);
   }
   const camDragPanResponder = useRef(
@@ -1558,6 +1564,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         camDragStartHeightRef.current = videoHiddenRef.current ? camHiddenHeightRef.current : camShownHeightRef.current;
+      },
+      onPanResponderMove: (_evt, gesture) => {
+        const current = camDragStartHeightRef.current - gesture.dy;
+        const minH = camShownHeightRef.current;
+        const maxH = camHiddenHeightRef.current;
+        if (maxH > minH) videoCollapseAnim.setValue(Math.max(0, Math.min(1, (maxH - current) / (maxH - minH))));
+        camExtraY.setValue(Math.max(0, minH - current));
       },
       onPanResponderRelease: (_evt, gesture) => finishCamDrag(gesture),
       onPanResponderTerminate: (_evt, gesture) => finishCamDrag(gesture),
@@ -1571,33 +1584,106 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // sayfasindaki camDragPanResponder ile AYNI mantik) gecirmek icin TEK
   // bir prop nesnesi - her cagri sitesine tek tek topBarHeight/videoHidden/
   // videoNaturalHeight/finishVideoDrag yazmak yerine.
-  const roomAnchor: RoomAnchor = { videoHidden, videoNaturalHeight, topBarHeight, onSetVideoHidden: finishVideoDrag };
+  const roomAnchor: RoomAnchor = { videoHidden, videoNaturalHeight, topBarHeight, onSetVideoHidden: finishVideoDrag, collapseAnim: videoCollapseAnim };
 
   // Video ACIKKEN, video alaninin KENDISINI yukari suruklemek onu kapatir -
   // cok az (<8px) ya da yatay agirlikli hareketler normal TIKLAMA olarak
   // (VideoControlsOverlay'in kontrollerini ac/kapa) gecsin diye sadece
   // belirgin, DIKEY agirlikli bir suruklemede devreye giriyor.
+  // Oneriler paneli (video kutusunun ustunde): capraz kaydirmayla acilir/
+  // kapanir; "Oda Oylasin" ve "Akis Durmaz" modlarinda calisir.
+  const [pollPanelOpen, setPollPanelOpen] = useState(false);
+  // Panel PARMAGI TAKIP EDEREK acilir/kapanir: pollOpenAnim 0 = kapali
+  // (video tum alani kaplar), 1 = acik (video sol ustteki kutuda). Surukleme
+  // sirasinda deger parmagin gittigi yol kadar degisir; birakinca en yakin
+  // uca oturur.
+  const [pollDragging, setPollDragging] = useState(false);
+  const pollOpenAnim = useRef(new Animated.Value(0)).current;
+  const pollPanelOpenRef = useRef(false);
+  pollPanelOpenRef.current = pollPanelOpen;
+  const pollDragSpanRef = useRef(140);
+  const pollLastMoveAtRef = useRef(0);
+  const pollDragEndedAtRef = useRef(0);
+  function settlePollPanel(open: boolean) {
+    Animated.timing(pollOpenAnim, { toValue: open ? 1 : 0, duration: 180, useNativeDriver: false }).start(() => {
+      setPollPanelOpen(open);
+      setPollDragging(false);
+    });
+  }
+  const videoGestureKindRef = useRef<"hide" | "poll">("hide");
+  const pollSwipeEnabledRef = useRef(false);
+  pollSwipeEnabledRef.current = room.playbackMode === "vote" || room.playbackMode === "autoplay";
+  useEffect(() => {
+    if (room.playbackMode !== "vote" && room.playbackMode !== "autoplay") {
+      setPollPanelOpen(false);
+      setPollDragging(false);
+      pollOpenAnim.setValue(0);
+    }
+  }, [room.playbackMode, pollOpenAnim]);
   const hideVideoPanResponder = useRef(
     PanResponder.create({
       // CAPTURE fazinda (cocuklardan ONCE) sorulur - video uzerindeki
       // VideoControlsOverlay'in kendi TouchableOpacity'si aksi halde normal
       // (capture olmayan) surumde dokunusu hemen kendine alip bu PanResponder'in
       // hic devreye girmesine izin vermiyordu.
-      onMoveShouldSetPanResponderCapture: (_evt, g) =>
-        !videoHiddenRef.current && Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
+      onMoveShouldSetPanResponderCapture: (_evt, g) => {
+        if (videoHiddenRef.current) return false;
+        const ax = Math.abs(g.dx);
+        const ay = Math.abs(g.dy);
+        // CAPRAZ kaydirma (sag alttan sol uste = oneriler acilir, tersi =
+        // kapanir). Duz yukari kaydirmayla (videoyu kapatir) KARISMASIN diye
+        // ikisi egime gore ayrilir: capraz = yatay ve dikey hareket birbirine
+        // yakin (dikey/yatay orani 0.5-1.4) VE ikisi ayni yonde; duz yukari =
+        // dikey hareket yatayin en az 1.5 kati.
+        if (pollSwipeEnabledRef.current && ax > 12 && ay > 10 && ay >= ax * 0.5 && ay <= ax * 1.4 && g.dx * g.dy > 0) {
+          // Kapaliyken sadece ACMA yonu (sol uste), acikken sadece KAPAMA yonu (sag alta).
+          if (pollPanelOpenRef.current ? g.dx < 0 : g.dx > 0) return false;
+          videoGestureKindRef.current = "poll";
+          setPollDragging(true);
+          return true;
+        }
+        if (ay > 8 && ay > ax * 1.5) {
+          videoGestureKindRef.current = "hide";
+          return true;
+        }
+        return false;
+      },
       onPanResponderMove: (_evt, g) => {
+        if (videoGestureKindRef.current === "poll") {
+          const travelled = Math.max(0, Math.min(1, Math.abs(g.dx + g.dy) / 2 / pollDragSpanRef.current));
+          pollOpenAnim.setValue(pollPanelOpenRef.current ? 1 - travelled : travelled);
+          pollLastMoveAtRef.current = Date.now();
+          return;
+        }
         const h = videoNaturalHeightRef.current;
         if (!h) return;
         const upward = Math.min(0, g.dy); // asagi suruklemeyi yoksay, sadece yukari
         videoCollapseAnim.setValue(Math.max(0, Math.min(1, 1 + upward / h)));
       },
       onPanResponderRelease: (_evt, g) => {
+        if (videoGestureKindRef.current === "poll") {
+          // Yolun %35'ini gectiyse ya da hizli savurduysa hareket tamamlanir,
+          // yoksa eski haline doner.
+          pollDragEndedAtRef.current = Date.now();
+          const travelled = Math.abs(g.dx + g.dy) / 2 / pollDragSpanRef.current;
+          // Parmak durup SONRA birakildiysa eski hiz sayilmaz (savurma degil).
+          const fast = Date.now() - pollLastMoveAtRef.current < 80 && Math.abs(g.vx) + Math.abs(g.vy) > 1.0;
+          const done = travelled > 0.35 || fast;
+          settlePollPanel(pollPanelOpenRef.current ? !done : done);
+          return;
+        }
         const h = videoNaturalHeightRef.current;
         if (!h) return;
         const passedThreshold = -g.dy > h * 0.25 || g.vy < -0.6;
         finishVideoDrag(passedThreshold);
       },
-      onPanResponderTerminate: () => finishVideoDrag(videoHiddenRef.current),
+      onPanResponderTerminate: () => {
+        if (videoGestureKindRef.current === "poll") {
+          settlePollPanel(pollPanelOpenRef.current);
+          return;
+        }
+        finishVideoDrag(videoHiddenRef.current);
+      },
     })
   ).current;
 
@@ -1841,6 +1927,21 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // geri sayim, odada biri mikrofonunu acinca yerine mikrofonu acik
   // olanlarin profil resimleri gelir - gecisler TopBarFlipSwap'te.
   const pollActive = usePollActive(room.poll && room.playbackMode === "vote" ? room.poll.deadlineMs : null);
+  // Oneriler paneli video kutusunu kapliyor mu (geri sayim suruyor YA DA
+  // kullanici capraz kaydirip acti) - aciksa video kontrolleri gizlenir.
+  const pollPanelShown =
+    (pollActive || ((pollPanelOpen || pollDragging) && (room.playbackMode === "vote" || room.playbackMode === "autoplay"))) && !videoHidden && !fullscreenVideo;
+  // Panel video OYNARKEN acildiysa (geri sayim yok, bir video var) oynayan
+  // video izgaranin sol ustteki kutusunda oynamaya devam eder.
+  const pollLiveSlot = pollPanelShown && !pollActive && Boolean(room.playback.source);
+  const pollScrollX = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!pollLiveSlot) pollScrollX.setValue(0);
+  }, [pollLiveSlot, pollScrollX]);
+  // Parmagin capraz gitmesi gereken yol: kutunun yaklasik yarisi.
+  const pollBoxW = estimatedVideoWidth;
+  const pollBoxH = Math.round((estimatedVideoWidth * 9) / 16);
+  pollDragSpanRef.current = Math.max(80, (pollBoxW + pollBoxH) / 4);
   const voicePeople = useMemo<VoicePerson[]>(() => {
     const myId = socket.id;
     const list: VoicePerson[] = [];
@@ -2968,7 +3069,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         <View style={styles.topBarLogoSlot}>
           <TopBarFlipSwap swapKey={topBarCenterKey}>
             {topBarCenterKey === "clock" && room.poll ? (
-              <PollCountdown deadlineMs={room.poll.deadlineMs} />
+              <PollCountdown deadlineMs={room.poll.deadlineMs ?? 0} />
             ) : topBarCenterKey === "voice" ? (
               <VoiceAvatarStack people={voicePeople} />
             ) : (
@@ -3053,6 +3154,27 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               }}
             >
             <ReactionsOverlay ref={reactionsRef} fullscreen={fullscreenVideo}>
+              <Animated.View
+                style={
+                  pollLiveSlot
+                    ? {
+                        // Boyut DEGISMEZ, sadece kucultulerek cizilir (oynatici
+                        // yeniden yerlesmez) - sol ust koseye dogru, panelin
+                        // acilma oraniyla (pollOpenAnim) orantili.
+                        // Izgaranin USTUNDE durur: video buyurken diger
+                        // kutular yerinde kalir, video onlarin ustunu orter.
+                        flex: 1,
+                        zIndex: 5,
+                        transformOrigin: "left top",
+                        transform: [
+                          { translateX: Animated.multiply(pollScrollX, -1) },
+                          { scaleX: pollOpenAnim.interpolate({ inputRange: [0, 1], outputRange: [1, (pollBoxW - POLL_GRID_GAP) / 2 / pollBoxW] }) },
+                          { scaleY: pollOpenAnim.interpolate({ inputRange: [0, 1], outputRange: [1, (pollBoxH - POLL_GRID_GAP) / 2 / pollBoxH] }) },
+                        ],
+                      }
+                    : { flex: 1 }
+                }
+              >
               <MediaPlayer
                 ref={playerRef}
                 source={room.playback.source}
@@ -3096,7 +3218,21 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   </View>
                 </View>
               )}
-              {syncable && !videoHidden && (
+              {/* Kucuk videoya dokununca panel kapanir (dokunus oynaticiya gitmez). */}
+              {pollLiveSlot && (
+                <TouchableOpacity
+                  style={StyleSheet.absoluteFill}
+                  activeOpacity={1}
+                  onPress={() => {
+                    // Surukleme biter bitmez gelen "dokunma" sayilmaz (yoksa az
+                    // cekip birakinca panel yanlislikla kapaniyordu).
+                    if (Date.now() - pollDragEndedAtRef.current < 350) return;
+                    settlePollPanel(false);
+                  }}
+                />
+              )}
+              </Animated.View>
+              {syncable && !videoHidden && !pollPanelShown && (
                 <VideoControlsOverlay
                   isPlaying={room.playback.isPlaying}
                   canControlTransport={canControlTransport}
@@ -3120,6 +3256,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   onMicLongPress={handleMicLongPress}
                   onVisibilityChange={setControlsVisible}
                 />
+              )}
+              {/* Oylama surerken oneriler video kutusunun ICINDE gosterilir. */}
+              {pollPanelShown && (
+                <PollVideoOverlay poll={room.poll ?? null} participants={room.participants} onVote={castVote} liveSlot={pollLiveSlot} scrollX={pollScrollX} />
               )}
               {adultBlurActive && (
                 <View style={StyleSheet.absoluteFill}>
@@ -3599,7 +3739,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       )}
 
       {quickCaptureActive && cameraPermission?.granted && (
-        <View
+        <Animated.View
           style={[
             styles.quickCameraOverlay,
             // Kullanici: "videonun altına video yoksa üst barın altına kadar
@@ -3614,7 +3754,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             // EmojiKeyboardPanel'deki gibi SADECE ekranin gercek altina
             // (bottom:0 zincirle en disa kadar tasiniyor) ve kendi
             // yuksekligine bagli - ebeveynin konumundan BAGIMSIZ, dogru.
-            { height: videoHidden ? camHiddenHeight : camShownHeight },
+            // Yukseklik videonun acik olma oranindan gelir - suruklerken
+            // parmagi takip eder, birakinca en yakin hale oturur.
+            {
+              height: videoCollapseAnim.interpolate({ inputRange: [0, 1], outputRange: [camHiddenHeight, camShownHeight], extrapolate: "clamp" }),
+              transform: [{ translateY: camExtraY }],
+            },
           ]}
         >
           <CameraView ref={cameraRef} style={styles.quickCameraView} facing={quickCameraFacing} flash={quickCameraFlash} onCameraReady={handleQuickCameraReady} />
@@ -3675,7 +3820,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               <Text style={[styles.quickCameraModeText, quickCameraMode === "photo" && styles.quickCameraModeTextActive]}>{t("dm.cameraModePhoto")}</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </Animated.View>
       )}
 
       <SendVideoSheet

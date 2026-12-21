@@ -98,7 +98,9 @@ export interface PollProposal {
 export interface Poll {
   proposals: PollProposal[];
   votes: Map<string, string>; // voterSocketId -> proposalId
-  deadlineMs: number;
+  // null = SURESIZ: video hala oynuyor, oneriler/oylar toplaniyor. Video
+  // bitince ("Oda Oylasin"da) 10 sn'lik geri sayim baslar (bkz. startPollCountdown).
+  deadlineMs: number | null;
 }
 
 /** Oynatilan medyanin turu:
@@ -116,6 +118,7 @@ export interface MediaSource {
   label?: string; // orn. "Netflix" - harici platformlarda gosterim icin
   coverUrl?: string; // host'un yapistirdigi kapak gorseli linki - Kesif kartinda gosterilir
   channelName?: string; // YouTube oEmbed'den gelen kanal adi (bkz. mobile/src/utils/youtube.ts)
+  durationSeconds?: number; // sadece gosterim icin (oylama kartindaki sure etiketi)
 }
 
 export interface PlaybackState {
@@ -919,7 +922,7 @@ export type EnqueueResult = "now" | "queued" | "duplicate" | "full";
 /** Siradaki video listesi ve oylamadaki aday sayisi icin ust sinirlar - tek
  * bir kisi listeyi sisirip odadaki herkese giden veriyi buyutemesin. */
 export const MAX_QUEUE_LENGTH = 100;
-export const MAX_POLL_PROPOSALS = 20;
+export const MAX_POLL_PROPOSALS = 14;
 
 export function enqueueSource(room: Room, source: MediaSource): EnqueueResult {
   if (room.playback.source && sourcesMatch(room.playback.source, source)) return "duplicate";
@@ -1104,14 +1107,24 @@ function sourcesMatch(a: MediaSource, b: MediaSource): boolean {
  * adaya oy eklenir - "ayni videoya kim daha cok oy verirse o kazanir"
  * mantigi boyle calisiyor. Aktif oylama yoksa yenisini baslatir (elle
  * "+ oner" ile, video sonu disinda da baslatilabilir). */
-export function proposeSource(room: Room, source: MediaSource, proposedByName: string, voterSocketId: string): Poll | null {
+export function proposeSource(
+  room: Room,
+  source: MediaSource,
+  proposedByName: string,
+  voterSocketId: string,
+  // true: yeni acilan oylama 10 sn'lik geri sayimla baslar (video bitmis).
+  // false: suresiz acilir (video oynarken toplanan oneriler).
+  timed = true
+): Poll | null {
   if (!room.poll) {
-    room.poll = { proposals: [], votes: new Map(), deadlineMs: Date.now() + POLL_DURATION_MS };
+    room.poll = { proposals: [], votes: new Map(), deadlineMs: timed ? Date.now() + POLL_DURATION_MS : null };
   }
   let proposal = room.poll.proposals.find((p) => sourcesMatch(p.source, source));
   if (!proposal) {
     // Aday listesi doluysa yeni aday eklenmez (mevcut adaylara oy verilebilir).
-    if (room.poll.proposals.length >= MAX_POLL_PROPOSALS) return null;
+    // Video oynarken (suresiz oylama) bir kutu oynayan videoya ayrilir - 13 oneri.
+    const cap = room.poll.deadlineMs == null ? MAX_POLL_PROPOSALS - 1 : MAX_POLL_PROPOSALS;
+    if (room.poll.proposals.length >= cap) return null;
     proposal = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, source, proposedByName };
     room.poll.proposals.push(proposal);
   }
@@ -1125,6 +1138,13 @@ export function proposeSource(room: Room, source: MediaSource, proposedByName: s
  * aday olur, ayni videoyu secenler ona oy vermis sayilir. */
 export function startVideoEndedPoll(room: Room): Poll {
   room.poll = { proposals: [], votes: new Map(), deadlineMs: Date.now() + POLL_DURATION_MS };
+  return room.poll;
+}
+
+/** Video oynarken toplanan SURESIZ oylamanin geri sayimini baslatir (video bitti). */
+export function startPollCountdown(room: Room): Poll | null {
+  if (!room.poll) return null;
+  room.poll.deadlineMs = Date.now() + POLL_DURATION_MS;
   return room.poll;
 }
 

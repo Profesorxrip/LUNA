@@ -27,6 +27,28 @@ export function extractYouTubeId(input: string): string | null {
 export interface YouTubeMeta {
   title: string | null;
   channelName: string | null;
+  durationSeconds?: number | null;
+}
+
+/** Videonun suresini (saniye) izleme sayfasindan okumayi DENER - resmi oEmbed
+ * servisi sureyi vermiyor. En fazla 2 sn bekler; okunamazsa (internet yavas,
+ * YouTube sayfayi degistirmis, tarayicida CORS vb.) null doner ve sure
+ * etiketi gosterilmez - video secimi bundan ETKILENMEZ. */
+export async function fetchYouTubeDuration(videoId: string): Promise<number | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
+  try {
+    const res = await fetch(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, { signal: controller.signal });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const m = html.match(/"lengthSeconds":"(\d+)"/);
+    const seconds = m ? Number(m[1]) : NaN;
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Video ID'sinden gercek YouTube video basligini VE kanal adini, resmi

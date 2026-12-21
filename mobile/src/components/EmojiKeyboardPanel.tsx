@@ -1,7 +1,7 @@
 import { useRoomHeight } from "../utils/roomFrame";
 import { a11y } from "../utils/a11y";
-import React, { useMemo, useRef, useState } from "react";
-import { View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder, useWindowDimensions } from "react-native";
+import React, { useMemo, useRef, useState, useEffect } from "react";
+import { Animated, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder, useWindowDimensions } from "react-native";
 import Spinner from "./Spinner";
 import type { ImageSourcePropType } from "react-native";
 import { Search, X, Smile, Plus } from "lucide-react-native";
@@ -175,13 +175,26 @@ export default function EmojiKeyboardPanel({
   const fullHeightRef = useRef(fullHeight);
   fullHeightRef.current = fullHeight;
   const dragStartHeightRef = useRef(PANEL_HEIGHT);
+  // PARMAGI TAKIP: panel HER ZAMAN en buyuk (fullHeight) boyunda durur ve
+  // kucuk seviyelerde ASAGI KAYDIRILARAK gosterilir (transform - boyut/
+  // yerlesim HIC degismez, bu yuzden yukarida anlatilan kilitlenme olmaz).
+  // offsetAnim = panelin ne kadar asagi kaydigi (0 = tam acik).
+  const offsetAnim = useRef(new Animated.Value(Math.max(0, fullHeight - PANEL_HEIGHT))).current;
+  const draggingRef = useRef(false);
+  useEffect(() => {
+    if (draggingRef.current) return;
+    Animated.timing(offsetAnim, { toValue: Math.max(0, fullHeight - panelHeight), duration: 160, useNativeDriver: false }).start();
+  }, [fullHeight, panelHeight, offsetAnim]);
   const finishDrag = (gesture: { dy: number }) => {
+    draggingRef.current = false;
     const current = dragStartHeightRef.current - gesture.dy;
     const midpoint1 = (PANEL_HEIGHT + videoAnchoredHeightRef.current) / 2;
     const midpoint2 = (videoAnchoredHeightRef.current + fullHeightRef.current) / 2;
     const next: PanelLevel = current < midpoint1 ? 0 : current < midpoint2 ? 1 : 2;
     levelRef.current = next;
     setLevel(next);
+    const heights = [PANEL_HEIGHT, videoAnchoredHeightRef.current, fullHeightRef.current];
+    Animated.timing(offsetAnim, { toValue: Math.max(0, fullHeightRef.current - heights[next]), duration: 160, useNativeDriver: false }).start();
   };
   const panResponder = useRef(
     PanResponder.create({
@@ -191,6 +204,11 @@ export default function EmojiKeyboardPanel({
       onPanResponderGrant: () => {
         const heights = [PANEL_HEIGHT, videoAnchoredHeightRef.current, fullHeightRef.current];
         dragStartHeightRef.current = heights[levelRef.current];
+        draggingRef.current = true;
+      },
+      onPanResponderMove: (_evt, gesture) => {
+        const current = Math.max(PANEL_HEIGHT, Math.min(fullHeightRef.current, dragStartHeightRef.current - gesture.dy));
+        offsetAnim.setValue(fullHeightRef.current - current);
       },
       onPanResponderRelease: (_evt, gesture) => finishDrag(gesture),
       onPanResponderTerminate: (_evt, gesture) => finishDrag(gesture),
@@ -231,7 +249,7 @@ export default function EmojiKeyboardPanel({
   }
 
   return (
-    <View style={[styles.panel, { height: panelHeight }]}>
+    <Animated.View style={[styles.panel, { height: fullHeight, transform: [{ translateY: offsetAnim }] }]}>
     <View style={[styles.panelContent, { height: fullHeight }]}>
       <View style={styles.dragHandleWrap} {...panResponder.panHandlers}>
         <View style={styles.dragHandle} />
@@ -339,7 +357,7 @@ export default function EmojiKeyboardPanel({
         </>
       )}
     </View>
-    </View>
+    </Animated.View>
   );
 }
 

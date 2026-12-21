@@ -1,12 +1,16 @@
 import { useRoomHeight } from "../utils/roomFrame";
 import React, { useRef } from "react";
-import { View, StyleSheet, PanResponder, useWindowDimensions } from "react-native";
+import { Animated, View, StyleSheet, PanResponder } from "react-native";
 
 export interface RoomAnchor {
   videoHidden: boolean;
   videoNaturalHeight: number | null;
   topBarHeight: number;
   onSetVideoHidden: (hide: boolean) => void;
+  // Videonun acik/kapali orani (1 = video gorunuyor, 0 = gizli) - kutu
+  // suruklenirken PARMAGI TAKIP ETSIN diye dogrudan bu deger degistirilir
+  // (video da ayni anda kuculur/buyur).
+  collapseAnim: Animated.Value;
 }
 
 interface Props extends RoomAnchor {
@@ -29,7 +33,7 @@ interface Props extends RoomAnchor {
  * kendi eski <Modal> davranışını aynen koruyor (bkz. her birindeki
  * "roomAnchor" prop'u - verilmezse eski hal).
  */
-export default function RoomAnchoredSheet({ visible, onClose, videoHidden, videoNaturalHeight, topBarHeight, onSetVideoHidden, children }: Props) {
+export default function RoomAnchoredSheet({ visible, onClose, videoHidden, videoNaturalHeight, topBarHeight, onSetVideoHidden, collapseAnim, children }: Props) {
   const windowHeight = useRoomHeight();
   const shownHeight = Math.max(0, windowHeight - (topBarHeight + (videoNaturalHeight ?? 0)));
   const hiddenHeight = Math.max(0, windowHeight - topBarHeight);
@@ -41,6 +45,8 @@ export default function RoomAnchoredSheet({ visible, onClose, videoHidden, video
   videoHiddenRef.current = videoHidden;
   const dragStartHeightRef = useRef(0);
   const CLOSE_DRAG_PX = 80;
+  // Yarim halin de ALTINA cekilen kisim (kapatma hareketi) - kutu o kadar asagi kayar.
+  const extraY = useRef(new Animated.Value(0)).current;
 
   function finishDrag(gesture: { dy: number }) {
     const current = dragStartHeightRef.current - gesture.dy;
@@ -48,8 +54,11 @@ export default function RoomAnchoredSheet({ visible, onClose, videoHidden, video
     const maxH = hiddenHeightRef.current;
     if (current < minH - CLOSE_DRAG_PX) {
       onClose();
+      extraY.setValue(0);
+      onSetVideoHidden(false);
       return;
     }
+    Animated.timing(extraY, { toValue: 0, duration: 150, useNativeDriver: false }).start();
     onSetVideoHidden(current >= (minH + maxH) / 2);
   }
 
@@ -61,6 +70,13 @@ export default function RoomAnchoredSheet({ visible, onClose, videoHidden, video
       onPanResponderGrant: () => {
         dragStartHeightRef.current = videoHiddenRef.current ? hiddenHeightRef.current : shownHeightRef.current;
       },
+      onPanResponderMove: (_evt, gesture) => {
+        const current = dragStartHeightRef.current - gesture.dy;
+        const minH = shownHeightRef.current;
+        const maxH = hiddenHeightRef.current;
+        if (maxH > minH) collapseAnim.setValue(Math.max(0, Math.min(1, (maxH - current) / (maxH - minH))));
+        extraY.setValue(Math.max(0, minH - current));
+      },
       onPanResponderRelease: (_evt, gesture) => finishDrag(gesture),
       onPanResponderTerminate: (_evt, gesture) => finishDrag(gesture),
     })
@@ -69,7 +85,25 @@ export default function RoomAnchoredSheet({ visible, onClose, videoHidden, video
   if (!visible) return null;
 
   return (
-    <View style={[styles.sheet, { height: videoHidden ? hiddenHeight : shownHeight }]}>
+    <Animated.View
+      style={[
+        styles.sheet,
+        // Kutu HER ZAMAN en buyuk (tam) boyunda; yarim halde ASAGI KAYDIRILARAK
+        // gosterilir (boyut degismedigi icin icerik yeniden yerlesmez, surukleme
+        // akici olur). Kayma miktari videonun acik olma oranina bagli.
+        {
+          height: hiddenHeight,
+          transform: [
+            {
+              translateY: Animated.add(
+                collapseAnim.interpolate({ inputRange: [0, 1], outputRange: [0, hiddenHeight - shownHeight], extrapolate: "clamp" }),
+                extraY
+              ),
+            },
+          ],
+        },
+      ]}
+    >
       {/* Icerik HER ZAMAN sabit (en buyuk - hiddenHeight) yukseklikte -
           EmojiKeyboardPanel'deki AYNI sebep: icindeki FlatList/ScrollView'in
           layout hesabi boylece asla degismiyor, sadece disaridaki "sheet"
@@ -80,7 +114,7 @@ export default function RoomAnchoredSheet({ visible, onClose, videoHidden, video
         </View>
         <View style={styles.childrenWrap}>{children}</View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

@@ -132,14 +132,44 @@ export default function ParticipantsModal({
   // Asagidaki surukleme mantigi RoomSettingsSheet.tsx ile BIREBIR AYNI -
   // bkz. oradaki yorumlar icin ayrintili aciklama.
   const [manuallyExpanded, setManuallyExpanded] = useState(false);
-  const effectiveTopOffset = manuallyExpanded ? fullTopOffset : topOffset;
+  const restTopOffset = manuallyExpanded ? fullTopOffset : topOffset;
+  // PARMAGI TAKIP: suruklerken kutunun ust kenari parmakla birlikte gider
+  // (dragTop), birakinca en yakin hale kisa bir kaymayla oturur.
+  const [dragTop, setDragTop] = useState<number | null>(null);
+  const effectiveTopOffset = dragTop ?? restTopOffset;
+  const dragStartTopRef = useRef(0);
+  const dragBoundsRef = useRef({ full: fullTopOffset, half: topOffset, rest: restTopOffset });
+  dragBoundsRef.current = { full: fullTopOffset, half: topOffset, rest: restTopOffset };
+  const settleRafRef = useRef<number | null>(null);
+  const settleDragTop = (from: number, to: number) => {
+    const startedAt = Date.now();
+    const step = () => {
+      const k = Math.min(1, (Date.now() - startedAt) / 150);
+      if (k >= 1) {
+        setDragTop(null);
+        settleRafRef.current = null;
+        return;
+      }
+      setDragTop(from + (to - from) * k);
+      settleRafRef.current = requestAnimationFrame(step);
+    };
+    settleRafRef.current = requestAnimationFrame(step);
+  };
+  useEffect(() => () => {
+    if (settleRafRef.current != null) cancelAnimationFrame(settleRafRef.current);
+  }, []);
   useEffect(() => {
     onExpandedChange?.(manuallyExpanded);
   }, [manuallyExpanded, onExpandedChange]);
   const isDraggingHandleRef = useRef(false);
   const finishDrag = (g: { dy: number }) => {
-    if (g.dy < -24) setManuallyExpanded(true);
-    else if (g.dy > 24) setManuallyExpanded(false);
+    const b = dragBoundsRef.current;
+    const from = Math.max(b.full, Math.min(b.half, dragStartTopRef.current + g.dy));
+    let expanded = b.rest === b.full && b.full !== b.half;
+    if (g.dy < -24) expanded = true;
+    else if (g.dy > 24) expanded = false;
+    setManuallyExpanded(expanded);
+    settleDragTop(from, expanded ? b.full : b.half);
     setTimeout(() => {
       isDraggingHandleRef.current = false;
     }, 50);
@@ -151,6 +181,12 @@ export default function ParticipantsModal({
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         isDraggingHandleRef.current = true;
+        if (settleRafRef.current != null) cancelAnimationFrame(settleRafRef.current);
+        dragStartTopRef.current = dragBoundsRef.current.rest;
+      },
+      onPanResponderMove: (_evt, g) => {
+        const b = dragBoundsRef.current;
+        setDragTop(Math.max(b.full, Math.min(b.half, dragStartTopRef.current + g.dy)));
       },
       onPanResponderRelease: (_evt, g) => finishDrag(g),
       onPanResponderTerminate: (_evt, g) => finishDrag(g),
