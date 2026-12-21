@@ -42,6 +42,7 @@ import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
+import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
 import { getSocket, RoomState, ChatMessage } from "../services/socket";
 import type { MediaSource, DMReply, FriendUser, Participant } from "../services/socket";
@@ -705,6 +706,21 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const [room, setRoom] = useState<RoomState>(initialRoom);
   const roomRef = useRef(room);
   roomRef.current = room;
+  // --- Hassas senkron (bkz. utils/playbackSync.ts) ---
+  // Telefon saati ile sunucu saati arasindaki fark.
+  const clockRef = useRef(new ClockOffset());
+  const serverNow = () => Date.now() + clockRef.current.offsetMs;
+  // Uzaktan gelen bir komutu (oynat/duraklat/atla) kendi oynaticimiza
+  // uyguladiktan hemen sonra oynaticinin bildirdigi durum degisikligi YENI
+  // bir komut gibi sunucuya geri gonderilmesin (yanki/ping-pong onlenir).
+  const suppressEmitUntilRef = useRef(0);
+  // Yeni yuklenen/atlanan oynaticiya toparlanmasi icin sure tanir.
+  const holdSyncUntilRef = useRef(0);
+  const nudgingRef = useRef(false);
+  const seekLeadRef = useRef(0.3);
+  const measureSeekRef = useRef(false);
+  // Oynaticinin SON bildirdigi durum (null: henuz bildirmedi).
+  const playerPlayingRef = useRef<boolean | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
@@ -1032,11 +1048,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
 
   useEffect(() => {
     function handleRoomState(state: RoomState) {
-      console.log("[LUNA-DEBUG] room:state alindi", {
-        positionSeconds: state.playback.positionSeconds,
-        isPlaying: state.playback.isPlaying,
-        updatedAtMs: state.playback.updatedAtMs,
-      });
+      if (typeof state.serverNowMs === "number") clockRef.current.add(state.serverNowMs, Date.now());
       setRoom(state);
     }
     function handleChat(msg: ChatMessage) {
@@ -1123,45 +1135,117 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     };
   }, [t]);
 
-  // Misafirler icin surukleme (drift) duzeltmesi.
+  // Hassas senkron YouTube ve dogrudan video dosyalarinda kullanilir;
+  // "external" (Netflix vb.) eski, daha gevsek duzeltmeyle calismaya devam eder.
+  const sourceType = room.playback.source?.type ?? null;
+  const preciseSync = sourceType === "youtube" || sourceType === "hls" || sourceType === "mp4";
+  // "Lider" modunda liderin oynaticisi olcudur; diger herkes (ve diger
+  // modlarda lider de) odanin ortak saatine uyar.
+  const hostIsClock = isHost && (room.playbackMode === "leader" || !preciseSync);
+
+  // Oynaticiyi odanin olmasi gereken saniyesine getirir: kucuk farkta video
+  // kesilmeden kisa sure biraz hizli/yavas oynar, buyuk farkta o saniyeye atlar.
+  const syncTickRef = useRef<() => void>(() => {});
+  syncTickRef.current = async () => {
+    const current = roomRef.current;
+    const pb = current.playback;
+    // Sureli oylama = video bitti, sirada ne olacagi bekleniyor.
+    if (!pb.source || current.buffering.anyoneBuffering || (current.poll && current.poll.deadlineMs != null)) return;
+    if (Date.now() < holdSyncUntilRef.current) return;
+    // Oynat/duraklat durumu odayla ayni degilse once onu duzelt.
+    if (playerPlayingRef.current !== null && playerPlayingRef.current !== pb.isPlaying) {
+      suppressEmitUntilRef.current = Date.now() + 1200;
+      if (pb.isPlaying) playerRef.current?.play();
+      else playerRef.current?.pause();
+    }
+    let actual: number | undefined;
+    try {
+      actual = await playerRef.current?.getCurrentTime();
+    } catch {
+      return;
+    }
+    if (actual === undefined) return;
+    const expected = expectedPosition(pb, serverNow());
+    // Videonun sonuna gelindiyse kovalamaya gerek yok.
+    if (pb.durationSeconds && expected >= pb.durationSeconds - 1) return;
+    if (measureSeekRef.current) {
+      measureSeekRef.current = false;
+      if (pb.isPlaying) seekLeadRef.current = nextSeekLead(seekLeadRef.current, actual - expected);
+    }
+    const action = decideSync({
+      actual,
+      expected,
+      isPlaying: pb.isPlaying,
+      roomRate: pb.playbackRate || 1,
+      nudging: nudgingRef.current,
+      canNudge: true,
+      seekLead: seekLeadRef.current,
+    });
+    if (action.kind === "seek") {
+      suppressEmitUntilRef.current = Date.now() + 2500;
+      holdSyncUntilRef.current = Date.now() + 2500;
+      measureSeekRef.current = true;
+      if (nudgingRef.current) {
+        nudgingRef.current = false;
+        playerRef.current?.setPlaybackRate(pb.playbackRate || 1);
+      }
+      playerRef.current?.seekTo(action.to);
+    } else if (action.kind === "rate") {
+      nudgingRef.current = action.nudging;
+      playerRef.current?.setPlaybackRate(action.rate);
+    }
+  };
+
   useEffect(() => {
-    if (isHost || !syncable) return;
+    if (!syncable || !preciseSync || hostIsClock) return;
+    const timer = setInterval(() => syncTickRef.current(), 1000);
+    return () => {
+      clearInterval(timer);
+      if (nudgingRef.current) {
+        nudgingRef.current = false;
+        playerRef.current?.setPlaybackRate(roomRef.current.playback.playbackRate || 1);
+      }
+    };
+  }, [syncable, preciseSync, hostIsClock]);
+
+  // Sunucudan yeni bir oynatma durumu gelince (biri ileri/geri sardi vb.)
+  // bir sonraki saniyeyi beklemeden hemen uygula.
+  useEffect(() => {
+    if (!syncable || !preciseSync || hostIsClock) return;
+    syncTickRef.current();
+  }, [room.playback.updatedAtMs, room.playback.positionSeconds, room.playback.isPlaying, syncable, preciseSync, hostIsClock]);
+
+  // "external" kaynaklarda misafirler icin eski surukleme (drift) duzeltmesi.
+  useEffect(() => {
+    if (isHost || !syncable || preciseSync) return;
     const timer = setInterval(async () => {
       const current = roomRef.current;
       if (!current.playback.source || !current.playback.isPlaying || current.buffering.anyoneBuffering) return;
-      const elapsed = ((Date.now() - current.playback.updatedAtMs) / 1000) * current.playback.playbackRate;
-      const expected = current.playback.positionSeconds + elapsed;
+      const expected = expectedPosition(current.playback, serverNow());
       const actual = await playerRef.current?.getCurrentTime();
       if (actual !== undefined && Math.abs(actual - expected) > DRIFT_TOLERANCE_SECONDS) {
         playerRef.current?.seekTo(expected);
       }
     }, GUEST_RESYNC_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [isHost, syncable]);
+  }, [isHost, syncable, preciseSync]);
 
-  // Host icin kalp atisi.
+  // Olcu olan liderin kalp atisi: gercek konumunu duzenli bildirir.
   useEffect(() => {
-    if (!isHost || !syncable) return;
+    if (!hostIsClock || !syncable) return;
     const timer = setInterval(async () => {
       const current = roomRef.current;
       if (!current.playback.source || !current.playback.isPlaying) return;
       let actual: number | undefined;
       try {
         actual = await playerRef.current?.getCurrentTime();
-      } catch (err) {
-        console.log("[LUNA-DEBUG] kalp atisi: getCurrentTime REDDEDILDI (zaman asimi)", String(err));
+      } catch {
         return;
       }
-      console.log("[LUNA-DEBUG] kalp atisi: getCurrentTime sonucu", actual);
-      if (actual !== undefined) {
-        console.log("[LUNA-DEBUG] kalp atisi: sunucuya emit ediliyor", { positionSeconds: actual });
-        socket.emit("playback:update", { positionSeconds: actual, isPlaying: true });
-      } else {
-        console.log("[LUNA-DEBUG] kalp atisi: olcum YOK (undefined), bu turu atliyor");
-      }
+      if (actual !== undefined) socket.emit("playback:update", { positionSeconds: actual, isPlaying: true });
     }, HOST_HEARTBEAT_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [isHost, syncable]);
+  }, [hostIsClock, syncable]);
 
   // Misafirlerde: sunucudan gelen yeni durumu yerel oynaticiya uygular.
   // "leader" modunda host bundan MUAF (kendi oynaticisi zaten otorite) -
@@ -1193,8 +1277,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       // (host dahil) tekrar yukluyoruz - ayni videoyu iki kez yuklemek
       // zararsiz/idempotent, ama kacirilan ilk yuklemeyi guvenilir sekilde
       // telafi ediyor.
-      console.log("[LUNA-DEBUG] effect: URL DEGISTI, loadVideo cagriliyor", { url, hostIsAuthoritative, positionSeconds: room.playback.positionSeconds });
-      playerRef.current?.loadVideo(url, hostIsAuthoritative ? 0 : room.playback.positionSeconds);
+      // Yeni video: yuklenip toparlanana kadar senkron duzeltmesi bekler,
+      // oynaticinin "basladim" bildirimi de sunucuya komut gibi gitmez.
+      playerPlayingRef.current = null;
+      nudgingRef.current = false;
+      holdSyncUntilRef.current = Date.now() + 2500;
+      if (!hostIsAuthoritative) suppressEmitUntilRef.current = Date.now() + 2500;
+      playerRef.current?.loadVideo(url, hostIsAuthoritative ? 0 : expectedPosition(room.playback, serverNow()));
       if (!room.playback.isPlaying) playerRef.current?.pause();
       return;
     }
@@ -1204,19 +1293,22 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // "play() interrupted by pause()" hatasiyla videoyu kalici pause'da
     // birakir (goo.gl/LdLk22) - bu yuzden SADECE host degilken/leader
     // degilken senkronluyoruz.
-    if (hostIsAuthoritative) {
-      console.log("[LUNA-DEBUG] effect: ayni url, host otoriter, HICBIR SEY yapmiyor (dogru davranis)");
-      return;
-    }
-    console.log("[LUNA-DEBUG] effect: ayni url, misafir/senkron modu - play/pause uyguluyor", { isPlaying: room.playback.isPlaying });
+    if (hostIsAuthoritative) return;
+    suppressEmitUntilRef.current = Date.now() + 1200;
     if (room.playback.isPlaying && !room.buffering.anyoneBuffering) playerRef.current?.play();
     else playerRef.current?.pause();
   }, [room.playback.source?.url, room.playback.isPlaying, room.buffering.anyoneBuffering, room.playbackMode, isHost, room.poll, syncable]);
 
   const handleHostPlayerChange = useCallback(
     (playing: boolean, currentTime: number) => {
+      playerPlayingRef.current = playing;
       if (!canControlTransport) return;
-      console.log("[LUNA-DEBUG] handleHostPlayerChange (oynaticidan geldi) -> sunucuya emit", { playing, currentTime });
+      // Uzaktan gelen komutu uygularken olusan degisiklik - yeni komut degil.
+      if (Date.now() < suppressEmitUntilRef.current) return;
+      const pb = roomRef.current.playback;
+      const precise = pb.source?.type === "youtube" || pb.source?.type === "hls" || pb.source?.type === "mp4";
+      // Oda zaten bu durumda ve bu saniyedeyse tekrar gondermeye gerek yok.
+      if (precise && pb.isPlaying === playing && Math.abs(currentTime - expectedPosition(pb, serverNow())) < 1.5) return;
       socket.emit("playback:update", { isPlaying: playing, positionSeconds: currentTime });
     },
     [canControlTransport]
@@ -1243,6 +1335,25 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       });
     },
     [isHost, room.playback.source]
+  );
+
+  // YouTube videoyu oynatamadiginda (kaldirilmis, gizli, baska sitelerde
+  // oynatilmasi kapali vb.) her video icin BIR kez sebebini soyler.
+  const playerErrorShownForRef = useRef<string | null>(null);
+  const handlePlayerError = useCallback(
+    (code: number) => {
+      const url = roomRef.current.playback.source?.url ?? null;
+      if (!url || playerErrorShownForRef.current === url) return;
+      playerErrorShownForRef.current = url;
+      const body =
+        code === 101 || code === 150 || code === 153
+          ? t("room.videoErrorEmbedBody")
+          : code === 100
+            ? t("room.videoErrorGoneBody")
+            : t("room.videoErrorGenericBody");
+      showAlert(t("room.videoErrorTitle"), body);
+    },
+    [t]
   );
 
   const lastDurationRef = useRef<number | null>(null);
@@ -1302,7 +1413,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // oda acildiginda zaten oynatimin ortasindayiz.
     if (source.url) addToBlankPlaylist(source.url);
     socket.emit("playback:update", { source, isPlaying: true, positionSeconds: 0 });
-    console.log("[LUNA-DEBUG] selectSource: DOGRUDAN loadVideo cagriliyor", { url: source.url });
     playerRef.current?.loadVideo(source.url, 0);
   }
 
@@ -1407,25 +1517,38 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // playerRef'i tetikliyor, GERCEK senkron zaten mevcut onStateChange
   // zincirinden (handleHostPlayerChange) geciyor, burada AYRICA emit
   // etmiyoruz (cift gonderim/yarisi onlenir).
-  function togglePlayPause() {
+  async function togglePlayPause() {
     if (!canControlTransport) return;
-    console.log("[LUNA-DEBUG] togglePlayPause basildi", { suankiIsPlaying: room.playback.isPlaying });
-    if (room.playback.isPlaying) playerRef.current?.pause();
-    else playerRef.current?.play();
+    const next = !room.playback.isPlaying;
+    if (next) playerRef.current?.play();
+    else playerRef.current?.pause();
+    if (!preciseSync) return;
+    // Komutu oynaticinin bildirimini beklemeden DOGRUDAN gonder - boylece
+    // oynatici gec/hic bildirmese bile oda dogru duruma gecer.
+    suppressEmitUntilRef.current = Date.now() + 1000;
+    let actual: number | undefined;
+    try {
+      actual = await playerRef.current?.getCurrentTime();
+    } catch {
+      actual = undefined;
+    }
+    socket.emit("playback:update", { isPlaying: next, positionSeconds: actual ?? expectedPosition(room.playback, serverNow()) });
   }
 
   function seekTo(seconds: number) {
-    console.log("[LUNA-DEBUG] seekTo() cagrildi", { seconds, canControlTransport });
     if (!canControlTransport) return;
     const next = Math.max(0, seconds);
-    console.log("[LUNA-DEBUG] seekTo(): playerRef.seekTo + sunucuya emit ediliyor", { next });
+    // Kendi sarmamiz: oynaticinin bildirimi ikinci bir komut olarak gitmesin,
+    // senkron duzeltmesi de oynatici toparlanana kadar beklesin.
+    suppressEmitUntilRef.current = Date.now() + 1500;
+    holdSyncUntilRef.current = Date.now() + 1500;
     playerRef.current?.seekTo(next);
     socket.emit("playback:update", { positionSeconds: next, isPlaying: room.playback.isPlaying });
   }
 
   async function skipBy(deltaSeconds: number) {
     if (!canControlTransport) return;
-    const current = (await playerRef.current?.getCurrentTime()) ?? room.playback.positionSeconds;
+    const current = (await playerRef.current?.getCurrentTime()) ?? expectedPosition(room.playback, serverNow());
     seekTo(current + deltaSeconds);
   }
 
@@ -1440,8 +1563,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         setDisplayPosition(room.playback.positionSeconds);
         return;
       }
-      const elapsed = ((Date.now() - room.playback.updatedAtMs) / 1000) * room.playback.playbackRate;
-      setDisplayPosition(room.playback.positionSeconds + elapsed);
+      setDisplayPosition(expectedPosition(room.playback, serverNow()));
     }
     tick();
     const timer = setInterval(tick, 500);
@@ -3224,6 +3346,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 onBuffering={handleBuffering}
                 onDuration={handleDuration}
                 onEnded={handleEnded}
+                onPlayerError={handlePlayerError}
                 onUrlChange={handleDrmUrlChange}
                 fullscreen={fullscreenVideo}
                 onSubtitlesAvailabilityChange={setSubtitlesAvailable}

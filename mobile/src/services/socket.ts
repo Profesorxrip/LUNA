@@ -108,6 +108,8 @@ export interface Poll {
 }
 
 export interface RoomState {
+  // Mesaj gonderilirken sunucunun saati (bkz. utils/playbackSync.ts ClockOffset).
+  serverNowMs?: number;
   code: string;
   title: string;
   isPublic: boolean;

@@ -502,6 +502,10 @@
     "locationPickerTitle": "Ort auswählen"
   },
   "room": {
+    "videoErrorTitle": "Video kann nicht abgespielt werden",
+    "videoErrorEmbedBody": "Der Inhaber dieses Videos hat die Wiedergabe außerhalb von YouTube deaktiviert. Bitte wähle ein anderes Video.",
+    "videoErrorGoneBody": "Dieses Video wurde entfernt oder ist privat. Bitte wähle ein anderes Video.",
+    "videoErrorGenericBody": "YouTube kann dieses Video gerade nicht abspielen. Versuche es gleich noch einmal oder wähle ein anderes Video.",
     "kickedTitle": "Du wurdest entfernt",
     "kickedBody": "Der Raumleiter hat dich aus dem Raum entfernt.",
     "hostOnlyPickTitle": "Nur der Leiter kann wählen",

@@ -502,6 +502,10 @@
     "locationPickerTitle": "Elegir ubicación"
   },
   "room": {
+    "videoErrorTitle": "No se puede reproducir el vídeo",
+    "videoErrorEmbedBody": "El propietario de este vídeo ha desactivado la reproducción fuera de YouTube. Elige otro vídeo.",
+    "videoErrorGoneBody": "Este vídeo se ha eliminado o es privado. Elige otro vídeo.",
+    "videoErrorGenericBody": "YouTube no puede reproducir este vídeo ahora. Inténtalo de nuevo en un momento o elige otro vídeo.",
     "kickedTitle": "Fuiste expulsado/a",
     "kickedBody": "El líder de la sala te expulsó de la sala.",
     "hostOnlyPickTitle": "Solo el líder puede elegir",

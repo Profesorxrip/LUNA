@@ -502,6 +502,10 @@
     "locationPickerTitle": "Konum Seç"
   },
   "room": {
+    "videoErrorTitle": "Video oynatılamıyor",
+    "videoErrorEmbedBody": "Bu videonun sahibi, videonun YouTube dışında oynatılmasını kapatmış. Lütfen başka bir video seç.",
+    "videoErrorGoneBody": "Bu video kaldırılmış ya da gizli. Lütfen başka bir video seç.",
+    "videoErrorGenericBody": "YouTube bu videoyu şu an oynatamıyor. Biraz sonra tekrar dene ya da başka bir video seç.",
     "kickedTitle": "Odadan atıldın",
     "kickedBody": "Oda lideri seni odadan çıkardı.",
     "hostOnlyPickTitle": "Sadece lider seçebilir",

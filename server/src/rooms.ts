@@ -1246,6 +1246,7 @@ export function setPlaybackRate(room: Room, requesterId: string, rate: number): 
 }
 
 export function roomToPublicState(room: Room) {
+  const now = Date.now();
   return {
     code: room.code,
     title: room.title,
@@ -1257,7 +1258,13 @@ export function roomToPublicState(room: Room) {
     poll: serializePoll(room),
     hostSocketId: room.hostSocketId,
     participants: Array.from(room.participants.values()),
-    playback: { ...room.playback, positionSeconds: currentPlaybackPosition(room.playback) },
+    // Konum "su an"a tasinarak gonderilir - bu yuzden zaman damgasi da "su an"
+    // olmali; eski damga kalirsa istemci gecen sureyi IKINCI kez ekleyip
+    // videoyu ileri sardirirdi.
+    playback: { ...room.playback, positionSeconds: currentPlaybackPosition(room.playback), updatedAtMs: now },
+    // Istemci kendi saatiyle sunucu saati arasindaki farki bundan hesaplar
+    // (telefon saatleri birbirinden saniyelerce farkli olabilir).
+    serverNowMs: now,
     buffering: bufferingState(room),
     hasPreviousVideo: room.videoHistory.length > 0,
     // "Sadece Oynat" modunda sıradaki videolar - kullanicinin kendi eklediginin

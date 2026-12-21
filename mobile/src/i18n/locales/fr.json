@@ -502,6 +502,10 @@
     "locationPickerTitle": "Choisir un lieu"
   },
   "room": {
+    "videoErrorTitle": "Impossible de lire la vidéo",
+    "videoErrorEmbedBody": "Le propriétaire de cette vidéo a désactivé la lecture en dehors de YouTube. Choisis une autre vidéo.",
+    "videoErrorGoneBody": "Cette vidéo a été supprimée ou est privée. Choisis une autre vidéo.",
+    "videoErrorGenericBody": "YouTube ne peut pas lire cette vidéo pour le moment. Réessaie dans un instant ou choisis une autre vidéo.",
     "kickedTitle": "Tu as été exclu(e)",
     "kickedBody": "Le responsable du salon t'a exclu(e) du salon.",
     "hostOnlyPickTitle": "Seul le responsable peut choisir",

@@ -32,6 +32,9 @@ interface Props {
   onBuffering?: (isBuffering: boolean) => void;
   onDuration?: (seconds: number) => void;
   onEnded?: () => void;
+  // YouTube videoyu oynatamadiginda (kaldirilmis, gizli, baska sitelerde
+  // oynatilmasi kapatilmis vb.) resmi hata koduyla cagrilir.
+  onError?: (code: number) => void;
   fullscreen?: boolean;
   // Bu SPESIFIK videonun GERCEKTEN altyazi track'i var mi - VideoSettingsSheet
   // "Altyazılar" satirini sadece bu true oldugunda gosterebilsin diye
@@ -67,24 +70,9 @@ function buildPlayerHtml(initialVideoId: string | null): string {
 <style>
   html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}
   #player{width:100%;height:100%;}
-  /* Asagidaki iki yama, YouTube'un resmi IFrame API'sinde KAPATILAMAYAN
-     iki ogeyi (sag-ust "kart/bilgilendirme" ikonu, sag-alt "YouTube"
-     logosu/"Izlemeye devam et" oku) GORSEL olarak orter - bunlar oynama
-     SIRASINDA da (sadece durdurulunca degil) herhangi bir anda cikabiliyor.
-     Rave dahil hicbir uygulama bunlari resmi bir parametreyle kaldiramiyor
-     (arastirdik, boyle bir API yok) - herkesin yaptigi gibi biz de ayni
-     tuzel/gorsel yama teknigini kullaniyoruz. pointer-events:none - kendi
-     dokunma/kontrol gosterme jestimizi (RoomScreen'deki video tiklama)
-     ENGELLEMESIN diye - bu yamalar sadece GORSEL, tiklanamaz. */
-  #lunaMaskTR{position:fixed;top:0;right:0;width:76px;height:76px;pointer-events:none;z-index:2147483647;
-    background:radial-gradient(circle at top right, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.9) 38%, rgba(0,0,0,0) 72%);}
-  #lunaMaskBR{position:fixed;bottom:0;right:0;width:200px;height:56px;pointer-events:none;z-index:2147483647;
-    background:linear-gradient(to left, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.9) 45%, rgba(0,0,0,0) 100%);}
 </style></head>
 <body>
   <div id="player"></div>
-  <div id="lunaMaskTR"></div>
-  <div id="lunaMaskBR"></div>
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     var player;
@@ -103,9 +91,12 @@ function buildPlayerHtml(initialVideoId: string | null): string {
         // (arastirildi) - oynama SIRASINDA da, sadece duraklatinca degil,
         // herhangi bir anda cikabiliyorlar. rel:0 - video bitince onerilen
         // videolari SADECE ayni kanaldan gosterir. Bunlari KALDIRAN resmi
-        // bir yol olmadigi icin (Rave dahil hicbir uygulama kaldiramiyor)
-        // yukaridaki #lunaMaskTR/#lunaMaskBR gorsel yamalariyla ORTUYORUZ.
-        playerVars: { playsinline: 1, controls: 0, iv_load_policy: 3, rel: 0 },
+        // bir yol yok; koseleri orten koyu golgeler kullanici istegiyle
+        // kaldirildi (video oynarken cirkin duruyordu).
+        // disablekb/fs:0 - klavye kisayollari ve YouTube'un kendi tam ekran
+        // dugmesi LUNA kontrolleriyle cakismasin. origin - sayfanin adresiyle
+        // AYNI olmali (bkz. baseUrl), YouTube gomulu oynaticiyi buna gore tanir.
+        playerVars: { playsinline: 1, controls: 0, iv_load_policy: 3, rel: 0, disablekb: 1, fs: 0, origin: 'https://luna.app' },
         events: {
           onReady: function () {
             // YT.Player olusurken ({height:'100%',width:'100%'}) kendi
@@ -156,6 +147,9 @@ function buildPlayerHtml(initialVideoId: string | null): string {
               window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'dubTracksAvailable', labels: labels }));
             } catch (e) {}
           },
+          onError: function (e) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error', code: e.data }));
+          },
           onStateChange: function (e) {
             if (e.data === YT.PlayerState.BUFFERING) {
               window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'buffering', isBuffering: true }));
@@ -179,7 +173,6 @@ function buildPlayerHtml(initialVideoId: string | null): string {
     window.addEventListener('message', handleMessage);
     function handleMessage(event) {
       var msg = JSON.parse(event.data);
-      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debugIncoming', msg: msg, hasPlayer: !!player }));
       if (!player) return;
       if (msg.type === 'play') player.playVideo();
       if (msg.type === 'pause') player.pauseVideo();
@@ -231,7 +224,7 @@ function buildPlayerHtml(initialVideoId: string | null): string {
 
 const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
   (
-    { videoId, onStateChange, onBuffering, onDuration, onEnded, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
+    { videoId, onStateChange, onBuffering, onDuration, onEnded, onError, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
     ref
   ) => {
   const webviewRef = useRef<WebView>(null);
@@ -268,23 +261,16 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
 
   useImperativeHandle(ref, () => ({
     play: () => {
-      console.log("[LUNA-DEBUG] YouTubePlayer.play() cagrildi");
       postToPlayer({ type: "play" });
     },
     pause: () => {
-      console.log("[LUNA-DEBUG] YouTubePlayer.pause() cagrildi");
       postToPlayer({ type: "pause" });
     },
     seekTo: (seconds: number) => {
-      console.log("[LUNA-DEBUG] YouTubePlayer.seekTo() cagrildi", seconds);
       postToPlayer({ type: "seekTo", seconds });
     },
     loadVideo: (id: string, startSeconds = 0) => {
-      if (id === loadedVideoIdRef.current) {
-        console.log("[LUNA-DEBUG] YouTubePlayer.loadVideo() ATLANDI (zaten yuklu)", id);
-        return;
-      }
-      console.log("[LUNA-DEBUG] YouTubePlayer.loadVideo() GERCEKTEN calisiyor", { oldId: loadedVideoIdRef.current, newId: id, startSeconds });
+      if (id === loadedVideoIdRef.current) return;
       loadedVideoIdRef.current = id;
       postToPlayer({ type: "loadVideo", videoId: id, startSeconds });
     },
@@ -324,9 +310,6 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
       onMessage={(event) => {
         try {
           const data = JSON.parse(event.nativeEvent.data);
-          if (data.type === "stateChange" || data.type === "buffering" || data.type === "debugIncoming") {
-            console.log("[LUNA-DEBUG] WebView'den mesaj geldi", data);
-          }
           if (data.type === "stateChange" && onStateChange) {
             onStateChange(data.isPlaying, data.currentTime);
           } else if (data.type === "buffering") {
@@ -341,6 +324,8 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
             if (data.seconds > 0) onDuration?.(data.seconds);
           } else if (data.type === "ended") {
             onEnded?.();
+          } else if (data.type === "error") {
+            onError?.(Number(data.code));
           } else if (data.type === "captionsAvailable") {
             onCaptionsAvailabilityChange?.(data.available);
           } else if (data.type === "dubTracksAvailable") {

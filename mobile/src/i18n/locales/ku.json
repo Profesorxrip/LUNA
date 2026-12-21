@@ -502,6 +502,10 @@
     "locationPickerTitle": "Cih hilbijêre"
   },
   "room": {
+    "videoErrorTitle": "Vîdyo nayê lêdan",
+    "videoErrorEmbedBody": "Xwediyê vê vîdyoyê lêdana wê li derveyî YouTubeê girtiye. Ji kerema xwe vîdyoyeke din hilbijêre.",
+    "videoErrorGoneBody": "Ev vîdyo hatiye rakirin an jî veşartî ye. Ji kerema xwe vîdyoyeke din hilbijêre.",
+    "videoErrorGenericBody": "YouTube niha nikare vê vîdyoyê lê bide. Piştî demekê dîsa biceribîne an vîdyoyeke din hilbijêre.",
     "kickedTitle": "Tu hatî derxistin",
     "kickedBody": "Serokê odeyê te ji odeyê derxist.",
     "hostOnlyPickTitle": "Tenê serok dikare hilbijêre",

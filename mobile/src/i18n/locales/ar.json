@@ -502,6 +502,10 @@
     "locationPickerTitle": "اختر الموقع"
   },
   "room": {
+    "videoErrorTitle": "تعذّر تشغيل الفيديو",
+    "videoErrorEmbedBody": "عطّل صاحب هذا الفيديو تشغيله خارج YouTube. يُرجى اختيار فيديو آخر.",
+    "videoErrorGoneBody": "تمت إزالة هذا الفيديو أو أنه خاص. يُرجى اختيار فيديو آخر.",
+    "videoErrorGenericBody": "لا يستطيع YouTube تشغيل هذا الفيديو الآن. حاول بعد قليل أو اختر فيديو آخر.",
     "kickedTitle": "تمت إزالتك",
     "kickedBody": "قام قائد الغرفة بإزالتك من الغرفة.",
     "hostOnlyPickTitle": "القائد فقط يمكنه الاختيار",

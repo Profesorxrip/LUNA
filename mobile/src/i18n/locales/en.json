@@ -502,6 +502,10 @@
     "locationPickerTitle": "Choose Location"
   },
   "room": {
+    "videoErrorTitle": "Video can't be played",
+    "videoErrorEmbedBody": "The owner of this video has disabled playback outside YouTube. Please pick another video.",
+    "videoErrorGoneBody": "This video has been removed or is private. Please pick another video.",
+    "videoErrorGenericBody": "YouTube can't play this video right now. Try again shortly or pick another video.",
     "kickedTitle": "You were removed",
     "kickedBody": "The room leader removed you from the room.",
     "hostOnlyPickTitle": "Only the leader can pick",
