@@ -1,5 +1,6 @@
 import React from "react";
-import { View, Image, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import GifMedia from "./GifMedia";
 import { findSticker } from "../data/stickerPacks";
 
 interface Props {
@@ -25,7 +26,7 @@ export default function GifMessageBubble({ stickerId, mediaUrl, size = 280, bord
   if (!source) return null;
   return (
     <View style={[styles.frame, { width: size, height: size, borderRadius }]}>
-      <Image source={source} style={styles.image} resizeMode="cover" />
+      <GifMedia source={source} style={styles.image} />
       <View style={styles.badge}>
         <Text style={styles.badgeText}>GIF</Text>
       </View>

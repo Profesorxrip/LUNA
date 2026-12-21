@@ -76,7 +76,7 @@ import ContactMessageBubble from "../components/ContactMessageBubble";
 import PollComposerModal from "../components/PollComposerModal";
 import EmojiKeyboardPanel, { PANEL_HEIGHT as EMOJI_PANEL_BASE_HEIGHT } from "../components/EmojiKeyboardPanel";
 import { getCustomStickers, addCustomSticker, CustomSticker } from "../utils/customStickers";
-import { getCustomGifs, addCustomGif, CustomGif } from "../utils/customGifs";
+import { getCustomGifs, addCustomGif, CustomGif, gifUploadInfo, GIF_MAX_VIDEO_SECONDS } from "../utils/customGifs";
 import { videoToGif } from "../utils/videoToGif";
 import PollMessageBubble from "../components/PollMessageBubble";
 import MusicMessageBubble from "../components/MusicMessageBubble";
@@ -1318,7 +1318,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     }
     if (galleryPickerMode === "gif") {
       setGalleryPickerMode("default");
-      if (picked[0]) uploadCustomGif(picked[0].uri);
+      if (picked[0]) addGifFromPick(picked[0].uri, picked[0].type === "video", picked[0].duration ?? 0);
       return;
     }
     const videos = picked.filter((a) => a.type === "video");
@@ -2030,14 +2030,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   // UYGULANMAZ (quality: 1, allowsEditing yok) - JPEG/PNG'nin aksine bir
   // GIF'in kare kare animasyonu sikistirma/yeniden kodlama sirasinda
   // bozulabilir, bu yuzden dosya oldugu gibi yuklenir.
-  async function uploadCustomGif(uri: string) {
+  async function uploadCustomGif(uri: string, isVideo = false) {
     if (!myUserId) return;
     setCreatingGif(true);
     try {
       const arrayBuffer = await uriToArrayBuffer(uri);
-      const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "gif";
+      const { ext, contentType } = gifUploadInfo(uri, isVideo);
       const path = `${myUserId}/${Date.now()}-gif-${randomFileToken()}.${ext}`;
-      await uploadWithProgress("chat-media", path, arrayBuffer, "image/gif", () => {});
+      await uploadWithProgress("chat-media", path, arrayBuffer, contentType, () => {});
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       const next = await addCustomGif(publicUrlData.publicUrl);
       setCustomGifs(next);
@@ -2060,9 +2060,18 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       showAlert(t("dm.permissionRequiredTitle"), t("dm.permissionRequiredBody"));
       return;
     }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images", "videos"], quality: 1 });
     if (result.canceled || !result.assets?.[0]) return;
-    uploadCustomGif(result.assets[0].uri);
+    const asset = result.assets[0];
+    addGifFromPick(asset.uri, asset.type === "video", (asset.duration ?? 0) / 1000);
+  }
+  // Videodan GIF: kisa video sessiz ve surekli donen bir klip olarak eklenir.
+  function addGifFromPick(uri: string, isVideo: boolean, durationSeconds: number) {
+    if (isVideo && durationSeconds > GIF_MAX_VIDEO_SECONDS) {
+      showAlert(t("emoji.gifTooLongTitle"), t("emoji.gifTooLongBody", { seconds: GIF_MAX_VIDEO_SECONDS }));
+      return;
+    }
+    uploadCustomGif(uri, isVideo);
   }
 
   function startReply(message: DMMessage) {

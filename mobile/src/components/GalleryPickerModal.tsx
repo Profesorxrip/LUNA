@@ -14,6 +14,8 @@ export interface GalleryPickedAsset {
   uri: string;
   type: "image" | "video";
   mimeType?: string | null;
+  // Saniye (sadece videolarda).
+  duration?: number;
 }
 
 interface Props {
@@ -163,6 +165,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
       uri: a.uri,
       type: a.mediaType === "video" ? "video" : "image",
       mimeType: a.mediaType === "video" ? "video/mp4" : "image/jpeg",
+      duration: a.mediaType === "video" ? a.duration : undefined,
     };
   }
 

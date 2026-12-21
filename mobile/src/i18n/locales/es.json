@@ -788,7 +788,10 @@
     "flags": "Banderas",
     "createSticker": "Crear\npegatina",
     "myStickers": "Mis pegatinas",
-    "addGif": "Añade tu propio GIF"
+    "addGif": "Añade tu propio GIF",
+    "gifEmpty": "Aún no tienes GIF. Elige un GIF o un vídeo corto de tu galería y aparecerá aquí.",
+    "gifTooLongTitle": "Vídeo demasiado largo",
+    "gifTooLongBody": "Para un GIF puedes elegir un vídeo de hasta {{seconds}} segundos."
   },
   "messageOptions": {
     "searchPlaceholder": "Buscar",

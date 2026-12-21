@@ -788,7 +788,10 @@
     "flags": "Flags",
     "createSticker": "Create\nsticker",
     "myStickers": "My Stickers",
-    "addGif": "Add your own GIF"
+    "addGif": "Add your own GIF",
+    "gifEmpty": "No GIFs yet. Pick a GIF or a short video from your gallery and it will show up here.",
+    "gifTooLongTitle": "Video too long",
+    "gifTooLongBody": "You can pick a video of up to {{seconds}} seconds for a GIF."
   },
   "messageOptions": {
     "searchPlaceholder": "Search",

@@ -4,13 +4,13 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import { Animated, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder, useWindowDimensions } from "react-native";
 import Spinner from "./Spinner";
 import type { ImageSourcePropType } from "react-native";
-import { Search, X, Smile, Plus } from "lucide-react-native";
+import { Search, X, Smile, Plus, Hand, PawPrint, Utensils, Plane, Volleyball, Lightbulb, Heart, Flag } from "lucide-react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { getEmojiCategories } from "../data/emojiCategories";
 import { searchEmojis } from "../data/emojiSearch";
 import { STICKER_PACKS, StickerPack } from "../data/stickerPacks";
-import { GIF_PACKS } from "../data/gifPacks";
+import GifMedia from "./GifMedia";
 import { CustomSticker } from "../utils/customStickers";
 import { CustomGif } from "../utils/customGifs";
 import AnimatedEmoji from "./AnimatedEmoji";
@@ -23,6 +23,11 @@ const ROW_HEIGHT = 44;
 export const PANEL_HEIGHT = 300;
 
 type ListItem = { type: "row"; emojis: string[] };
+
+// Emoji turleri arasinda gecis ikonlari - emojiCategories'teki 9 grubun
+// sirasiyla (yuzler, insanlar, hayvanlar, yiyecek, seyahat, etkinlik,
+// nesneler, semboller, bayraklar).
+const CATEGORY_ICONS = [Smile, Hand, PawPrint, Utensils, Plane, Volleyball, Lightbulb, Heart, Flag];
 type Tab = "emoji" | "gif" | "sticker";
 // Bundle edilmis (isCustom: false, stickerId ile gonderilir) YA DA
 // kullanicinin kendi yukledigi (isCustom: true, url/mediaUrl ile gonderilir)
@@ -233,19 +238,31 @@ export default function EmojiKeyboardPanel({
     return [...STICKER_PACKS, customPack];
   }, [customStickers, t]);
 
-  // Etiket paketlerinin aksine GIF'lerde "paket" ayrimi YOK (kullanicinin
-  // kendi GIF'leri de bundle edilmis olanlarla AYNI tek akışa karışır) -
-  // bkz. GifMasonryGrid.
-  const allGifItems: GifItem[] = useMemo(() => {
-    const bundled: GifItem[] = GIF_PACKS.flatMap((p) =>
-      p.stickers.map((s) => ({ id: s.id, source: s.source, width: s.width ?? 160, height: s.height ?? 120, isCustom: false }))
-    );
-    const custom: GifItem[] = customGifs.map((c) => ({ id: c.id, source: { uri: c.url }, width: 160, height: 120, isCustom: true, url: c.url }));
-    return [...bundled, ...custom];
-  }, [customGifs]);
+  // GIF sekmesinde SADECE kullanicinin kendi ekledigi GIF'ler listelenir
+  // (hazir paket gosterilmez). Eski mesajlardaki hazir GIF'ler yine
+  // gorunsun diye ../data/gifPacks.ts duruyor (bkz. GifMessageBubble).
+  const allGifItems: GifItem[] = useMemo(
+    () => customGifs.map((c) => ({ id: c.id, source: { uri: c.url }, width: 160, height: 120, isCustom: true, url: c.url })),
+    [customGifs]
+  );
 
+  // Listede su an hangi emoji turu gorunuyor (ikonu parlak gosterilir).
+  const [activeCategory, setActiveCategory] = useState(0);
+  const jumpingUntilRef = useRef(0);
   function jumpToCategory(categoryIndex: number) {
+    setActiveCategory(categoryIndex);
+    // Kaydirma animasyonu surerken aradaki turler tek tek yanip sonmesin.
+    jumpingUntilRef.current = Date.now() + 600;
     emojiListRef.current?.scrollToIndex({ index: emojiLayout.sectionStartIndex[categoryIndex], animated: true });
+  }
+  function handleEmojiScroll(y: number) {
+    if (Date.now() < jumpingUntilRef.current) return;
+    const starts = emojiLayout.sectionStartIndex;
+    let current = 0;
+    for (let k = 0; k < starts.length; k++) {
+      if ((emojiLayout.layouts[starts[k]]?.offset ?? Infinity) <= y + ROW_HEIGHT / 2) current = k;
+    }
+    setActiveCategory((prev) => (prev === current ? prev : current));
   }
 
   return (
@@ -308,18 +325,24 @@ export default function EmojiKeyboardPanel({
           </View>
 
           {!searching && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.tabsRow}
-              contentContainerStyle={styles.tabsRowContent}
-            >
-              {emojiCategories.map((cat, i) => (
-                <TouchableOpacity key={cat.key} style={styles.tabButton} onPress={() => jumpToCategory(i)}>
-                  <Text style={styles.tabIcon}>{cat.icon}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            <View style={styles.categoryRow}>
+              {emojiCategories.map((cat, i) => {
+                const CategoryIcon = CATEGORY_ICONS[i] ?? Smile;
+                const active = i === activeCategory;
+                return (
+                  <TouchableOpacity
+                    key={cat.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={cat.label}
+                    style={[styles.categoryButton, active && styles.categoryButtonActive]}
+                    onPress={() => jumpToCategory(i)}
+                    hitSlop={4}
+                  >
+                    <CategoryIcon size={21} color={active ? "#FFFFFF" : "rgba(255,255,255,0.45)"} strokeWidth={2} />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           )}
 
           {searching ? (
@@ -351,6 +374,8 @@ export default function EmojiKeyboardPanel({
               )}
               initialNumToRender={24}
               windowSize={8}
+              onScroll={(e) => handleEmojiScroll(e.nativeEvent.contentOffset.y)}
+              scrollEventThrottle={64}
               contentContainerStyle={styles.listContent}
             />
           )}
@@ -464,6 +489,7 @@ function GifMasonryGrid({
           </>
         )}
       </TouchableOpacity>
+      {items.length === 0 && <Text style={styles.gifEmptyText}>{t("emoji.gifEmpty")}</Text>}
       <View style={styles.gifColumns}>
         {columns.map((col, ci) => (
           <View key={ci} style={styles.gifColumn}>
@@ -481,7 +507,7 @@ function GifMasonryGrid({
                   onSend(item.isCustom ? "gif-custom" : item.id, item.isCustom ? item.url ?? null : null)
                 }
               >
-                <Image source={item.source} style={styles.gifTileImage} resizeMode="cover" />
+                <GifMedia source={item.source} style={styles.gifTileImage} />
               </TouchableOpacity>
             ))}
           </View>
@@ -567,6 +593,10 @@ const styles = StyleSheet.create({
   emojiCellWrap: { width: 40, height: 40, borderRadius: 10, justifyContent: "center", alignItems: "center" },
   noResults: { color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: "500", textAlign: "center", marginTop: 30 },
   tabsRow: { flexGrow: 0 },
+  // Emoji turu ikonlari: 9 ikon satira esit yayilir (kaydirma yok).
+  categoryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", height: 44, paddingHorizontal: 12 },
+  categoryButton: { width: 34, height: 34, borderRadius: 10, justifyContent: "center", alignItems: "center" },
+  categoryButtonActive: { backgroundColor: "rgba(255,255,255,0.10)" },
   // ScrollView'in KENDI "style" prop'una verilen yukseklik web'de etkisiz
   // kaliyordu (paket ikonlari - 40px - kategori ikonlarindan - 34px - daha
   // uzun oldugu icin ScrollView'in kendiliginden hesapladigi yukseklik
@@ -625,6 +655,7 @@ const styles = StyleSheet.create({
   // olarak farkli: her hucre kendi GERCEK en-boy oraniyla (bkz. gifPacks.ts
   // width/height) gosterilir.
   gifWrap: { flex: 1 },
+  gifEmptyText: { color: "rgba(255,255,255,0.5)", fontSize: 13, lineHeight: 19, textAlign: "center", paddingHorizontal: 28, paddingTop: 18 },
   gifScrollContent: { paddingHorizontal: 3, paddingTop: 8, paddingBottom: 16, gap: 10 },
   gifAddButton: {
     flexDirection: "row",

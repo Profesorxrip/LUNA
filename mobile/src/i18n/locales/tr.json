@@ -788,7 +788,10 @@
     "flags": "Bayraklar",
     "createSticker": "Çıkartma\noluştur",
     "myStickers": "Benim Çıkartmalarım",
-    "addGif": "Kendi GIF'ini ekle"
+    "addGif": "Kendi GIF'ini ekle",
+    "gifEmpty": "Henüz GIF'in yok. Galerinden bir GIF ya da kısa bir video seç, burada görünsün.",
+    "gifTooLongTitle": "Video çok uzun",
+    "gifTooLongBody": "GIF için en fazla {{seconds}} saniyelik bir video seçebilirsin."
   },
   "messageOptions": {
     "searchPlaceholder": "Ara",

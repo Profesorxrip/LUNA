@@ -788,7 +788,10 @@
     "flags": "الأعلام",
     "createSticker": "إنشاء\nملصق",
     "myStickers": "ملصقاتي",
-    "addGif": "أضف GIF الخاص بك"
+    "addGif": "أضف GIF الخاص بك",
+    "gifEmpty": "لا توجد صور GIF بعد. اختر GIF أو فيديو قصيراً من معرضك وسيظهر هنا.",
+    "gifTooLongTitle": "الفيديو طويل جداً",
+    "gifTooLongBody": "يمكنك اختيار فيديو لا يتجاوز {{seconds}} ثانية لصنع GIF."
   },
   "messageOptions": {
     "searchPlaceholder": "بحث",

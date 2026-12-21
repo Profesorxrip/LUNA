@@ -788,7 +788,10 @@
     "flags": "Drapeaux",
     "createSticker": "Créer un\nautocollant",
     "myStickers": "Mes autocollants",
-    "addGif": "Ajoute ton propre GIF"
+    "addGif": "Ajoute ton propre GIF",
+    "gifEmpty": "Pas encore de GIF. Choisis un GIF ou une courte vidéo dans ta galerie et il apparaîtra ici.",
+    "gifTooLongTitle": "Vidéo trop longue",
+    "gifTooLongBody": "Pour un GIF, tu peux choisir une vidéo de {{seconds}} secondes maximum."
   },
   "messageOptions": {
     "searchPlaceholder": "Rechercher",

@@ -788,7 +788,10 @@
     "flags": "Флаги",
     "createSticker": "Создать\nстикер",
     "myStickers": "Мои стикеры",
-    "addGif": "Добавить свой GIF"
+    "addGif": "Добавить свой GIF",
+    "gifEmpty": "GIF пока нет. Выбери GIF или короткое видео из галереи, и оно появится здесь.",
+    "gifTooLongTitle": "Видео слишком длинное",
+    "gifTooLongBody": "Для GIF можно выбрать видео не длиннее {{seconds}} сек."
   },
   "messageOptions": {
     "searchPlaceholder": "Поиск",

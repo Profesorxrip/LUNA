@@ -788,7 +788,10 @@
     "flags": "Ala",
     "createSticker": "Çapik\ndirust bike",
     "myStickers": "Çapikên Min",
-    "addGif": "GIFê xwe yê taybet lê zêde bike"
+    "addGif": "GIFê xwe yê taybet lê zêde bike",
+    "gifEmpty": "Hê GIFa te tune ye. Ji galeriya xwe GIFek an vîdyoyeke kurt hilbijêre, ew ê li vir xuya bibe.",
+    "gifTooLongTitle": "Vîdyo pir dirêj e",
+    "gifTooLongBody": "Ji bo GIFê tu dikarî vîdyoyeke herî zêde {{seconds}} çirkeyî hilbijêrî."
   },
   "messageOptions": {
     "searchPlaceholder": "Lêgerîn",

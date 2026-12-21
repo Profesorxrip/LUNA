@@ -788,7 +788,10 @@
     "flags": "Bayraqlar",
     "createSticker": "Nalıqça\nyarat",
     "myStickers": "Mənim Nalıqçalarım",
-    "addGif": "Öz GIF-ini əlavə et"
+    "addGif": "Öz GIF-ini əlavə et",
+    "gifEmpty": "Hələ GIF-in yoxdur. Qalereyadan bir GIF və ya qısa video seç, burada görünsün.",
+    "gifTooLongTitle": "Video çox uzundur",
+    "gifTooLongBody": "GIF üçün ən çox {{seconds}} saniyəlik video seçə bilərsən."
   },
   "messageOptions": {
     "searchPlaceholder": "Axtar",
