@@ -24,8 +24,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
 import Svg, { Path } from "react-native-svg";
-import { MaterialCommunityIcons, MaterialIcons, Ionicons, SimpleLineIcons } from "@expo/vector-icons";
-import { LockClosedIcon, MicrophoneIcon } from "react-native-heroicons/outline";
+import { MaterialCommunityIcons, MaterialIcons, Ionicons, SimpleLineIcons, FontAwesome6 } from "@expo/vector-icons";
+import { LockClosedIcon } from "react-native-heroicons/outline";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -713,6 +713,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const [messages, setMessages] = useState<DMMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState("");
+  // Mesaj kutusu yazdikca buyur (oda ekraniyla AYNI): 10 satira kadar, sonrasi kutunun icinde kaydirilir.
+  const [chatTextHeight, setChatTextHeight] = useState(CHAT_LINE_HEIGHT);
+  const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / CHAT_LINE_HEIGHT))) * CHAT_LINE_HEIGHT + CHAT_INPUT_PAD * 2 - CHAT_CLIP_INSET * 2;
+  const chatHasText = input.length > 0;
   const [replyingTo, setReplyingTo] = useState<DMReply | null>(null);
   const [seenUpTo, setSeenUpTo] = useState(0);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -2796,7 +2800,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
-                {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <Send size={20} color="#141210" />}
+                {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <View style={{ transform: [{ translateX: -1 }] }}><FontAwesome6 name="paper-plane" solid size={23} color="#141210" /></View>}
               </TouchableOpacity>
             </View>
           </View>
@@ -2881,7 +2885,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                       </TouchableOpacity>
                     </View>
                   )}
-                  <View style={styles.inputIconsRow}>
+                  <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal]}>
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.emoji")}
                       onPress={() => {
                         Keyboard.dismiss();
@@ -2889,11 +2893,27 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                         setEmojiPanelVisible((v) => !v);
                       }}
                       hitSlop={6}
+                      style={styles.inputPillIconSlot}
                     >
-                      <Laugh size={25} color="#9CA3AF" />
+                      <Laugh size={25} color="#9CA3AF" strokeWidth={1.6 + (0.3 * 24) / 25} />
                     </TouchableOpacity>
+                    <View style={styles.chatInputWrap}>
+                    {/* Yuksekligi olcmek icin yazinin gorunmez kopyasi. */}
+                    <Text style={styles.chatInputMirror} pointerEvents="none" onLayout={(e) => setChatTextHeight(e.nativeEvent.layout.height)}>
+                      {input + "\u200b"}
+                    </Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { height: chatInputHeight }]}
+                      multiline
+                      scrollEnabled
+                      // Tarayicida Enter gonderir, Shift+Enter alt satira gecer.
+                      onKeyPress={(e) => {
+                        const ev = e.nativeEvent as unknown as { key: string; shiftKey?: boolean };
+                        if (Platform.OS === "web" && ev.key === "Enter" && !ev.shiftKey) {
+                          (e as unknown as { preventDefault?: () => void }).preventDefault?.();
+                          sendMessage();
+                        }
+                      }}
                       value={input}
                       onChangeText={(v) => {
                         setInput(v);
@@ -2907,7 +2927,8 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                         setEmojiPanelVisible(false);
                       }}
                     />
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    </View>
+                    <View style={styles.inputPillIconsRow}>
                       <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.attach")}
                         onPress={() => {
                           Keyboard.dismiss();
@@ -2915,12 +2936,16 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                           setAttachSheetVisible((v) => !v);
                         }}
                         hitSlop={6}
+                        // Yazi yazilinca kamera kalkar, atac kameranin yerine gecer.
+                        style={{ transform: [{ translateX: chatHasText ? -8 : -10 }] }}
                       >
-                        <View style={{ transform: [{ rotate: "-45deg" }] }}><Paperclip size={23} color="#9CA3AF" strokeWidth={1.7} /></View>
+                        <View style={{ transform: [{ rotate: "-45deg" }] }}><Paperclip size={23} color="#9CA3AF" strokeWidth={1.6 + (0.3 * 24) / 23} /></View>
                       </TouchableOpacity>
-                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5 }}>
-                        <SimpleLineIcons name="camera" size={25} color="#9CA3AF" />
-                      </TouchableOpacity>
+                      {!chatHasText && (
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }, { translateY: 1 }] }}>
+                          <SimpleLineIcons name="camera" size={28.5} color="#9CA3AF" />
+                        </TouchableOpacity>
+                      )}
                     </View>
                   </View>
                 </>
@@ -2928,11 +2953,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             </View>
             {!voiceRecording && input.trim() ? (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendMessage} hitSlop={8}>
-                <Send size={20} color="#141210" />
+                <View style={{ transform: [{ translateX: -1 }] }}><FontAwesome6 name="paper-plane" solid size={23} color="#141210" /></View>
               </TouchableOpacity>
             ) : (
               <View style={styles.inputRoundBtn} {...micPan.panHandlers}>
-                <MicrophoneIcon size={22.5} color="#141210" strokeWidth={2} />
+                {/* Oda ekranindaki mikrofon (ses cubuklari) ikonuyla AYNI sekil. */}
+                <Svg width={25} height={25} viewBox="0 0 24 24">
+                  <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke="#141210" strokeWidth={(2.5 * 24) / 25} fill="none" />
+                </Svg>
               </View>
             )}
           </>
@@ -3266,6 +3294,11 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     </KeyboardAvoidingView>
   );
 }
+
+const CHAT_LINE_HEIGHT = 20;
+const CHAT_INPUT_PAD = 14;
+const CHAT_CLIP_INSET = 8;
+const CHAT_MAX_LINES = 10;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BG },
@@ -3666,9 +3699,10 @@ const styles = StyleSheet.create({
   replyBarClose: { paddingHorizontal: 12, justifyContent: "flex-start", paddingTop: 12 },
   inputBar: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
+    // Mesaj kutusu buyudugunde gonder/mikrofon dugmesi altta kalir.
+    alignItems: "flex-end",
+    gap: 8,
+    paddingHorizontal: 10,
     paddingTop: 10,
     paddingBottom: 15,
   },
@@ -3730,7 +3764,14 @@ const styles = StyleSheet.create({
   // Cevap yokken pill sabit 48 yukseklikte (tek satir ikon sirasi) - oda
   // ekranindaki (RoomScreen.tsx inputPill) mesaj kutusuyla AYNI yukseklik.
   // Alt bosluk inputBar.paddingBottom'da, ona dokunulmadi.
-  inputPillNormal: { height: 48 },
+  inputPillNormal: { minHeight: 48 },
+  // Cevap/duzenleme yokken ikonlar oda ekranindaki mesaj kutusuyla AYNI
+  // yerde dursun: kenar boslugu sadece kutunun kendisinden gelir.
+  inputIconsRowNormal: { paddingLeft: 0, paddingRight: 0, marginLeft: 0 },
+  inputPillIconSlot: { height: 48, justifyContent: "center" },
+  inputPillIconsRow: { flexDirection: "row", alignItems: "center", height: 48 },
+  chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET },
+  chatInputMirror: { position: "absolute", left: 0, right: 0, top: CHAT_CLIP_INSET, opacity: 0, paddingLeft: 3, paddingRight: 10, fontSize: 14, lineHeight: CHAT_LINE_HEIGHT },
   recordingPill: { flexDirection: "row", alignItems: "center", gap: 10 },
   recordingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D4F" },
   recordingTime: { color: TEXT, fontSize: 15, fontWeight: "600" },
@@ -3767,9 +3808,9 @@ const styles = StyleSheet.create({
     // atac ve kamera pill'in disina (mikrofon dugmesinin ustune) tasiyordu.
     flex: 1,
     minWidth: 0,
-    height: 48,
+    minHeight: 48,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     gap: 10,
     paddingLeft: 14,
     paddingRight: 10,
@@ -3780,12 +3821,15 @@ const styles = StyleSheet.create({
   // Web onizlemesindeki varsayilan odak cercevesini (beyaz kare) kapatiyor -
   // gercek Android/iOS'ta zaten yok, sadece tarayici davranisi.
   input: {
-    flex: 1,
-    minWidth: 0,
     color: TEXT,
     fontSize: 14,
-    paddingTop: 7,
-    paddingBottom: 6,
+    lineHeight: CHAT_LINE_HEIGHT,
+    paddingLeft: 3,
+    paddingRight: 10,
+    paddingTop: CHAT_INPUT_PAD - CHAT_CLIP_INSET,
+    paddingBottom: CHAT_INPUT_PAD - CHAT_CLIP_INSET,
+    textAlignVertical: "top",
+    transform: [{ translateY: 5 / 3 }],
     outlineWidth: 0,
     outlineStyle: "none",
   } as any,
