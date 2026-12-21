@@ -267,7 +267,10 @@ export default function EmojiKeyboardPanel({
 
   return (
     <Animated.View style={[styles.panel, { height: fullHeight, transform: [{ translateY: offsetAnim }] }]}>
-    <View style={[styles.panelContent, { height: fullHeight }]}>
+    {/* Panel hep en buyuk boyda durup asagi kaydirildigi icin ekran disinda
+        kalan alt kisim kadar bosluk birakilir - boylece yarim acikken de
+        listelerin SONUNA kadar kaydirilabilir. */}
+    <View style={[styles.panelContent, { height: fullHeight, paddingBottom: Math.max(0, fullHeight - panelHeight) }]}>
       <View style={styles.dragHandleWrap} {...panResponder.panHandlers}>
         <View style={styles.dragHandle} />
       </View>
