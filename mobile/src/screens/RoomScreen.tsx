@@ -22,6 +22,7 @@ import {
   Platform,
   Image,
   Animated,
+  Easing,
   PanResponder,
   useWindowDimensions,
   Modal,
@@ -700,39 +701,79 @@ type LoadedStore = { value: number; subs: Set<(v: number) => void> };
 
 /** NowPlayingBar + canli pozisyon. Pozisyon (yarim saniyede bir) ve yuklenen
  * oran SADECE bu kucuk bileseni yeniden cizer, oda ekraninin tamamini degil. */
-// YouTube tam ekraninda yeni mesaj: videonun ALT KENARINDA, alttan kayarak
-// gelir, birkac saniye durur, solarak gider. Kullanici istegi: video
-// KUCULMEZ, yazi videonun ustunden gecer.
+// YouTube tam ekraninda yeni mesaj: videonun EN ALTINDA, sagdan girip sola
+// dogru kayarak gecen yazi (haber bandi gibi). Video KUCULMEZ (kullanici
+// istegi). Art arda gelen mesajlar ust uste binmesin diye sira ile girer.
 const FULLSCREEN_CHAT_STRIP_H = 34;
-function FullscreenChatStrip({ message, fallbackName, photoLabel }: { message: ChatMessage | null; fallbackName: string; photoLabel: string }) {
-  const [shown, setShown] = useState<ChatMessage | null>(message);
-  const anim = useRef(new Animated.Value(message ? 1 : 0)).current;
-  useEffect(() => {
-    if (message) {
-      setShown(message);
-      anim.setValue(0);
-      Animated.timing(anim, { toValue: 1, duration: isReduceMotion() ? 0 : 260, useNativeDriver: true }).start();
-    } else {
-      Animated.timing(anim, { toValue: 2, duration: isReduceMotion() ? 0 : 220, useNativeDriver: true }).start(({ finished }) => {
-        if (finished) setShown(null);
-      });
-    }
-  }, [message, anim]);
+const FULLSCREEN_TICKER_SPEED = 90; // px / saniye
+const FULLSCREEN_TICKER_GAP = 48; // iki mesaj arasi bosluk (px)
+function FullscreenTickerItem({
+  msg, containerW, fallbackName, photoLabel, reserveStart, onDone,
+}: {
+  msg: ChatMessage; containerW: number; fallbackName: string; photoLabel: string;
+  reserveStart: (textWidth: number) => number; onDone: () => void;
+}) {
+  const x = useRef(new Animated.Value(containerW)).current;
+  const startedRef = useRef(false);
   return (
-    <View style={styles.fullscreenChatStrip} pointerEvents="none">
-      {shown && (
-        <Animated.View
-          style={{
-            opacity: anim.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }),
-            transform: [{ translateY: anim.interpolate({ inputRange: [0, 1, 2], outputRange: [FULLSCREEN_CHAT_STRIP_H, 0, 0] }) }],
-          }}
-        >
-          <Text style={[styles.fullscreenChatStripText, styles.fullscreenChatStripPill]} numberOfLines={1}>
-            <Text style={styles.fullscreenCaptionName}>{shown.from || fallbackName}: </Text>
-            {shown.mediaUrl ? photoLabel : shown.text}
-          </Text>
-        </Animated.View>
-      )}
+    <Animated.View style={[styles.fullscreenTickerItem, { transform: [{ translateX: x }] }]}>
+      <Text
+        style={[styles.fullscreenChatStripText, styles.fullscreenChatStripPill]}
+        numberOfLines={1}
+        onLayout={(e) => {
+          if (startedRef.current) return;
+          startedRef.current = true;
+          const w = e.nativeEvent.layout.width;
+          Animated.timing(x, {
+            toValue: -w,
+            duration: ((containerW + w) / FULLSCREEN_TICKER_SPEED) * 1000,
+            delay: reserveStart(w),
+            easing: Easing.linear,
+            useNativeDriver: true,
+          }).start(({ finished }) => {
+            if (finished) onDone();
+          });
+        }}
+      >
+        <Text style={styles.fullscreenCaptionName}>{msg.from || fallbackName}: </Text>
+        {msg.mediaUrl ? photoLabel : msg.text}
+      </Text>
+    </Animated.View>
+  );
+}
+
+function FullscreenChatStrip({ message, fallbackName, photoLabel }: { message: ChatMessage | null; fallbackName: string; photoLabel: string }) {
+  const [items, setItems] = useState<{ key: number; msg: ChatMessage }[]>([]);
+  const [containerW, setContainerW] = useState(0);
+  const keyRef = useRef(0);
+  // Bir sonraki mesajin girebilecegi en erken an (ms).
+  const nextFreeAtRef = useRef(0);
+  useEffect(() => {
+    if (!message) return;
+    keyRef.current += 1;
+    const key = keyRef.current;
+    setItems((prev) => [...prev.slice(-5), { key, msg: message }]);
+  }, [message]);
+  const reserveStart = useCallback((w: number) => {
+    const now = Date.now();
+    const start = Math.max(now, nextFreeAtRef.current);
+    nextFreeAtRef.current = start + ((w + FULLSCREEN_TICKER_GAP) / FULLSCREEN_TICKER_SPEED) * 1000;
+    return start - now;
+  }, []);
+  return (
+    <View style={styles.fullscreenChatStrip} pointerEvents="none" onLayout={(e) => setContainerW(e.nativeEvent.layout.width)}>
+      {containerW > 0 &&
+        items.map((it) => (
+          <FullscreenTickerItem
+            key={it.key}
+            msg={it.msg}
+            containerW={containerW}
+            fallbackName={fallbackName}
+            photoLabel={photoLabel}
+            reserveStart={reserveStart}
+            onDone={() => setItems((prev) => prev.filter((p) => p.key !== it.key))}
+          />
+        ))}
     </View>
   );
 }
@@ -4620,7 +4661,9 @@ const styles = StyleSheet.create({
   },
   // NowPlayingBar gorunurken altyazi onunla cakismasin diye yukari alinir.
   fullscreenCaptionBarRaised: { bottom: 78 },
-  fullscreenChatStrip: { position: "absolute", left: 0, right: 0, bottom: 6, height: FULLSCREEN_CHAT_STRIP_H, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 64 },
+  fullscreenChatStrip: { position: "absolute", left: 0, right: 0, bottom: 2, height: FULLSCREEN_CHAT_STRIP_H, overflow: "hidden" },
+  // Genis tutulur ki uzun mesaj satir kirmadan/kesilmeden tek satir olcsun.
+  fullscreenTickerItem: { position: "absolute", left: 0, top: 0, bottom: 0, width: 6000, flexDirection: "row", alignItems: "center" },
   fullscreenChatStripPill: { backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
   fullscreenChatStripText: { color: "#FFFFFF", fontSize: 14, lineHeight: 20 },
   fullscreenCaptionText: { color: "#FFFFFF", fontSize: 13, lineHeight: 18 },
