@@ -3676,7 +3676,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 disabled={!canSkip}
                 activeOpacity={0.7}
               >
-                <SkipForwardIcon size={23} color="#0B1B33" filled={room.playbackMode !== "leader" && !!room.nextVideoVoteCount} />
+                <SkipForwardIcon size={23} color="#0B1B33" strokeWidth={(2.5 * 24) / 23} filled={room.playbackMode !== "leader" && !!room.nextVideoVoteCount} />
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.fullscreen")}
                 style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
