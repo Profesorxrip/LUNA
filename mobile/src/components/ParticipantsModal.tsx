@@ -217,7 +217,7 @@ export default function ParticipantsModal({
         >
           {/* Hap şeklinde sürükleme tutamacı - Ayarlar kutusuyla AYNI
               (bkz. RoomSettingsSheet.tsx dragHandle). */}
-          <View style={styles.dragHandleArea} {...dragPanResponder.panHandlers}>
+          <View style={styles.dragHandleArea} hitSlop={{ bottom: 12 }} {...dragPanResponder.panHandlers}>
             <View style={styles.dragHandle} />
           </View>
           <View style={styles.content}>

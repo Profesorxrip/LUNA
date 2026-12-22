@@ -433,7 +433,7 @@ export default function RoomSettingsSheet({
           {/* Hap şeklinde sürükleme tutamacı - yukarı çekince tam ekrana
               genişler, aşağı itince yarım ekrana döner (bkz. yukarıdaki
               manuallyExpanded/dragPanResponder). */}
-          <View style={styles.dragHandleArea} {...dragPanResponder.panHandlers}>
+          <View style={styles.dragHandleArea} hitSlop={{ bottom: 14 }} {...dragPanResponder.panHandlers}>
             <View style={styles.dragHandle} />
           </View>
           <ScrollView showsVerticalScrollIndicator={false} onLayout={(e) => setBodyAvail(e.nativeEvent.layout.height)}>

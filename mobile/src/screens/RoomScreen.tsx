@@ -1861,6 +1861,27 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     })
   ).current;
 
+  // Video gizliyken ust barin hemen altinda duran tutamac: dokununca ya da
+  // asagi cekince video geri acilir (cekerken video parmagi takip eder).
+  const showVideoPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_evt, g) => {
+        const h = videoNaturalHeightRef.current;
+        if (!h) return;
+        videoCollapseAnim.setValue(Math.max(0, Math.min(1, g.dy / h)));
+      },
+      onPanResponderRelease: (_evt, g) => {
+        const h = videoNaturalHeightRef.current || 1;
+        const tapped = Math.abs(g.dy) < 6 && Math.abs(g.dx) < 6;
+        finishVideoDrag(!(tapped || g.dy > h * 0.2 || g.vy > 0.5));
+      },
+      onPanResponderTerminate: () => finishVideoDrag(true),
+    })
+  ).current;
+
   function changePlaybackRate(rate: number) {
     if (!isHost) return;
     socket.emit("playback:setRate", { rate }, () => {});
@@ -3569,6 +3590,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             </View>
           </Animated.View>
 
+          {videoHidden && !fullscreenVideo && !!room.playback.source && (
+            <View style={styles.showVideoHandleWrap} {...showVideoPanResponder.panHandlers}>
+              <View style={styles.showVideoHandle} />
+            </View>
+          )}
 
           {/* YouTube: LUNA dugmeleri videonun USTUNDE degil ALTINDA durur;
               videoya dokunus dogrudan YouTube'a gider (Watch2Gether gibi). */}
@@ -4485,6 +4511,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "transparent" },
   mediaAnimatedFullscreen: { flex: 1 },
   mediaSection: { position: "relative" },
+  showVideoHandleWrap: { height: 26, alignItems: "center", justifyContent: "center" },
+  showVideoHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.45)" },
   // Tam ekran yatay modda bu View (video + kontroller) flex:1 ile roomBody'nin
   // (ust bar gizliyken TUM ekranin) kalan butun yuksekligini kaplar.
   mediaSectionFullscreen: { flex: 1 },

@@ -271,7 +271,7 @@ export default function EmojiKeyboardPanel({
         kalan alt kisim kadar bosluk birakilir - boylece yarim acikken de
         listelerin SONUNA kadar kaydirilabilir. */}
     <View style={[styles.panelContent, { height: fullHeight, paddingBottom: Math.max(0, fullHeight - panelHeight) }]}>
-      <View style={styles.dragHandleWrap} {...panResponder.panHandlers}>
+      <View style={styles.dragHandleWrap} hitSlop={{ bottom: 12 }} {...panResponder.panHandlers}>
         <View style={styles.dragHandle} />
       </View>
       <View style={styles.mainTabsRow}>
