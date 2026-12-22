@@ -46,7 +46,6 @@ import {
   endCurrentVideo,
   roomToPublicState,
   listPublicRooms,
-  findActiveRoomForUser,
   hostUserIdOf,
   setBuffering,
   expireStaleBuffering,
@@ -63,9 +62,7 @@ import {
   POLL_DURATION_MS,
   Room,
 } from "./rooms";
-// Oda ici sesli sohbet artik LiveKit KULLANMIYOR (bkz. "voice:*" olaylari
-// ve mobile/src/hooks/useVoiceChat.ts) - livekit.ts dosyasi yerinde duruyor
-// ama import edilmiyor.
+// Oda ici sesli sohbet: bkz. "voice:*" olaylari ve mobile/src/hooks/useVoiceChat.ts.
 
 // Oda kodu -> (socketId -> mikrofon acik mi). Sadece SESLI SOHBETE bagli
 // olanlar burada; ses cihazlar arasi dogrudan (WebRTC) gider, sunucu sadece
@@ -1295,24 +1292,6 @@ io.on("connection", (socket: Socket) => {
       }
     }
     ack?.({ ok: true });
-  });
-
-  // Profildeki "su an acik odasi" karti - hedef kullanici gercekten acik
-  // bir odada mi, VE o oda bu BAKAN icin Kesif'teki ile AYNI gizlilik
-  // kuralina gore gorunur mu (bkz. rooms.ts findActiveRoomForUser). Boylece
-  // "sadece arkadaslarim gorsun" diyen biri gizlilige uygun kalir.
-  socket.on("user:activeRoom", async ({ userId }: { userId: string }, ack) => {
-    if (!isNonEmptyString(userId, 200)) return ack?.({ ok: false, error: "Gecersiz kullanici." });
-    const friendIds = myUserId && myDb ? new Set((await listFriends(myDb, myUserId)).map((f) => f.userId)) : new Set<string>();
-    const room = findActiveRoomForUser(userId, {
-      userId: myUserId,
-      country: myCountry,
-      city: myCity,
-      gps: getSocketGps(socket.id),
-      friendIds,
-      hideAdultContent: myHideAdultContent,
-    });
-    ack?.({ ok: true, room });
   });
 
   socket.on("friends:list", async (_data, ack) => {
