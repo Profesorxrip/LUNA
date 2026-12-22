@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Defs, G, Path, Pattern, Rect } from "react-native-svg";
 
 /** Sohbet duvar kagidi - WhatsApp/Telegram'daki gibi, mesajlarin VE mesaj
@@ -23,9 +23,13 @@ const STROKE = "#FFFFFF";
 const OPACITY = 0.06;
 
 function ChatWallpaper({ top = 0 }: { top?: number }) {
+  // Desen HER ZAMAN pencere boyutunda cizilir, kap (overflow:hidden) kirpar.
+  // "%100" boyutlu Svg telefonda kap sonradan buyuyunce (orn. video
+  // gizlenince) yeniden cizilmiyor, alt kisim desensiz kaliyordu.
+  const win = useWindowDimensions();
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { top }]}>
-      <Svg width="100%" height="100%">
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { top, overflow: "hidden" }]}>
+      <Svg width={win.width} height={win.height}>
         <Defs>
           <Pattern
             id="lunaDoodles"
@@ -837,7 +841,7 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
             </G>
           </Pattern>
         </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#lunaDoodles)" />
+        <Rect x="0" y="0" width={win.width} height={win.height} fill="url(#lunaDoodles)" />
       </Svg>
     </View>
   );

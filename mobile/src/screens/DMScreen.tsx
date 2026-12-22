@@ -3664,9 +3664,11 @@ const styles = StyleSheet.create({
   // Duz yazida saat+tik, balonun sag-alt kosesine sabitlenir (yazinin
   // sonundaki gorunmez bosluk ona yer acar).
   metaRowInline: { position: "absolute", right: 9, bottom: 5, marginTop: 0 },
-  metaInlineSpacer: { fontSize: 11, color: "transparent" },
+  // Tam "transparent" yeni React Native surumunde ic ice Text'te yok sayilip
+  // yazi gorunur kaliyordu (saat cift gorunuyordu) - neredeyse seffaf renk.
+  metaInlineSpacer: { fontSize: 11, color: "#FFFFFF01" },
   // Italik yazinin icinde (silinen mesaj) duz kalsin - genislik saatle ayni olsun.
-  metaInlineSpacerUpright: { fontSize: 11, color: "transparent", fontStyle: "normal" },
+  metaInlineSpacerUpright: { fontSize: 11, color: "#FFFFFF01", fontStyle: "normal" },
   bubblePlainTextPad: { paddingLeft: 10, paddingRight: 9, paddingTop: 6, paddingBottom: 7 },
   metaRowRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   metaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11 },

@@ -2827,8 +2827,10 @@ const styles = StyleSheet.create({
   // kap balonun KENDISI degil, ic bosluksuz bir sarmalayici - o yuzden
   // degerler DMScreen'dekinden farkli ama gorunen sonuc ayni.
   metaRowInline: { position: "absolute", right: 0, bottom: -2, marginTop: 0 },
-  metaInlineSpacer: { fontSize: 11, color: "transparent" },
-  metaInlineSpacerUpright: { fontSize: 11, color: "transparent", fontStyle: "normal" },
+  // Tam "transparent" yeni React Native surumunde ic ice Text'te yok sayilip
+  // yazi gorunur kaliyordu (saat cift gorunuyordu) - neredeyse seffaf renk.
+  metaInlineSpacer: { fontSize: 11, color: "#FFFFFF01" },
+  metaInlineSpacerUpright: { fontSize: 11, color: "#FFFFFF01", fontStyle: "normal" },
   // Fotograf/video alti yazisinda balonun ic boslugu 3 oldugu icin ayri deger.
   metaRowInlineCaption: { position: "absolute", right: 6, bottom: 4, marginTop: 0 },
   bubblePlainTextPad: { paddingLeft: 10, paddingRight: 9, paddingTop: 6, paddingBottom: 7 },

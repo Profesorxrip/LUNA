@@ -282,6 +282,9 @@ export function RoomSettingsBody({
   );
 }
 
+// Kutu suruklenirken govde yeniden cizilmesin (sadece kutunun konumu degisir).
+const RoomSettingsBodyMemo = React.memo(RoomSettingsBody);
+
 /** Rave'deki oda ici Ayarlar ekranina benzer panel - GIZLILIK/PLAYBACK
  * satirlarina basinca 4 secenek yatay olarak acilir (sadece lider
  * degistirebilir, misafirler sadece mevcut degeri gorur). */
@@ -441,7 +444,7 @@ export default function RoomSettingsSheet({
                 setBodyNatural((prev) => (prev != null && Math.abs(prev - natural) < 2 ? prev : natural));
               }}
             >
-            <RoomSettingsBody
+            <RoomSettingsBodyMemo
               extraSpace={extraSpace}
               isHost={isHost}
               privacy={privacy}

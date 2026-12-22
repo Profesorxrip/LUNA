@@ -695,6 +695,43 @@ const NOW_PLAYING_META: Record<NonNullable<ChatMessage["nowPlayingReason"]>, { i
   autoplay: { icon: "autoplayQueue", desc: () => i18n.t("room.npAutoplay") },
 };
 
+type LoadedStore = { value: number; subs: Set<(v: number) => void> };
+
+/** NowPlayingBar + canli pozisyon. Pozisyon (yarim saniyede bir) ve yuklenen
+ * oran SADECE bu kucuk bileseni yeniden cizer, oda ekraninin tamamini degil. */
+function LiveNowPlayingBar({
+  playback,
+  getServerNow,
+  loadedStore,
+  ...rest
+}: Omit<React.ComponentProps<typeof NowPlayingBar>, "positionSeconds" | "loadedFraction"> & {
+  playback: RoomState["playback"];
+  getServerNow: () => number;
+  loadedStore?: LoadedStore;
+}) {
+  const [position, setPosition] = useState(playback.positionSeconds);
+  const [loaded, setLoaded] = useState(loadedStore?.value ?? 0);
+  const getNowRef = useRef(getServerNow);
+  getNowRef.current = getServerNow;
+  useEffect(() => {
+    const tick = () => setPosition(playback.isPlaying ? expectedPosition(playback, getNowRef.current()) : playback.positionSeconds);
+    tick();
+    if (!playback.isPlaying) return;
+    const timer = setInterval(tick, 500);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playback.positionSeconds, playback.isPlaying, playback.updatedAtMs, playback.playbackRate]);
+  useEffect(() => {
+    if (!loadedStore) return;
+    setLoaded(loadedStore.value);
+    loadedStore.subs.add(setLoaded);
+    return () => {
+      loadedStore.subs.delete(setLoaded);
+    };
+  }, [loadedStore]);
+  return <NowPlayingBar {...rest} positionSeconds={position} loadedFraction={loadedStore ? loaded : undefined} />;
+}
+
 export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onOpenParticipant }: Props) {
   const { t } = useTranslation();
   const socket = getSocket();
@@ -1000,9 +1037,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // sey konmaz, LUNA dugmeleri videonun altinda durur. Tam ekranda altta yer
   // olmadigi icin dugmeler eskisi gibi videonun ustunde acilir.
   // Videonun yuklenmis kismi (0..1) - YouTube sure cubugunda gri gosterilir.
-  const [loadedFraction, setLoadedFraction] = useState(0);
+  // State DEGIL: her degisimde koca oda ekrani yeniden cizilmesin diye kucuk
+  // bir "depo" - sadece sure cubugu (LiveNowPlayingBar) dinler.
+  const loadedStoreRef = useRef<LoadedStore>({ value: 0, subs: new Set() });
+  const setLoadedFraction = useCallback((f: number) => {
+    loadedStoreRef.current.value = f;
+    loadedStoreRef.current.subs.forEach((fn) => fn(f));
+  }, []);
   const loadedVideoKey = room.playback.source?.url;
-  useEffect(() => setLoadedFraction(0), [loadedVideoKey]);
+  useEffect(() => setLoadedFraction(0), [loadedVideoKey, setLoadedFraction]);
   const ytDocked = room.playback.source?.type === "youtube" && !fullscreenVideo;
   // NowPlayingBar.tsx'teki avatar icin - su anki video icin kalici bir "kim
   // sectiyi" bilgimiz olmadigindan (bkz. backlog), liderin kendisi kullanilir.
@@ -1566,19 +1609,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // (play/pause/seek, host kalp atisinda 5sn'de bir) gonderiyor, aradaki
   // sureyi "updatedAtMs'den bu yana gecen zaman" ile yerel olarak tahmin
   // ediyoruz (misafir surukleme duzeltmesindeki AYNI formul).
-  const [displayPosition, setDisplayPosition] = useState(room.playback.positionSeconds);
-  useEffect(() => {
-    function tick() {
-      if (!room.playback.isPlaying) {
-        setDisplayPosition(room.playback.positionSeconds);
-        return;
-      }
-      setDisplayPosition(expectedPosition(room.playback, serverNow()));
-    }
-    tick();
-    const timer = setInterval(tick, 500);
-    return () => clearInterval(timer);
-  }, [room.playback.positionSeconds, room.playback.isPlaying, room.playback.updatedAtMs, room.playback.playbackRate]);
+  // Canli pozisyon artik LiveNowPlayingBar'in ICINDE hesaplanir - burada
+  // state olarak tutulunca oda ekraninin TAMAMI yarim saniyede bir yeniden
+  // ciziliyor, suruklemeler/animasyonlar takiliyordu.
 
   // Tam ekrana girince telefon SAGA da SOLA da (hangisine cevrilirse) yatay
   // kalsin diye LANDSCAPE (tek bir yon degil) kilitliyoruz - cikinca dikeye
@@ -3499,9 +3532,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 gibi gorunmuyor. */}
             {syncable && controlsVisible && !ytDocked && (
               <View style={styles.nowPlayingBarOverlay}>
-                <NowPlayingBar
+                <LiveNowPlayingBar
+                  playback={room.playback}
+                  getServerNow={serverNow}
                   source={room.playback.source}
-                  positionSeconds={displayPosition}
                   durationSeconds={room.playback.durationSeconds ?? null}
                   canSeek={canControlTransport}
                   onSeek={seekTo}
@@ -3538,7 +3572,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
 
           {/* YouTube: LUNA dugmeleri videonun USTUNDE degil ALTINDA durur;
               videoya dokunus dogrudan YouTube'a gider (Watch2Gether gibi). */}
-          {ytDocked && !videoHidden && (
+          {/* Video gizliyken de gorunur kalir: ayarlar carkindan video geri acilir. */}
+          {ytDocked && (
             <View>
               <VideoControlsOverlay
                 docked
@@ -3559,11 +3594,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 onSettings={() => setVideoSettingsVisible(true)}
                 onFullscreen={toggleFullscreenVideo}
               />
-              <NowPlayingBar
+              <LiveNowPlayingBar
                 bare
-                loadedFraction={loadedFraction}
+                loadedStore={loadedStoreRef.current}
+                playback={room.playback}
+                getServerNow={serverNow}
                 source={room.playback.source}
-                positionSeconds={displayPosition}
                 durationSeconds={room.playback.durationSeconds ?? null}
                 canSeek={canControlTransport}
                 onSeek={seekTo}
@@ -4673,7 +4709,9 @@ const styles = StyleSheet.create({
   // saat duzeni - bkz. ChatBubbleRow'daki inlineTime).
   metaRowInline: { position: "absolute", right: 0, bottom: -2, marginTop: 0, marginRight: 0 },
   metaRowInlineCaption: { position: "absolute", right: 6, bottom: 4, marginTop: 0, marginRight: 0 },
-  metaInlineSpacer: { fontSize: 11, color: "transparent" },
+  // Tam "transparent" yeni React Native surumunde ic ice Text'te yok sayilip
+  // yazi gorunur kaliyordu (saat cift gorunuyordu) - neredeyse seffaf renk.
+  metaInlineSpacer: { fontSize: 11, color: "#FFFFFF01" },
   bubblePlainTextPad: { paddingLeft: 10, paddingRight: 9, paddingTop: 6, paddingBottom: 7 },
   bubbleContentBelowSenderNamePlain: { paddingTop: 22 },
   // left: 7 - kullanici ismin soldan 7px baslamasini istedi, bu ARTIK
