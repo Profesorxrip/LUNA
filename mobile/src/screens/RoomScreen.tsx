@@ -97,6 +97,7 @@ import ModeratorBadge from "../components/ModeratorBadge";
 import AdultBadge from "../components/AdultBadge";
 import { coverUrlForSource } from "../utils/media";
 import Icon, { IconName } from "../components/Icon";
+import { SkipForwardIcon } from "../components/SkipIcons";
 import { showAlert } from "../components/CustomAlert";
 import { shareNearbyLocation } from "../utils/nearbyLocation";
 import { isHideLocationEnabled } from "../utils/locationSettings";
@@ -3627,43 +3628,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           {/* YouTube: LUNA dugmeleri videonun USTUNDE degil ALTINDA durur;
               videoya dokunus dogrudan YouTube'a gider (Watch2Gether gibi). */}
           {/* Video gizliyken de gorunur kalir: ayarlar carkindan video geri acilir. */}
-          {ytDocked && (
-            <View>
-              <VideoControlsOverlay
-                docked
-                isPlaying={room.playback.isPlaying}
-                canControlTransport={canControlTransport}
-                liked={Boolean(likedEventId)}
-                onToggleLike={toggleLike}
-                likeCount={room.likeCount}
-                onPlayPause={togglePlayPause}
-                onSkip={skipBy}
-                canSkip={canSkip}
-                hasPreviousVideo={room.hasPreviousVideo}
-                onSkipPrevious={goToPreviousVideo}
-                onSkipNext={skipToNext}
-                showVoteBadges={room.playbackMode !== "leader"}
-                nextVoteCount={room.nextVideoVoteCount}
-                previousVoteCount={room.previousVideoVoteCount}
-                onSettings={() => setVideoSettingsVisible(true)}
-                onFullscreen={toggleFullscreenVideo}
-              />
-              <LiveNowPlayingBar
-                bare
-                loadedStore={loadedStoreRef.current}
-                playback={room.playback}
-                getServerNow={serverNow}
-                source={room.playback.source}
-                durationSeconds={room.playback.durationSeconds ?? null}
-                canSeek={canControlTransport}
-                onSeek={seekTo}
-                isFullscreen={fullscreenVideo}
-                onToggleFullscreen={toggleFullscreenVideo}
-                hostName={hostParticipant?.name || t("room.hostFallback")}
-                hostAvatarUrl={hostParticipant?.avatarUrl}
-              />
-            </View>
-          )}
+          {/* YouTube'da videonun ALTINDA LUNA dugmesi/cubugu YOK (kullanici
+              istegi): oynat/sar/ilerleme YouTube'un kendi cubugunda; begen,
+              sonraki video ve tam ekran "+" hizli menusunde (bkz. asagi). */}
 
           {/* Videonun altindaki oylama kutusu kaldirildi (kullanici istegi);
               kalan sure ust cubukta logonun yerindeki saatte gorunur. */}
@@ -3683,7 +3650,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       <Animated.View
         style={[
           styles.voiceSquare,
-          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + (isHost || isModerator ? 4 : 3) * 42 + 4] }) },
+          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + ((isHost || isModerator ? 4 : 3) + (ytDocked ? 3 : 0)) * 42 + 4] }) },
         ]}
       >
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
@@ -3692,6 +3659,33 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           </Animated.View>
         </TouchableOpacity>
         <Animated.View style={{ opacity: quickMenuAnim }} pointerEvents={quickMenuOpen ? "auto" : "none"}>
+          {/* YouTube videosu acikken: begen, sonraki video, tam ekran. */}
+          {ytDocked && (
+            <>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.like")}
+                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+                onPress={toggleLike}
+                activeOpacity={0.7}
+              >
+                <Icon name={likedEventId ? "heart" : "heartOutline"} size={23} color={likedEventId ? "#E34848" : "#0B1B33"} />
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.nextVideo")}
+                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow, !canSkip && { opacity: 0.35 }]}
+                onPress={skipToNext}
+                disabled={!canSkip}
+                activeOpacity={0.7}
+              >
+                <SkipForwardIcon size={23} color="#0B1B33" filled={room.playbackMode !== "leader" && !!room.nextVideoVoteCount} />
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.fullscreen")}
+                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+                onPress={toggleFullscreenVideo}
+                activeOpacity={0.7}
+              >
+                <Icon name="expand" size={21} color="#0B1B33" />
+              </TouchableOpacity>
+            </>
+          )}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.microphone")}
             style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
             onPress={handleMicPress}
