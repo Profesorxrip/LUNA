@@ -71,6 +71,9 @@ interface Props {
    * platformdaysak) genel YouTube ana sayfasindan basliyoruz. Kullanici
    * yine de "‹ Geri" ile normal platform listesine donebilir. */
   relatedVideosFor?: string | null;
+  /** Verilirse ekran dogrudan uygulama ici YouTube'da BU adresle acilir
+   * (orn. oynaticidaki kanal baglantisina / YouTube logosuna dokunulunca). */
+  youtubeStartUrl?: string | null;
   /** true ise Modal sarmalayicisi hic kullanilmaz, ic icerik dogrudan
    * (tam ekran bir TAB olarak, orn. "Oluştur" sekmesinde) render edilir -
    * RoomScreen.tsx'teki mevcut Modal kullanimini ETKILEMEZ (orada hic
@@ -345,6 +348,7 @@ export default function MediaPickerSheet({
   onClose,
   onSelect,
   relatedVideosFor,
+  youtubeStartUrl,
   playlistTabOverride,
   onPlaylistTabChange,
   openOnPlaylist,
@@ -536,6 +540,14 @@ export default function MediaPickerSheet({
       detectedVideoRef.current = relatedVideosFor;
     }
   }, [visible, relatedVideosFor]);
+
+  useEffect(() => {
+    if (visible && youtubeStartUrl) {
+      setMode("youtube");
+      // Acilis adresi bir video sayfasiysa o video "secim" sayilmasin.
+      detectedVideoRef.current = youtubeStartUrl.match(/[?&]v=([a-zA-Z0-9_-]{11})/)?.[1] ?? null;
+    }
+  }, [visible, youtubeStartUrl]);
 
   useEffect(() => {
     if (!visible) return;
@@ -1315,7 +1327,11 @@ export default function MediaPickerSheet({
           <View style={styles.youtubeContainer}>
             <WebView
               source={{
-                uri: relatedVideosFor ? `https://www.youtube.com/watch?v=${relatedVideosFor}` : "https://www.youtube.com",
+                uri: youtubeStartUrl
+                  ? youtubeStartUrl
+                  : relatedVideosFor
+                    ? `https://www.youtube.com/watch?v=${relatedVideosFor}`
+                    : "https://www.youtube.com",
               }}
               userAgent={ANDROID_CHROME_USER_AGENT}
               injectedJavaScriptBeforeContentLoaded={YOUTUBE_DARK_THEME_JS}

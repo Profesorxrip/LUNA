@@ -62,6 +62,7 @@ interface Props {
   onPlayerError?: (code: number) => void;
   onPlayerRateChange?: (rate: number) => void;
   onPickOtherVideo?: (videoId: string) => void;
+  onOpenYouTubeUrl?: (url: string) => void;
   // SADECE "external" (DRM) kaynaklarda gelir - host, uygulama ICI
   // WebView'de Netflix/Disney+ vb. icinde BASKA bir basliga gecince
   // (bkz. DrmWebViewPlayer.tsx) - RoomScreen bunu yeni "source.url" olarak
@@ -96,6 +97,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
       onPlayerError,
       onPlayerRateChange,
       onPickOtherVideo,
+      onOpenYouTubeUrl,
       onUrlChange,
       fullscreen,
       onSubtitlesAvailabilityChange,
@@ -181,6 +183,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
         onError={onPlayerError}
         onRateChange={onPlayerRateChange}
         onPickOtherVideo={onPickOtherVideo}
+        onOpenYouTubeUrl={onOpenYouTubeUrl}
         fullscreen={fullscreen}
         onCaptionsAvailabilityChange={onSubtitlesAvailabilityChange}
         onDubTracksChange={onDubTracksChange}

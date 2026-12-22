@@ -1998,6 +1998,36 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // YouTube oynaticisinin icindeki onerilerden bir videoya dokunuldu:
   // YouTube uygulamasina gitmek yerine, platform seciminden secilmis gibi
   // islenir (moda gore oy/oneri ya da dogrudan oynatma - bkz. selectSource).
+  // Oynaticidaki YouTube logosu / video adi / kanal baglantisi: YouTube
+  // uygulamasina gitmek yerine uygulama ICI YouTube (platform secme ekrani).
+  //  - kanal baglantisi  -> o kanalin sayfasi
+  //  - video adi         -> oynayan video yeniden onerilir/oylanir
+  //  - YouTube logosu    -> YouTube ana sayfasi
+  // Video adi ile logo ayni videoya gider; YouTube video adinin adresine
+  // "time_continue" ekliyor, ayrim buna gore.
+  const [pickerYouTubeUrl, setPickerYouTubeUrl] = useState<string | null>(null);
+  // Ekran hangi yoldan kapanirsa kapansin bir sonraki acilis normal baslasin.
+  useEffect(() => {
+    if (!pickerVisible) setPickerYouTubeUrl(null);
+  }, [pickerVisible]);
+  function handleOpenYouTubeUrl(url: string) {
+    const isChannel = /youtube\.com\/(channel\/|c\/|user\/|@)/.test(url);
+    const isTitle = !isChannel && /[?&]time_continue=/.test(url);
+    if (isTitle) {
+      const src = room.playback.source;
+      // Oy/oneri mekanizmasi olan durumlarda oynayan video yeniden onerilir.
+      // Lider kendi videosunu "secerse" video bastan baslardi - o durumda bir sey yapilmaz.
+      if (src && !(room.playbackMode === "leader" && isHost)) {
+        selectSource(src);
+        if (!fullscreenVideo) setPollPanelOpen(true);
+      }
+      return;
+    }
+    if (fullscreenVideo) toggleFullscreenVideo();
+    setPickerYouTubeUrl(isChannel ? url.split("?")[0] : "https://www.youtube.com");
+    setPickerVisible(true);
+  }
+
   const pickingOtherRef = useRef<string | null>(null);
   async function handlePickOtherYouTubeVideo(videoId: string) {
     if (pickingOtherRef.current === videoId) return;
@@ -3674,6 +3704,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 onPlayerError={handlePlayerError}
                 onPlayerRateChange={handlePlayerRateChange}
                 onPickOtherVideo={handlePickOtherYouTubeVideo}
+                onOpenYouTubeUrl={handleOpenYouTubeUrl}
                 onUrlChange={handleDrmUrlChange}
                 fullscreen={fullscreenVideo}
                 onSubtitlesAvailabilityChange={setSubtitlesAvailable}
@@ -4391,9 +4422,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
 
       <MediaPickerSheet
         visible={pickerVisible}
-        onClose={() => setPickerVisible(false)}
+        onClose={() => {
+          setPickerVisible(false);
+          setPickerYouTubeUrl(null);
+        }}
         onSelect={selectSource}
         relatedVideosFor={pollRelatedVideoId}
+        youtubeStartUrl={pickerYouTubeUrl}
         playlistTabOverride={quickPlaylistTab}
         onPlaylistTabChange={changeQuickPlaylistTab}
         openOnPlaylist={pickerOnPlaylist}

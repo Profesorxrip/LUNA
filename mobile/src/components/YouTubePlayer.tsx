@@ -43,6 +43,9 @@ interface Props {
   // dokunuldu. Verilirse YouTube uygulamasi ACILMAZ; oda bu videoyu oneri/oy
   // olarak isler.
   onPickOtherVideo?: (videoId: string) => void;
+  // Oynaticidaki YouTube logosu / video adi / kanal baglantisina dokunuldu.
+  // Verilirse YouTube uygulamasi ACILMAZ; adres buraya iletilir.
+  onOpenYouTubeUrl?: (url: string) => void;
   fullscreen?: boolean;
   // Bu SPESIFIK videonun GERCEKTEN altyazi track'i var mi - VideoSettingsSheet
   // "Altyazılar" satirini sadece bu true oldugunda gosterebilsin diye
@@ -248,7 +251,7 @@ function buildPlayerHtml(initialVideoId: string | null): string {
 
 const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
   (
-    { videoId, onStateChange, onBuffering, onDuration, onLoadedFraction, onEnded, onError, onRateChange, onPickOtherVideo, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
+    { videoId, onStateChange, onBuffering, onDuration, onLoadedFraction, onEnded, onError, onRateChange, onPickOtherVideo, onOpenYouTubeUrl, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
     ref
   ) => {
   const webviewRef = useRef<WebView>(null);
@@ -257,6 +260,8 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
   currentVideoIdRef.current = videoId;
   const onPickOtherVideoRef = useRef(onPickOtherVideo);
   onPickOtherVideoRef.current = onPickOtherVideo;
+  const onOpenYouTubeUrlRef = useRef(onOpenYouTubeUrl);
+  onOpenYouTubeUrlRef.current = onOpenYouTubeUrl;
   // Sadece ILK videoId'yi HTML'e gomuyoruz (bkz. buildPlayerHtml yorumu) -
   // sonraki video degisiklikleri DrmWebViewPlayer.tsx'teki currentUri ile
   // AYNI mantikla, WebView'i yeniden mount etmeden postMessage/loadVideo
@@ -345,6 +350,10 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
         const picked = (req.url.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || req.url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/) || req.url.match(/\/shorts\/([a-zA-Z0-9_-]{11})/))?.[1];
         if (picked && picked !== currentVideoIdRef.current && onPickOtherVideoRef.current) {
           onPickOtherVideoRef.current(picked);
+          return false;
+        }
+        if (onOpenYouTubeUrlRef.current) {
+          onOpenYouTubeUrlRef.current(req.url);
           return false;
         }
         Linking.openURL(req.url).catch(() => {});
