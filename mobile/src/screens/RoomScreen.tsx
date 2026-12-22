@@ -40,7 +40,7 @@ import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users } from "lucide-react-native";
+import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
@@ -3667,7 +3667,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 onPress={toggleLike}
                 activeOpacity={0.7}
               >
-                <Icon name={likedEventId ? "heart" : "heartOutline"} size={23} color={likedEventId ? "#E34848" : "#0B1B33"} />
+                {/* Cizgi kalinligi ucak ikonuyla ayni: ekranda 2.5 px. */}
+                <Heart size={23} color={likedEventId ? "#E34848" : "#0B1B33"} fill={likedEventId ? "#E34848" : "none"} strokeWidth={(2.5 * 24) / 23} />
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.nextVideo")}
                 style={[styles.voiceSquareItem, styles.voiceSquareItemBelow, !canSkip && { opacity: 0.35 }]}
@@ -3682,7 +3683,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 onPress={toggleFullscreenVideo}
                 activeOpacity={0.7}
               >
-                <Icon name="expand" size={21} color="#0B1B33" />
+                <Maximize size={21} color="#0B1B33" strokeWidth={(2.5 * 24) / 21} />
               </TouchableOpacity>
             </>
           )}
