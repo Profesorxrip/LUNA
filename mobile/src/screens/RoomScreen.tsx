@@ -3654,14 +3654,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         ]}
       >
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
-          {/* Kapaliyken "+" (25 px). Acilinca donerek carpiya donusur; carpi
-              capraz durdugu icin ayni boyutta KUCUK gorunuyordu - acikken
-              daha buyuk cizilen (ekranda ~15 px, cizgisi 2.9 px) ikinciye
-              gecilir. */}
-          <Animated.View style={{ opacity: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
-            <Plus size={25} color="#0B1B33" strokeWidth={2.8} />
-          </Animated.View>
-          <Animated.View pointerEvents="none" style={{ position: "absolute", opacity: quickMenuAnim, transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
+          {/* "+" ve acilinca dondugu carpi AYNI ikon, ayni boyut (kullanici istegi). */}
+          <Animated.View style={{ transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
             <Plus size={36} color="#0B1B33" strokeWidth={(2.9 * 24) / 36} />
           </Animated.View>
         </TouchableOpacity>
