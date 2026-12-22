@@ -247,7 +247,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
 
         <View style={styles.mapWrap}>
           {mapReady && (
-            <WebView
+            <WebView<{}>
               ref={webviewRef}
               source={{ html: buildMapHtml(DEFAULT_CENTER) }}
               style={styles.webview}

@@ -1,3 +1,4 @@
+import type { ViewInstance } from "react-native";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
@@ -120,7 +121,7 @@ export default function SendMediaSheet({
   // olcuyoruz - "contain" modunda kapsayicinin tam ortasi HER ZAMAN
   // gorunur resmin bir parcasidir, oran ne olursa olsun.
   const [areaSize, setAreaSize] = useState({ width: 0, height: 0 });
-  const viewShotRef = useRef<View>(null);
+  const viewShotRef = useRef<ViewInstance>(null);
   const prevIndexRef = useRef(0);
 
   // Kullanici: "Kırpma işi çıkarmalı, insanlar eliyle ayarlayabilmeli" -
@@ -140,7 +141,7 @@ export default function SendMediaSheet({
   // izlemek icin durum + olculmus (pageX/Y) konumu.
   const [draggingSticker, setDraggingSticker] = useState(false);
   const [overTrash, setOverTrash] = useState(false);
-  const trashRef = useRef<View>(null);
+  const trashRef = useRef<ViewInstance>(null);
   const trashBox = useRef({ x: 0, y: 0, width: 0, height: 0 });
 
   const pan = useRef(new Animated.ValueXY()).current;

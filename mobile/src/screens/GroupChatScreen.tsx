@@ -2133,7 +2133,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           const id = pendingScrollMessageId.current;
           if (id) setTimeout(() => scrollToMessage(id), 100);
         }}
-        ListEmptyComponent={loading ? <LoadingView /> : null}
+        ListEmptyComponent={loading ? <LoadingView /> : undefined}
         ListHeaderComponent={
           // DMScreen.tsx ile AYNI: not sohbetin en basinda, daha eski sayfa
           // varken yerine yukleme isareti.
@@ -2159,7 +2159,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               avatarName={memberById.get(typingUserIds[0])?.name || typingUsers[typingUserIds[0]] || "?"}
               avatarUrl={memberById.get(typingUserIds[0])?.avatarUrl}
             />
-          ) : null
+          ) : undefined
         }
         renderItem={({ item, index }) => {
           const isMine = item.fromUserId === myUserId;

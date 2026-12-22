@@ -839,10 +839,10 @@ export default function FriendsScreen({
                   <Text style={styles.rowName}>{t("friends.createGroup")}</Text>
                 </View>
               </TouchableOpacity>
-            ) : null
+            ) : undefined
           }
-          ListEmptyComponent={loading ? <LoadingView /> : globalTerm.length >= 2 ? null : <Text style={styles.emptyText}>{t("friends.noFriendsYet")}</Text>}
-          ListFooterComponent={renderGlobalResults(visibleFriends.map((f) => f.userId))}
+          ListEmptyComponent={loading ? <LoadingView /> : globalTerm.length >= 2 ? undefined : <Text style={styles.emptyText}>{t("friends.noFriendsYet")}</Text>}
+          ListFooterComponent={renderGlobalResults(visibleFriends.map((f) => f.userId)) ?? undefined}
           renderItem={({ item }) => {
             const isSelected = selected.has(item.userId);
             return (
@@ -885,9 +885,9 @@ export default function FriendsScreen({
           keyExtractor={(f) => f.userId}
           contentContainerStyle={[styles.listContent, headerSendButton && { paddingBottom: insets.bottom }]}
           ListEmptyComponent={
-            loading ? <LoadingView /> : globalTerm.length >= 2 ? null : <Text style={styles.emptyText}>{t("friends.noRecentRoommates")}</Text>
+            loading ? <LoadingView /> : globalTerm.length >= 2 ? undefined : <Text style={styles.emptyText}>{t("friends.noRecentRoommates")}</Text>
           }
-          ListFooterComponent={renderGlobalResults(visibleRecentRoommates.map((f) => f.userId))}
+          ListFooterComponent={renderGlobalResults(visibleRecentRoommates.map((f) => f.userId)) ?? undefined}
           renderItem={({ item }) => {
             const isSelected = selected.has(item.userId);
             return (
@@ -949,8 +949,8 @@ export default function FriendsScreen({
           data={visibleIncoming}
           keyExtractor={(f) => f.userId}
           contentContainerStyle={[styles.listContent, headerSendButton && { paddingBottom: insets.bottom }]}
-          ListEmptyComponent={loading ? <LoadingView /> : globalTerm.length >= 2 ? null : <Text style={styles.emptyText}>{t("friends.noPendingRequests")}</Text>}
-          ListFooterComponent={renderGlobalResults(visibleIncoming.map((f) => f.userId))}
+          ListEmptyComponent={loading ? <LoadingView /> : globalTerm.length >= 2 ? undefined : <Text style={styles.emptyText}>{t("friends.noPendingRequests")}</Text>}
+          ListFooterComponent={renderGlobalResults(visibleIncoming.map((f) => f.userId)) ?? undefined}
           renderItem={({ item }) => {
             const isSelected = selected.has(item.userId);
             return (

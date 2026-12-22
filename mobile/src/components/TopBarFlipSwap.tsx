@@ -1,3 +1,4 @@
+import type { ViewInstance } from "react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
 
@@ -42,7 +43,7 @@ export default function TopBarFlipSwap({ swapKey, children }: Props) {
 
   // Web'de icerik yarim piksele denk gelirse geri sayimdaki donen yapraklarla
   // sabit yarilar arasinda kayma gorunuyor - icerigi tam piksele oturt.
-  const wrapRef = useRef<View>(null);
+  const wrapRef = useRef<ViewInstance>(null);
   const snapRef = useRef({ x: 0, y: 0 });
   const [snap, setSnap] = useState({ x: 0, y: 0 });
   const measure = () => {

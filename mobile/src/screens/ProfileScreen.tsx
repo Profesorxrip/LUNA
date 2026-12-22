@@ -1,3 +1,4 @@
+import type { ViewInstance } from "react-native";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Modal, Dimensions } from "react-native";
@@ -118,7 +119,7 @@ export default function ProfileScreen({
   const [fontsLoaded] = useFonts({ BebasNeue_400Regular, Inter_700Bold, Rubik_700Bold });
   const [languageSheetVisible, setLanguageSheetVisible] = useState(false);
   const [languageAnchor, setLanguageAnchor] = useState<{ top: number; right: number } | null>(null);
-  const languageRowRef = useRef<View>(null);
+  const languageRowRef = useRef<ViewInstance>(null);
 
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [name, setName] = useState("Kullanici");

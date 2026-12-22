@@ -3777,7 +3777,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         // icerigine dahil oluyor - artik HER ZAMAN son mesajin hemen
         // altinda (scrollToEnd de footer'i da kapsiyor).
         ListFooterComponent={
-          Object.keys(typingUsers).length > 0 ? <TypingBubble names={Object.values(typingUsers)} /> : null
+          Object.keys(typingUsers).length > 0 ? <TypingBubble names={Object.values(typingUsers)} /> : undefined
         }
       />
 

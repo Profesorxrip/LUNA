@@ -327,7 +327,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
 
     return (
       <View style={[styles.container, fullscreen && styles.containerFullscreen]}>
-        <WebView
+        <WebView<{}>
           ref={webviewRef}
           source={source}
           injectedJavaScriptBeforeContentLoaded={INJECTED_JS}

@@ -1,3 +1,4 @@
+import type { ViewInstance } from "react-native";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
@@ -106,7 +107,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
   const [colorPaletteInitialHex, setColorPaletteInitialHex] = useState("#FF0000");
   const [draggingSticker, setDraggingSticker] = useState(false);
   const [overTrash, setOverTrash] = useState(false);
-  const trashRef = useRef<View>(null);
+  const trashRef = useRef<ViewInstance>(null);
   const trashBox = useRef({ x: 0, y: 0, width: 0, height: 0 });
 
   const player = useVideoPlayer(uri || "", (p) => {

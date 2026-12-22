@@ -74,7 +74,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#0d1828"
         }
-      ]
+      ],
+      "expo-asset",
+      "expo-status-bar"
     ]
   }
 }

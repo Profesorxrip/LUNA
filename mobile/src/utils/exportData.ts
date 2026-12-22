@@ -39,7 +39,7 @@ export async function exportMyData(): Promise<ExportResult> {
     const file = new File(Paths.cache, fileName);
     if (file.exists) file.delete();
     file.create();
-    file.write(json);
+    await file.write(json);
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri, { mimeType: "application/json", UTI: "public.json" });
     }

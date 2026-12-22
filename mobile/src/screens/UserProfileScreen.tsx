@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from "react-native";
 import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -369,7 +370,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   // durur, ScrollView icerigi onun ONUNDE kayar.
   const [scrollY, setScrollY] = useState(0);
   const scrollYRef = useRef(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
   const windowHeight = useWindowDimensions().height;
   // Kullanici: "asagi kaydirinca yukarida pp/isim ve 4 sekmenin oldugu bir

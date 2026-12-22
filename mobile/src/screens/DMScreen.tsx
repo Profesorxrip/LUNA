@@ -2617,7 +2617,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             </View>
           )
         }
-        ListFooterComponent={peerTyping ? <ChatTypingBubble /> : null}
+        ListFooterComponent={peerTyping ? <ChatTypingBubble /> : undefined}
         renderItem={({ item: displayItem, index }) => {
           // Tarih basligi: bu satir bir onceki satirdan FARKLI bir gundeyse
           // (ya da yuklu ilk satirsa) ustune "Bugün / Dün / 12 Aralık" kutusu

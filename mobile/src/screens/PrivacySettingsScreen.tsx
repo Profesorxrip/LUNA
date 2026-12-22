@@ -1,3 +1,4 @@
+import type { ViewInstance } from "react-native";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
@@ -52,7 +53,7 @@ export default function PrivacySettingsScreen({ onBack, onOpenBlocked, onOpenPri
   // dil menusuyle AYNI "satirin altina yapisan" popover.
   const [menuField, setMenuField] = useState<RestrictionField | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<{ top: number; right: number } | null>(null);
-  const rowRefs = useRef<Partial<Record<RestrictionField, View | null>>>({});
+  const rowRefs = useRef<Partial<Record<RestrictionField, ViewInstance | null>>>({});
 
   const OPTIONS: { key: Restriction; label: string }[] = [
     { key: "everyone", label: t("profile.inviteEveryone") },

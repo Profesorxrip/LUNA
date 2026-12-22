@@ -1388,7 +1388,7 @@ export default function MediaPickerSheet({
           // GERCEKTEN bir <video> etiketi belirince (oynat tusuna basinca)
           // o an durulan sayfa otomatik secilir.
           <View style={styles.browserWebviewWrap}>
-            <WebView
+            <WebView<{}>
               ref={webViewRef}
               source={{ uri: webCurrentUrl! }}
               style={styles.webview}
