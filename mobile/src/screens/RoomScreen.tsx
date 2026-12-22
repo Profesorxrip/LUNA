@@ -3665,7 +3665,31 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           </Animated.View>
         </TouchableOpacity>
         <Animated.View style={{ opacity: quickMenuAnim }} pointerEvents={quickMenuOpen ? "auto" : "none"}>
-          {/* YouTube videosu acikken: begen, sonraki video, tam ekran. */}
+          {/* Sira (kullanici istegi): tam ekran, playlist, begen, sonraki video,
+              ses, davet, at. Tam ekran/begen/sonraki yalnizca YouTube videosu acikken. */}
+          {ytDocked && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.fullscreen")}
+                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+                onPress={toggleFullscreenVideo}
+                activeOpacity={0.7}
+              >
+                <Maximize size={21} color="#0B1B33" strokeWidth={(2.5 * 24) / 21} />
+              </TouchableOpacity>
+          )}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.playlist")}
+            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+            onPress={cycleQuickPlaylistTab}
+            onLongPress={openQuickPlaylist}
+            activeOpacity={0.7}
+          >
+            {quickPlaylistTab === "music" ? (
+              <Music size={22} color="#0B1B33" strokeWidth={2.7} />
+            ) : quickPlaylistTab === "seriesFilm" ? (
+              <Clapperboard size={22} color="#0B1B33" strokeWidth={2.7} />
+            ) : (
+              <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
+            )}
+          </TouchableOpacity>
           {ytDocked && (
             <>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.like")}
@@ -3683,13 +3707,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 activeOpacity={0.7}
               >
                 <SkipForwardIcon size={23} color="#0B1B33" strokeWidth={(2.5 * 24) / 23} filled={room.playbackMode !== "leader" && !!room.nextVideoVoteCount} />
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.fullscreen")}
-                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-                onPress={toggleFullscreenVideo}
-                activeOpacity={0.7}
-              >
-                <Maximize size={21} color="#0B1B33" strokeWidth={(2.5 * 24) / 21} />
               </TouchableOpacity>
             </>
           )}
@@ -3711,20 +3728,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke={voice.connected && !voice.muted ? QUICK_MIC_LIVE_COLOR : "#0B1B33"} strokeWidth={(2.5 * 24) / 25} fill="none" />
               </Svg>
             </View>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.playlist")}
-            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-            onPress={cycleQuickPlaylistTab}
-            onLongPress={openQuickPlaylist}
-            activeOpacity={0.7}
-          >
-            {quickPlaylistTab === "music" ? (
-              <Music size={22} color="#0B1B33" strokeWidth={2.7} />
-            ) : quickPlaylistTab === "seriesFilm" ? (
-              <Clapperboard size={22} color="#0B1B33" strokeWidth={2.7} />
-            ) : (
-              <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
-            )}
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.inviteAll")}
             style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
