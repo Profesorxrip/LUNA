@@ -3467,7 +3467,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               {/* Video yuklenirken (odada biri tamponlanirken) videonun
                   ORTASINDA LUNA spinner'i - YouTube'un ustundeki kapak
                   resminin de ustunde gorunur. */}
-              {room.playback.source && room.buffering.anyoneBuffering && !adultBlurActive && !videoHidden && (
+              {/* YouTube'da GOSTERILMEZ: YouTube kendi yukleniyor isaretini
+                  gosteriyor, ustune ikincisi binmesin. */}
+              {room.playback.source && room.playback.source.type !== "youtube" && room.buffering.anyoneBuffering && !adultBlurActive && !videoHidden && (
                 <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]} pointerEvents="none">
                   {/* Acik renkli video karelerinin ustunde de secilsin diye
                       arkasinda yari saydam koyu bir yuvarlak. */}
