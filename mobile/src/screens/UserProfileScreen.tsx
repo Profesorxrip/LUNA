@@ -44,7 +44,6 @@ import { supabase } from "../services/supabase";
 import { getSocket, PublicRoomSummary, HistoryItem, MediaSource, SourceType, RoomState } from "../services/socket";
 import Icon from "../components/Icon";
 import { showAlert } from "../components/CustomAlert";
-import RoomCard from "../components/RoomCard";
 import PhotoViewerModal from "../components/PhotoViewerModal";
 import LocationPickerModal, { type PickedLocation } from "../components/LocationPickerModal";
 import PollComposerModal from "../components/PollComposerModal";
@@ -340,7 +339,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [likedHistory, setLikedHistory] = useState<HistoryItem[]>([]);
   const [historyTab, setHistoryTab] = useState<"best" | "history" | "liked">("history");
-  const [activeRoom, setActiveRoom] = useState<PublicRoomSummary | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [profileCache, setProfileCache] = useState<Record<string, { name: string; handle: string; avatarUrl: string; isPremium?: boolean }>>({});
   const [composerVisible, setComposerVisible] = useState(false);
@@ -610,18 +608,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     });
     socket.emit("user:likedHistory", { userId: effectiveUserId }, (res: any) => {
       if (res?.ok) setLikedHistory(res.history);
-    });
-  }, [effectiveUserId]);
-
-  // "Su an acik odasi" karti - Kesif'teki ile AYNI gizlilik kuraliyla
-  // sunucu tarafinda hesaplanir (bkz. rooms.ts findActiveRoomForUser) -
-  // bu yuzden burada ekstra bir gizlilik kontrolu YAPMIYORUZ, sunucu zaten
-  // bu BAKAN (viewer) icin gorunmuyorsa room: null donuyor.
-  useEffect(() => {
-    if (!effectiveUserId) return;
-    const socket = getSocket();
-    socket.emit("user:activeRoom", { userId: effectiveUserId }, (res: any) => {
-      if (res?.ok) setActiveRoom(res.room);
     });
   }, [effectiveUserId]);
 
@@ -2240,19 +2226,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           )
         )}
 
-        {activeRoom && (
-          <>
-            <View style={styles.fullDivider} />
-            <Text style={styles.sectionHeader}>{t("userProfile.sectionActiveRoom")}</Text>
-            <View style={styles.fullDivider} />
-            <RoomCard
-              room={activeRoom}
-              onPress={() => onOpenRoomPreview?.(activeRoom)}
-              style={styles.activeRoomCard}
-            />
-          </>
-        )}
-
         </View>
         </View>
       </ScrollView>
@@ -3309,7 +3282,6 @@ const styles = StyleSheet.create({
   stickyName: { color: TEXT, fontSize: 14, lineHeight: 18, fontWeight: "800", letterSpacing: 0.3 },
   stickyTabsRow: { height: STICKY_TABS_ROW, flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
   stickyTabTouch: { flex: 1, alignItems: "center", justifyContent: "center", height: STICKY_TABS_ROW },
-  activeRoomCard: { margin: 0, marginTop: 14, marginBottom: 24 },
   sectionHeaderActions: { flexDirection: "row", alignItems: "center", gap: 14 },
   // "height" SABIT verilmezse bu yatay ScrollView, DIKEY ScrollView'in
   // (sayfanin kendisi) icine ic ice girince native'de SIFIRA YAKIN
