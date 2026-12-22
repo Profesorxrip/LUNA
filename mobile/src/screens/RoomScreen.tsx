@@ -700,10 +700,9 @@ type LoadedStore = { value: number; subs: Set<(v: number) => void> };
 
 /** NowPlayingBar + canli pozisyon. Pozisyon (yarim saniyede bir) ve yuklenen
  * oran SADECE bu kucuk bileseni yeniden cizer, oda ekraninin tamamini degil. */
-// YouTube tam ekraninda videonun ALTINDAKI ince serit: yeni mesaj alttan
-// kayarak gelir, birkac saniye durur, solarak gider. Oynaticinin USTUNE
-// binmez (YouTube kurali) - serit icin video biraz kisa cizilir
-// (bkz. FULLSCREEN_CHAT_STRIP_H).
+// YouTube tam ekraninda yeni mesaj: videonun ALT KENARINDA, alttan kayarak
+// gelir, birkac saniye durur, solarak gider. Kullanici istegi: video
+// KUCULMEZ, yazi videonun ustunden gecer.
 const FULLSCREEN_CHAT_STRIP_H = 34;
 function FullscreenChatStrip({ message, fallbackName, photoLabel }: { message: ChatMessage | null; fallbackName: string; photoLabel: string }) {
   const [shown, setShown] = useState<ChatMessage | null>(message);
@@ -728,7 +727,7 @@ function FullscreenChatStrip({ message, fallbackName, photoLabel }: { message: C
             transform: [{ translateY: anim.interpolate({ inputRange: [0, 1, 2], outputRange: [FULLSCREEN_CHAT_STRIP_H, 0, 0] }) }],
           }}
         >
-          <Text style={styles.fullscreenChatStripText} numberOfLines={1}>
+          <Text style={[styles.fullscreenChatStripText, styles.fullscreenChatStripPill]} numberOfLines={1}>
             <Text style={styles.fullscreenCaptionName}>{shown.from || fallbackName}: </Text>
             {shown.mediaUrl ? photoLabel : shown.text}
           </Text>
@@ -3561,7 +3560,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 // USTUNDE degil YANINDA durur (YouTube kurali).
                 fullscreenVideo && isYtSource && {
                   alignSelf: "center" as const,
-                  width: Math.min(windowWidth - 112, Math.round(((screenHeight - FULLSCREEN_CHAT_STRIP_H) * 16) / 9)),
+                  width: Math.min(windowWidth - 112, Math.round((screenHeight * 16) / 9)),
                 },
               ]}
               onLayout={(e) => {
@@ -4621,7 +4620,8 @@ const styles = StyleSheet.create({
   },
   // NowPlayingBar gorunurken altyazi onunla cakismasin diye yukari alinir.
   fullscreenCaptionBarRaised: { bottom: 78 },
-  fullscreenChatStrip: { height: FULLSCREEN_CHAT_STRIP_H, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 64 },
+  fullscreenChatStrip: { position: "absolute", left: 0, right: 0, bottom: 6, height: FULLSCREEN_CHAT_STRIP_H, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 64 },
+  fullscreenChatStripPill: { backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
   fullscreenChatStripText: { color: "#FFFFFF", fontSize: 14, lineHeight: 20 },
   fullscreenCaptionText: { color: "#FFFFFF", fontSize: 13, lineHeight: 18 },
   fullscreenCaptionName: { fontWeight: "700", color: theme.accent },
