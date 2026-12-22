@@ -996,6 +996,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     room.playback.source?.type === "hls" ||
     room.playback.source?.type === "mp4" ||
     room.playback.source?.type === "external";
+  // YouTube, normal (tam ekran olmayan) gorunumde: oynaticinin onune hicbir
+  // sey konmaz, LUNA dugmeleri videonun altinda durur. Tam ekranda altta yer
+  // olmadigi icin dugmeler eskisi gibi videonun ustunde acilir.
+  // Videonun yuklenmis kismi (0..1) - YouTube sure cubugunda gri gosterilir.
+  const [loadedFraction, setLoadedFraction] = useState(0);
+  const loadedVideoKey = room.playback.source?.url;
+  useEffect(() => setLoadedFraction(0), [loadedVideoKey]);
+  const ytDocked = room.playback.source?.type === "youtube" && !fullscreenVideo;
   // NowPlayingBar.tsx'teki avatar icin - su anki video icin kalici bir "kim
   // sectiyi" bilgimiz olmadigindan (bkz. backlog), liderin kendisi kullanilir.
   const hostParticipant = room.participants.find((p) => p.isHost);
@@ -1309,6 +1317,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       const precise = pb.source?.type === "youtube" || pb.source?.type === "hls" || pb.source?.type === "mp4";
       // Oda zaten bu durumda ve bu saniyedeyse tekrar gondermeye gerek yok.
       if (precise && pb.isPlaying === playing && Math.abs(currentTime - expectedPosition(pb, serverNow())) < 1.5) return;
+      // Kendi komutumuz sunucudan donene kadar senkron duzeltmesi karismasin.
+      holdSyncUntilRef.current = Date.now() + 800;
       socket.emit("playback:update", { isPlaying: playing, positionSeconds: currentTime });
     },
     [canControlTransport]
@@ -3345,6 +3355,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 onStateChange={handleHostPlayerChange}
                 onBuffering={handleBuffering}
                 onDuration={handleDuration}
+                onLoadedFraction={setLoadedFraction}
                 onEnded={handleEnded}
                 onPlayerError={handlePlayerError}
                 onUrlChange={handleDrmUrlChange}
@@ -3361,6 +3372,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   YouTube'un oynaticisina hic dokunmuyoruz, sadece onun
                   ONUNE kendi gorselimizi cekiyoruz. */}
               {room.playback.source?.type === "youtube" &&
+                // Normal ekranda YouTube'un onune hicbir sey konmaz (bkz. ytDocked).
+                !ytDocked &&
                 (introCoverActive || !room.playback.isPlaying || room.buffering.anyoneBuffering) &&
                 !adultBlurActive && (
                 <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -3397,7 +3410,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 />
               )}
               </Animated.View>
-              {syncable && !videoHidden && !pollPanelShown && (
+              {syncable && !videoHidden && !pollPanelShown && !ytDocked && (
                 <VideoControlsOverlay
                   isPlaying={room.playback.isPlaying}
                   canControlTransport={canControlTransport}
@@ -3484,7 +3497,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 kontrol butonlarinin (ortadaki -10/oynat/+10) ALTINDA kalan bir
                 overlay - boylece sohbetten net ayrisiyor, "sohbetin bir parcasi"
                 gibi gorunmuyor. */}
-            {syncable && controlsVisible && (
+            {syncable && controlsVisible && !ytDocked && (
               <View style={styles.nowPlayingBarOverlay}>
                 <NowPlayingBar
                   source={room.playback.source}
@@ -3522,6 +3535,45 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             </View>
           </Animated.View>
 
+
+          {/* YouTube: LUNA dugmeleri videonun USTUNDE degil ALTINDA durur;
+              videoya dokunus dogrudan YouTube'a gider (Watch2Gether gibi). */}
+          {ytDocked && !videoHidden && (
+            <View>
+              <VideoControlsOverlay
+                docked
+                isPlaying={room.playback.isPlaying}
+                canControlTransport={canControlTransport}
+                liked={Boolean(likedEventId)}
+                onToggleLike={toggleLike}
+                likeCount={room.likeCount}
+                onPlayPause={togglePlayPause}
+                onSkip={skipBy}
+                canSkip={canSkip}
+                hasPreviousVideo={room.hasPreviousVideo}
+                onSkipPrevious={goToPreviousVideo}
+                onSkipNext={skipToNext}
+                showVoteBadges={room.playbackMode !== "leader"}
+                nextVoteCount={room.nextVideoVoteCount}
+                previousVoteCount={room.previousVideoVoteCount}
+                onSettings={() => setVideoSettingsVisible(true)}
+                onFullscreen={toggleFullscreenVideo}
+              />
+              <NowPlayingBar
+                bare
+                loadedFraction={loadedFraction}
+                source={room.playback.source}
+                positionSeconds={displayPosition}
+                durationSeconds={room.playback.durationSeconds ?? null}
+                canSeek={canControlTransport}
+                onSeek={seekTo}
+                isFullscreen={fullscreenVideo}
+                onToggleFullscreen={toggleFullscreenVideo}
+                hostName={hostParticipant?.name || t("room.hostFallback")}
+                hostAvatarUrl={hostParticipant?.avatarUrl}
+              />
+            </View>
+          )}
 
           {/* Videonun altindaki oylama kutusu kaldirildi (kullanici istegi);
               kalan sure ust cubukta logonun yerindeki saatte gorunur. */}

@@ -1,5 +1,5 @@
 import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { StyleSheet } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 import { WebView } from "react-native-webview";
 
 export interface YouTubePlayerHandle {
@@ -31,6 +31,8 @@ interface Props {
   onStateChange?: (isPlaying: boolean, currentTime: number) => void;
   onBuffering?: (isBuffering: boolean) => void;
   onDuration?: (seconds: number) => void;
+  // Videonun ne kadarinin yuklendigi (0..1) - sure cubugunda gosterilir.
+  onLoadedFraction?: (fraction: number) => void;
   onEnded?: () => void;
   // YouTube videoyu oynatamadiginda (kaldirilmis, gizli, baska sitelerde
   // oynatilmasi kapatilmis vb.) resmi hata koduyla cagrilir.
@@ -99,6 +101,16 @@ function buildPlayerHtml(initialVideoId: string | null): string {
         playerVars: { playsinline: 1, controls: 0, iv_load_policy: 3, rel: 0, disablekb: 1, fs: 0, origin: 'https://luna.app' },
         events: {
           onReady: function () {
+            var lastLoaded = -1;
+            setInterval(function () {
+              try {
+                var f = player.getVideoLoadedFraction();
+                if (typeof f === 'number' && Math.abs(f - lastLoaded) > 0.004) {
+                  lastLoaded = f;
+                  window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'loaded', fraction: f }));
+                }
+              } catch (e) {}
+            }, 1000);
             // YT.Player olusurken ({height:'100%',width:'100%'}) kendi
             // ic iframe'ini #player div'inin O ANKI boyutuna gore olusturuyor -
             // WebView'in RN tarafindan verilen GERCEK boyutu (ozellikle
@@ -224,7 +236,7 @@ function buildPlayerHtml(initialVideoId: string | null): string {
 
 const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
   (
-    { videoId, onStateChange, onBuffering, onDuration, onEnded, onError, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
+    { videoId, onStateChange, onBuffering, onDuration, onLoadedFraction, onEnded, onError, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
     ref
   ) => {
   const webviewRef = useRef<WebView>(null);
@@ -307,6 +319,16 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
       javaScriptEnabled
       allowsInlineMediaPlayback
       mediaPlaybackRequiresUserAction={false}
+      // YouTube logosu/basligi/paylas dugmesine basilinca acilan YouTube
+      // sayfasi oynaticinin YERINE yuklenmesin (video kaybolurdu) - cihazin
+      // YouTube uygulamasinda/tarayicisinda acilir, oynatici yerinde kalir.
+      setSupportMultipleWindows={false}
+      onShouldStartLoadWithRequest={(req) => {
+        const leavesPlayer = /^https?:\/\/((www|m|music)\.)?youtube\.com\/(watch|shorts|channel|c\/|user\/|@|playlist|results|post)|^https?:\/\/youtu\.be\//.test(req.url);
+        if (!leavesPlayer || req.isTopFrame === false) return true;
+        Linking.openURL(req.url).catch(() => {});
+        return false;
+      }}
       onMessage={(event) => {
         try {
           const data = JSON.parse(event.nativeEvent.data);
@@ -320,6 +342,8 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
               resolver(data.currentTime);
               pendingRequests.current.delete(data.requestId);
             }
+          } else if (data.type === "loaded") {
+            onLoadedFraction?.(data.fraction);
           } else if (data.type === "duration") {
             if (data.seconds > 0) onDuration?.(data.seconds);
           } else if (data.type === "ended") {

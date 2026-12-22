@@ -56,6 +56,7 @@ interface Props {
   onStateChange?: (isPlaying: boolean, currentTime: number) => void;
   onBuffering?: (isBuffering: boolean) => void;
   onDuration?: (seconds: number) => void;
+  onLoadedFraction?: (fraction: number) => void;
   onEnded?: () => void;
   // SADECE YouTube: video oynatilamadiginda resmi hata koduyla gelir.
   onPlayerError?: (code: number) => void;
@@ -88,6 +89,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
       onStateChange,
       onBuffering,
       onDuration,
+      onLoadedFraction,
       onEnded,
       onPlayerError,
       onUrlChange,
@@ -170,6 +172,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
         onStateChange={onStateChange}
         onBuffering={onBuffering}
         onDuration={onDuration}
+        onLoadedFraction={onLoadedFraction}
         onEnded={onEnded}
         onError={onPlayerError}
         fullscreen={fullscreen}

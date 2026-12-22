@@ -20,6 +20,11 @@ interface Props {
   // kompakt barin solunda gorunur.
   hostName: string;
   hostAvatarUrl?: string | null;
+  // Sade gorunum: cerceve, profil fotografi, video/kanal/platform adi yok -
+  // yalnizca sure cubugu ve tam ekran dugmesi (YouTube'da videonun altinda).
+  bare?: boolean;
+  // Sadece bare'de: videonun yuklenmis kismi (0..1).
+  loadedFraction?: number;
 }
 
 function formatTime(totalSeconds: number): string {
@@ -48,6 +53,8 @@ export default function NowPlayingBar({
   onToggleFullscreen,
   hostName,
   hostAvatarUrl,
+  bare,
+  loadedFraction,
 }: Props) {
   const [dragFraction, setDragFraction] = useState<number | null>(null);
   const barWidthRef = useRef(0);
@@ -95,10 +102,10 @@ export default function NowPlayingBar({
     : source?.channelName || (badge?.label ? `(${badge.label})` : "");
 
   return (
-    <View style={styles.wrap}>
-      <Avatar name={hostName} avatarUrl={hostAvatarUrl} size={38} />
-      <View style={styles.rightCol}>
-        <View style={styles.infoCol}>
+    <View style={[styles.wrap, bare && styles.wrapBare]}>
+      {!bare && <Avatar name={hostName} avatarUrl={hostAvatarUrl} size={38} />}
+      <View style={[styles.rightCol, bare && styles.rightColBare]}>
+        <View style={[styles.infoCol, bare && styles.hidden]}>
           <Text style={styles.title} numberOfLines={1}>
             {source?.label || "—"}
           </Text>
@@ -112,15 +119,32 @@ export default function NowPlayingBar({
         <View style={styles.seekRow}>
           <Text style={styles.time}>{formatTime(displaySeconds)}</Text>
           <View
-            style={styles.track}
+            style={[styles.track, bare && styles.trackBare]}
             onLayout={(e) => {
               barWidthRef.current = e.nativeEvent.layout.width;
             }}
             {...(canSeek ? panResponder.panHandlers : {})}
           >
-            <View style={styles.trackBg} />
-            <View style={[styles.trackFill, { width: `${fraction * 100}%` }]} />
-            {canSeek && <View style={[styles.thumb, { left: `${fraction * 100}%` }]} />}
+            <View style={[styles.trackBg, bare && styles.trackBgBare, bare && dragFraction !== null && styles.trackBareDrag]} />
+            {bare && (
+              <View
+                style={[
+                  styles.trackFill,
+                  styles.trackLoadedBare,
+                  dragFraction !== null && styles.trackBareDrag,
+                  { width: `${Math.min(1, Math.max(fraction, loadedFraction ?? 0)) * 100}%` },
+                ]}
+              />
+            )}
+            <View
+              style={[
+                styles.trackFill,
+                bare && styles.trackFillBare,
+                bare && dragFraction !== null && styles.trackBareDrag,
+                { width: `${fraction * 100}%` },
+              ]}
+            />
+            {canSeek && !bare && <View style={[styles.thumb, { left: `${fraction * 100}%` }]} />}
           </View>
           <Text style={styles.time}>{duration > 0 ? formatTime(duration) : "--:--"}</Text>
         </View>
@@ -128,9 +152,11 @@ export default function NowPlayingBar({
       {/* wrap'in dogrudan cocugu - alignItems:"center" sayesinde rightCol'un
           (baslik+ilerletme cubugu) TAM ortasina, Rave'deki gibi bar
           boyunca dikey ortalanmis olarak oturur. */}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("fullscreen")} onPress={onToggleFullscreen} hitSlop={8} style={styles.fullscreenTouch}>
-        <Icon name={isFullscreen ? "collapse" : "expand"} size={16} color={theme.text} />
-      </TouchableOpacity>
+      {!bare && (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("fullscreen")} onPress={onToggleFullscreen} hitSlop={8} style={styles.fullscreenTouch}>
+          <Icon name={isFullscreen ? "collapse" : "expand"} size={16} color={theme.text} />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -150,6 +176,9 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   rightCol: { flex: 1, gap: 3, marginLeft: 10 },
+  wrapBare: { backgroundColor: "transparent", borderRadius: 0, marginVertical: 2, paddingVertical: 0 },
+  rightColBare: { marginLeft: 0, gap: 0 },
+  hidden: { display: "none" },
   infoCol: {},
   title: { color: theme.text, fontSize: 12, fontWeight: "700" },
   subtitle: { color: theme.textMuted, fontSize: 10, fontWeight: "600", marginTop: 1 },
@@ -164,8 +193,15 @@ const styles = StyleSheet.create({
   seekRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   time: { color: theme.textMuted, fontSize: 10, fontWeight: "600", minWidth: 32 },
   track: { flex: 1, height: 16, justifyContent: "center" },
+  trackBare: { height: 28 },
   trackBg: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.2)" },
   trackFill: { position: "absolute", height: 3, borderRadius: 2, backgroundColor: theme.accent },
+  // Sade gorunum (bkz. bare): kalin, yuvarlak, beyaz cubuk; nokta yok,
+  // suruklerken kalinlasir.
+  trackBgBare: { height: 6, borderRadius: 6, backgroundColor: "#2C3850" },
+  trackLoadedBare: { height: 6, borderRadius: 6, backgroundColor: "#8497B5" },
+  trackFillBare: { height: 6, borderRadius: 6, backgroundColor: "#FFFFFF" },
+  trackBareDrag: { height: 12 },
   thumb: {
     position: "absolute",
     width: 10,

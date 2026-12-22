@@ -46,6 +46,13 @@ interface Props {
   // kapanmasini saglamak icin (bkz. RoomScreen.tsx) - bu bilesenin kendi
   // ic "visible" durumunu disariya bildirir.
   onVisibilityChange?: (visible: boolean) => void;
+  // YouTube'da kullanilir: dugmeler videonun USTUNE binmez, videonun ALTINDA
+  // hep gorunen tek bir satir olarak durur - boylece videoya dokunus dogrudan
+  // YouTube oynaticisina gider (YouTube kurallari oynaticinin onune bir sey
+  // konmasini yasaklar).
+  docked?: boolean;
+  // Sadece docked'ta: tam ekran dugmesi ayarlar carkinin yaninda durur.
+  onFullscreen?: () => void;
 }
 
 const AUTO_HIDE_MS = 3000;
@@ -81,6 +88,8 @@ export default function VideoControlsOverlay({
   onMicPress,
   onMicLongPress,
   onVisibilityChange,
+  docked,
+  onFullscreen,
 }: Props) {
   const [visible, setVisible] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -117,11 +126,14 @@ export default function VideoControlsOverlay({
     []
   );
 
+  const Wrap = docked ? View : TouchableOpacity;
+  const wrapProps = docked ? { style: styles.dockRow } : { style: styles.touchArea, activeOpacity: 1, onPress: handleToggle };
+
   return (
-    <TouchableOpacity style={styles.touchArea} activeOpacity={1} onPress={handleToggle}>
-      {visible && (
+    <Wrap {...(wrapProps as object)}>
+      {(visible || docked) && (
         <>
-          <View style={[styles.topRow, styles.frame]}>
+          <View style={docked ? styles.dockGroup : [styles.topRow, styles.frame]}>
             <TouchableOpacity
               style={styles.framedIconTouch}
               onPress={onSkipPrevious}
@@ -157,7 +169,22 @@ export default function VideoControlsOverlay({
             </TouchableOpacity>
           </View>
 
-          <View style={styles.topRightRow}>
+          {canControlTransport && (
+            <View style={docked ? styles.dockCenter : styles.centerRow}>
+              <TouchableOpacity style={[styles.skipTouch, docked && styles.dockSkip]} onPress={() => onSkip(-10)} hitSlop={10}>
+                <Icon name="rotateCcw" size={docked ? 18 : 22} color="#FFFFFF" />
+                {!docked && <Text style={styles.skipLabel}>10</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("playPause")} style={[styles.playTouch, docked && styles.dockPlay]} onPress={onPlayPause} hitSlop={10}>
+                <Icon name={isPlaying ? "pause" : "play"} size={docked ? 22 : 30} color="#FFFFFF" />
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.skipTouch, docked && styles.dockSkip]} onPress={() => onSkip(10)} hitSlop={10}>
+                <Icon name="rotateCw" size={docked ? 18 : 22} color="#FFFFFF" />
+                {!docked && <Text style={styles.skipLabel}>10</Text>}
+              </TouchableOpacity>
+            </View>
+          )}
+          <View style={docked ? styles.dockRight : styles.topRightRow}>
             {showMic && (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")} style={styles.smallIconTouch} onPress={onMicPress} onLongPress={onMicLongPress} hitSlop={10}>
                 <Icon
@@ -167,34 +194,32 @@ export default function VideoControlsOverlay({
                 />
               </TouchableOpacity>
             )}
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={styles.smallIconTouch} onPress={onSettings} hitSlop={10}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={[styles.smallIconTouch, docked && styles.dockBare]} onPress={onSettings} hitSlop={10}>
               <Icon name="settings" size={21} color="#FFFFFF" />
             </TouchableOpacity>
+            {docked && onFullscreen && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("fullscreen")} style={[styles.smallIconTouch, styles.dockBare]} onPress={onFullscreen} hitSlop={10}>
+                <Icon name="expand" size={19} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
           </View>
-
-          {canControlTransport && (
-            <View style={styles.centerRow}>
-              <TouchableOpacity style={styles.skipTouch} onPress={() => onSkip(-10)} hitSlop={10}>
-                <Icon name="rotateCcw" size={22} color="#FFFFFF" />
-                <Text style={styles.skipLabel}>10</Text>
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("playPause")} style={styles.playTouch} onPress={onPlayPause} hitSlop={10}>
-                <Icon name={isPlaying ? "pause" : "play"} size={30} color="#FFFFFF" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.skipTouch} onPress={() => onSkip(10)} hitSlop={10}>
-                <Icon name="rotateCw" size={22} color="#FFFFFF" />
-                <Text style={styles.skipLabel}>10</Text>
-              </TouchableOpacity>
-            </View>
-          )}
         </>
       )}
-    </TouchableOpacity>
+    </Wrap>
   );
 }
 
 const styles = StyleSheet.create({
   touchArea: { ...StyleSheet.absoluteFill, justifyContent: "center" },
+  // Videonun ALTINDAKI satir (bkz. docked): solda onceki/begen/sonraki,
+  // ortada geri/oynat/ileri, sagda ayarlar.
+  dockRow: { height: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10, marginTop: 8 },
+  dockGroup: { flexDirection: "row", gap: 8 },
+  dockRight: { flexDirection: "row", gap: 8 },
+  dockCenter: { flexDirection: "row", alignItems: "center", gap: 12 },
+  dockBare: { backgroundColor: "transparent" },
+  dockSkip: { width: 34, height: 34, borderRadius: 17, backgroundColor: "transparent" },
+  dockPlay: { width: 40, height: 40, borderRadius: 20, backgroundColor: "transparent" },
   topRow: { position: "absolute", top: 10, left: 10, flexDirection: "row", gap: 14 },
   topRightRow: { position: "absolute", top: 10, right: 10, flexDirection: "row", gap: 14 },
   // NowPlayingBar'daki "hap" cercevesiyle (wrap stili) BIREBIR AYNI gorunum -
