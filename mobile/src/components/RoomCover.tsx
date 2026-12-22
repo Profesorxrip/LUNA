@@ -31,20 +31,34 @@ export default function RoomCover({ coverUrl, style, logoWidth = 110 }: Props) {
     setVerifiedUrl(null);
     if (!coverUrl) return;
     let cancelled = false;
-    Image.getSize(
-      coverUrl,
-      (w, h) => {
-        if (cancelled) return;
-        const isYoutubePlaceholder = coverUrl.includes("img.youtube.com") && w <= 120 && h <= 90;
-        if (!isYoutubePlaceholder && w > 0 && h > 0) setVerifiedUrl(coverUrl);
-      },
-      () => {}
-    );
+    // YouTube kapaklari: once net ve gercek 16:9 olan "hq720" denenir
+    // (her videoda yok), olmazsa her videoda bulunan 16:9 "mqdefault".
+    // Ikisi de siyah seritsizdir.
+    const yt = coverUrl.match(/^https?:\/\/(?:img\.youtube\.com|i\.ytimg\.com)\/vi\/([a-zA-Z0-9_-]{11})\//);
+    const candidates = yt
+      ? [`https://img.youtube.com/vi/${yt[1]}/hq720.jpg`, `https://img.youtube.com/vi/${yt[1]}/mqdefault.jpg`]
+      : [coverUrl];
+    const tryAt = (i: number) => {
+      if (cancelled || i >= candidates.length) return;
+      const url = candidates[i];
+      Image.getSize(
+        url,
+        (w, h) => {
+          if (cancelled) return;
+          // Olmayan video/boyut icin YouTube 120x90'lik gri bir resim dondurur.
+          const isYoutubePlaceholder = !!yt && w <= 120 && h <= 90;
+          if (!isYoutubePlaceholder && w > 0 && h > 0) setVerifiedUrl(url);
+          else tryAt(i + 1);
+        },
+        () => tryAt(i + 1)
+      );
+    };
+    tryAt(0);
     return () => {
       cancelled = true;
     };
   }, [coverUrl]);
-  const showImage = Boolean(coverUrl) && verifiedUrl === coverUrl;
+  const showImage = Boolean(coverUrl) && !!verifiedUrl;
   return (
     <View style={[styles.wrap, style]}>
       <LinearGradient
@@ -65,7 +79,7 @@ export default function RoomCover({ coverUrl, style, logoWidth = 110 }: Props) {
       </View>
       {showImage && (
         <Image
-          source={{ uri: coverUrl! }}
+          source={{ uri: verifiedUrl! }}
           style={StyleSheet.absoluteFill}
           resizeMode="cover"
           onError={() => setVerifiedUrl(null)}

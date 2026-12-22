@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { coverUrlForSource } from "../utils/media";
 import { Animated, Easing, Image, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
@@ -23,8 +24,7 @@ interface Tile {
 }
 
 function coverOf(p: Tile): string | null {
-  if (p.source.type === "youtube") return `https://img.youtube.com/vi/${p.source.url}/hqdefault.jpg`;
-  return p.source.coverUrl ?? null;
+  return coverUrlForSource(p.source);
 }
 
 interface Props {

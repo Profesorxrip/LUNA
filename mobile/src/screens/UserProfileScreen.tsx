@@ -27,7 +27,7 @@ import Spinner from "../components/Spinner";
 import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, Music, Clapperboard, ListVideo, EllipsisVertical, X } from "lucide-react-native";
 import PostFrameIcon from "../components/PostFrameIcon";
 import PlatformBadge from "../components/PlatformBadge";
-import { badgeInfoForSource } from "../utils/media";
+import { badgeInfoForSource, coverUrlForMedia } from "../utils/media";
 import { getPinnedEventIds, togglePinnedEvent } from "../utils/pinnedHistory";
 import { addToBlankPlaylist } from "../utils/blankPlaylist";
 import { getPinnedPostIds, togglePinnedPost } from "../utils/pinnedPosts";
@@ -2145,7 +2145,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         <View style={styles.videoThumb}>
                           {/* Kesif'teki oda kartlariyla AYNI: kapak yoksa/yuklenemezse mavi
                               zemin + LUNA logosu (bkz. RoomCover). */}
-                          <RoomCover coverUrl={item.mediaCoverUrl} style={StyleSheet.absoluteFill} logoWidth={64} />
+                          <RoomCover coverUrl={coverUrlForMedia(item.mediaType, item.mediaUrl, item.mediaCoverUrl)} style={StyleSheet.absoluteFill} logoWidth={64} />
                         </View>
                         <View style={styles.videoInfo}>
                           <View style={styles.videoTitleRow}>
@@ -2204,7 +2204,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     <View style={styles.videoThumb}>
                       {/* Kesif'teki oda kartlariyla AYNI: kapak yoksa/yuklenemezse mavi
                               zemin + LUNA logosu (bkz. RoomCover). */}
-                          <RoomCover coverUrl={item.mediaCoverUrl} style={StyleSheet.absoluteFill} logoWidth={64} />
+                          <RoomCover coverUrl={coverUrlForMedia(item.mediaType, item.mediaUrl, item.mediaCoverUrl)} style={StyleSheet.absoluteFill} logoWidth={64} />
                     </View>
                     <View style={styles.videoInfo}>
                       <View style={styles.videoTitleRow}>

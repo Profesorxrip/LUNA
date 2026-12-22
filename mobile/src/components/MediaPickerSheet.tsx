@@ -23,7 +23,8 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
+import { badgeInfoForSource, coverUrlForMedia, EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
+import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
@@ -1251,11 +1252,7 @@ export default function MediaPickerSheet({
                     // gercekten hicbir kapagin mumkun olmadigi DRM'li
                     // platformlarda (Netflix/Disney+/HBO Max vb.) platformun
                     // kendi rozeti gosteriliyor.
-                    const coverUrl =
-                      item.mediaCoverUrl ||
-                      (item.mediaType === "youtube" && item.mediaUrl
-                        ? `https://img.youtube.com/vi/${item.mediaUrl}/hqdefault.jpg`
-                        : null);
+                    const coverUrl = coverUrlForMedia(item.mediaType, item.mediaUrl, item.mediaCoverUrl);
                     return (
                       <Fragment key={item.eventId}>
                         {index > 0 && <View style={styles.playlistVideoDivider} />}
@@ -1265,7 +1262,7 @@ export default function MediaPickerSheet({
                         >
                           <View style={styles.playlistVideoThumb}>
                             {coverUrl ? (
-                              <Image source={{ uri: coverUrl }} style={styles.playlistVideoThumbImage} />
+                              <RoomCover coverUrl={coverUrl} style={StyleSheet.absoluteFill} logoWidth={64} />
                             ) : (
                               !!badge && <PlatformBadge platform={badge.key} faviconUrl={badge.faviconUrl} size={36} />
                             )}
@@ -1308,11 +1305,9 @@ export default function MediaPickerSheet({
                 {(mode === "liked" ? likedItems : historyItems).map((item) => (
                   <TouchableOpacity key={item.eventId} style={styles.historyCard} onPress={() => selectHistoryItem(item)}>
                     <View style={styles.historyThumb}>
-                      {item.mediaCoverUrl ? (
-                        <Image source={{ uri: item.mediaCoverUrl }} style={styles.historyThumbImage} />
-                      ) : (
-                        <Icon name="play" size={20} color="#FFFFFF" />
-                      )}
+                      {/* Profildeki gecmis/begenilerle AYNI: YouTube'da videonun kendi
+                          kapagi, kapak yoksa/yuklenemezse LUNA kapagi (bkz. RoomCover). */}
+                      <RoomCover coverUrl={coverUrlForMedia(item.mediaType, item.mediaUrl, item.mediaCoverUrl)} style={StyleSheet.absoluteFill} logoWidth={64} />
                     </View>
                     <Text style={styles.historyTitle} numberOfLines={2}>
                       {item.mediaLabel}

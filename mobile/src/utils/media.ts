@@ -100,8 +100,21 @@ export interface SourceBadgeInfo {
  * +18 bulaniklastirma overlay'i AYNI TEK fonksiyonu kullanir. */
 export function coverUrlForSource(source: MediaSource | null): string | null {
   if (!source) return null;
-  if (source.coverUrl) return source.coverUrl;
-  if (source.type === "youtube") return `https://img.youtube.com/vi/${source.url}/hqdefault.jpg`;
+  return coverUrlForMedia(source.type, source.url, source.coverUrl);
+}
+
+/** YouTube'un herkese acik kapak adresi. "mqdefault" her videoda vardir ve
+ * GERCEK 16:9'dur (hqdefault 4:3'tur, ustunde/altinda siyah serit olur).
+ * Daha net "hq720" surumu varsa RoomCover onu kendisi dener. */
+export function youtubeCoverUrl(videoId: string): string {
+  return `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+}
+
+/** Gecmis / begeniler / playlist kayitlari icin (kaynak nesnesi yok, sadece
+ * tur + adres + varsa elle girilmis kapak): coverUrlForSource ile AYNI kural. */
+export function coverUrlForMedia(type: string | null | undefined, url: string | null | undefined, coverUrl?: string | null): string | null {
+  if (coverUrl) return coverUrl;
+  if (type === "youtube" && url) return youtubeCoverUrl(url);
   return null;
 }
 
