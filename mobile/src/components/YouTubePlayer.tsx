@@ -39,6 +39,10 @@ interface Props {
   onError?: (code: number) => void;
   // Oynatma hizi degisince (YouTube'un kendi ayar carkindan da olabilir).
   onRateChange?: (rate: number) => void;
+  // Oynaticinin icindeki "daha fazla video" onerilerinden BASKA bir videoya
+  // dokunuldu. Verilirse YouTube uygulamasi ACILMAZ; oda bu videoyu oneri/oy
+  // olarak isler.
+  onPickOtherVideo?: (videoId: string) => void;
   fullscreen?: boolean;
   // Bu SPESIFIK videonun GERCEKTEN altyazi track'i var mi - VideoSettingsSheet
   // "Altyazılar" satirini sadece bu true oldugunda gosterebilsin diye
@@ -244,11 +248,15 @@ function buildPlayerHtml(initialVideoId: string | null): string {
 
 const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
   (
-    { videoId, onStateChange, onBuffering, onDuration, onLoadedFraction, onEnded, onError, onRateChange, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
+    { videoId, onStateChange, onBuffering, onDuration, onLoadedFraction, onEnded, onError, onRateChange, onPickOtherVideo, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
     ref
   ) => {
   const webviewRef = useRef<WebView>(null);
   const pendingRequests = useRef(new Map<string, (time: number) => void>());
+  const currentVideoIdRef = useRef(videoId);
+  currentVideoIdRef.current = videoId;
+  const onPickOtherVideoRef = useRef(onPickOtherVideo);
+  onPickOtherVideoRef.current = onPickOtherVideo;
   // Sadece ILK videoId'yi HTML'e gomuyoruz (bkz. buildPlayerHtml yorumu) -
   // sonraki video degisiklikleri DrmWebViewPlayer.tsx'teki currentUri ile
   // AYNI mantikla, WebView'i yeniden mount etmeden postMessage/loadVideo
@@ -334,6 +342,11 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
       onShouldStartLoadWithRequest={(req) => {
         const leavesPlayer = /^https?:\/\/((www|m|music)\.)?youtube\.com\/(watch|shorts|channel|c\/|user\/|@|playlist|results|post)|^https?:\/\/youtu\.be\//.test(req.url);
         if (!leavesPlayer || req.isTopFrame === false) return true;
+        const picked = (req.url.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || req.url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/) || req.url.match(/\/shorts\/([a-zA-Z0-9_-]{11})/))?.[1];
+        if (picked && picked !== currentVideoIdRef.current && onPickOtherVideoRef.current) {
+          onPickOtherVideoRef.current(picked);
+          return false;
+        }
         Linking.openURL(req.url).catch(() => {});
         return false;
       }}

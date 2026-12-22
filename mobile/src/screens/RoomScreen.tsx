@@ -100,6 +100,7 @@ import { coverUrlForSource } from "../utils/media";
 import Icon, { IconName } from "../components/Icon";
 import { SkipForwardIcon } from "../components/SkipIcons";
 import { showAlert } from "../components/CustomAlert";
+import { fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
 import { shareNearbyLocation } from "../utils/nearbyLocation";
 import { isHideLocationEnabled } from "../utils/locationSettings";
 import { isMuteOnOtherAudioEnabled, setMuteOnOtherAudioEnabled } from "../utils/audioSettings";
@@ -1994,6 +1995,31 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     }
   }
 
+  // YouTube oynaticisinin icindeki onerilerden bir videoya dokunuldu:
+  // YouTube uygulamasina gitmek yerine, platform seciminden secilmis gibi
+  // islenir (moda gore oy/oneri ya da dogrudan oynatma - bkz. selectSource).
+  const pickingOtherRef = useRef<string | null>(null);
+  async function handlePickOtherYouTubeVideo(videoId: string) {
+    if (pickingOtherRef.current === videoId) return;
+    pickingOtherRef.current = videoId;
+    try {
+      const [meta, durationSeconds] = await Promise.all([fetchYouTubeMeta(videoId), fetchYouTubeDuration(videoId)]);
+      selectSource({
+        type: "youtube",
+        url: videoId,
+        label: meta.title || t("mediaPicker.youtubeFallbackTitle"),
+        channelName: meta.channelName || undefined,
+        durationSeconds: durationSeconds ?? undefined,
+      });
+      // Onerinin eklendigi gorulsun diye secme ekrani acilir (tam ekranda degil).
+      if (!fullscreenVideo && !(room.playbackMode === "leader" && isHost)) setPollPanelOpen(true);
+    } finally {
+      setTimeout(() => {
+        if (pickingOtherRef.current === videoId) pickingOtherRef.current = null;
+      }, 1500);
+    }
+  }
+
   function changePlaybackRate(rate: number) {
     if (!isHost) return;
     socket.emit("playback:setRate", { rate }, () => {});
@@ -3647,6 +3673,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 onEnded={handleEnded}
                 onPlayerError={handlePlayerError}
                 onPlayerRateChange={handlePlayerRateChange}
+                onPickOtherVideo={handlePickOtherYouTubeVideo}
                 onUrlChange={handleDrmUrlChange}
                 fullscreen={fullscreenVideo}
                 onSubtitlesAvailabilityChange={setSubtitlesAvailable}
