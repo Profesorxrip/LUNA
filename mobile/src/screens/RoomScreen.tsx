@@ -718,7 +718,7 @@ function FullscreenTickerItem({
   return (
     <Animated.View style={[styles.fullscreenTickerItem, { transform: [{ translateX: x }] }]}>
       <Text
-        style={[styles.fullscreenChatStripText, styles.fullscreenChatStripPill]}
+        style={styles.fullscreenChatStripText}
         numberOfLines={1}
         onLayout={(e) => {
           if (startedRef.current) return;
@@ -760,8 +760,15 @@ function FullscreenChatStrip({ message, fallbackName, photoLabel }: { message: C
     nextFreeAtRef.current = start + ((w + FULLSCREEN_TICKER_GAP) / FULLSCREEN_TICKER_SPEED) * 1000;
     return start - now;
   }, []);
+  // Boydan boya koyu serit: yalnizca icinden mesaj gecerken gorunur.
+  const bandAnim = useRef(new Animated.Value(0)).current;
+  const hasItems = items.length > 0;
+  useEffect(() => {
+    Animated.timing(bandAnim, { toValue: hasItems ? 1 : 0, duration: isReduceMotion() ? 0 : 220, useNativeDriver: true }).start();
+  }, [hasItems, bandAnim]);
   return (
     <View style={styles.fullscreenChatStrip} pointerEvents="none" onLayout={(e) => setContainerW(e.nativeEvent.layout.width)}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.fullscreenChatBand, { opacity: bandAnim }]} />
       {containerW > 0 &&
         items.map((it) => (
           <FullscreenTickerItem
@@ -4661,7 +4668,8 @@ const styles = StyleSheet.create({
   },
   // NowPlayingBar gorunurken altyazi onunla cakismasin diye yukari alinir.
   fullscreenCaptionBarRaised: { bottom: 78 },
-  fullscreenChatStrip: { position: "absolute", left: 0, right: 0, bottom: 2, height: FULLSCREEN_CHAT_STRIP_H, overflow: "hidden" },
+  fullscreenChatStrip: { position: "absolute", left: 0, right: 0, bottom: 0, height: FULLSCREEN_CHAT_STRIP_H, overflow: "hidden" },
+  fullscreenChatBand: { backgroundColor: "rgba(0,0,0,0.55)" },
   // Genis tutulur ki uzun mesaj satir kirmadan/kesilmeden tek satir olcsun.
   fullscreenTickerItem: { position: "absolute", left: 0, top: 0, bottom: 0, width: 6000, flexDirection: "row", alignItems: "center" },
   fullscreenChatStripPill: { backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
