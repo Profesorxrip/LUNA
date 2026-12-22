@@ -40,7 +40,7 @@ import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize } from "lucide-react-native";
+import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
@@ -736,7 +736,7 @@ function LiveNowPlayingBar({
 export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onOpenParticipant }: Props) {
   const { t } = useTranslation();
   const socket = getSocket();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: screenHeight } = useWindowDimensions();
   const windowHeight = useRoomHeight();
   // Odadan cikinca olcumu birak - bir sonraki oda kendi olcumunu yapsin.
   useEffect(() => () => setRoomFrameHeight(null), []);
@@ -1056,7 +1056,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }, []);
   const loadedVideoKey = room.playback.source?.url;
   useEffect(() => setLoadedFraction(0), [loadedVideoKey, setLoadedFraction]);
-  const ytDocked = room.playback.source?.type === "youtube" && !fullscreenVideo;
+  const isYtSource = room.playback.source?.type === "youtube";
+  const ytDocked = isYtSource && !fullscreenVideo;
   // NowPlayingBar.tsx'teki avatar icin - su anki video icin kalici bir "kim
   // sectiyi" bilgimiz olmadigindan (bkz. backlog), liderin kendisi kullanilir.
   const hostParticipant = room.participants.find((p) => p.isHost);
@@ -3296,6 +3297,121 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // oldugunda ayiklanir.
   const isProfileOptionsTargetSelf = Boolean(liveProfileOptionsTarget && liveProfileOptionsTarget.socketId === socket.id);
 
+  // "+" hizli menusu: normalde sohbetin sag ustunde; YouTube tam ekraninda
+  // videonun YANINDAKI bos seritte (bkz. asagida fullscreenVideo && isYtSource).
+  const quickMenuEl = (
+      <Animated.View
+        style={[
+          styles.voiceSquare,
+          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + ((isHost || isModerator ? 4 : 3) + (isYtSource ? 3 : 0)) * 42 + 4] }) },
+        ]}
+      >
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
+          {/* Kapaliyken "+" (25 px). Acilinca donerek carpiya donusur; carpi
+              capraz durdugu icin ayni boyutta KUCUK gorunuyordu - acikken
+              biraz daha buyuk cizilen ikinciye gecilir. */}
+          <Animated.View style={{ opacity: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
+            <Plus size={25} color="#0B1B33" strokeWidth={2.8} />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={{ position: "absolute", opacity: quickMenuAnim, transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
+            <Plus size={32} color="#0B1B33" strokeWidth={(2.9 * 24) / 32} />
+          </Animated.View>
+        </TouchableOpacity>
+        <Animated.View style={{ opacity: quickMenuAnim }} pointerEvents={quickMenuOpen ? "auto" : "none"}>
+          {/* Sira (kullanici istegi): tam ekran, playlist, begen, sonraki video,
+              ses, davet, at. Tam ekran/begen/sonraki yalnizca YouTube videosu acikken. */}
+          {isYtSource && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.fullscreen")}
+                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+                onPress={toggleFullscreenVideo}
+                activeOpacity={0.7}
+              >
+                {fullscreenVideo ? (
+                <Minimize size={21} color="#0B1B33" strokeWidth={(2.5 * 24) / 21} />
+              ) : (
+                <Maximize size={21} color="#0B1B33" strokeWidth={(2.5 * 24) / 21} />
+              )}
+              </TouchableOpacity>
+          )}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.playlist")}
+            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+            onPress={cycleQuickPlaylistTab}
+            onLongPress={openQuickPlaylist}
+            activeOpacity={0.7}
+          >
+            {quickPlaylistTab === "music" ? (
+              <Music size={22} color="#0B1B33" strokeWidth={2.7} />
+            ) : quickPlaylistTab === "seriesFilm" ? (
+              <Clapperboard size={22} color="#0B1B33" strokeWidth={2.7} />
+            ) : (
+              <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
+            )}
+          </TouchableOpacity>
+          {isYtSource && (
+            <>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.like")}
+                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+                onPress={toggleLike}
+                activeOpacity={0.7}
+              >
+                {/* Cizgi kalinligi ucak ikonuyla ayni: ekranda 2.5 px. */}
+                <Heart size={23} color={likedEventId ? "#E34848" : "#0B1B33"} fill={likedEventId ? "#E34848" : "none"} strokeWidth={(2.5 * 24) / 23} />
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.nextVideo")}
+                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow, !canSkip && { opacity: 0.35 }]}
+                onPress={skipToNext}
+                disabled={!canSkip}
+                activeOpacity={0.7}
+              >
+                <SkipForwardIcon size={23} color="#0B1B33" strokeWidth={(2.5 * 24) / 23} filled={room.playbackMode !== "leader" && !!room.nextVideoVoteCount} />
+              </TouchableOpacity>
+            </>
+          )}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.microphone")}
+            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+            onPress={handleMicPress}
+            onLongPress={handleMicLongPress}
+            activeOpacity={0.7}
+          >
+            <View style={styles.voiceSquareMicWrap}>
+              {/* Ses cubuklari ikonunun ustu cizili hazir hali yok - mikrofon
+                  kapaliyken ikon soluk gosterilir. */}
+              <Svg width={25} height={25} viewBox="0 0 24 24" opacity={!(voice.connected && !voice.muted) && !canOpenMic ? 0.35 : 1}>
+                {/* Hazir "graphic-eq" ikonuyla ayni sekil, cubuklar ekranda
+                    2.5 px kalinliginda olsun diye elle cizildi. Renkler:
+                    mikrofonum acik = yesil; kendim kapattim / hic acmadim =
+                    normal (gece mavisi); lider ya da moderator kapatti /
+                    oda kilitli (acamam) = soluk gri. */}
+                <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke={voice.connected && !voice.muted ? QUICK_MIC_LIVE_COLOR : "#0B1B33"} strokeWidth={(2.5 * 24) / 25} fill="none" />
+              </Svg>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.inviteAll")}
+            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+            onPress={() => {
+              // Kutu ACIK kalir; toplu davet (bkz. inviteEveryone).
+              inviteEveryone();
+            }}
+            activeOpacity={0.7}
+          >
+            <PlaneOutlineIcon size={24} color="#0B1B33" />
+          </TouchableOpacity>
+          {(isHost || isModerator) && (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.kickLast")}
+              style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
+              onPress={() => {
+                // Kutu ACIK kalir (kullanici istegi).
+                kickLastJoined();
+              }}
+              activeOpacity={0.7}
+            >
+              <GloveOutlineIcon size={24} color="#0B1B33" />
+            </TouchableOpacity>
+          )}
+        </Animated.View>
+      </Animated.View>
+  );
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -3402,6 +3518,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   height: Math.round((estimatedVideoWidth * 9) / 16),
                 },
                 fullscreenVideo && styles.mediaSectionFullscreen,
+                // YouTube tam ekrani: oynatici en fazla 16:9 genisliginde ve her
+                // iki yanda en az 56 px serit kalir - "+" menusu oynaticinin
+                // USTUNDE degil YANINDA durur (YouTube kurali).
+                fullscreenVideo && isYtSource && {
+                  alignSelf: "center" as const,
+                  width: Math.min(windowWidth - 112, Math.round((screenHeight * 16) / 9)),
+                },
               ]}
               onLayout={(e) => {
                 if (!videoHidden) setVideoNaturalHeight(e.nativeEvent.layout.height);
@@ -3454,7 +3577,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   ONUNE kendi gorselimizi cekiyoruz. */}
               {room.playback.source?.type === "youtube" &&
                 // Normal ekranda YouTube'un onune hicbir sey konmaz (bkz. ytDocked).
-                !ytDocked &&
+                !isYtSource &&
                 (introCoverActive || !room.playback.isPlaying || room.buffering.anyoneBuffering) &&
                 !adultBlurActive && (
                 <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -3493,7 +3616,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 />
               )}
               </Animated.View>
-              {syncable && !videoHidden && !pollPanelShown && !ytDocked && (
+              {syncable && !videoHidden && !pollPanelShown && !isYtSource && (
                 <VideoControlsOverlay
                   isPlaying={room.playback.isPlaying}
                   canControlTransport={canControlTransport}
@@ -3580,7 +3703,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 kontrol butonlarinin (ortadaki -10/oynat/+10) ALTINDA kalan bir
                 overlay - boylece sohbetten net ayrisiyor, "sohbetin bir parcasi"
                 gibi gorunmuyor. */}
-            {syncable && controlsVisible && !ytDocked && (
+            {syncable && controlsVisible && !isYtSource && (
               <View style={styles.nowPlayingBarOverlay}>
                 <LiveNowPlayingBar
                   playback={room.playback}
@@ -3619,6 +3742,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             </View>
           </Animated.View>
 
+          {fullscreenVideo && isYtSource && quickMenuEl}
           {videoHidden && !fullscreenVideo && !!room.playback.source && (
             <View style={styles.showVideoHandleWrap} {...showVideoPanResponder.panHandlers}>
               <View style={styles.showVideoHandle} />
@@ -3647,112 +3771,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           (davet ekranini acar), playlist (her basista bos -> muzik ->
           dizi/film diye doner, basili tutunca o playlisti acar) ve - SADECE lider/moderatorde - odaya son
           gireni atma (bkz. kickLastJoined). Carpiya basinca tekrar kareye doner. */}
-      <Animated.View
-        style={[
-          styles.voiceSquare,
-          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + ((isHost || isModerator ? 4 : 3) + (ytDocked ? 3 : 0)) * 42 + 4] }) },
-        ]}
-      >
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
-          {/* Kapaliyken "+" (25 px). Acilinca donerek carpiya donusur; carpi
-              capraz durdugu icin ayni boyutta KUCUK gorunuyordu - acikken
-              biraz daha buyuk cizilen ikinciye gecilir. */}
-          <Animated.View style={{ opacity: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
-            <Plus size={25} color="#0B1B33" strokeWidth={2.8} />
-          </Animated.View>
-          <Animated.View pointerEvents="none" style={{ position: "absolute", opacity: quickMenuAnim, transform: [{ rotate: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}>
-            <Plus size={32} color="#0B1B33" strokeWidth={(2.9 * 24) / 32} />
-          </Animated.View>
-        </TouchableOpacity>
-        <Animated.View style={{ opacity: quickMenuAnim }} pointerEvents={quickMenuOpen ? "auto" : "none"}>
-          {/* Sira (kullanici istegi): tam ekran, playlist, begen, sonraki video,
-              ses, davet, at. Tam ekran/begen/sonraki yalnizca YouTube videosu acikken. */}
-          {ytDocked && (
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.fullscreen")}
-                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-                onPress={toggleFullscreenVideo}
-                activeOpacity={0.7}
-              >
-                <Maximize size={21} color="#0B1B33" strokeWidth={(2.5 * 24) / 21} />
-              </TouchableOpacity>
-          )}
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.playlist")}
-            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-            onPress={cycleQuickPlaylistTab}
-            onLongPress={openQuickPlaylist}
-            activeOpacity={0.7}
-          >
-            {quickPlaylistTab === "music" ? (
-              <Music size={22} color="#0B1B33" strokeWidth={2.7} />
-            ) : quickPlaylistTab === "seriesFilm" ? (
-              <Clapperboard size={22} color="#0B1B33" strokeWidth={2.7} />
-            ) : (
-              <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
-            )}
-          </TouchableOpacity>
-          {ytDocked && (
-            <>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.like")}
-                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-                onPress={toggleLike}
-                activeOpacity={0.7}
-              >
-                {/* Cizgi kalinligi ucak ikonuyla ayni: ekranda 2.5 px. */}
-                <Heart size={23} color={likedEventId ? "#E34848" : "#0B1B33"} fill={likedEventId ? "#E34848" : "none"} strokeWidth={(2.5 * 24) / 23} />
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.nextVideo")}
-                style={[styles.voiceSquareItem, styles.voiceSquareItemBelow, !canSkip && { opacity: 0.35 }]}
-                onPress={skipToNext}
-                disabled={!canSkip}
-                activeOpacity={0.7}
-              >
-                <SkipForwardIcon size={23} color="#0B1B33" strokeWidth={(2.5 * 24) / 23} filled={room.playbackMode !== "leader" && !!room.nextVideoVoteCount} />
-              </TouchableOpacity>
-            </>
-          )}
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.microphone")}
-            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-            onPress={handleMicPress}
-            onLongPress={handleMicLongPress}
-            activeOpacity={0.7}
-          >
-            <View style={styles.voiceSquareMicWrap}>
-              {/* Ses cubuklari ikonunun ustu cizili hazir hali yok - mikrofon
-                  kapaliyken ikon soluk gosterilir. */}
-              <Svg width={25} height={25} viewBox="0 0 24 24" opacity={!(voice.connected && !voice.muted) && !canOpenMic ? 0.35 : 1}>
-                {/* Hazir "graphic-eq" ikonuyla ayni sekil, cubuklar ekranda
-                    2.5 px kalinliginda olsun diye elle cizildi. Renkler:
-                    mikrofonum acik = yesil; kendim kapattim / hic acmadim =
-                    normal (gece mavisi); lider ya da moderator kapatti /
-                    oda kilitli (acamam) = soluk gri. */}
-                <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke={voice.connected && !voice.muted ? QUICK_MIC_LIVE_COLOR : "#0B1B33"} strokeWidth={(2.5 * 24) / 25} fill="none" />
-              </Svg>
-            </View>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.inviteAll")}
-            style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-            onPress={() => {
-              // Kutu ACIK kalir; toplu davet (bkz. inviteEveryone).
-              inviteEveryone();
-            }}
-            activeOpacity={0.7}
-          >
-            <PlaneOutlineIcon size={24} color="#0B1B33" />
-          </TouchableOpacity>
-          {(isHost || isModerator) && (
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.kickLast")}
-              style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-              onPress={() => {
-                // Kutu ACIK kalir (kullanici istegi).
-                kickLastJoined();
-              }}
-              activeOpacity={0.7}
-            >
-              <GloveOutlineIcon size={24} color="#0B1B33" />
-            </TouchableOpacity>
-          )}
-        </Animated.View>
-      </Animated.View>
+      {quickMenuEl}
       <FlatList
         ref={chatListRef}
         onContentSizeChange={() => chatListRef.current?.scrollToEnd({ animated: false })}
