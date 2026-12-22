@@ -700,6 +700,44 @@ type LoadedStore = { value: number; subs: Set<(v: number) => void> };
 
 /** NowPlayingBar + canli pozisyon. Pozisyon (yarim saniyede bir) ve yuklenen
  * oran SADECE bu kucuk bileseni yeniden cizer, oda ekraninin tamamini degil. */
+// YouTube tam ekraninda videonun ALTINDAKI ince serit: yeni mesaj alttan
+// kayarak gelir, birkac saniye durur, solarak gider. Oynaticinin USTUNE
+// binmez (YouTube kurali) - serit icin video biraz kisa cizilir
+// (bkz. FULLSCREEN_CHAT_STRIP_H).
+const FULLSCREEN_CHAT_STRIP_H = 34;
+function FullscreenChatStrip({ message, fallbackName, photoLabel }: { message: ChatMessage | null; fallbackName: string; photoLabel: string }) {
+  const [shown, setShown] = useState<ChatMessage | null>(message);
+  const anim = useRef(new Animated.Value(message ? 1 : 0)).current;
+  useEffect(() => {
+    if (message) {
+      setShown(message);
+      anim.setValue(0);
+      Animated.timing(anim, { toValue: 1, duration: isReduceMotion() ? 0 : 260, useNativeDriver: true }).start();
+    } else {
+      Animated.timing(anim, { toValue: 2, duration: isReduceMotion() ? 0 : 220, useNativeDriver: true }).start(({ finished }) => {
+        if (finished) setShown(null);
+      });
+    }
+  }, [message, anim]);
+  return (
+    <View style={styles.fullscreenChatStrip} pointerEvents="none">
+      {shown && (
+        <Animated.View
+          style={{
+            opacity: anim.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }),
+            transform: [{ translateY: anim.interpolate({ inputRange: [0, 1, 2], outputRange: [FULLSCREEN_CHAT_STRIP_H, 0, 0] }) }],
+          }}
+        >
+          <Text style={styles.fullscreenChatStripText} numberOfLines={1}>
+            <Text style={styles.fullscreenCaptionName}>{shown.from || fallbackName}: </Text>
+            {shown.mediaUrl ? photoLabel : shown.text}
+          </Text>
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
 function LiveNowPlayingBar({
   playback,
   getServerNow,
@@ -3523,7 +3561,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 // USTUNDE degil YANINDA durur (YouTube kurali).
                 fullscreenVideo && isYtSource && {
                   alignSelf: "center" as const,
-                  width: Math.min(windowWidth - 112, Math.round((screenHeight * 16) / 9)),
+                  width: Math.min(windowWidth - 112, Math.round(((screenHeight - FULLSCREEN_CHAT_STRIP_H) * 16) / 9)),
                 },
               ]}
               onLayout={(e) => {
@@ -3725,7 +3763,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 gibi gosterip otomatik kaybolan kucuk bar (bkz. yukaridaki
                 handleChat). NowPlayingBar gorunuyorsa onun USTUNDE kalsin
                 diye bottom degeri degisiyor. */}
-            {fullscreenVideo && fullscreenCaption && (
+            {fullscreenVideo && fullscreenCaption && !isYtSource && (
               <View
                 style={[
                   styles.fullscreenCaptionBar,
@@ -3742,6 +3780,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             </View>
           </Animated.View>
 
+          {fullscreenVideo && isYtSource && (
+            <FullscreenChatStrip message={fullscreenCaption} fallbackName={t("room.systemFallback")} photoLabel={t("room.photoCaption")} />
+          )}
           {fullscreenVideo && isYtSource && quickMenuEl}
           {videoHidden && !fullscreenVideo && !!room.playback.source && (
             <View style={styles.showVideoHandleWrap} {...showVideoPanResponder.panHandlers}>
@@ -4580,6 +4621,8 @@ const styles = StyleSheet.create({
   },
   // NowPlayingBar gorunurken altyazi onunla cakismasin diye yukari alinir.
   fullscreenCaptionBarRaised: { bottom: 78 },
+  fullscreenChatStrip: { height: FULLSCREEN_CHAT_STRIP_H, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 64 },
+  fullscreenChatStripText: { color: "#FFFFFF", fontSize: 14, lineHeight: 20 },
   fullscreenCaptionText: { color: "#FFFFFF", fontSize: 13, lineHeight: 18 },
   fullscreenCaptionName: { fontWeight: "700", color: theme.accent },
   adultBlurFallbackBg: { backgroundColor: theme.surface },
