@@ -46,7 +46,7 @@ export default function RoomCover({ coverUrl, style, logoWidth = 110 }: Props) {
         (w, h) => {
           if (cancelled) return;
           // Olmayan video/boyut icin YouTube 120x90'lik gri bir resim dondurur.
-          const isYoutubePlaceholder = !!yt && w <= 120 && h <= 90;
+          const isYoutubePlaceholder = /img\.youtube\.com|i\.ytimg\.com/.test(url) && w <= 120 && h <= 90;
           if (!isYoutubePlaceholder && w > 0 && h > 0) setVerifiedUrl(url);
           else tryAt(i + 1);
         },
