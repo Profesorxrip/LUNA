@@ -194,9 +194,13 @@ export default function VideoControlsOverlay({
                 />
               </TouchableOpacity>
             )}
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={[styles.smallIconTouch, docked && styles.dockBare]} onPress={onSettings} hitSlop={10}>
-              <Icon name="settings" size={21} color="#FFFFFF" />
-            </TouchableOpacity>
+            {/* Videonun altindaki satirda (docked) LUNA carki YOK: kalite/hiz/altyazi
+                YouTube'un kendi carkindan ayarlanir. */}
+            {!docked && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("settings")} style={styles.smallIconTouch} onPress={onSettings} hitSlop={10}>
+                <Icon name="settings" size={21} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
             {docked && onFullscreen && (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("fullscreen")} style={[styles.smallIconTouch, styles.dockBare]} onPress={onFullscreen} hitSlop={10}>
                 <Icon name="expand" size={19} color="#FFFFFF" />

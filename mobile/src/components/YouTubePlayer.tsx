@@ -37,6 +37,8 @@ interface Props {
   // YouTube videoyu oynatamadiginda (kaldirilmis, gizli, baska sitelerde
   // oynatilmasi kapatilmis vb.) resmi hata koduyla cagrilir.
   onError?: (code: number) => void;
+  // Oynatma hizi degisince (YouTube'un kendi ayar carkindan da olabilir).
+  onRateChange?: (rate: number) => void;
   fullscreen?: boolean;
   // Bu SPESIFIK videonun GERCEKTEN altyazi track'i var mi - VideoSettingsSheet
   // "Altyazılar" satirini sadece bu true oldugunda gosterebilsin diye
@@ -98,7 +100,10 @@ function buildPlayerHtml(initialVideoId: string | null): string {
         // disablekb/fs:0 - klavye kisayollari ve YouTube'un kendi tam ekran
         // dugmesi LUNA kontrolleriyle cakismasin. origin - sayfanin adresiyle
         // AYNI olmali (bkz. baseUrl), YouTube gomulu oynaticiyi buna gore tanir.
-        playerVars: { playsinline: 1, controls: 0, iv_load_policy: 3, rel: 0, disablekb: 1, fs: 0, origin: 'https://luna.app' },
+        // controls:1 - YouTube'un kendi alt cubugu (oynat, ilerleme, ses, AYARLAR
+        // carki) ACIK. Kalite yalnizca YouTube'un kendi carkindan degisebiliyor
+        // (setPlaybackQuality artik etkisiz), o yuzden cubuk gerekli.
+        playerVars: { playsinline: 1, controls: 1, iv_load_policy: 3, rel: 0, disablekb: 1, fs: 0, origin: 'https://luna.app' },
         events: {
           onReady: function () {
             var lastLoaded = -1;
@@ -158,6 +163,9 @@ function buildPlayerHtml(initialVideoId: string | null): string {
               });
               window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'dubTracksAvailable', labels: labels }));
             } catch (e) {}
+          },
+          onPlaybackRateChange: function (e) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'rateChange', rate: e.data }));
           },
           onError: function (e) {
             window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error', code: e.data }));
@@ -236,7 +244,7 @@ function buildPlayerHtml(initialVideoId: string | null): string {
 
 const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
   (
-    { videoId, onStateChange, onBuffering, onDuration, onLoadedFraction, onEnded, onError, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
+    { videoId, onStateChange, onBuffering, onDuration, onLoadedFraction, onEnded, onError, onRateChange, fullscreen, onCaptionsAvailabilityChange, onDubTracksChange },
     ref
   ) => {
   const webviewRef = useRef<WebView>(null);
@@ -348,6 +356,8 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
             if (data.seconds > 0) onDuration?.(data.seconds);
           } else if (data.type === "ended") {
             onEnded?.();
+          } else if (data.type === "rateChange") {
+            onRateChange?.(Number(data.rate));
           } else if (data.type === "error") {
             onError?.(Number(data.code));
           } else if (data.type === "captionsAvailable") {

@@ -60,6 +60,7 @@ interface Props {
   onEnded?: () => void;
   // SADECE YouTube: video oynatilamadiginda resmi hata koduyla gelir.
   onPlayerError?: (code: number) => void;
+  onPlayerRateChange?: (rate: number) => void;
   // SADECE "external" (DRM) kaynaklarda gelir - host, uygulama ICI
   // WebView'de Netflix/Disney+ vb. icinde BASKA bir basliga gecince
   // (bkz. DrmWebViewPlayer.tsx) - RoomScreen bunu yeni "source.url" olarak
@@ -92,6 +93,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
       onLoadedFraction,
       onEnded,
       onPlayerError,
+      onPlayerRateChange,
       onUrlChange,
       fullscreen,
       onSubtitlesAvailabilityChange,
@@ -175,6 +177,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
         onLoadedFraction={onLoadedFraction}
         onEnded={onEnded}
         onError={onPlayerError}
+        onRateChange={onPlayerRateChange}
         fullscreen={fullscreen}
         onCaptionsAvailabilityChange={onSubtitlesAvailabilityChange}
         onDubTracksChange={onDubTracksChange}

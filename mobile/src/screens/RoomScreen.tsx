@@ -754,6 +754,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Yeni yuklenen/atlanan oynaticiya toparlanmasi icin sure tanir.
   const holdSyncUntilRef = useRef(0);
   const nudgingRef = useRef(false);
+  // Oynaticiya BIZIM verdigimiz hizlar (son 3 sn). Oynaticidan gelen "hiz
+  // degisti" bildirimi bunlardan biriyse kendi komutumuzun yankisidir;
+  // degilse kullanici YouTube'un kendi ayar carkindan degistirmistir.
+  const appliedRatesRef = useRef<{ rate: number; at: number }[]>([]);
+  function applyPlayerRate(rate: number) {
+    const now = Date.now();
+    appliedRatesRef.current = [...appliedRatesRef.current.filter((r) => now - r.at < 3000), { rate, at: now }];
+    playerRef.current?.setPlaybackRate(rate);
+  }
   const seekLeadRef = useRef(0.3);
   const measureSeekRef = useRef(false);
   // Oynaticinin SON bildirdigi durum (null: henuz bildirmedi).
@@ -1238,12 +1247,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       measureSeekRef.current = true;
       if (nudgingRef.current) {
         nudgingRef.current = false;
-        playerRef.current?.setPlaybackRate(pb.playbackRate || 1);
+        applyPlayerRate(pb.playbackRate || 1);
       }
       playerRef.current?.seekTo(action.to);
     } else if (action.kind === "rate") {
       nudgingRef.current = action.nudging;
-      playerRef.current?.setPlaybackRate(action.rate);
+      applyPlayerRate(action.rate);
     }
   };
 
@@ -1254,7 +1263,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       clearInterval(timer);
       if (nudgingRef.current) {
         nudgingRef.current = false;
-        playerRef.current?.setPlaybackRate(roomRef.current.playback.playbackRate || 1);
+        applyPlayerRate(roomRef.current.playback.playbackRate || 1);
       }
     };
   }, [syncable, preciseSync, hostIsClock]);
@@ -1679,7 +1688,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // YA DA yeni bir video "normal" hizla basladiginda) HERKESIN oynaticisina
   // uygulanir, kisisel bir state TUTULMAZ.
   useEffect(() => {
-    playerRef.current?.setPlaybackRate(room.playback.playbackRate);
+    applyPlayerRate(room.playback.playbackRate);
   }, [room.playback.playbackRate, room.playback.source?.url]);
 
   // Hem dokunmatik butondan (Video Ayarlari) hem suruklemeden (asagidaki
@@ -1881,6 +1890,22 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       onPanResponderTerminate: () => finishVideoDrag(true),
     })
   ).current;
+
+  // Hiz herkes icin AYNI olmali. YouTube'un kendi carkindan degistirilirse:
+  // lider degistirdiyse odaya yayilir, baskasi degistirdiyse oda hizina
+  // geri alinir (yoksa o kisi surekli one kacip geri sarilirdi).
+  function handlePlayerRateChange(rate: number) {
+    if (!Number.isFinite(rate) || rate <= 0) return;
+    const now = Date.now();
+    const roomRate = room.playback.playbackRate || 1;
+    if (Math.abs(rate - roomRate) < 0.01) return;
+    if (appliedRatesRef.current.some((r) => now - r.at < 3000 && Math.abs(r.rate - rate) < 0.01)) return;
+    if (isHost) {
+      socket.emit("playback:setRate", { rate }, () => {});
+    } else {
+      applyPlayerRate(roomRate);
+    }
+  }
 
   function changePlaybackRate(rate: number) {
     if (!isHost) return;
@@ -3412,6 +3437,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 onLoadedFraction={setLoadedFraction}
                 onEnded={handleEnded}
                 onPlayerError={handlePlayerError}
+                onPlayerRateChange={handlePlayerRateChange}
                 onUrlChange={handleDrmUrlChange}
                 fullscreen={fullscreenVideo}
                 onSubtitlesAvailabilityChange={setSubtitlesAvailable}
