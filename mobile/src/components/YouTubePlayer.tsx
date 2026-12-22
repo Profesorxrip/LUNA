@@ -1,5 +1,5 @@
 import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { Linking, StyleSheet } from "react-native";
+import { Linking, Platform, StyleSheet } from "react-native";
 import { WebView } from "react-native-webview";
 
 export interface YouTubePlayerHandle {
@@ -277,7 +277,11 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
   // bunu "kaynak degisti" sanip WebView'i sessizce BASTAN YUKLUYORDU - video
   // birkac saniyede bir basa sariyordu. Ayni nesne referansi korununca
   // WebView bir daha yeniden yuklenmiyor.
-  const [playerSource] = useState(() => ({ html: buildPlayerHtml(videoId), baseUrl: "https://luna.app" }));
+  const [playerSource, setPlayerSource] = useState(() => ({ html: buildPlayerHtml(videoId), baseUrl: "https://luna.app" }));
+  // Guvenlik agi: oynatici sayfasi her seye ragmen baska bir sayfaya giderse
+  // (bkz. onNavigationStateChange) oynatici SIFIRDAN kurulur.
+  const [playerKey, setPlayerKey] = useState(0);
+  const remountTimesRef = useRef<number[]>([]);
   // Su an oynaticiya YUKLENMIS gercek video - ilk video zaten HTML'e gomulu
   // oldugu icin buradan basliyor. RoomScreen.tsx'teki hem selectSource()'un
   // DOGRUDAN cagrisi HEM de reaktif efekt (appliedSourceUrlRef) AYNI videoyu
@@ -344,9 +348,40 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
       // sayfasi oynaticinin YERINE yuklenmesin (video kaybolurdu) - cihazin
       // YouTube uygulamasinda/tarayicisinda acilir, oynatici yerinde kalir.
       setSupportMultipleWindows={false}
+      key={playerKey}
+      // KURAL: video kutusunun icinde oynaticidan BASKA hicbir sayfa acilmaz.
+      // Oynaticinin kendi ic cerceveleri (YouTube/Google) serbest; geri kalan
+      // her adres (paylas -> WhatsApp vb.) kutunun icinde ACILMAZ, cihazda
+      // ilgili uygulamada/tarayicida acilir.
+      onNavigationStateChange={(nav) => {
+        const u = nav.url || "";
+        if (!u || /^(about:|data:|blob:)/.test(u) || /^https:\/\/luna\.app(\/|$)/.test(u)) return;
+        webviewRef.current?.stopLoading();
+        // Beklenmedik bir durumda sonsuz yeniden kurma dongusune girmesin.
+        const now = Date.now();
+        remountTimesRef.current = remountTimesRef.current.filter((t) => now - t < 10000);
+        if (remountTimesRef.current.length >= 3) return;
+        remountTimesRef.current.push(now);
+        loadedVideoIdRef.current = currentVideoIdRef.current;
+        setPlayerSource({ html: buildPlayerHtml(currentVideoIdRef.current), baseUrl: "https://luna.app" });
+        setPlayerKey((k) => k + 1);
+      }}
       onShouldStartLoadWithRequest={(req) => {
-        const leavesPlayer = /^https?:\/\/((www|m|music)\.)?youtube\.com\/(watch|shorts|channel|c\/|user\/|@|playlist|results|post)|^https?:\/\/youtu\.be\//.test(req.url);
-        if (!leavesPlayer || req.isTopFrame === false) return true;
+        const url = req.url || "";
+        // iOS ic cerceveleri ayri bildirir; Android bildirmez (hepsi "ust" gorunur).
+        if (Platform.OS === "ios" && req.isTopFrame === false) return true;
+        if (/^(about:|data:|blob:)/.test(url) || /^https:\/\/luna\.app(\/|$)/.test(url)) return true;
+        const leavesPlayer = /^https?:\/\/((www|m|music)\.)?youtube\.com\/(watch|shorts|channel|c\/|user\/|@|playlist|results|post)|^https?:\/\/youtu\.be\//.test(url);
+        if (!leavesPlayer) {
+          // Oynaticinin calismasi icin gereken ic cerceveler (gomulu oynatici,
+          // YouTube'un kendi reklam/dogrulama cerceveleri).
+          const playerFrame =
+            /^https?:\/\/(www\.)?(youtube|youtube-nocookie)\.com\/embed\//.test(url) ||
+            /^https?:\/\/([a-z0-9-]+\.)*(doubleclick\.net|googlesyndication\.com|googleadservices\.com|google\.com|gstatic\.com|googleapis\.com|googlevideo\.com|ytimg\.com|ggpht\.com|googleusercontent\.com)\//.test(url);
+          if (playerFrame) return true;
+          Linking.openURL(url).catch(() => {});
+          return false;
+        }
         const picked = (req.url.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || req.url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/) || req.url.match(/\/shorts\/([a-zA-Z0-9_-]{11})/))?.[1];
         if (picked && picked !== currentVideoIdRef.current && onPickOtherVideoRef.current) {
           onPickOtherVideoRef.current(picked);
