@@ -85,6 +85,8 @@ const VIDEO_PAGE_PATTERNS: RegExp[] = [
   /^https?:\/\/([a-z0-9-]+\.)*dailymotion\.com\/video\/[a-z0-9]+/i,
   /^https?:\/\/([a-z0-9-]+\.)*vimeo\.com\/(\d{5,}|channels\/[^/]+\/\d{5,})/i,
   /^https?:\/\/([a-z0-9-]+\.)*ok\.ru\/video\/\d{6,}/i,
+  // X: yalnizca gonderinin VIDEO goruntuleyicisi (duz gonderi sayfasi degil).
+  /^https?:\/\/([a-z0-9-]+\.)*(x|twitter)\.com\/[^/]+\/status\/\d+\/video\/\d+/i,
   /^https?:\/\/([a-z0-9-]+\.)*twitch\.tv\/(videos\/\d+|[^/]+\/clip\/[^/?#]+)/i,
 ];
 export function isVideoPageUrl(url: string | null | undefined): boolean {

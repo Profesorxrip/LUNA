@@ -260,9 +260,44 @@ ${VIDEO_BRIDGE_JS}
 (function () {
   if (window.__lunaVideoDetect) return;
   window.__lunaVideoDetect = true;
+  // Akis sayfalarinda (X, VK ana sayfa vb.) videolar kaydirirken SESSIZ ve
+  // KENDILIGINDEN oynar - bu "kullanici video secti" demek DEGILDIR. Video
+  // ancak sesliyse ya da kullanici az once bir yere DOKUNDUYSA (kaydirma
+  // degil) secilmis sayilir. Dokunma ani sayfa degisse de hatirlanir.
+  var TAP_KEY = '__lunaLastTap';
+  var tapStart = null;
+  function markTap() {
+    window.__lunaTapAt = Date.now();
+    try { sessionStorage.setItem(TAP_KEY, String(window.__lunaTapAt)); } catch (e) {}
+  }
+  function lastTap() {
+    var t = window.__lunaTapAt || 0;
+    try { t = Math.max(t, Number(sessionStorage.getItem(TAP_KEY)) || 0); } catch (e) {}
+    return t;
+  }
+  if (window === window.top) {
+    document.addEventListener('touchstart', function (e) {
+      var p = e.touches && e.touches[0];
+      tapStart = p ? { x: p.clientX, y: p.clientY, at: Date.now() } : null;
+    }, true);
+    document.addEventListener('touchend', function (e) {
+      var p = e.changedTouches && e.changedTouches[0];
+      if (tapStart && p && Date.now() - tapStart.at < 600 && Math.abs(p.clientX - tapStart.x) < 12 && Math.abs(p.clientY - tapStart.y) < 12) markTap();
+      tapStart = null;
+    }, true);
+    document.addEventListener('click', markTap, true);
+  } else {
+    // Cerceve icindeki dokunus da sayilir (oynaticinin kendi oynat dugmesi).
+    document.addEventListener('click', function () { window.__lunaTapAt = Date.now(); }, true);
+  }
+  function chosen(v) {
+    if (!v.muted && v.volume > 0) return true;
+    var t = Math.max(lastTap(), window.__lunaTapAt || 0);
+    return Date.now() - t < 10000;
+  }
   var timer = setInterval(function () {
     var v = window.__lunaPickVideo();
-    if (v && !v.paused && v.currentTime > 0.2) {
+    if (v && !v.paused && v.currentTime > 0.2 && chosen(v)) {
       clearInterval(timer);
       window.__lunaSendUp(JSON.stringify({ type: 'videoDetected' }));
     }
