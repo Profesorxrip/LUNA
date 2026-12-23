@@ -464,6 +464,17 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
       const id = setTimeout(() => setCovered(false), 12000);
       return () => clearTimeout(id);
     }, [currentUri]);
+    // "X'de ac" kacis dugmesi yalnizca sifreli (DRM) platformlarda durur:
+    // orada uygulama ici oynatma takilabilir ve baska cikis yoktur. Acik
+    // sitelerde (VK, Rutube, Twitch...) video kutusunda videodan baska bir
+    // sey olmaz. Liste, sayfa kodundaki NO_FILL ile AYNI.
+    const showEscape = useMemo(() => {
+      try {
+        return /(^|\.)(netflix|primevideo|amazon|disneyplus|max|hbomax|crunchyroll)\./i.test(new URL(currentUri || "").hostname);
+      } catch {
+        return false;
+      }
+    }, [currentUri]);
     const reinject = useCallback(() => {
       webviewRef.current?.injectJavaScript(INJECTED_JS);
     }, []);
@@ -603,12 +614,14 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
         {/* Kacis kapisi: WebView'de giris/oynatma sorun cikarirsa platformun
             KENDI uygulamasinda/tarayicida acabilsin - senkron o zaman durur,
             sohbet/sesli sohbet yine de acik kalir. */}
+{showEscape && (
         <TouchableOpacity
           style={styles.openExternalBtn}
           onPress={() => openPlatformApp(platformForUrl(currentUri) || { url: currentUri })}
         >
           <Text style={styles.openExternalBtnText}>↗ {platformForUrl(currentUri)?.label || bareDomain(currentUri) || label || "Harici"}'de aç</Text>
         </TouchableOpacity>
+        )}
       </View>
     );
   }
