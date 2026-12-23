@@ -356,8 +356,42 @@ ${VIDEO_BRIDGE_JS}
     location.replace(f.src);
   }
 
+  // --- Sitenin "otomatik sonraki video" anahtari ----------------------
+  // Aciksa video bitince site KENDILIGINDEN baska videoya gecer; odada herkes
+  // farkli yere gider. Anahtar kapatilir ve gizlenir (sonraki videoyu oda
+  // belirler). Kapali bolmelerin (shadow DOM) icine de bakilir.
+  var AUTO_NEXT = ['[data-testid="autoplay-next-toggle"]'];
+  function deepFind(root, sel, out, depth) {
+    var hit = root.querySelectorAll(sel);
+    for (var i = 0; i < hit.length; i++) out.push(hit[i]);
+    if (depth > 3) return out;
+    var all = root.querySelectorAll("*");
+    for (var j = 0; j < all.length; j++) {
+      if (all[j].shadowRoot) deepFind(all[j].shadowRoot, sel, out, depth + 1);
+    }
+    return out;
+  }
+  function disableAutoNext() {
+    for (var s = 0; s < AUTO_NEXT.length; s++) {
+      var els = deepFind(document, AUTO_NEXT[s], [], 0);
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.getAttribute("aria-checked") === "true" && !el.__lunaClickedAt) {
+          el.__lunaClickedAt = Date.now();
+          el.click();
+        } else if (el.getAttribute("aria-checked") === "true" && Date.now() - el.__lunaClickedAt > 3000) {
+          // Ilk tiklama tutmadiysa bir kez daha dene.
+          el.__lunaClickedAt = Date.now();
+          el.click();
+        }
+        el.style.setProperty("display", "none", "important");
+      }
+    }
+  }
+
   function scan() {
     maybeHopToFrame();
+    try { disableAutoNext(); } catch (e) {}
     var found = window.__lunaPickVideo();
     // Elimizdeki video hala sayfadaysa ve yukluyse, duraklatildi diye
     // sayfadaki baska bir (bos/onizleme) videoya GECILMEZ.
