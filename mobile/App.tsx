@@ -16,7 +16,6 @@ import AppBackground from "./src/components/AppBackground";
 import SplashScreen from "./src/components/SplashScreen";
 import ErrorBoundary from "./src/components/ErrorBoundary";
 import * as NativeSplash from "expo-splash-screen";
-import { getSocket } from "./src/services/socket";
 import { registerForPushNotifications } from "./src/services/notifications";
 import { syncHideLocationFromServer } from "./src/utils/locationSettings";
 import i18n, { loadStoredLanguage } from "./src/i18n";

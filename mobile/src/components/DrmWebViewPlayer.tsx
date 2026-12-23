@@ -3,7 +3,6 @@ import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
 import Spinner from "./Spinner";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
-import { theme } from "../theme";
 import { openPlatformApp, platformForUrl } from "../utils/media";
 
 export interface DrmWebViewPlayerHandle {

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Icon from "./Icon";
 import { SkipBackIcon, SkipForwardIcon } from "./SkipIcons";
-import { theme } from "../theme";
 
 interface Props {
   isPlaying: boolean;

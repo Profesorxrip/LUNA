@@ -45,7 +45,6 @@ import DMListScreen from "../screens/DMListScreen";
 import DmInfoScreen from "../screens/DmInfoScreen";
 import VoiceCallScreen from "../screens/VoiceCallScreen";
 import VideoCallScreen, { type GroupParticipant } from "../screens/VideoCallScreen";
-import { DMMessage } from "../services/socket";
 import RoomPreviewScreen from "../screens/RoomPreviewScreen";
 import RoomScreen from "../screens/RoomScreen";
 import TabBar from "./TabBar";

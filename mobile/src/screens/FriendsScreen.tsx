@@ -8,7 +8,6 @@ import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSocket, FriendUser, RecentRoommate } from "../services/socket";
-import { theme } from "../theme";
 import AppBackground from "../components/AppBackground";
 import Avatar from "../components/Avatar";
 import Icon from "../components/Icon";
@@ -361,15 +360,6 @@ export default function FriendsScreen({
     ]);
   }
 
-  function openProfileCard(peer: { userId: string; name: string; handle?: string | null; avatarUrl?: string | null; isFriend: boolean }) {
-    setProfileCardTarget({
-      userId: peer.userId,
-      name: peer.name,
-      handle: peer.handle ?? undefined,
-      avatarUrl: peer.avatarUrl ?? undefined,
-      friendStatus: peer.isFriend ? "friends" : sentRequests.has(peer.userId) ? "outgoing" : "none",
-    });
-  }
 
   function closeProfileCard() {
     setProfileCardTarget(null);

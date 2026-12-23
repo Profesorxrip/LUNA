@@ -28,7 +28,6 @@ import {
   Modal,
   Keyboard,
   ScrollView,
-  BackHandler,
 } from "react-native";
 import Spinner from "../components/Spinner";
 import { BlurView } from "expo-blur";
@@ -41,7 +40,7 @@ import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, UserGroup, LocateFixed, Key, DoorClosed, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize } from "lucide-react-native";
+import { Laugh, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
@@ -968,7 +967,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const [friends, setFriends] = useState<FriendUser[]>([]);
   // Hizli davet kartinda tik SADECE sunucu "room:invite" ack'inde basarili
   // dedikten sonra isaretlensin diye (bkz. RoomQuickCards.tsx sentIds).
-  const [quickInviteSentIds, setQuickInviteSentIds] = useState<Set<string>>(new Set());
   const [leaveConfirmVisible, setLeaveConfirmVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
   // Video kontrol panelinin SAG USTUNDEKI cark (üst bardakinden AYRI) - bu
@@ -1143,7 +1141,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const loadedVideoKey = room.playback.source?.url;
   useEffect(() => setLoadedFraction(0), [loadedVideoKey, setLoadedFraction]);
   const isYtSource = room.playback.source?.type === "youtube";
-  const ytDocked = isYtSource && !fullscreenVideo;
   // NowPlayingBar.tsx'teki avatar icin - su anki video icin kalici bir "kim
   // sectiyi" bilgimiz olmadigindan (bkz. backlog), liderin kendisi kullanilir.
   const hostParticipant = room.participants.find((p) => p.isHost);
@@ -2196,15 +2193,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     setInviteAllIds(null);
   }
 
-  // RoomQuickCards.tsx "Arkadaslarini Davet Et" - tek dokunusla, sessizce
-  // (buyuk "Davet At" alert'i olmadan) gonderir, tik SADECE basarili ack'te
-  // isaretlenir (bkz. quickInviteSentIds).
-  function quickInviteFriend(userId: string) {
-    socket.emit("room:invite", { toUserId: userId }, (res: any) => {
-      if (res?.ok) setQuickInviteSentIds((prev) => new Set(prev).add(userId));
-      else showAlert(t("dm.sendFailedTitle"), t("room.inviteFailedBody"));
-    });
-  }
 
   // "Yakindakiler" (150 km) secilirse once telefonun konumu sunucuya
   // bildirilmeli - konumu kapali/izin vermeyen biri Yakindakiler odasi acamaz.

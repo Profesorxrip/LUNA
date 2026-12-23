@@ -66,14 +66,6 @@ function getPrivacyOptions(t: (key: string) => string): { key: PrivacyLevel; ico
   ];
 }
 
-function getPrivacyDesc(t: (key: string) => string): Record<PrivacyLevel, string> {
-  return {
-    open: t("roomSettings.privacyOpenDesc"),
-    nearby: t("roomSettings.privacyNearbyDesc"),
-    friends: t("roomSettings.privacyFriendsDesc"),
-    invite: t("roomSettings.privacyInviteDesc"),
-  };
-}
 
 function getPlaybackOptions(t: (key: string) => string): { key: PlaybackMode; icon: IconName; label: string }[] {
   return [
@@ -84,14 +76,6 @@ function getPlaybackOptions(t: (key: string) => string): { key: PlaybackMode; ic
   ];
 }
 
-function getPlaybackDesc(t: (key: string) => string): Record<PlaybackMode, string> {
-  return {
-    leader: t("roomSettings.playbackLeaderDesc"),
-    playOnly: t("roomSettings.playbackPlayOnlyDesc"),
-    autoplay: t("roomSettings.playbackAutoplayDesc"),
-    vote: t("roomSettings.playbackVoteDesc"),
-  };
-}
 
 export interface RoomSettingsBodyProps {
   isHost: boolean;
@@ -312,7 +296,6 @@ export default function RoomSettingsSheet({
   topOffset,
   fullTopOffset,
 }: Props) {
-  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   // Kutunun alt kenari: pencere yuksekligi yerine bu pencerenin (Modal) GERCEK
   // olculen yuksekligi - Android'de pencere yuksekligi alt/ust cubuklari her
@@ -323,7 +306,6 @@ export default function RoomSettingsSheet({
   const [bodyAvail, setBodyAvail] = useState<number | null>(null);
   const [bodyNatural, setBodyNatural] = useState<number | null>(null);
   const extraSpace = bodyAvail != null && bodyNatural != null ? Math.max(0, Math.floor(bodyAvail - bodyNatural)) : 0;
-  const [expanded, setExpanded] = useState<"privacy" | "playback" | "mic" | null>(null);
 
   // Video gorunurken (topOffset > fullTopOffset, yani "yarim ekran" tabani)
   // kullanici tutamaci yukari/asagi surukleyerek paneli tam ekrana
@@ -395,18 +377,7 @@ export default function RoomSettingsSheet({
     })
   ).current;
 
-  const PRIVACY_OPTIONS = getPrivacyOptions(t);
-  const PRIVACY_DESC = getPrivacyDesc(t);
-  const PLAYBACK_OPTIONS = getPlaybackOptions(t);
-  const PLAYBACK_DESC = getPlaybackDesc(t);
-  const currentPrivacy = PRIVACY_OPTIONS.find((o) => o.key === privacy)!;
-  const currentPlayback = PLAYBACK_OPTIONS.find((o) => o.key === playbackMode)!;
-  const micOpen = micOpenToAll;
 
-  function toggle(section: "privacy" | "playback" | "mic") {
-    if (!isHost) return;
-    setExpanded((cur) => (cur === section ? null : section));
-  }
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>

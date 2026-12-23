@@ -7,7 +7,6 @@ import * as ImagePicker from "expo-image-picker";
 import {
   Search,
   PhoneCall,
-  BellOff,
   LogOut,
   Image as ImageIcon,
   Paperclip,

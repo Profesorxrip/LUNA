@@ -1,7 +1,7 @@
 import { useRoomHeight } from "../utils/roomFrame";
 import { a11y } from "../utils/a11y";
 import React, { useMemo, useRef, useState, useEffect } from "react";
-import { Animated, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder, useWindowDimensions } from "react-native";
+import { Animated, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder } from "react-native";
 import Spinner from "./Spinner";
 import type { ImageSourcePropType } from "react-native";
 import { Search, X, Smile, Plus, Hand, PawPrint, Utensils, Plane, Volleyball, Lightbulb, Heart, Flag } from "lucide-react-native";

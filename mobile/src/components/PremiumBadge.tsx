@@ -32,10 +32,6 @@ function roundedStarPath(size: number, points: number, innerRatio: number, round
   return d;
 }
 
-// Iki onayli dis preseti elde tutuluyor - D1 (6 dis) ve D2 (8 dis), ikisi
-// de ayni oval-uclu stil (innerRatio/roundAmt). Su an D2 kullaniliyor,
-// istenirse D1'e gecmek icin asagidaki points degerini degistirmek yeterli.
-const PREMIUM_BADGE_D1 = { points: 6, innerRatio: 0.55, roundAmt: 0.6 };
 const PREMIUM_BADGE_D2 = { points: 8, innerRatio: 0.55, roundAmt: 0.6 };
 const PREMIUM_BADGE_ACTIVE = PREMIUM_BADGE_D2;
 

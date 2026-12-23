@@ -24,7 +24,7 @@ import {
   Keyboard,
 } from "react-native";
 import Spinner from "../components/Spinner";
-import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, Music, Clapperboard, ListVideo, EllipsisVertical, X } from "lucide-react-native";
+import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, ListVideo, EllipsisVertical, X } from "lucide-react-native";
 import PostFrameIcon from "../components/PostFrameIcon";
 import PlatformBadge from "../components/PlatformBadge";
 import { badgeInfoForSource, coverUrlForMedia } from "../utils/media";
@@ -136,9 +136,6 @@ const ACCENT = "#0EA5E9";
 const BG = "#000000";
 const TEXT = "#F5F0E6";
 const MUTED = "#9A8F80";
-// Cevrimdisi halka rengi - MUTED'dan (etiket/metin gri tonu) daha acik,
-// avatarin koyu arka planinda daha net secilsin diye.
-const OFFLINE_GRAY = "#C2C2C2";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const SCREEN_HEIGHT = Dimensions.get("window").height;
@@ -476,8 +473,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       pulseAnim.setValue(0);
     };
   }, [showPresenceRing]);
-  const pulseScale = pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
-  const pulseOpacity = pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] });
 
   // Kendi profilin: gercek profiles satirini (isim/handle/bio/avatar/
   // katilim tarihi/gorunurluk tercihleri) dogrudan supabase'den yukle -
@@ -1083,14 +1078,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       });
   }
 
-  function toggleBioVisible() {
-    if (!own || !myUserId) return;
-    setBioVisible((v) => {
-      const next = !v;
-      supabase.from("profiles").update({ bio_visible: next }).eq("id", myUserId);
-      return next;
-    });
-  }
 
   const SECTION_VISIBILITY_SETTERS = {
     posts: setPostsVisibility,

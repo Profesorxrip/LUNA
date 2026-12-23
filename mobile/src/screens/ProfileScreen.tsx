@@ -15,7 +15,6 @@ import {
   Crown,
   Heart,
   Vibrate,
-  Languages as LanguagesIcon,
   SlidersHorizontal,
   CircleArrowDown,
   Type,
@@ -287,14 +286,6 @@ export default function ProfileScreen({
     update(3, "ok", myUserId ? t("profile.diagnosticsLoggedIn") : t("profile.diagnosticsGuest"));
   }
 
-  // Yeni actigin HER odanin "Chat Otomatik Cevir" baslangic degeri - sadece
-  // bir varsayilan, host odanin icinde RoomSettingsSheet'ten yine
-  // degistirebilir (bkz. server/src/index.ts room:create / rooms.ts
-  // createRoom).
-  function applyAutoTranslate(next: boolean) {
-    setAutoTranslate(next);
-    if (myUserId) supabase.from("profiles").update({ default_auto_translate: next }).eq("id", myUserId);
-  }
 
   // Oda sohbetinde/dm'de bir mesaja CIFT TIKLAYINCA gonderilecek emoji -
   // bkz. RoomScreen.tsx/DMScreen.tsx cift-tik tepki ozelligi.
@@ -353,9 +344,6 @@ export default function ProfileScreen({
     }
   }
 
-  function placeholder(label: string) {
-    showAlert(label, t("profile.comingSoon"));
-  }
 
   // Cikista ONCE bu telefonun push token'i sunucudan silinir - yoksa cikis
   // yapilan hesabin mesaj bildirimleri bu telefona gelmeye devam ederdi.

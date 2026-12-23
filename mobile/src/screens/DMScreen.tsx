@@ -31,7 +31,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Image as ImageIcon, CircleArrowDown, MoreVertical, Phone, Laugh, Paperclip, Send, MapPin, FileText as FileTextIcon, Trash2, Search, Clock, Bell, BellOff, TriangleAlert, X, Copy, Pin, PinOff, ChevronUp, Pause, Play, BarChart2, Music, User as UserIcon, Pencil } from "lucide-react-native";
+import { Image as ImageIcon, CircleArrowDown, MoreVertical, Phone, Laugh, Paperclip, MapPin, FileText as FileTextIcon, Trash2, Search, Clock, Bell, BellOff, TriangleAlert, X, Copy, Pin, PinOff, ChevronUp, Pause, Play, BarChart2, Music, User as UserIcon, Pencil } from "lucide-react-native";
 import { useJumpToBottom } from "../utils/jumpToBottom";
 import { useDraft, dmDraftKey } from "../utils/draft";
 import LinkPreviewCard from "../components/LinkPreviewCard";
@@ -871,11 +871,6 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const recordCancelHintOpacity = recordDragX.interpolate({
     inputRange: [-CANCEL_DRAG_THRESHOLD, -10, 0],
     outputRange: [0, 1, 1],
-    extrapolate: "clamp",
-  });
-  const recordLockProgress = recordDragY.interpolate({
-    inputRange: [-LOCK_DRAG_THRESHOLD, 0],
-    outputRange: [1, 0],
     extrapolate: "clamp",
   });
   // Ayarlar ekranindaki "Hizli Tepki" tercihi - bir mesaja CIFT TIKLAYINCA

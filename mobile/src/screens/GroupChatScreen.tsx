@@ -33,7 +33,6 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import {
   CircleArrowDown,
   Phone,
-  Send,
   Laugh,
   Paperclip,
   Image as ImageIcon,
@@ -49,7 +48,6 @@ import {
   Copy,
   Pin,
   PinOff,
-  Camera as CameraIcon,
   MoreVertical,
   Search,
   Bell,
@@ -239,7 +237,6 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
   // (mine/theirs farki yok, tek bir notr gri) - sesli mesaj bu degisiklige
   // dahil degil (ayri bir asama).
   const mediaConsumedColor = "#9A9A9A";
-  const isUnopenedViewOnceMedia = !!item.viewOnce && !item.viewOnceConsumed && (item.kind === "photo" || item.kind === "video" || isGifSticker);
   // Acilmis VEYA acilmamis - ikisi de AYNI satir duzenini (rozet+yazi+saat,
   // tek satir, balon duz metin gibi kompakt) kullanir; farki sadece renk ve
   // yazi. Balon seviyesindeki stil/padding kararlari (bubblePhotoPad, ayri

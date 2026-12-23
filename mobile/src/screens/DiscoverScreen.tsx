@@ -6,7 +6,6 @@ import {
   Text,
   SectionList,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   useWindowDimensions,
   RefreshControl,
@@ -20,7 +19,6 @@ import { getSocket, PublicRoomSummary, DiscoverSections, RoomState, FriendUser }
 import { theme } from "../theme";
 import Icon, { IconName } from "../components/Icon";
 import LoadingView from "../components/LoadingView";
-import RoomCard from "../components/RoomCard";
 import RoomCardVariantD from "../components/RoomCardVariantD";
 import { useFocusEffect } from "@react-navigation/native";
 import { getHiddenRoomCodes } from "../utils/hiddenRooms";
@@ -147,20 +145,6 @@ export default function DiscoverScreen({
     };
   }, [fetchRooms]);
 
-  // Bir katilimci avatarina basili tutunca - RoomScreen.tsx openProfileOptions
-  // ile AYNI desen: once arkadas listesinden ANINDA bir tahmin, sonra
-  // sunucudan GERCEK durumu (outgoing/incoming/blocked) sorup guncelliyoruz.
-  function openParticipantOptions(peer: { userId: string; name: string }) {
-    setProfileOptionsTarget({
-      userId: peer.userId,
-      name: peer.name,
-      friendStatus: friendIds.has(peer.userId) ? "friends" : undefined,
-    });
-    getSocket().emit("friend:status", { withUserId: peer.userId }, (res: any) => {
-      if (!res?.ok) return;
-      setProfileOptionsTarget((prev) => (prev && prev.userId === peer.userId ? { ...prev, friendStatus: res.status } : prev));
-    });
-  }
   function closeProfileOptions() {
     setProfileOptionsTarget(null);
   }

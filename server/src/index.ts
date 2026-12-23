@@ -100,7 +100,6 @@ import {
   sendStickerMessage,
   sendCallMessage,
   setExpiryMs,
-  markSeen,
   setDmPinned,
   setDmMuted,
   setDmArchived,
@@ -160,7 +159,6 @@ import {
   GroupReply,
 } from "./group";
 import {
-  setUserName,
   getMyPrivateSettings,
   getProfileName,
   submitReportV2,
@@ -185,7 +183,6 @@ import {
 import { verifyAccessToken, clientForUser, isSupabaseConfigured, publicReadClient, rememberClientOwner } from "./supabase";
 import { renderProfileLinkPage } from "./profileLinkPage";
 import { lookupCountry, lookupCity, clientIpFromHandshake } from "./geoip";
-import { submitReport } from "./moderation";
 import { logRoomEvent, logLikeEvent } from "./analytics";
 import { registerPushToken, unregisterPushToken, notifyIfOffline, PushPlatform } from "./notifications";
 import { startCall, getCall, getCallForUser, acceptCall, addMember, removeMember, endCallForUser, isUserBusy } from "./calls";

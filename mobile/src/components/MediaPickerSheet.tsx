@@ -467,9 +467,6 @@ export default function MediaPickerSheet({
     ]);
   }
 
-  function playlistAddToPlaceholder(label: string) {
-    showAlert(label, t("profile.comingSoon"));
-  }
 
   const musicPlaylist = useMemo(
     () => playlistHistory.filter((item) => (item.mediaUrl || "").toLowerCase().includes("spotify.com")),

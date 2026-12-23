@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView, StyleProp, ViewStyle } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, StyleProp, ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { PublicRoomSummary } from "../services/socket";
@@ -10,11 +10,6 @@ import { badgeInfoForSource, coverUrlForSource } from "../utils/media";
 import RoomCover from "./RoomCover";
 import { upper } from "../utils/upper";
 
-function sourceIcon(type: string): string {
-  if (type === "hls" || type === "mp4") return "🎬";
-  if (type === "external") return "🔗";
-  return "▶";
-}
 
 // Eskiden kahverengi/yesil tonlar (markayla alakasiz) - LUNA'nin kendi gece
 // gokyuzu paletinden (lacivert/mavi/mor aile, AppBackground/LunaSpinner ile
