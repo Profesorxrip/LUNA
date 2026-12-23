@@ -10,20 +10,21 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  Platform,
   TouchableOpacity,
   View,
 } from "react-native";
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw } from "lucide-react-native";
+import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/socket";
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, coverUrlForMedia, EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -381,6 +382,17 @@ export default function MediaPickerSheet({
   // modlarindaki AYNI sade gorunum).
   const [webBrowsing, setWebBrowsing] = useState(false);
   const [webCurrentUrl, setWebCurrentUrl] = useState<string | null>(null);
+  // Tarayici cubugu (geri/ileri/yenile/adres/yukleniyor) - WebView'e verilen
+  // adres (webSourceUrl) gezinirken DEGISMEZ; yalnizca kullanici adres
+  // cubugundan yeni bir yere gidince degisir. (Gezinilen adresi "source"a
+  // geri yazmak sayfayi bir daha yukletir ve geri/ileri gecmisini bozardi.)
+  const [webSourceUrl, setWebSourceUrl] = useState<string | null>(null);
+  const [webCanGoBack, setWebCanGoBack] = useState(false);
+  const [webCanGoForward, setWebCanGoForward] = useState(false);
+  const [webLoading, setWebLoading] = useState(false);
+  const [webProgress, setWebProgress] = useState(0);
+  const [webAddressText, setWebAddressText] = useState("");
+  const [webAddressFocused, setWebAddressFocused] = useState(false);
   // Gercek sayfa basligi (navState.title) - oda ismi icin ayrica sunucuya
   // sorup (fetchWebPageTitle) beklemek yerine, zaten yuklenmis olan sayfanin
   // GERCEK <title>'ini dogrudan kullaniyoruz (daha hizli, CORS riski yok).
@@ -600,6 +612,11 @@ export default function MediaPickerSheet({
     externalCurrentUrlRef.current = null;
     setWebBrowsing(false);
     setWebCurrentUrl(null);
+    setWebSourceUrl(null);
+    setWebCanGoBack(false);
+    setWebCanGoForward(false);
+    setWebLoading(false);
+    setWebAddressFocused(false);
     setWebPageTitle(null);
     setWebUrlInput("");
     setMode("grid");
@@ -870,7 +887,10 @@ export default function MediaPickerSheet({
   // sayfaysa artik dogrudan secilmiyor, GERCEK gezinme (WebView) baslatiliyor
   // - host istedigi sayfaya gidip orada "Bu Sayfayı Seç" diyebilir.
   function handleWebGo() {
-    const trimmed = webUrlInput.trim();
+    goToWebAddress(webUrlInput);
+  }
+  function goToWebAddress(text: string) {
+    const trimmed = text.trim();
     if (!trimmed) {
       setError(t("mediaPicker.enterUrlError"));
       return;
@@ -891,6 +911,9 @@ export default function MediaPickerSheet({
       return;
     }
     setWebUrlInput(normalized);
+    // Ayni adres tekrar yazildiysa "source" degismez - sayfayi elle yenile.
+    if (webBrowsing && normalized === webSourceUrl) webViewRef.current?.reload();
+    setWebSourceUrl(normalized);
     setWebCurrentUrl(normalized);
     setWebPageTitle(null);
     setWebBrowsing(true);
@@ -901,8 +924,11 @@ export default function MediaPickerSheet({
   // gosterilmedigi icin (bkz. yukarisi) sadece o anki GERCEK URL'i ve
   // (secim aninda kullanilacak) GERCEK sayfa basligini (navState.title)
   // arka planda takip eder.
-  function handleWebNavChange(navState: { url: string; title?: string }) {
+  function handleWebNavChange(navState: { url: string; title?: string; canGoBack?: boolean; canGoForward?: boolean; loading?: boolean }) {
     setWebCurrentUrl(navState.url);
+    setWebCanGoBack(!!navState.canGoBack);
+    setWebCanGoForward(!!navState.canGoForward);
+    setWebLoading(!!navState.loading);
     if (navState.title) {
       setWebPageTitle(navState.title);
       // Kullanici: "yalnızca gerçek site isimleri ... kullanılmalı" -
@@ -986,6 +1012,50 @@ export default function MediaPickerSheet({
             ) : (
               <View style={styles.backButton} />
             )}
+            {/* Tarayici cubugu - YALNIZCA "Web" tarayicisinda gezinirken ve
+                zaten var olan ust satirin ICINDE (sayfanin ustune ek bir
+                cubuk eklenmez): adres, geri, ileri, yenile/durdur. */}
+            {mode === "weburl" && webBrowsing && (
+              <View style={styles.webToolbar}>
+                <View style={styles.webAddressPill}>
+                  <TextInput
+                    style={styles.webAddressInput}
+                    value={webAddressFocused ? webAddressText : bareDomain(webCurrentUrl || "")}
+                    onChangeText={setWebAddressText}
+                    onFocus={() => {
+                      setWebAddressText(webCurrentUrl || "");
+                      setWebAddressFocused(true);
+                    }}
+                    onBlur={() => setWebAddressFocused(false)}
+                    onSubmitEditing={() => {
+                      setWebAddressFocused(false);
+                      goToWebAddress(webAddressText);
+                    }}
+                    accessibilityLabel={a11y("webAddress")}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="url"
+                    returnKeyType="go"
+                    selectTextOnFocus
+                  />
+                </View>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("webBack")} disabled={!webCanGoBack} style={[styles.webToolBtn, !webCanGoBack && styles.webToolBtnOff]} onPress={() => webViewRef.current?.goBack()} hitSlop={6}>
+                  <ChevronLeft size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("webForward")} disabled={!webCanGoForward} style={[styles.webToolBtn, !webCanGoForward && styles.webToolBtnOff]} onPress={() => webViewRef.current?.goForward()} hitSlop={6}>
+                  <ChevronRight size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y(webLoading ? "webStop" : "webReload")} style={styles.webToolBtn} onPress={() => (webLoading ? webViewRef.current?.stopLoading() : webViewRef.current?.reload())} hitSlop={6}>
+                  {webLoading ? <X size={21} color="#FFFFFF" /> : <RotateCw size={19} color="#FFFFFF" />}
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        )}
+        {/* Yukleniyor cizgisi - sayfa yuklenirken ust satirin hemen altinda. */}
+        {mode === "weburl" && webBrowsing && webLoading && (
+          <View style={styles.webProgressTrack}>
+            <View style={[styles.webProgressFill, { width: `${Math.max(8, Math.round(webProgress * 100))}%` }]} />
           </View>
         )}
 
@@ -1401,7 +1471,10 @@ export default function MediaPickerSheet({
           <View style={styles.browserWebviewWrap}>
             <WebView<{}>
               ref={webViewRef}
-              source={{ uri: webCurrentUrl! }}
+              source={{ uri: (webSourceUrl || webCurrentUrl)! }}
+              onLoadProgress={(e) => setWebProgress(e.nativeEvent.progress)}
+              onLoadStart={() => setWebLoading(true)}
+              onLoadEnd={() => setWebLoading(false)}
               style={styles.webview}
               injectedJavaScriptBeforeContentLoaded={EXTERNAL_VIDEO_DETECT_JS}
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
@@ -1518,6 +1591,13 @@ const styles = StyleSheet.create({
   // sadece ikonun KENDI konumu asagi kayiyor.
   topBarTallEmbedded: { paddingTop: 12, paddingBottom: 0, marginBottom: 2 },
   backButton: { width: 38, height: 38, justifyContent: "center", alignItems: "center", marginTop: 10 },
+  webToolbar: { flex: 1, flexDirection: "row", alignItems: "center", height: 38, marginLeft: 6, gap: 2 },
+  webAddressPill: { flex: 1, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.10)", justifyContent: "center", paddingHorizontal: 14, marginRight: 4 },
+  webAddressInput: { color: "#FFFFFF", fontSize: 14, padding: 0, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null) },
+  webToolBtn: { width: 34, height: 38, justifyContent: "center", alignItems: "center" },
+  webToolBtnOff: { opacity: 0.3 },
+  webProgressTrack: { height: 2, marginHorizontal: -20, marginTop: -2, backgroundColor: "rgba(255,255,255,0.08)" },
+  webProgressFill: { height: 2, backgroundColor: "#4FC3F7" },
   // topBar "flex-end" (alttan hizali) - ama geri ikonu kendi 38x38 kutusunun
   // icinde tabanindan boslukluyken logo PNG'sindeki "LUNA" yazisi kendi
   // kutusunun neredeyse tabanina kadar uzaniyor - kutular alttan hizlansa
