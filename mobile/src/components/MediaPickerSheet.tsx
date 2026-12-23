@@ -954,7 +954,9 @@ export default function MediaPickerSheet({
       <View
         style={[
           styles.screen,
-          { paddingTop: hideTopBarRow ? 20 : embedded ? embeddedFlatTopPadding : insets.top + 21 },
+          // Oda icinden acilan (Modal) halde ust bosluk fazlaydi (kullanici:
+          // "ustbosluk ne kadar fazla") - durum cubugunun hemen altindan baslar.
+          { paddingTop: hideTopBarRow ? 20 : embedded ? embeddedFlatTopPadding : insets.top + 2 },
         ]}
       >
         {/* Grid (ana platform listesi) ekraninda da ayni ustbar - geri
@@ -966,7 +968,7 @@ export default function MediaPickerSheet({
           <View
             style={[
               styles.topBar,
-              mode !== "grid" && (embedded ? styles.topBarTallEmbedded : styles.topBarTall),
+              mode !== "grid" && styles.topBarTallEmbedded,
             ]}
           >
             {showBackButton ? (
