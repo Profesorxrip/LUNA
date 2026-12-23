@@ -263,6 +263,63 @@ ${VIDEO_BRIDGE_JS}
       window.__lunaSendUp(JSON.stringify({ type: 'videoDetected' }));
     }
   }, 500);
+
+  // --- Kapak resmi --------------------------------------------------
+  // Kullanici listede bir videoya DOKUNDUGUNDA o kartin kucuk resmi
+  // yakalanir (VK gibi siteler video sayfasinda kapak bilgisi vermiyor).
+  // Sadece ana sayfada; resim adresi + dokunulan baglanti uygulamaya gider.
+  function bgUrl(el) {
+    try {
+      var m = /url\(["']?(https?:[^"')]+)["']?\)/.exec(getComputedStyle(el).backgroundImage || '');
+      return m ? m[1] : null;
+    } catch (e) { return null; }
+  }
+  function thumbIn(root) {
+    var best = null, bestArea = 0;
+    var nodes = [root].concat([].slice.call(root.querySelectorAll('img,video,picture,div,span,a')).slice(0, 80));
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i], src = null;
+      if (el.tagName === 'IMG') src = el.currentSrc || el.src;
+      else if (el.tagName === 'VIDEO') src = el.poster;
+      else src = bgUrl(el);
+      if (!src || !/^https?:/i.test(src)) continue;
+      var r = el.getBoundingClientRect();
+      var area = r.width * r.height;
+      // Kucuk kanal resimleri/simgeler kapak degildir.
+      if (r.width < 120 || r.height < 60) continue;
+      if (area > bestArea) { best = src; bestArea = area; }
+    }
+    return best;
+  }
+  window.__lunaThumbFor = function (target) {
+    var a = target && target.closest ? target.closest('a[href]') : null;
+    var node = a || target;
+    for (var i = 0; i < 5 && node && node !== document.body; i++) {
+      var t = thumbIn(node);
+      if (t) return { url: t, href: a ? a.href : '' };
+      node = node.parentElement;
+    }
+    return null;
+  };
+  function onTap(e) {
+    try {
+      var t = window.__lunaThumbFor(e.target);
+      if (t) window.__lunaSendUp(JSON.stringify({ type: 'thumb', url: t.url, href: t.href }));
+    } catch (err) {}
+  }
+  if (window === window.top) {
+    document.addEventListener('touchstart', onTap, true);
+    document.addEventListener('mousedown', onTap, true);
+    // Sayfa kendi kapagini veriyorsa (og:image) o da bildirilir.
+    setInterval(function () {
+      var m = document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');
+      var c = m && m.getAttribute('content');
+      if (c && /^https?:/i.test(c) && window.__lunaLastOg !== c + location.href) {
+        window.__lunaLastOg = c + location.href;
+        window.__lunaSendUp(JSON.stringify({ type: 'pageCover', url: c, page: location.href }));
+      }
+    }, 1000);
+  }
   true;
 })();
 `;
@@ -412,6 +469,37 @@ export default function MediaPickerSheet({
   // tanima (bkz. isVideoPageUrl) icin bekleyen zamanlayici.
   const externalTitleRef = useRef<string | null>(null);
   const externalListTitleRef = useRef<string | null>(null);
+  // Kapak: listede dokunulan kartin resmi ("thumb") ve sayfanin kendi
+  // kapagi ("pageCover") - bkz. EXTERNAL_VIDEO_DETECT_JS.
+  const tappedThumbRef = useRef<{ url: string; href: string; at: number } | null>(null);
+  const pageCoverRef = useRef<{ url: string; page: string } | null>(null);
+  function handleCoverMessage(data: any) {
+    if (typeof data?.url !== "string" || data.url.length > 1900) return;
+    if (data.type === "thumb") tappedThumbRef.current = { url: data.url, href: String(data.href || ""), at: Date.now() };
+    else if (data.type === "pageCover") pageCoverRef.current = { url: data.url, page: String(data.page || "") };
+  }
+  // Secilen sayfa icin kapak: dokunulan kart AYNI videoya gidiyorsa onun
+  // resmi (video kimligi/yolu adreste geciyorsa); yoksa sayfanin kendi kapagi.
+  function coverForPage(url: string): string | undefined {
+    const path = (u: string) => {
+      try {
+        return new URL(u).pathname;
+      } catch {
+        return "";
+      }
+    };
+    const thumb = tappedThumbRef.current;
+    if (thumb) {
+      const p = path(thumb.href);
+      const id = /video-?\d+_\d+/.exec(thumb.href)?.[0];
+      const same = (id && url.includes(id)) || (p.length > 1 && path(url) === p);
+      // Baglantisi okunamayan kart: son 20 sn icinde dokunulduysa kabul.
+      if (same || (!thumb.href && Date.now() - thumb.at < 20000)) return thumb.url;
+    }
+    const pc = pageCoverRef.current;
+    if (pc && path(pc.page) === path(url) && path(url).length > 1) return pc.url;
+    return undefined;
+  }
   const autoPageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoPageUrlRef = useRef<string | null>(null);
   function cancelAutoPage() {
@@ -673,7 +761,7 @@ export default function MediaPickerSheet({
     // platformlarda (video sayfasi kalibi yok) platform adi kalir.
     const rawTitle = externalTitleRef.current;
     const title = isVideoPageUrl(url) && rawTitle !== externalListTitleRef.current ? cleanPageTitle(rawTitle, externalPlatform.label) : null;
-    onSelect({ type: "external", url, label: title || externalPlatform.label });
+    onSelect({ type: "external", url, label: title || externalPlatform.label, coverUrl: coverForPage(url) });
     handleClose();
   }
 
@@ -987,7 +1075,7 @@ export default function MediaPickerSheet({
   function handleWebSelectCurrentPage() {
     cancelAutoPage();
     if (!webCurrentUrl) return;
-    onSelect({ type: "external", url: webCurrentUrl, label: webPageTitle || domainLabelFor(webCurrentUrl) });
+    onSelect({ type: "external", url: webCurrentUrl, label: webPageTitle || domainLabelFor(webCurrentUrl), coverUrl: coverForPage(webCurrentUrl) });
     handleClose();
   }
 
@@ -1494,6 +1582,7 @@ export default function MediaPickerSheet({
                 try {
                   const data = JSON.parse(event.nativeEvent.data);
                   if (data.type === "videoDetected") handleExternalVideoDetected();
+                  else handleCoverMessage(data);
                 } catch {
                   // yoksay - beklenmeyen mesaj formati
                 }
@@ -1555,6 +1644,7 @@ export default function MediaPickerSheet({
                 try {
                   const data = JSON.parse(event.nativeEvent.data);
                   if (data.type === "videoDetected") handleWebSelectCurrentPage();
+                  else handleCoverMessage(data);
                 } catch {
                   // yoksay - beklenmeyen mesaj formati
                 }
