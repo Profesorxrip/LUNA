@@ -209,7 +209,7 @@ ${VIDEO_BRIDGE_JS}
   // Video bir ic cercevedeyse, ust sayfa o cerceveyi ayni sekilde sabitler.
   // DRM'li platformlara (kendi tam sayfa oynaticilari var) dokunulmaz.
   var installedAt = Date.now();
-  var NO_FILL = /(^|\.)(netflix|primevideo|amazon|disneyplus|max|hbomax|crunchyroll)\./i.test(location.hostname);
+  var NO_FILL = /(^|\\.)(netflix|primevideo|amazon|disneyplus|max|hbomax|crunchyroll)\\./i.test(location.hostname);
   var FILL_CLASS = "__lunaFill";
   function ensureFillStyle() {
     if (document.getElementById("__lunaFillStyle")) return;
@@ -321,7 +321,7 @@ ${VIDEO_BRIDGE_JS}
   window.addEventListener("message", function (e) {
     if (typeof e.data === "string" && e.data.indexOf("__luna:") === 0) childAlive = true;
   });
-  var HOP_SKIP = /doubleclick|googlesyndication|googleadservices|adservice|adsystem|\/ads?[\/.?]|recaptcha|captcha|challenges\.cloudflare|accounts\.google|facebook\.com\/plugins|platform\.twitter|disqus|googletagmanager|about:blank/i;
+  var HOP_SKIP = /doubleclick|googlesyndication|googleadservices|adservice|adsystem|\\/ads?[\\/.?]|recaptcha|captcha|challenges\\.cloudflare|accounts\\.google|facebook\\.com\\/plugins|platform\\.twitter|disqus|googletagmanager|about:blank/i;
   function playerFrame() {
     var frames = document.querySelectorAll("iframe[src]");
     var best = null, bestArea = 0;
@@ -344,7 +344,7 @@ ${VIDEO_BRIDGE_JS}
     if (window !== window.top || NO_FILL || childAlive) return;
     if (Date.now() - installedAt < 5000) return;
     // Ayni gezinmede en fazla bir gecis (pencere adi sayfalar arasi kalir).
-    var m = /^__lunaHop:(\d+)$/.exec(window.name || "");
+    var m = /^__lunaHop:(\\d+)$/.exec(window.name || "");
     if (m && Date.now() - Number(m[1]) < 20000) return;
     if (video) {
       var vr = video.getBoundingClientRect();

@@ -309,7 +309,7 @@ ${VIDEO_BRIDGE_JS}
   // Sadece ana sayfada; resim adresi + dokunulan baglanti uygulamaya gider.
   function bgUrl(el) {
     try {
-      var m = /url\(["']?(https?:[^"')]+)["']?\)/.exec(getComputedStyle(el).backgroundImage || '');
+      var m = /url\\(["']?(https?:[^"')]+)["']?\\)/.exec(getComputedStyle(el).backgroundImage || '');
       return m ? m[1] : null;
     } catch (e) { return null; }
   }
