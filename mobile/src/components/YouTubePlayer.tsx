@@ -100,8 +100,10 @@ function buildPlayerHtml(initialVideoId: string | null): string {
         // kutulari) icin resmi kapatma parametresi - ama "cards" (sag-ust
         // "i" ikonu) ve YouTube logosu icin BOYLE bir resmi parametre YOK
         // (arastirildi) - oynama SIRASINDA da, sadece duraklatinca degil,
-        // herhangi bir anda cikabiliyorlar. rel:0 - video bitince onerilen
-        // videolari SADECE ayni kanaldan gosterir. Bunlari KALDIRAN resmi
+        // herhangi bir anda cikabiliyorlar. rel:1 - "rel: 0" iken YouTube
+        // kontrol cubugundaki "Diger videolar" (oneriler) dugmesini HIC
+        // gostermiyor (olculdu); kullanici onerileri istiyor - secilen video
+        // odada oneri/oy olur (bkz. onPickOtherVideo). Bunlari KALDIRAN resmi
         // bir yol yok; koseleri orten koyu golgeler kullanici istegiyle
         // kaldirildi (video oynarken cirkin duruyordu).
         // disablekb/fs:0 - klavye kisayollari ve YouTube'un kendi tam ekran
@@ -110,7 +112,7 @@ function buildPlayerHtml(initialVideoId: string | null): string {
         // controls:1 - YouTube'un kendi alt cubugu (oynat, ilerleme, ses, AYARLAR
         // carki) ACIK. Kalite yalnizca YouTube'un kendi carkindan degisebiliyor
         // (setPlaybackQuality artik etkisiz), o yuzden cubuk gerekli.
-        playerVars: { playsinline: 1, controls: 1, iv_load_policy: 3, rel: 0, disablekb: 1, fs: 0, origin: 'https://luna.app' },
+        playerVars: { playsinline: 1, controls: 1, iv_load_policy: 3, rel: 1, disablekb: 1, fs: 0, origin: 'https://luna.app' },
         events: {
           onReady: function () {
             var lastLoaded = -1;
