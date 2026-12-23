@@ -956,7 +956,8 @@ export default function MediaPickerSheet({
           styles.screen,
           // Oda icinden acilan (Modal) halde ust bosluk fazlaydi (kullanici:
           // "ustbosluk ne kadar fazla") - durum cubugunun hemen altindan baslar.
-          { paddingTop: hideTopBarRow ? 20 : embedded ? embeddedFlatTopPadding : insets.top + 2 },
+          // Platform secme ekrani (grid) eski boslugunda kalir (kullanici: "1 ve 4 iyi").
+          { paddingTop: hideTopBarRow ? 20 : embedded ? embeddedFlatTopPadding : insets.top + (mode === "grid" ? 21 : 2) },
         ]}
       >
         {/* Grid (ana platform listesi) ekraninda da ayni ustbar - geri
