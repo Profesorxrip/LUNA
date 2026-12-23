@@ -254,7 +254,9 @@ ${VIDEO_BRIDGE_JS}
     var node = v.parentElement;
     for (var i = 0; i < 8 && node && node !== document.body && node !== document.documentElement; i++) {
       var b = node.getBoundingClientRect();
-      if (b.width > r.width * 1.15 || b.height > r.height * 1.35) break;
+      // Siki esik: videonun ustundeki baslik satiri (profil resmi, kullanici
+      // adi - orn. X gonderisi) kutuya DAHIL olmasin.
+      if (b.width > r.width * 1.06 || b.height > r.height * 1.12) break;
       best = node;
       node = node.parentElement;
     }
@@ -277,10 +279,79 @@ ${VIDEO_BRIDGE_JS}
       if (n === v) n.style.setProperty("object-fit", "contain", "important");
     }
   }
+  // Oturdu mu? Video ekranin enini ya da boyunu (neredeyse) dolduruyor ve
+  // ekranin icinde kaliyorsa evet.
+  function fitsViewport(v) {
+    var r = v.getBoundingClientRect();
+    var W = window.innerWidth, H = window.innerHeight;
+    if (r.width < 2 || r.height < 2) return false;
+    var inside = r.left >= -2 && r.top >= -2 && r.right <= W + 2 && r.bottom <= H + 2;
+    return inside && (r.width >= W * 0.9 || r.height >= H * 0.9);
+  }
+  // Sinif kurallari yetmediyse (site, videoyu oran kutulari / mutlak konumlu
+  // ara kutularla sariyorsa - orn. X): videodan oynatici kutusuna kadar HER
+  // ara kutu satir ici stille ekrana sabitlenir. Ara kutularin icindeki
+  // sitenin kendi dugmeleri yerlerini korur.
+  function pin(el, isVideo) {
+    var st = el.style;
+    var set = function (k, val) { st.setProperty(k, val, "important"); };
+    set("position", "fixed"); set("top", "0"); set("left", "0"); set("right", "0"); set("bottom", "0");
+    set("width", "100vw"); set("height", "100vh");
+    set("max-width", "none"); set("max-height", "none"); set("min-width", "0"); set("min-height", "0");
+    set("margin", "0"); set("padding", "0"); set("transform", "none"); set("border", "0"); set("border-radius", "0");
+    if (isVideo) { set("object-fit", "contain"); set("background", "#000"); }
+  }
+  // Kutunun icinde olup videonun USTUNE gelmeyen komsular (baslik satiri,
+  // metin) gizlenir; videonun ustundekiler (sitenin dugmeleri) kalir.
+  function hideOutside(node, vr) {
+    var par = node.parentElement;
+    if (!par) return;
+    for (var i = 0; i < par.children.length; i++) {
+      var sib = par.children[i];
+      if (sib === node) continue;
+      var b = sib.getBoundingClientRect();
+      var overlaps = b.width > 0 && b.height > 0 && b.left < vr.right - 2 && b.right > vr.left + 2 && b.top < vr.bottom - 2 && b.bottom > vr.top + 2;
+      // "visibility" yetmez: kutu icindeki her sey sinif kuraliyla gorunur yapiliyor.
+      if (!overlaps) sib.style.setProperty("display", "none", "important");
+    }
+  }
+  function forceFit() {
+    if (!video || !filled) return;
+    var vr = video.getBoundingClientRect();
+    var chain = [];
+    for (var c = video; c; c = c.parentElement) {
+      chain.push(c);
+      if (c === filled) break;
+    }
+    // Once olc/gizle (konumlar degismeden), sonra sabitle.
+    for (var h = 0; h < chain.length; h++) if (chain[h] !== filled) hideOutside(chain[h], vr);
+    for (var n = video; n; n = n.parentElement) {
+      pin(n, n === video);
+      if (n === filled) return;
+    }
+    // Video kapali bolmedeyse: bolme sahiplerinden kutuya kadar devam et.
+    var host = shadowHostOf(video);
+    while (host) {
+      for (var m = host; m; m = m.parentElement) {
+        pin(m, false);
+        if (m === filled) return;
+      }
+      host = shadowHostOf(host);
+    }
+  }
   var filledFor = null;
+  var filledAt = 0;
+  var forced = null;
   function fillVideo() {
     if (NO_FILL || !video) return;
-    if (filledFor === video && filled && document.contains(filled)) return;
+    if (filledFor === video && filled && filled.isConnected) {
+      // Oturtmadan 1 sn sonra hala oturmadiysa zorla (video basina bir kez).
+      if (forced !== video && Date.now() - filledAt > 1000 && !fitsViewport(video)) {
+        forced = video;
+        forceFit();
+      }
+      return;
+    }
     // Yuklenmemis video: once gercek (yuklenmis) videoyu bekle; 6 sn icinde
     // gelmezse (site videoyu dokunmadan yuklemiyorsa) gorunur buyuk kutuyu oturt.
     if (video.readyState < 1 && video.paused) {
@@ -297,6 +368,7 @@ ${VIDEO_BRIDGE_JS}
       host = shadowHostOf(inner);
     }
     filledFor = video;
+    filledAt = Date.now();
     fill(target ? playerBox(target) : playerBox(video));
   }
   // Alt cerceveden video bilgisi geldiyse o cerceveyi sabitle.
