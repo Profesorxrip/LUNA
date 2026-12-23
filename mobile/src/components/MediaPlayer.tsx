@@ -160,6 +160,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
         ref={drmRef}
         url={source.url}
         label={source.label}
+        coverUrl={source.coverUrl}
         onStateChange={onStateChange}
         onBuffering={onBuffering}
         onDuration={onDuration}

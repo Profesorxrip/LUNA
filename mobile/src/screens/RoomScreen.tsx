@@ -1141,6 +1141,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const loadedVideoKey = room.playback.source?.url;
   useEffect(() => setLoadedFraction(0), [loadedVideoKey, setLoadedFraction]);
   const isYtSource = room.playback.source?.type === "youtube";
+  // Sitenin KENDI dugmeleri kullanilan kaynaklar (YouTube + uygulama ici
+  // site videolari - VK, Rutube, Netflix vb.): videonun ustune LUNA dugmesi/
+  // sure cubugu konmaz; tam ekran/begen/sonraki video "+" menusundedir.
+  const ownControls = isYtSource || room.playback.source?.type === "external";
   // NowPlayingBar.tsx'teki avatar icin - su anki video icin kalici bir "kim
   // sectiyi" bilgimiz olmadigindan (bkz. backlog), liderin kendisi kullanilir.
   const hostParticipant = room.participants.find((p) => p.isHost);
@@ -3432,7 +3436,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       <Animated.View
         style={[
           styles.voiceSquare,
-          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + ((isHost || isModerator ? 4 : 3) + (isYtSource ? 3 : 0)) * 42 + 4] }) },
+          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + ((isHost || isModerator ? 4 : 3) + (ownControls ? 3 : 0)) * 42 + 4] }) },
         ]}
       >
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
@@ -3449,7 +3453,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         <Animated.View style={{ opacity: quickMenuAnim }} pointerEvents={quickMenuOpen ? "auto" : "none"}>
           {/* Sira (kullanici istegi): tam ekran, playlist, begen, sonraki video,
               ses, davet, at. Tam ekran/begen/sonraki yalnizca YouTube videosu acikken. */}
-          {isYtSource && (
+          {ownControls && (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.fullscreen")}
                 style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
                 onPress={toggleFullscreenVideo}
@@ -3476,7 +3480,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               <ListVideo size={23} color="#0B1B33" strokeWidth={2.6} />
             )}
           </TouchableOpacity>
-          {isYtSource && (
+          {ownControls && (
             <>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.like")}
                 style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
@@ -3650,7 +3654,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 // YouTube tam ekrani: oynatici en fazla 16:9 genisliginde ve her
                 // iki yanda en az 56 px serit kalir - "+" menusu oynaticinin
                 // USTUNDE degil YANINDA durur (YouTube kurali).
-                fullscreenVideo && isYtSource && {
+                fullscreenVideo && ownControls && {
                   alignSelf: "center" as const,
                   width: Math.min(windowWidth - 112, Math.round((screenHeight * 16) / 9)),
                 },
@@ -3747,7 +3751,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 />
               )}
               </Animated.View>
-              {syncable && !videoHidden && !pollPanelShown && !isYtSource && (
+              {syncable && !videoHidden && !pollPanelShown && !ownControls && (
                 <VideoControlsOverlay
                   isPlaying={room.playback.isPlaying}
                   canControlTransport={canControlTransport}
@@ -3834,7 +3838,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 kontrol butonlarinin (ortadaki -10/oynat/+10) ALTINDA kalan bir
                 overlay - boylece sohbetten net ayrisiyor, "sohbetin bir parcasi"
                 gibi gorunmuyor. */}
-            {syncable && controlsVisible && !isYtSource && (
+            {syncable && controlsVisible && !ownControls && (
               <View style={styles.nowPlayingBarOverlay}>
                 <LiveNowPlayingBar
                   playback={room.playback}
@@ -3856,7 +3860,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 gibi gosterip otomatik kaybolan kucuk bar (bkz. yukaridaki
                 handleChat). NowPlayingBar gorunuyorsa onun USTUNDE kalsin
                 diye bottom degeri degisiyor. */}
-            {fullscreenVideo && fullscreenCaption && !isYtSource && (
+            {fullscreenVideo && fullscreenCaption && !ownControls && (
               <View
                 style={[
                   styles.fullscreenCaptionBar,
@@ -3873,10 +3877,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             </View>
           </Animated.View>
 
-          {fullscreenVideo && isYtSource && (
+          {fullscreenVideo && ownControls && (
             <FullscreenChatStrip message={fullscreenCaption} fallbackName={t("room.systemFallback")} photoLabel={t("room.photoCaption")} />
           )}
-          {fullscreenVideo && isYtSource && quickMenuEl}
+          {fullscreenVideo && ownControls && quickMenuEl}
           {videoHidden && !fullscreenVideo && !!room.playback.source && (
             <View style={styles.showVideoHandleWrap} {...showVideoPanResponder.panHandlers}>
               <View style={styles.showVideoHandle} />

@@ -411,6 +411,7 @@ export default function MediaPickerSheet({
   // Platform sayfasinin gercek basligi (odadaki video adi icin) ve adresten
   // tanima (bkz. isVideoPageUrl) icin bekleyen zamanlayici.
   const externalTitleRef = useRef<string | null>(null);
+  const externalListTitleRef = useRef<string | null>(null);
   const autoPageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoPageUrlRef = useRef<string | null>(null);
   function cancelAutoPage() {
@@ -670,7 +671,8 @@ export default function MediaPickerSheet({
     const url = externalCurrentUrlRef.current || externalPlatform.url;
     // Acik video sitelerinde sayfanin kendi basligi video adidir; DRM'li
     // platformlarda (video sayfasi kalibi yok) platform adi kalir.
-    const title = isVideoPageUrl(url) ? cleanPageTitle(externalTitleRef.current, externalPlatform.label) : null;
+    const rawTitle = externalTitleRef.current;
+    const title = isVideoPageUrl(url) && rawTitle !== externalListTitleRef.current ? cleanPageTitle(rawTitle, externalPlatform.label) : null;
     onSelect({ type: "external", url, label: title || externalPlatform.label });
     handleClose();
   }
@@ -1483,6 +1485,9 @@ export default function MediaPickerSheet({
               onNavigationStateChange={(navState) => {
                 externalCurrentUrlRef.current = navState.url;
                 if (navState.title) externalTitleRef.current = navState.title;
+                // Liste/ana sayfanin basligi video adi DEGILDIR: video sayfasina
+                // gecildiginde baslik henuz degismemisse kullanilmaz.
+                if (navState.title && !isVideoPageUrl(navState.url)) externalListTitleRef.current = navState.title;
                 scheduleAutoPage(navState.url, handleExternalVideoDetected);
               }}
               onMessage={(event) => {

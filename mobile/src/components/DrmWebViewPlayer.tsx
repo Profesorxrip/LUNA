@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, useCallback, useEffect } from "react";
 import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
 import Spinner from "./Spinner";
+import RoomCover from "./RoomCover";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
 import { bareDomain, openPlatformApp, platformForUrl } from "../utils/media";
@@ -24,6 +25,8 @@ interface Props {
   url: string | null;
   // Kacis kapisi butonunda ("↗ Netflix'de aç") gosterilir.
   label?: string;
+  // Varsa (odaya kapak verilmisse) video oturana kadar bu gosterilir.
+  coverUrl?: string | null;
   onStateChange?: (isPlaying: boolean, currentTime: number) => void;
   onBuffering?: (isBuffering: boolean) => void;
   onDuration?: (seconds: number) => void;
@@ -196,6 +199,7 @@ ${VIDEO_BRIDGE_JS}
   // (video + sitenin kendi dugmeleri) ekrana sabitlenip alani doldurur.
   // Video bir ic cercevedeyse, ust sayfa o cerceveyi ayni sekilde sabitler.
   // DRM'li platformlara (kendi tam sayfa oynaticilari var) dokunulmaz.
+  var installedAt = Date.now();
   var NO_FILL = /(^|\.)(netflix|primevideo|amazon|disneyplus|max|hbomax|crunchyroll)\./i.test(location.hostname);
   var FILL_CLASS = "__lunaFill";
   function ensureFillStyle() {
@@ -227,6 +231,8 @@ ${VIDEO_BRIDGE_JS}
     for (var k = 0; k < old.length; k++) old[k].classList.remove("__lunaFillPath");
     filled = el;
     el.classList.add(FILL_CLASS);
+    // Uygulama, oynatici oturana kadar sayfanin ustunu kapak resmiyle orter.
+    post({ type: "filled" });
     for (var a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) a.classList.add("__lunaFillPath");
     document.documentElement.classList.add("__lunaFillRoot");
   }
@@ -266,7 +272,12 @@ ${VIDEO_BRIDGE_JS}
   function fillVideo() {
     if (NO_FILL || !video) return;
     if (filledFor === video && filled && document.contains(filled)) return;
-    if (video.readyState < 1 && video.paused) return;
+    // Yuklenmemis video: once gercek (yuklenmis) videoyu bekle; 6 sn icinde
+    // gelmezse (site videoyu dokunmadan yuklemiyorsa) gorunur buyuk kutuyu oturt.
+    if (video.readyState < 1 && video.paused) {
+      var vr = video.getBoundingClientRect();
+      if (Date.now() - installedAt < 6000 || vr.width < 200 || vr.height < 100) return;
+    }
     var target = null;
     var inner = video;
     var host = shadowHostOf(inner);
@@ -324,7 +335,22 @@ ${VIDEO_BRIDGE_JS}
     } catch (err) {}
   }
 
-  if (window === window.top) post({ type: "ready" });
+  if (window === window.top) {
+    post({ type: "ready" });
+    // Oturtma yapilmayan (DRM'li) platformlarda sayfa oldugu gibi gorunur.
+    if (NO_FILL) post({ type: "filled" });
+    // Sayfanin kendi kapak resmi (varsa) - video oturana kadar gosterilir.
+    var coverTries = 0;
+    var coverTimer = setInterval(function () {
+      coverTries++;
+      var m = document.querySelector('meta[property="og:image"],meta[name="og:image"],meta[name="twitter:image"]');
+      var c = m && m.getAttribute("content");
+      if (c && /^https?:/i.test(c)) {
+        clearInterval(coverTimer);
+        post({ type: "meta", cover: c });
+      } else if (coverTries > 20) clearInterval(coverTimer);
+    }, 500);
+  }
   true;
 })();
 `;
@@ -337,7 +363,7 @@ ${VIDEO_BRIDGE_JS}
  * paylasabiliriz - digerleri AYNI senkron protokolunu (playback:update)
  * masaustu tarayici eklentisiyle birebir paylasir. */
 const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
-  ({ url, label, onStateChange, onBuffering, onDuration, onEnded, onUrlChange, fullscreen }, ref) => {
+  ({ url, label, coverUrl, onStateChange, onBuffering, onDuration, onEnded, onUrlChange, fullscreen }, ref) => {
     const webviewRef = useRef<WebView>(null);
     const [loading, setLoading] = useState(true);
     // HlsPlayer.tsx'teki AYNI kural: "url" prop'u degisince WebView'i
@@ -365,6 +391,18 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
     // halkasi kalir, video oturmaz, komutlar gitmez). Bu yuzden kod sayfa
     // yuklenirken ve sonrasinda araliklarla YENIDEN gonderilir; kodun kendi
     // korumasi (window.__lunaInstalled) iki kez kurulmasini engeller.
+    // Oynatici video alanina oturana kadar sayfanin kendisi (basliklar,
+    // menuler) GORUNMESIN: ustune kapak resmi cekilir. Sayfa "oturdu" deyince
+    // kalkar; hic demezse (video bulunamadi / giris gerekiyor) 12 sn sonra
+    // kalkar ki kullanici sayfaya ulasabilsin.
+    const [covered, setCovered] = useState(true);
+    const [pageCover, setPageCover] = useState<string | null>(null);
+    useEffect(() => {
+      setCovered(true);
+      setPageCover(null);
+      const id = setTimeout(() => setCovered(false), 12000);
+      return () => clearTimeout(id);
+    }, [currentUri]);
     const reinject = useCallback(() => {
       webviewRef.current?.injectJavaScript(INJECTED_JS);
     }, []);
@@ -382,6 +420,10 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
       }
       if (msg.type === "ready") {
         setLoading(false);
+      } else if (msg.type === "filled") {
+        setCovered(false);
+      } else if (msg.type === "meta") {
+        if (typeof msg.cover === "string") setPageCover(msg.cover);
       } else if (msg.type === "state") {
         if (pendingSeekRef.current !== null) {
           const target = pendingSeekRef.current;
@@ -487,7 +529,12 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
           allowsProtectedMedia
           style={styles.webview}
         />
-        {loading && (
+        {covered && (
+          <View style={styles.coverOverlay} pointerEvents="none">
+            <RoomCover coverUrl={coverUrl || pageCover} style={StyleSheet.absoluteFill} logoWidth={110} />
+          </View>
+        )}
+        {(loading || covered) && (
           <View style={styles.loadingOverlay} pointerEvents="none">
             <Spinner place="videoYukleniyor" size="large" />
           </View>
@@ -515,6 +562,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000" },
   containerFullscreen: { flex: 1 },
   webview: { flex: 1, backgroundColor: "#000" },
+  coverOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "#000" },
   loadingOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   // "bottom" DEGIL "top" - altta RoomScreen'in kendi NowPlayingBar'i
   // (kucuk "simdi oynatiliyor" karti) videonun alt kismiyla ORTUSUYOR,
