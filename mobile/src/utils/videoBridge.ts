@@ -40,6 +40,8 @@ export const VIDEO_BRIDGE_JS = `
       if (!v.paused && !v.ended) return v;
       var r = v.getBoundingClientRect ? v.getBoundingClientRect() : { width: 0, height: 0 };
       var area = r.width * r.height;
+      // Yuklenmis (gercek) video, bos onizleme kutularindan HER ZAMAN once gelir.
+      if (v.readyState >= 1) area += 1e9;
       if (area > bestArea) { best = v; bestArea = area; }
     }
     return best;

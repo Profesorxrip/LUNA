@@ -245,11 +245,39 @@ ${VIDEO_BRIDGE_JS}
     }
     return best;
   }
+  // Oynatici sayfanin "kapali bolmesinde" (shadow DOM - orn. VK'nin telefon
+  // surumu) ise sayfanin stil kurallari iceri ULASMAZ: bolmenin SAHIBI olan
+  // dis oge sabitlenir, iceride videoya kadar olan kutular da satir ici
+  // stille %100 yapilir.
+  function shadowHostOf(el) {
+    var root = el.getRootNode && el.getRootNode();
+    return root && root.host ? root.host : null;
+  }
+  function stretchInside(v) {
+    for (var n = v; n; n = n.parentElement) {
+      n.style.setProperty("width", "100%", "important");
+      n.style.setProperty("height", "100%", "important");
+      n.style.setProperty("max-width", "none", "important");
+      n.style.setProperty("max-height", "none", "important");
+      if (n === v) n.style.setProperty("object-fit", "contain", "important");
+    }
+  }
+  var filledFor = null;
   function fillVideo() {
     if (NO_FILL || !video) return;
-    if (filled && document.contains(filled) && filled.contains(video)) return;
+    if (filledFor === video && filled && document.contains(filled)) return;
     if (video.readyState < 1 && video.paused) return;
-    fill(playerBox(video));
+    var target = null;
+    var inner = video;
+    var host = shadowHostOf(inner);
+    while (host) {
+      stretchInside(inner);
+      inner = host;
+      target = host;
+      host = shadowHostOf(inner);
+    }
+    filledFor = video;
+    fill(target ? playerBox(target) : playerBox(video));
   }
   // Alt cerceveden video bilgisi geldiyse o cerceveyi sabitle.
   window.addEventListener("message", function (e) {
@@ -263,7 +291,10 @@ ${VIDEO_BRIDGE_JS}
 
   function scan() {
     var found = window.__lunaPickVideo();
-    if (found && found !== video) attach(found);
+    // Elimizdeki video hala sayfadaysa ve yukluyse, duraklatildi diye
+    // sayfadaki baska bir (bos/onizleme) videoya GECILMEZ.
+    var keep = video && video.isConnected && video.readyState >= 1 && (found === video || !found || found.paused || found.readyState < 1);
+    if (found && found !== video && !keep) attach(found);
     fillVideo();
   }
   scan();
