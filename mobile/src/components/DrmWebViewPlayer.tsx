@@ -142,9 +142,13 @@ const APP_PROMO_DISMISS_JS = `
       }
     }
   }
-  sweep();
-  new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true });
-  setInterval(sweep, 1500);
+  // Sayfanin en basinda <html> henuz olmayabilir: observe() hata verirse
+  // ayni metindeki SONRAKI kodlar (video koprusu vb.) hic calismazdi.
+  try { sweep(); } catch (e) {}
+  try {
+    if (document.documentElement) new MutationObserver(function () { try { sweep(); } catch (e) {} }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+  setInterval(function () { try { sweep(); } catch (e) {} }, 1500);
   true;
 })();
 `;
@@ -163,6 +167,10 @@ ${VIDEO_BRIDGE_JS}
 
   var video = null;
   var heartbeatTimer = null;
+  // Canli yayin: sure sonsuz, ya da (Twitch gibi) iki gunden uzun bir sayi.
+  function isLive(v) {
+    return !!v && v.readyState >= 1 && (!isFinite(v.duration) || v.duration > 172800);
+  }
 
   function attach(v) {
     if (v === video) return;
@@ -175,7 +183,8 @@ ${VIDEO_BRIDGE_JS}
     // (o zaman "loadedmetadata" bir daha gelmez) - bu yuzden baglanir
     // baglanmaz da bildirilir; sure sonradan degisirse (canli/HLS) tekrar.
     function emitDuration() {
-      if (isFinite(video.duration) && video.duration > 0) post({ type: "duration", seconds: video.duration });
+      // Canli yayinda sure yoktur (sonsuz ya da anlamsiz buyuk sayi) - bildirilmez.
+      if (isFinite(video.duration) && video.duration > 0 && video.duration <= 172800) post({ type: "duration", seconds: video.duration });
     }
     video.addEventListener("loadedmetadata", emitDuration);
     video.addEventListener("durationchange", emitDuration);
@@ -379,7 +388,9 @@ ${VIDEO_BRIDGE_JS}
       if (!video) return;
       if (cmd.type === "play") video.play().catch(function () {});
       else if (cmd.type === "pause") video.pause();
-      else if (cmd.type === "seek") video.currentTime = cmd.seconds;
+      // Canli yayinda "su saniyeye git" anlamsizdir ve yayini bozar (Twitch'te
+      // denendi: yayin duruyor, tekrar baslamiyor) - yok sayilir.
+      else if (cmd.type === "seek") { if (!isLive(video)) video.currentTime = cmd.seconds; }
     } catch (err) {}
   }
 

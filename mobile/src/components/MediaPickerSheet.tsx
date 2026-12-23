@@ -242,9 +242,13 @@ const APP_PROMO_DISMISS_JS = `
       }
     }
   }
-  sweep();
-  new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true });
-  setInterval(sweep, 1500);
+  // Sayfanin en basinda <html> henuz olmayabilir: observe() hata verirse
+  // ayni metindeki SONRAKI kodlar (video koprusu vb.) hic calismazdi.
+  try { sweep(); } catch (e) {}
+  try {
+    if (document.documentElement) new MutationObserver(function () { try { sweep(); } catch (e) {} }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+  setInterval(function () { try { sweep(); } catch (e) {} }, 1500);
   true;
 })();
 `;
