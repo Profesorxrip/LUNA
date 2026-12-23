@@ -67,7 +67,7 @@ interface Props {
   // WebView'de Netflix/Disney+ vb. icinde BASKA bir basliga gecince
   // (bkz. DrmWebViewPlayer.tsx) - RoomScreen bunu yeni "source.url" olarak
   // sunucuya bildirir, boylece takipcilerin WebView'i de ayni sayfaya gider.
-  onUrlChange?: (url: string) => void;
+  onUrlChange?: (url: string, title?: string) => void;
   // Tam ekran yatay moddaysa (bkz. RoomScreen) sabit 16:9 kutu yerine
   // verilen TUM alani (artik ekranin tamami) doldurur.
   fullscreen?: boolean;

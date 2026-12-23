@@ -24,7 +24,7 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -349,6 +349,14 @@ ${VIDEO_BRIDGE_JS}
   if (window === window.top) {
     document.addEventListener('touchstart', onTap, true);
     document.addEventListener('mousedown', onTap, true);
+    // Sayfa basligi (video adi icin) - adres ya da baslik degistikce bildirilir.
+    setInterval(function () {
+      var key = document.title + '|' + location.href;
+      if (document.title && window.__lunaLastTitle !== key) {
+        window.__lunaLastTitle = key;
+        window.__lunaSendUp(JSON.stringify({ type: 'title', title: document.title, page: location.href }));
+      }
+    }, 500);
     // Sayfa kendi kapagini veriyorsa (og:image) o da bildirilir.
     setInterval(function () {
       var m = document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');
@@ -512,7 +520,17 @@ export default function MediaPickerSheet({
   // kapagi ("pageCover") - bkz. EXTERNAL_VIDEO_DETECT_JS.
   const tappedThumbRef = useRef<{ url: string; href: string; at: number } | null>(null);
   const pageCoverRef = useRef<{ url: string; page: string } | null>(null);
+  const pageTitleRef = useRef<{ title: string; page: string } | null>(null);
+  const listTitlesRef = useRef<Set<string>>(new Set());
+  const titleWaitRef = useRef(0);
   function handleCoverMessage(data: any) {
+    if (data?.type === "title" && typeof data.title === "string") {
+      const page = String(data.page || "");
+      pageTitleRef.current = { title: data.title, page };
+      // Video sayfasi OLMAYAN sayfalarin basliklari (liste/ana sayfa) video adi degildir.
+      if (!isVideoPageUrl(page)) listTitlesRef.current.add(data.title);
+      return;
+    }
     if (typeof data?.url !== "string" || data.url.length > 1900) return;
     if (data.type === "thumb") tappedThumbRef.current = { url: data.url, href: String(data.href || ""), at: Date.now() };
     else if (data.type === "pageCover") pageCoverRef.current = { url: data.url, page: String(data.page || "") };
@@ -545,6 +563,7 @@ export default function MediaPickerSheet({
     if (autoPageTimerRef.current) clearTimeout(autoPageTimerRef.current);
     autoPageTimerRef.current = null;
     autoPageUrlRef.current = null;
+    titleWaitRef.current = 0;
   }
   // Video sayfasina gelindi (adresinden tanindi): baslik gelsin diye kisa bir
   // sure bekleyip sayfayi odaya aktarir. Ayni sayfa icin bir kez calisir;
@@ -785,21 +804,35 @@ export default function MediaPickerSheet({
   // host'un durdugu sayfa (externalCurrentUrlRef, platformun genel ana
   // sayfasi DEGIL) secim olarak kullanilir.
   // "Video adi - VK Video" / "... | RUTUBE" gibi basliklardan site adini atar.
-  function cleanPageTitle(title: string | null, siteLabel: string): string | null {
-    if (!title) return null;
-    const t0 = title.replace(/\s*[|\-–—]\s*[^|\-–—]{0,40}$/u, "").trim();
-    const out = t0.length >= 3 ? t0 : title.trim();
-    if (!out || /^https?:\/\//i.test(out) || out.toLowerCase() === siteLabel.toLowerCase()) return null;
-    return out.slice(0, 120);
+  // Secilen sayfanin video adi: sayfanin KENDI bildirdigi baslik (bkz.
+  // EXTERNAL_VIDEO_DETECT_JS "title") o sayfaya aitse ve bir liste/ana sayfa
+  // basligi degilse kullanilir.
+  function titleForPage(url: string, siteLabel: string): string | null {
+    const path = (u: string) => {
+      try {
+        return new URL(u).pathname;
+      } catch {
+        return "";
+      }
+    };
+    const pt = pageTitleRef.current;
+    if (!pt || path(pt.page) !== path(url) || listTitlesRef.current.has(pt.title)) return null;
+    return cleanPageTitle(pt.title, siteLabel);
   }
   function handleExternalVideoDetected() {
     if (!externalPlatform) return;
     cancelAutoPage();
     const url = externalCurrentUrlRef.current || externalPlatform.url;
     // Acik video sitelerinde sayfanin kendi basligi video adidir; DRM'li
-    // platformlarda (video sayfasi kalibi yok) platform adi kalir.
-    const rawTitle = externalTitleRef.current;
-    const title = isVideoPageUrl(url) && rawTitle !== externalListTitleRef.current ? cleanPageTitle(rawTitle, externalPlatform.label) : null;
+    // platformlarda (video sayfasi kalibi yok) platform adi kalir. Baslik
+    // adresten biraz sonra degistigi icin kisa sureli birkac kez beklenir.
+    const title = isVideoPageUrl(url) ? titleForPage(url, externalPlatform.label) : null;
+    if (!title && isVideoPageUrl(url) && titleWaitRef.current < 5) {
+      titleWaitRef.current += 1;
+      autoPageTimerRef.current = setTimeout(handleExternalVideoDetected, 500);
+      return;
+    }
+    titleWaitRef.current = 0;
     onSelect({ type: "external", url, label: title || externalPlatform.label, coverUrl: coverForPage(url) });
     handleClose();
   }
@@ -1114,7 +1147,7 @@ export default function MediaPickerSheet({
   function handleWebSelectCurrentPage() {
     cancelAutoPage();
     if (!webCurrentUrl) return;
-    onSelect({ type: "external", url: webCurrentUrl, label: webPageTitle || domainLabelFor(webCurrentUrl), coverUrl: coverForPage(webCurrentUrl) });
+    onSelect({ type: "external", url: webCurrentUrl, label: titleForPage(webCurrentUrl, domainLabelFor(webCurrentUrl)) || webPageTitle || domainLabelFor(webCurrentUrl), coverUrl: coverForPage(webCurrentUrl) });
     handleClose();
   }
 

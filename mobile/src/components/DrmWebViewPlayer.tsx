@@ -37,7 +37,7 @@ interface Props {
   // gonderilsin ve TAKIPCILERIN kendi WebView'i de ayni sayfaya gitsin
   // (bkz. RoomScreen.tsx appliedSourceUrlRef - syncable oldugu icin source
   // degisince otomatik loadVideo() cagrilir).
-  onUrlChange?: (url: string) => void;
+  onUrlChange?: (url: string, title?: string) => void;
   fullscreen?: boolean;
 }
 
@@ -407,9 +407,23 @@ ${VIDEO_BRIDGE_JS}
     setInterval(function () {
       if (location.href !== lastUrl) {
         lastUrl = location.href;
-        post({ type: "urlChange", url: location.href });
+        // Baslik adresten biraz sonra degisir: kisa bir sure bekleyip yeni
+        // sayfanin basligiyla birlikte bildir (arada adres yine degistiyse
+        // en son adres gecerlidir).
+        var sentFor = lastUrl;
+        setTimeout(function () {
+          if (location.href !== sentFor) return;
+          post({ type: "urlChange", url: sentFor, title: document.title || "" });
+        }, 1500);
       }
     }, 1000);
+    // Uygulama "hazir misin / oturdun mu" diye sorar: sayfa YENIDEN
+    // yuklenmeden ayni adrese gecildiginde (site ici gecis) "ready/filled"
+    // bir daha gelmez ve yukleme halkasi/kapak takili kalirdi.
+    window.__lunaPing = function () {
+      post({ type: "ready" });
+      if (NO_FILL || (filled && filled.isConnected)) post({ type: "filled" });
+    };
   }
 
   // RN tarafindan "window.postMessage" ile gonderilen uzaktan komutlari
@@ -509,13 +523,23 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
         return false;
       }
     }, [currentUri]);
+    const pendingRef = useRef(true);
     const reinject = useCallback(() => {
-      webviewRef.current?.injectJavaScript(INJECTED_JS);
+      webviewRef.current?.injectJavaScript(
+        pendingRef.current ? INJECTED_JS + "\n;try{window.__lunaPing&&window.__lunaPing();}catch(e){};true;" : INJECTED_JS
+      );
     }, []);
     useEffect(() => {
       const id = setInterval(reinject, 2000);
       return () => clearInterval(id);
     }, [reinject]);
+
+    pendingRef.current = loading || covered;
+    // Yeni videoya gecilince beklemeden bir kez sor (bkz. __lunaPing).
+    useEffect(() => {
+      const id = setTimeout(reinject, 400);
+      return () => clearTimeout(id);
+    }, [currentUri, reinject]);
 
     function handleMessage(e: WebViewMessageEvent) {
       let msg: any;
@@ -547,7 +571,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
       } else if (msg.type === "ended") {
         callbacksRef.current.onEnded?.();
       } else if (msg.type === "urlChange") {
-        callbacksRef.current.onUrlChange?.(msg.url);
+        callbacksRef.current.onUrlChange?.(msg.url, typeof msg.title === "string" ? msg.title : undefined);
       }
     }
 

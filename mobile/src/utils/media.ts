@@ -156,3 +156,14 @@ export function badgeInfoForSource(source: MediaSource | null): SourceBadgeInfo 
   }
   return null;
 }
+
+/** Sayfa basligindan video adi cikarir: "Video adi - VK Video" / "... | RUTUBE"
+ * gibi basliklarin sonundaki site adi atilir. Bos/adres/site adinin kendisi
+ * ise null. */
+export function cleanPageTitle(title: string | null | undefined, siteLabel?: string | null): string | null {
+  if (!title) return null;
+  const t0 = title.replace(/\s*[|\-–—]\s*[^|\-–—]{0,40}$/u, "").trim();
+  const out = t0.length >= 3 ? t0 : title.trim();
+  if (!out || /^https?:\/\//i.test(out) || (siteLabel && out.toLowerCase() === siteLabel.toLowerCase())) return null;
+  return out.slice(0, 120);
+}

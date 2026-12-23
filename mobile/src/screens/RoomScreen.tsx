@@ -95,7 +95,7 @@ import { formatMessageTime } from "../utils/time";
 import CrownBadge from "../components/CrownBadge";
 import ModeratorBadge from "../components/ModeratorBadge";
 import AdultBadge from "../components/AdultBadge";
-import { coverUrlForSource } from "../utils/media";
+import { coverUrlForSource, platformForUrl, bareDomain, isVideoPageUrl, cleanPageTitle } from "../utils/media";
 import Icon, { IconName } from "../components/Icon";
 import { SkipForwardIcon } from "../components/SkipIcons";
 import { showAlert } from "../components/CustomAlert";
@@ -1477,10 +1477,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // gider. Takipcinin KENDI WebView'inde dolasmasi ise odanin kaynagini
   // DEGISTIRMEMELI - bu yuzden isHost disinda hic bir sey yapmiyoruz.
   const handleDrmUrlChange = useCallback(
-    (url: string) => {
+    (url: string, title?: string) => {
       if (!isHost || !room.playback.source) return;
+      // Yeni sayfanin KENDI basligi video adidir; alinamazsa site adi yazilir
+      // (onceki videonun adi yeni videoya kalmasin).
+      const site = platformForUrl(url)?.label || bareDomain(url);
+      const label = (isVideoPageUrl(url) ? cleanPageTitle(title, site) : null) || site || room.playback.source.label;
       socket.emit("playback:update", {
-        source: { type: "external", url, label: room.playback.source.label },
+        source: { type: "external", url, label },
         isPlaying: false,
         positionSeconds: 0,
       });
