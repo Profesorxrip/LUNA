@@ -3,7 +3,7 @@ import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
 import Spinner from "./Spinner";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
-import { openPlatformApp, platformForUrl } from "../utils/media";
+import { bareDomain, openPlatformApp, platformForUrl } from "../utils/media";
 
 export interface DrmWebViewPlayerHandle {
   play: () => void;
@@ -191,9 +191,80 @@ ${VIDEO_BRIDGE_JS}
     post({ type: "state", isPlaying: !video.paused && !video.ended, currentTime: video.currentTime });
   }
 
+  // --- Videoyu video alanina oturtma ---------------------------------
+  // Odada sayfanin TAMAMI degil yalnizca OYNATICI gorunsun: oynatici kutusu
+  // (video + sitenin kendi dugmeleri) ekrana sabitlenip alani doldurur.
+  // Video bir ic cercevedeyse, ust sayfa o cerceveyi ayni sekilde sabitler.
+  // DRM'li platformlara (kendi tam sayfa oynaticilari var) dokunulmaz.
+  var NO_FILL = /(^|\.)(netflix|primevideo|amazon|disneyplus|max|hbomax|crunchyroll)\./i.test(location.hostname);
+  var FILL_CLASS = "__lunaFill";
+  function ensureFillStyle() {
+    if (document.getElementById("__lunaFillStyle")) return;
+    var st = document.createElement("style");
+    st.id = "__lunaFillStyle";
+    st.textContent =
+      "." + FILL_CLASS + "{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;" +
+      "width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;" +
+      "margin:0!important;padding:0!important;border:0!important;transform:none!important;z-index:2147483646!important;background:#000!important;}" +
+      "video." + FILL_CLASS + ",." + FILL_CLASS + " video{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;}" +
+      "html.__lunaFillRoot,html.__lunaFillRoot body{overflow:hidden!important;background:#000!important;}" +
+      // Video kutusunda YALNIZCA oynatici gorunsun: sayfanin geri kalani
+      // (menuler, cerez kutusu, "uygulamada ac" seritleri) gizlenir.
+      "html.__lunaFillRoot body *{visibility:hidden!important;}" +
+      "html.__lunaFillRoot ." + FILL_CLASS + ",html.__lunaFillRoot ." + FILL_CLASS + " *{visibility:visible!important;}" +
+      // Ust kapsayicilar sabitlemeyi bozmasin (transform/filter icindeki
+      // "fixed" ekrana degil o kapsayiciya gore yerlesir).
+      ".__lunaFillPath{transform:none!important;filter:none!important;perspective:none!important;contain:none!important;" +
+      "will-change:auto!important;overflow:visible!important;z-index:auto!important;opacity:1!important;}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+  var filled = null;
+  function fill(el) {
+    if (NO_FILL || !el || el === filled) return;
+    ensureFillStyle();
+    if (filled) filled.classList.remove(FILL_CLASS);
+    var old = document.querySelectorAll(".__lunaFillPath");
+    for (var k = 0; k < old.length; k++) old[k].classList.remove("__lunaFillPath");
+    filled = el;
+    el.classList.add(FILL_CLASS);
+    for (var a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) a.classList.add("__lunaFillPath");
+    document.documentElement.classList.add("__lunaFillRoot");
+  }
+  // Oynatici kutusu: videoyla HEMEN HEMEN ayni boyuttaki en ustteki kapsayici
+  // (sitenin oynat/sure cubugu gibi dugmeleri bunun icindedir).
+  function playerBox(v) {
+    var r = v.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40) return v;
+    var best = v;
+    var node = v.parentElement;
+    for (var i = 0; i < 8 && node && node !== document.body && node !== document.documentElement; i++) {
+      var b = node.getBoundingClientRect();
+      if (b.width > r.width * 1.15 || b.height > r.height * 1.35) break;
+      best = node;
+      node = node.parentElement;
+    }
+    return best;
+  }
+  function fillVideo() {
+    if (NO_FILL || !video) return;
+    if (filled && document.contains(filled) && filled.contains(video)) return;
+    if (video.readyState < 1 && video.paused) return;
+    fill(playerBox(video));
+  }
+  // Alt cerceveden video bilgisi geldiyse o cerceveyi sabitle.
+  window.addEventListener("message", function (e) {
+    if (NO_FILL || typeof e.data !== "string" || e.data.indexOf("__luna:") !== 0) return;
+    if (e.data.indexOf('"type":"state"') === -1) return;
+    var frames = document.querySelectorAll("iframe");
+    for (var i = 0; i < frames.length; i++) {
+      if (frames[i].contentWindow === e.source) { fill(frames[i]); break; }
+    }
+  });
+
   function scan() {
     var found = window.__lunaPickVideo();
     if (found && found !== video) attach(found);
+    fillVideo();
   }
   scan();
   setInterval(scan, 1000);
@@ -379,7 +450,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
           style={styles.openExternalBtn}
           onPress={() => openPlatformApp(platformForUrl(currentUri) || { url: currentUri })}
         >
-          <Text style={styles.openExternalBtnText}>↗ {label || "Harici"}'de aç</Text>
+          <Text style={styles.openExternalBtnText}>↗ {platformForUrl(currentUri)?.label || bareDomain(currentUri) || label || "Harici"}'de aç</Text>
         </TouchableOpacity>
       </View>
     );
