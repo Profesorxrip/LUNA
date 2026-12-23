@@ -17,14 +17,14 @@ import {
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X } from "lucide-react-native";
+import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X, MonitorPlay } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/socket";
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, openPlatformApp } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -407,6 +407,29 @@ export default function MediaPickerSheet({
   // (EXTERNAL_VIDEO_DETECT_JS) secim olarak bu adres kullanilir, platformun
   // genel ana sayfasi degil (host navigasyonunu TAKIP eder).
   const externalCurrentUrlRef = useRef<string | null>(null);
+  // Platform sayfasinin gercek basligi (odadaki video adi icin) ve adresten
+  // tanima (bkz. isVideoPageUrl) icin bekleyen zamanlayici.
+  const externalTitleRef = useRef<string | null>(null);
+  const autoPageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoPageUrlRef = useRef<string | null>(null);
+  function cancelAutoPage() {
+    if (autoPageTimerRef.current) clearTimeout(autoPageTimerRef.current);
+    autoPageTimerRef.current = null;
+    autoPageUrlRef.current = null;
+  }
+  // Video sayfasina gelindi (adresinden tanindi): baslik gelsin diye kisa bir
+  // sure bekleyip sayfayi odaya aktarir. Ayni sayfa icin bir kez calisir;
+  // sayfa icindeki algilama kodu daha once yakalarsa o kazanir.
+  function scheduleAutoPage(url: string, select: () => void) {
+    if (!isVideoPageUrl(url) || autoPageUrlRef.current === url) return;
+    cancelAutoPage();
+    autoPageUrlRef.current = url;
+    autoPageTimerRef.current = setTimeout(() => {
+      autoPageTimerRef.current = null;
+      select();
+    }, 1500);
+  }
+  useEffect(() => cancelAutoPage, []);
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
   const [likedItems, setLikedItems] = useState<HistoryItem[]>([]);
@@ -606,6 +629,8 @@ export default function MediaPickerSheet({
   }
 
   function handleBack() {
+    cancelAutoPage();
+    externalTitleRef.current = null;
     setError(null);
     detectedVideoRef.current = null;
     setExternalPlatform(null);
@@ -630,10 +655,22 @@ export default function MediaPickerSheet({
   // <video> etiketi belirince (bkz. EXTERNAL_VIDEO_DETECT_JS) cagrilir - o an
   // host'un durdugu sayfa (externalCurrentUrlRef, platformun genel ana
   // sayfasi DEGIL) secim olarak kullanilir.
+  // "Video adi - VK Video" / "... | RUTUBE" gibi basliklardan site adini atar.
+  function cleanPageTitle(title: string | null, siteLabel: string): string | null {
+    if (!title) return null;
+    const t0 = title.replace(/\s*[|\-–—]\s*[^|\-–—]{0,40}$/u, "").trim();
+    const out = t0.length >= 3 ? t0 : title.trim();
+    if (!out || /^https?:\/\//i.test(out) || out.toLowerCase() === siteLabel.toLowerCase()) return null;
+    return out.slice(0, 120);
+  }
   function handleExternalVideoDetected() {
     if (!externalPlatform) return;
+    cancelAutoPage();
     const url = externalCurrentUrlRef.current || externalPlatform.url;
-    onSelect({ type: "external", url, label: externalPlatform.label });
+    // Acik video sitelerinde sayfanin kendi basligi video adidir; DRM'li
+    // platformlarda (video sayfasi kalibi yok) platform adi kalir.
+    const title = isVideoPageUrl(url) ? cleanPageTitle(externalTitleRef.current, externalPlatform.label) : null;
+    onSelect({ type: "external", url, label: title || externalPlatform.label });
     handleClose();
   }
 
@@ -929,6 +966,7 @@ export default function MediaPickerSheet({
     setWebCanGoBack(!!navState.canGoBack);
     setWebCanGoForward(!!navState.canGoForward);
     setWebLoading(!!navState.loading);
+    scheduleAutoPage(navState.url, () => webSelectRef.current());
     if (navState.title) {
       setWebPageTitle(navState.title);
       // Kullanici: "yalnızca gerçek site isimleri ... kullanılmalı" -
@@ -944,10 +982,15 @@ export default function MediaPickerSheet({
   // WebView zaten o sayfayi tamamen yuklemis durumda, navState.title GERCEK
   // <title>'i veriyor.
   function handleWebSelectCurrentPage() {
+    cancelAutoPage();
     if (!webCurrentUrl) return;
     onSelect({ type: "external", url: webCurrentUrl, label: webPageTitle || domainLabelFor(webCurrentUrl) });
     handleClose();
   }
+
+  // Zamanlayici her zaman EN GUNCEL adres/baslikla secsin diye.
+  const webSelectRef = useRef(handleWebSelectCurrentPage);
+  webSelectRef.current = handleWebSelectCurrentPage;
 
   // "Oluştur" sekmesinde (embedded) grid ekraninda geri/kapatma icin
   // gidilecek bir ust ekran YOK (bu sekmenin kendisi kalici) - o durumda
@@ -1048,7 +1091,17 @@ export default function MediaPickerSheet({
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y(webLoading ? "webStop" : "webReload")} style={styles.webToolBtn} onPress={() => (webLoading ? webViewRef.current?.stopLoading() : webViewRef.current?.reload())} hitSlop={6}>
                   {webLoading ? <X size={21} color="#FFFFFF" /> : <RotateCw size={19} color="#FFFFFF" />}
                 </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("sendPageToRoom")} style={styles.webToolBtn} onPress={handleWebSelectCurrentPage} hitSlop={6}>
+                  <MonitorPlay size={21} color="#FFFFFF" />
+                </TouchableOpacity>
               </View>
+            )}
+            {/* Yedek: video kendiliginden algilanmazsa bulunulan sayfa elle
+                odaya aktarilir (platform sayfalari). */}
+            {mode === "external" && externalPlatform && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("sendPageToRoom")} style={styles.backButton} onPress={handleExternalVideoDetected} hitSlop={10}>
+                <MonitorPlay size={24} color="#FFFFFF" />
+              </TouchableOpacity>
             )}
           </View>
         )}
@@ -1422,6 +1475,8 @@ export default function MediaPickerSheet({
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
               onNavigationStateChange={(navState) => {
                 externalCurrentUrlRef.current = navState.url;
+                if (navState.title) externalTitleRef.current = navState.title;
+                scheduleAutoPage(navState.url, handleExternalVideoDetected);
               }}
               onMessage={(event) => {
                 try {

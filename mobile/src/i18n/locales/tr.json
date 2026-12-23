@@ -944,6 +944,7 @@
     "webForward": "Sonraki sayfa",
     "webReload": "Yenile",
     "webStop": "Durdur",
+    "sendPageToRoom": "Bu sayfayı odaya aktar",
     "invite": "Davet et",
     "showMap": "Haritayı göster",
     "muteParticipant": "Bu kişinin sesini aç/kapat",

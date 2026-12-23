@@ -944,6 +944,7 @@
     "webForward": "Next page",
     "webReload": "Reload",
     "webStop": "Stop",
+    "sendPageToRoom": "Send this page to the room",
     "invite": "Invite",
     "showMap": "Show map",
     "muteParticipant": "Mute or unmute this person",

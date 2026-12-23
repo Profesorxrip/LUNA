@@ -75,6 +75,23 @@ export function platformForUrl(url: string): (typeof EXTERNAL_PLATFORMS)[number]
 
 // "https://www.netflix.com" -> "netflix.com" - URL polyfiline bagli kalmadan
 // basit bir alan adi karsilastirmasi icin.
+/** Acik (DRM'siz) video sitelerinde "bu bir VIDEO sayfasi" adres kaliplari.
+ * Uygulama ici tarayicida boyle bir adrese gelinince sayfa, YouTube'daki
+ * gibi ADRESINDEN taninip odaya aktarilir - sayfanin icine eklenen algilama
+ * kodunun calismasina (ic cerceve, tam ekran oynatici vb.) bagli kalmaz. */
+const VIDEO_PAGE_PATTERNS: RegExp[] = [
+  /^https?:\/\/([a-z0-9-]+\.)*(vkvideo\.ru|vk\.com|vk\.ru)\/.*video-?\d+_\d+/i,
+  /^https?:\/\/([a-z0-9-]+\.)*rutube\.ru\/(video|shorts|live\/video)\/[0-9a-f]{16,}/i,
+  /^https?:\/\/([a-z0-9-]+\.)*dailymotion\.com\/video\/[a-z0-9]+/i,
+  /^https?:\/\/([a-z0-9-]+\.)*vimeo\.com\/(\d{5,}|channels\/[^/]+\/\d{5,})/i,
+  /^https?:\/\/([a-z0-9-]+\.)*ok\.ru\/video\/\d{6,}/i,
+  /^https?:\/\/([a-z0-9-]+\.)*twitch\.tv\/(videos\/\d+|[^/]+\/clip\/[^/?#]+)/i,
+];
+export function isVideoPageUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  return VIDEO_PAGE_PATTERNS.some((re) => re.test(url));
+}
+
 export function bareDomain(url: string): string {
   return url.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
 }
