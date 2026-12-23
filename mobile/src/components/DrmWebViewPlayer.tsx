@@ -168,9 +168,15 @@ ${VIDEO_BRIDGE_JS}
     video.addEventListener("pause", emitState);
     video.addEventListener("seeked", emitState);
     video.addEventListener("ended", function () { post({ type: "ended" }); });
-    video.addEventListener("loadedmetadata", function () {
-      if (isFinite(video.duration)) post({ type: "duration", seconds: video.duration });
-    });
+    // Sure bilgisi: video, bu kod ona baglanmadan ONCE yuklenmis olabilir
+    // (o zaman "loadedmetadata" bir daha gelmez) - bu yuzden baglanir
+    // baglanmaz da bildirilir; sure sonradan degisirse (canli/HLS) tekrar.
+    function emitDuration() {
+      if (isFinite(video.duration) && video.duration > 0) post({ type: "duration", seconds: video.duration });
+    }
+    video.addEventListener("loadedmetadata", emitDuration);
+    video.addEventListener("durationchange", emitDuration);
+    emitDuration();
     video.addEventListener("waiting", function () { post({ type: "buffering", isBuffering: true }); });
     video.addEventListener("playing", function () { post({ type: "buffering", isBuffering: false }); });
     if (heartbeatTimer) clearInterval(heartbeatTimer);
