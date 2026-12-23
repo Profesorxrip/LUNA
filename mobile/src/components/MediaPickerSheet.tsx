@@ -398,6 +398,7 @@ export default function MediaPickerSheet({
   // GERCEK <title>'ini dogrudan kullaniyoruz (daha hizli, CORS riski yok).
   const [webPageTitle, setWebPageTitle] = useState<string | null>(null);
   const webViewRef = useRef<WebView>(null);
+  const externalWebViewRef = useRef<WebView>(null);
   const detectedVideoRef = useRef<string | null>(null);
   // Secilen DRM'li platform (Netflix/Disney+ vb.) - "external" modunda
   // gezinme WebView'inin hangi adresten baslayacagini ve secim aninda
@@ -1467,12 +1468,18 @@ export default function MediaPickerSheet({
           </View>
         ) : mode === "external" && externalPlatform ? (
           <View style={styles.youtubeContainer}>
-            <WebView
+            <WebView<{}>
               source={{ uri: externalPlatform.url }}
               style={styles.webview}
               userAgent={ANDROID_CHROME_USER_AGENT}
+              ref={externalWebViewRef}
               injectedJavaScriptBeforeContentLoaded={EXTERNAL_VIDEO_DETECT_JS}
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
+              // Android'de sayfa basi kodu kaybolabiliyor (bkz. DrmWebViewPlayer
+              // "reinject") - yuklenirken ve bitince yeniden gonderilir.
+              injectedJavaScript={EXTERNAL_VIDEO_DETECT_JS}
+              injectedJavaScriptForMainFrameOnly={false}
+              onLoadProgress={() => externalWebViewRef.current?.injectJavaScript(EXTERNAL_VIDEO_DETECT_JS)}
               onNavigationStateChange={(navState) => {
                 externalCurrentUrlRef.current = navState.url;
                 if (navState.title) externalTitleRef.current = navState.title;
@@ -1527,7 +1534,12 @@ export default function MediaPickerSheet({
             <WebView<{}>
               ref={webViewRef}
               source={{ uri: (webSourceUrl || webCurrentUrl)! }}
-              onLoadProgress={(e) => setWebProgress(e.nativeEvent.progress)}
+              onLoadProgress={(e) => {
+                setWebProgress(e.nativeEvent.progress);
+                webViewRef.current?.injectJavaScript(EXTERNAL_VIDEO_DETECT_JS);
+              }}
+              injectedJavaScript={EXTERNAL_VIDEO_DETECT_JS}
+              injectedJavaScriptForMainFrameOnly={false}
               onLoadStart={() => setWebLoading(true)}
               onLoadEnd={() => setWebLoading(false)}
               style={styles.webview}

@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useImperativeHandle, useMemo, useRef, useState, useCallback, useEffect } from "react";
 import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
 import Spinner from "./Spinner";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
@@ -359,6 +359,20 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
       webviewRef.current?.injectJavaScript(js);
     }
 
+    // ANDROID: "sayfa basinda calistir" kodu yalnizca sayfa yuklenmeye
+    // BASLARKEN bir kez gonderilir; yonlendirmeli sitelerde (orn. VK) bu an
+    // eski/bos belgeye denk gelip KAYBOLUR - kod hic calismaz (yukleme
+    // halkasi kalir, video oturmaz, komutlar gitmez). Bu yuzden kod sayfa
+    // yuklenirken ve sonrasinda araliklarla YENIDEN gonderilir; kodun kendi
+    // korumasi (window.__lunaInstalled) iki kez kurulmasini engeller.
+    const reinject = useCallback(() => {
+      webviewRef.current?.injectJavaScript(INJECTED_JS);
+    }, []);
+    useEffect(() => {
+      const id = setInterval(reinject, 2000);
+      return () => clearInterval(id);
+    }, [reinject]);
+
     function handleMessage(e: WebViewMessageEvent) {
       let msg: any;
       try {
@@ -439,6 +453,10 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
           source={source}
           injectedJavaScriptBeforeContentLoaded={INJECTED_JS}
           injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
+          injectedJavaScript={INJECTED_JS}
+          injectedJavaScriptForMainFrameOnly={false}
+          onLoadProgress={reinject}
+          onLoadEnd={reinject}
           onMessage={handleMessage}
           javaScriptEnabled
           domStorageEnabled
