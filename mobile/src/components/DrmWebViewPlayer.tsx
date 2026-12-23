@@ -300,7 +300,55 @@ ${VIDEO_BRIDGE_JS}
     }
   });
 
+  // --- Gomulu cerceveye gecis (Android) -----------------------------
+  // Android'de bu kod YALNIZCA ana sayfaya eklenebiliyor, baska siteden
+  // gomulu cercevelerin (iframe) icine giremiyor: video oradaysa ne
+  // algilanir ne de komut alir. Cozum: ana sayfada video yoksa ve cerceveden
+  // de ses gelmiyorsa (iOS'ta cerceve "buradayim" der, bkz. frameAlive),
+  // sayfadaki OYNATICI cercevesinin adresi dogrudan acilir - video artik ana
+  // sayfadadir, her sey normal calisir. Her kullanicinin kendi cihazinda
+  // olur; odanin adresi DEGISMEZ (tam sayfa gecisi "urlChange" gondermez).
+  var childAlive = false;
+  window.addEventListener("message", function (e) {
+    if (typeof e.data === "string" && e.data.indexOf("__luna:") === 0) childAlive = true;
+  });
+  var HOP_SKIP = /doubleclick|googlesyndication|googleadservices|adservice|adsystem|\/ads?[\/.?]|recaptcha|captcha|challenges\.cloudflare|accounts\.google|facebook\.com\/plugins|platform\.twitter|disqus|googletagmanager|about:blank/i;
+  function playerFrame() {
+    var frames = document.querySelectorAll("iframe[src]");
+    var best = null, bestArea = 0;
+    for (var i = 0; i < frames.length; i++) {
+      var f = frames[i];
+      var src = f.src || "";
+      if (!/^https?:/i.test(src) || HOP_SKIP.test(src)) continue;
+      var r = f.getBoundingClientRect();
+      if (r.width < 240 || r.height < 135) continue;
+      var ratio = r.width / r.height;
+      if (ratio < 1.1 || ratio > 2.6) continue;
+      var st = window.getComputedStyle(f);
+      if (st.display === "none" || st.visibility === "hidden") continue;
+      var area = r.width * r.height;
+      if (area > bestArea) { best = f; bestArea = area; }
+    }
+    return best;
+  }
+  function maybeHopToFrame() {
+    if (window !== window.top || NO_FILL || childAlive) return;
+    if (Date.now() - installedAt < 5000) return;
+    // Ayni gezinmede en fazla bir gecis (pencere adi sayfalar arasi kalir).
+    var m = /^__lunaHop:(\d+)$/.exec(window.name || "");
+    if (m && Date.now() - Number(m[1]) < 20000) return;
+    if (video) {
+      var vr = video.getBoundingClientRect();
+      if (video.readyState >= 1 || !video.paused || (vr.width >= 200 && vr.height >= 100)) return;
+    }
+    var f = playerFrame();
+    if (!f) return;
+    window.name = "__lunaHop:" + Date.now();
+    location.replace(f.src);
+  }
+
   function scan() {
+    maybeHopToFrame();
     var found = window.__lunaPickVideo();
     // Elimizdeki video hala sayfadaysa ve yukluyse, duraklatildi diye
     // sayfadaki baska bir (bos/onizleme) videoya GECILMEZ.
@@ -335,6 +383,8 @@ ${VIDEO_BRIDGE_JS}
     } catch (err) {}
   }
 
+  // Cerceve icindeysek (iOS) ust sayfaya "buradayim" de - gecis yapilmasin.
+  if (window !== window.top) post({ type: "frameAlive" });
   if (window === window.top) {
     post({ type: "ready" });
     // Oturtma yapilmayan (DRM'li) platformlarda sayfa oldugu gibi gorunur.
