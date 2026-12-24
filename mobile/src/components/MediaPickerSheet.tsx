@@ -27,7 +27,7 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor, drivePreviewUrl, userAgentForUrl } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor, drivePreviewUrl, userAgentForUrl, wantsDesktopSite, DESKTOP_SITE_UA } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -1937,6 +1937,9 @@ export default function MediaPickerSheet({
                       webViewRef.current = r;
                     }}
                     source={{ uri: tab.uri }}
+                    // Netflix burada da "masaustu sitesi" kimligiyle acilir
+                    // (Netflix kutucuguyla ayni davranis).
+                    userAgent={wantsDesktopSite(tab.uri) ? DESKTOP_SITE_UA : undefined}
                     // Yeni pencerede acilmak istenen baglanti yeni sekmede
                     // acilir; sekme siniri dolduysa bu sekmede acilir.
                     onOpenWindow={(e) => {
