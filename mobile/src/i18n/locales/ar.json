@@ -662,6 +662,8 @@
     "playPlaylist": "تشغيل قائمة التشغيل",
     "resetPlaylist": "إعادة تعيين",
     "loadingVideo": "جارٍ تحميل الفيديو...",
+    "driveFailedTitle": "تعذّر فتح Google Drive",
+    "driveFailedBody": "حدث خطأ ما. حاول مرة أخرى بعد قليل.",
     "newTab": "علامة تبويب جديدة",
     "tabLimit": "يمكنك فتح {{count}} علامات تبويب كحد أقصى",
     "openInApp": "↗ افتح في {{label}}",

@@ -662,6 +662,8 @@
     "playPlaylist": "Αναπαραγωγή Λίστας",
     "resetPlaylist": "Επαναφορά",
     "loadingVideo": "Φόρτωση βίντεο...",
+    "driveFailedTitle": "Δεν ήταν δυνατό το άνοιγμα του Google Drive",
+    "driveFailedBody": "Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.",
     "newTab": "Νέα καρτέλα",
     "tabLimit": "Μπορείτε να ανοίξετε έως {{count}} καρτέλες",
     "openInApp": "↗ Άνοιγμα στο {{label}}",

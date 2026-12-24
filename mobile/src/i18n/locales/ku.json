@@ -662,6 +662,8 @@
     "playPlaylist": "Lîsteyê Bilîze",
     "resetPlaylist": "Ji nû ve saz bike",
     "loadingVideo": "Vîdyo tê barkirin...",
+    "driveFailedTitle": "Google Drive venebû",
+    "driveFailedBody": "Tiştek xelet çû. Piştî demekê dîsa biceribîne.",
     "newTab": "Taba nû",
     "tabLimit": "Herî zêde {{count}} tab dikarin bên vekirin",
     "openInApp": "↗ Di {{label}} de veke",

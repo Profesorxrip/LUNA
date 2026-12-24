@@ -662,6 +662,8 @@
     "playPlaylist": "Playlisti Oynat",
     "resetPlaylist": "Sıfırla",
     "loadingVideo": "Video yüklənir...",
+    "driveFailedTitle": "Google Drive açılmadı",
+    "driveFailedBody": "Xəta baş verdi. Bir az sonra yenidən cəhd et.",
     "newTab": "Yeni vərəq",
     "tabLimit": "Ən çox {{count}} vərəq açmaq olar",
     "openInApp": "↗ {{label}}-də aç",

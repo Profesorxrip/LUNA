@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   Dimensions,
   Image,
+  Linking,
   Modal,
   ScrollView,
   StyleSheet,
@@ -17,6 +18,7 @@ import {
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
+import * as WebBrowser from "expo-web-browser";
 import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X, MonitorPlay, Plus } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
@@ -24,7 +26,7 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor, drivePreviewUrl } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -945,6 +947,35 @@ export default function MediaPickerSheet({
   // tutarsizligiydi). Gezinme sirasinda video hic algilanmazsa host yine de
   // kacis kapisi butonuyla platformun kendi uygulamasina gecebilir (bkz.
   // asagidaki "external" render dalindaki buton).
+  // Google Drive'dan video secme: sunucudaki sayfa (server/src/drivePickPage.ts)
+  // telefonun tarayicisinda acilir. Kullanici Google ile girer, Google'in
+  // kendi penceresinden bir video secer, paylasimi ONAYLAR; sayfa dosyanin
+  // kimligi ve adiyla uygulamaya geri doner. Google anahtari uygulamaya da
+  // sunucuya da ulasmaz.
+  const drivePickingRef = useRef(false);
+  async function startDrivePick() {
+    if (drivePickingRef.current) return;
+    drivePickingRef.current = true;
+    try {
+      // Expo Go'da uygulamanin adresi "exp://..." olur; gercek uygulamada "luna://".
+      const initial = (await Linking.getInitialURL().catch(() => null)) || "";
+      const returnUrl = /^exps?:\/\//i.test(initial) ? `${initial.replace(/\/?(--\/.*)?$/, "")}/--/drive-picked` : "luna://drive-picked";
+      const pageUrl = `${SERVER_URL}/drive/pick?lang=${encodeURIComponent(i18n.language)}&return=${encodeURIComponent(returnUrl)}`;
+      const result = await WebBrowser.openAuthSessionAsync(pageUrl, returnUrl);
+      if (result.type !== "success" || !result.url) return;
+      const query = new URLSearchParams(result.url.split("?")[1] || "");
+      const id = query.get("id") || "";
+      if (!/^[\w-]{20,}$/.test(id)) return;
+      const name = (query.get("name") || "").replace(/\.(mp4|mov|mkv|webm|avi|m4v)$/i, "").trim();
+      onSelect({ type: "external", url: drivePreviewUrl(id), label: name.slice(0, 120) || "Google Drive", coverUrl: `https://drive.google.com/thumbnail?id=${id}&sz=w640` });
+      handleClose();
+    } catch {
+      showAlert(t("mediaPicker.driveFailedTitle"), t("mediaPicker.driveFailedBody"));
+    } finally {
+      drivePickingRef.current = false;
+    }
+  }
+
   function selectItem(key: string) {
     if (key === "youtube") {
       setMode("youtube");
@@ -957,6 +988,12 @@ export default function MediaPickerSheet({
     if (key === "history" || key === "liked") {
       setMode(key);
       loadHistory(key);
+      return;
+    }
+    // Google Drive: uygulama ici pencerede Google girisine izin verilmedigi
+    // icin secme islemi telefonun gercek tarayicisinda yapilir.
+    if (key === "drive") {
+      void startDrivePick();
       return;
     }
     const platform = EXTERNAL_PLATFORMS.find((p) => p.key === key);

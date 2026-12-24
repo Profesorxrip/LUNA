@@ -662,6 +662,8 @@
     "playPlaylist": "Lire la Playlist",
     "resetPlaylist": "Réinitialiser",
     "loadingVideo": "Chargement de la vidéo...",
+    "driveFailedTitle": "Impossible d’ouvrir Google Drive",
+    "driveFailedBody": "Un problème est survenu. Réessaie dans un instant.",
     "newTab": "Nouvel onglet",
     "tabLimit": "Vous pouvez ouvrir {{count}} onglets au maximum",
     "openInApp": "↗ Ouvrir dans {{label}}",

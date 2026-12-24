@@ -181,6 +181,7 @@ import {
   ensureCity,
 } from "./social";
 import { verifyAccessToken, clientForUser, isSupabaseConfigured, publicReadClient, rememberClientOwner } from "./supabase";
+import { renderDrivePickPage, drivePickConfigFromEnv } from "./drivePickPage";
 import { renderProfileLinkPage } from "./profileLinkPage";
 import { lookupCountry, lookupCity, clientIpFromHandshake } from "./geoip";
 import { logRoomEvent, logLikeEvent } from "./analytics";
@@ -374,6 +375,13 @@ app.get("/link-title", async (req, res) => {
 app.get("/u/:handle", async (req, res) => {
   const { status, html } = await renderProfileLinkPage(publicReadClient(), String(req.params.handle || ""), String(req.headers["accept-language"] || ""));
   res.status(status).set("Content-Type", "text/html; charset=utf-8").set("Cache-Control", "public, max-age=300").send(html);
+});
+
+// Google Drive'dan video secme sayfasi (bkz. drivePickPage.ts,
+// mobile/src/components/MediaPickerSheet.tsx startDrivePick).
+app.get("/drive/pick", (req, res) => {
+  const html = renderDrivePickPage(drivePickConfigFromEnv(), String(req.query.lang || req.headers["accept-language"] || ""), String(req.query.return || ""));
+  res.status(200).set("Content-Type", "text/html; charset=utf-8").set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer").send(html);
 });
 
 const server = http.createServer(app);

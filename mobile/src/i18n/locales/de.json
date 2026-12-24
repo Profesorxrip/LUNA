@@ -662,6 +662,8 @@
     "playPlaylist": "Playlist Abspielen",
     "resetPlaylist": "Zurücksetzen",
     "loadingVideo": "Video wird geladen...",
+    "driveFailedTitle": "Google Drive konnte nicht geöffnet werden",
+    "driveFailedBody": "Etwas ist schiefgelaufen. Versuche es gleich noch einmal.",
     "newTab": "Neuer Tab",
     "tabLimit": "Es können höchstens {{count}} Tabs geöffnet werden",
     "openInApp": "↗ In {{label}} öffnen",

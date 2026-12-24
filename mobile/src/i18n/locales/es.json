@@ -662,6 +662,8 @@
     "playPlaylist": "Reproducir Playlist",
     "resetPlaylist": "Reiniciar",
     "loadingVideo": "Cargando video...",
+    "driveFailedTitle": "No se pudo abrir Google Drive",
+    "driveFailedBody": "Algo salió mal. Inténtalo de nuevo en un momento.",
     "newTab": "Nueva pestaña",
     "tabLimit": "Puedes abrir hasta {{count}} pestañas",
     "openInApp": "↗ Abrir en {{label}}",

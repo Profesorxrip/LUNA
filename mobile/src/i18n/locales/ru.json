@@ -662,6 +662,8 @@
     "playPlaylist": "Воспроизвести плейлист",
     "resetPlaylist": "Сбросить",
     "loadingVideo": "Загрузка видео...",
+    "driveFailedTitle": "Не удалось открыть Google Диск",
+    "driveFailedBody": "Что-то пошло не так. Попробуйте чуть позже.",
     "newTab": "Новая вкладка",
     "tabLimit": "Можно открыть не более {{count}} вкладок",
     "openInApp": "↗ Открыть в {{label}}",

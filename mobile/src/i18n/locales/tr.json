@@ -662,6 +662,8 @@
     "playPlaylist": "Playlist'i Oynat",
     "resetPlaylist": "Sıfırla",
     "loadingVideo": "Video yükleniyor...",
+    "driveFailedTitle": "Google Drive açılamadı",
+    "driveFailedBody": "Bir sorun oluştu. Biraz sonra tekrar dene.",
     "newTab": "Yeni sekme",
     "tabLimit": "En fazla {{count}} sekme açılabilir",
     "openInApp": "↗ {{label}}'{{suffix}} aç",
