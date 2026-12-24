@@ -17,7 +17,7 @@ import {
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X, MonitorPlay } from "lucide-react-native";
+import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X, MonitorPlay, Plus } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/socket";
@@ -397,6 +397,17 @@ ${VIDEO_BRIDGE_JS}
 })();
 `;
 
+interface WebTab {
+  id: number;
+  sourceUrl: string;
+  currentUrl: string;
+  title: string | null;
+  canGoBack: boolean;
+  canGoForward: boolean;
+}
+const MAX_WEB_TABS = 5;
+const NEW_TAB_URL = "https://www.google.com";
+
 interface GridItem {
   key: string;
   label: string;
@@ -527,7 +538,17 @@ export default function MediaPickerSheet({
   // sorup (fetchWebPageTitle) beklemek yerine, zaten yuklenmis olan sayfanin
   // GERCEK <title>'ini dogrudan kullaniyoruz (daha hizli, CORS riski yok).
   const [webPageTitle, setWebPageTitle] = useState<string | null>(null);
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebView<{}>>(null);
+  // SEKMELER: acik (gorunen) sekmenin durumu yukaridaki web* degiskenlerinde
+  // durur; arka plandaki sekmeler burada saklanir. Her sekmenin kendi
+  // WebView'i acik kalir (gizli), boylece sekmeye donunce sayfa bastan
+  // yuklenmez. Bellek icin en fazla MAX_WEB_TABS sekme.
+  const [bgTabs, setBgTabs] = useState<WebTab[]>([]);
+  const [activeTabId, setActiveTabId] = useState(1);
+  const [tabsOpen, setTabsOpen] = useState(false);
+  const [tabLimitHit, setTabLimitHit] = useState(false);
+  const tabSeqRef = useRef(1);
+  const tabRefs = useRef<Record<number, WebView<{}> | null>>({});
   const externalWebViewRef = useRef<WebView>(null);
   const detectedVideoRef = useRef<string | null>(null);
   // Secilen DRM'li platform (Netflix/Disney+ vb.) - "external" modunda
@@ -821,6 +842,10 @@ export default function MediaPickerSheet({
     setExternalPlatform(null);
     externalCurrentUrlRef.current = null;
     setWebBrowsing(false);
+    setBgTabs([]);
+    setTabsOpen(false);
+    setTabLimitHit(false);
+    tabRefs.current = {};
     setWebCurrentUrl(null);
     setWebSourceUrl(null);
     setWebCanGoBack(false);
@@ -1104,6 +1129,85 @@ export default function MediaPickerSheet({
     if (mode === "weburl" && !webBrowsing) refreshQuickSites();
   }, [mode, webBrowsing]);
 
+  function activeTabSnapshot(): WebTab {
+    return {
+      id: activeTabId,
+      sourceUrl: webSourceUrl || webCurrentUrl || NEW_TAB_URL,
+      currentUrl: webCurrentUrl || webSourceUrl || NEW_TAB_URL,
+      title: webPageTitle,
+      canGoBack: webCanGoBack,
+      canGoForward: webCanGoForward,
+    };
+  }
+  // Bir sekmeyi "gorunen sekme" yapar (web* degiskenlerine yukler).
+  function showTab(tab: WebTab) {
+    cancelAutoPage();
+    setActiveTabId(tab.id);
+    setWebSourceUrl(tab.sourceUrl);
+    setWebCurrentUrl(tab.currentUrl);
+    setWebPageTitle(tab.title);
+    setWebCanGoBack(tab.canGoBack);
+    setWebCanGoForward(tab.canGoForward);
+    setWebLoading(false);
+    setWebAddressFocused(false);
+    setTabsOpen(false);
+    setTabLimitHit(false);
+    // Onceki sekmenin kapak/baslik/gomulu video bilgisi bu sekmeye ait degil.
+    ytEmbedRef.current = null;
+    pageCoverRef.current = null;
+    pageTitleRef.current = null;
+    tappedThumbRef.current = null;
+    webViewRef.current = tabRefs.current[tab.id] ?? null;
+    // Sayfa bilgilerini (baslik, kapak, gomulu video) yeniden bildirsin.
+    tabRefs.current[tab.id]?.injectJavaScript("window.__lunaLastTitle=window.__lunaLastOg=window.__lunaLastYt=null;true;");
+  }
+  // Arka plana gecen sekmede ses/video calmaya devam etmesin.
+  function pauseTabMedia(id: number) {
+    tabRefs.current[id]?.injectJavaScript("try{document.querySelectorAll('video,audio').forEach(function(m){m.pause()})}catch(e){}true;");
+  }
+  function switchToTab(id: number) {
+    const tab = bgTabs.find((x) => x.id === id);
+    if (!tab) {
+      setTabsOpen(false);
+      return;
+    }
+    pauseTabMedia(activeTabId);
+    const snap = activeTabSnapshot();
+    setBgTabs((prev) => [...prev.filter((x) => x.id !== id), snap]);
+    showTab(tab);
+  }
+  /** Yeni sekme acar. Sinir dolduysa false doner (sekme acilmaz). */
+  function openNewTab(url?: string): boolean {
+    if (bgTabs.length + 1 >= MAX_WEB_TABS) {
+      setTabLimitHit(true);
+      return false;
+    }
+    pauseTabMedia(activeTabId);
+    const snap = activeTabSnapshot();
+    const target = url && /^https?:/i.test(url) ? url : NEW_TAB_URL;
+    tabSeqRef.current += 1;
+    setBgTabs((prev) => [...prev, snap]);
+    showTab({ id: tabSeqRef.current, sourceUrl: target, currentUrl: target, title: null, canGoBack: false, canGoForward: false });
+    return true;
+  }
+  function closeTab(id: number) {
+    setTabLimitHit(false);
+    delete tabRefs.current[id];
+    if (id !== activeTabId) {
+      setBgTabs((prev) => prev.filter((x) => x.id !== id));
+      return;
+    }
+    // Gorunen sekme kapaniyor: en son kullanilan arka plan sekmesine gecilir;
+    // baska sekme yoksa tarayicidan cikilir.
+    const next = bgTabs[bgTabs.length - 1];
+    if (!next) {
+      handleBack();
+      return;
+    }
+    setBgTabs((prev) => prev.filter((x) => x.id !== next.id));
+    showTab(next);
+  }
+
   function handleQuickSiteOpen(url: string) {
     setError(null);
     setWebUrlInput(url);
@@ -1306,6 +1410,11 @@ export default function MediaPickerSheet({
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y(webLoading ? "webStop" : "webReload")} style={styles.webToolBtn} onPress={() => (webLoading ? webViewRef.current?.stopLoading() : webViewRef.current?.reload())} hitSlop={6}>
                   {webLoading ? <X size={21} color="#FFFFFF" /> : <RotateCw size={19} color="#FFFFFF" />}
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("webTabs")} style={styles.webToolBtn} onPress={() => setTabsOpen((v) => !v)}>
+                  <View style={styles.webTabCount}>
+                    <Text style={styles.webTabCountText}>{bgTabs.length + 1}</Text>
+                  </View>
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("sendPageToRoom")} style={styles.webToolBtn} onPress={handleWebSelectCurrentPage} hitSlop={6}>
                   <MonitorPlay size={21} color="#FFFFFF" />
@@ -1750,35 +1859,95 @@ export default function MediaPickerSheet({
           // GERCEKTEN bir <video> etiketi belirince (oynat tusuna basinca)
           // o an durulan sayfa otomatik secilir.
           <View style={styles.browserWebviewWrap}>
-            <WebView<{}>
-              ref={webViewRef}
-              source={{ uri: (webSourceUrl || webCurrentUrl)! }}
-              onLoadProgress={(e) => {
-                setWebProgress(e.nativeEvent.progress);
-                webViewRef.current?.injectJavaScript(EXTERNAL_VIDEO_DETECT_JS);
-              }}
-              injectedJavaScript={EXTERNAL_VIDEO_DETECT_JS}
-              injectedJavaScriptForMainFrameOnly={false}
-              onLoadStart={() => setWebLoading(true)}
-              onLoadEnd={() => setWebLoading(false)}
-              style={styles.webview}
-              injectedJavaScriptBeforeContentLoaded={EXTERNAL_VIDEO_DETECT_JS}
-              injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
-              onNavigationStateChange={handleWebNavChange}
-              onMessage={(event) => {
-                try {
-                  const data = JSON.parse(event.nativeEvent.data);
-                  if (data.type === "videoDetected") handleWebSelectCurrentPage();
-                  else handleCoverMessage(data);
-                } catch {
-                  // yoksay - beklenmeyen mesaj formati
-                }
-              }}
-              javaScriptEnabled
-              domStorageEnabled
-              allowsInlineMediaPlayback
-              mediaPlaybackRequiresUserAction={false}
-            />
+            {/* Her sekmenin kendi WebView'i: gorunen sekme tam islevli,
+                arka plandakiler gizli ama ACIK kalir (sayfa korunur). */}
+            {[...bgTabs.map((x) => ({ id: x.id, uri: x.sourceUrl })), { id: activeTabId, uri: (webSourceUrl || webCurrentUrl)! }]
+              .sort((a, b) => a.id - b.id)
+              .map((tab) =>
+                tab.id === activeTabId ? (
+                  <WebView<{}>
+                    key={tab.id}
+                    ref={(r) => {
+                      tabRefs.current[tab.id] = r;
+                      webViewRef.current = r;
+                    }}
+                    source={{ uri: tab.uri }}
+                    // Yeni pencerede acilmak istenen baglanti yeni sekmede
+                    // acilir; sekme siniri dolduysa bu sekmede acilir.
+                    onOpenWindow={(e) => {
+                      const target = e.nativeEvent.targetUrl;
+                      if (!target || !/^https?:/i.test(target)) return;
+                      if (!openNewTab(target)) goToWebAddress(target);
+                    }}
+                  onLoadProgress={(e) => {
+                    setWebProgress(e.nativeEvent.progress);
+                    webViewRef.current?.injectJavaScript(EXTERNAL_VIDEO_DETECT_JS);
+                  }}
+                  injectedJavaScript={EXTERNAL_VIDEO_DETECT_JS}
+                  injectedJavaScriptForMainFrameOnly={false}
+                  onLoadStart={() => setWebLoading(true)}
+                  onLoadEnd={() => setWebLoading(false)}
+                  style={styles.webview}
+                  injectedJavaScriptBeforeContentLoaded={EXTERNAL_VIDEO_DETECT_JS}
+                  injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
+                  onNavigationStateChange={handleWebNavChange}
+                  onMessage={(event) => {
+                    try {
+                      const data = JSON.parse(event.nativeEvent.data);
+                      if (data.type === "videoDetected") handleWebSelectCurrentPage();
+                      else handleCoverMessage(data);
+                    } catch {
+                      // yoksay - beklenmeyen mesaj formati
+                    }
+                  }}
+                  javaScriptEnabled
+                  domStorageEnabled
+                  allowsInlineMediaPlayback
+                  mediaPlaybackRequiresUserAction={false}
+                  />
+                ) : (
+                  <WebView<{}>
+                    key={tab.id}
+                    ref={(r) => {
+                      tabRefs.current[tab.id] = r;
+                    }}
+                    source={{ uri: tab.uri }}
+                    style={styles.webviewHidden}
+                    injectedJavaScript={EXTERNAL_VIDEO_DETECT_JS}
+                    injectedJavaScriptForMainFrameOnly={false}
+                    javaScriptEnabled
+                    domStorageEnabled
+                    allowsInlineMediaPlayback
+                    mediaPlaybackRequiresUserAction
+                  />
+                ),
+              )}
+            {tabsOpen && (
+              <View style={styles.webTabsPanel}>
+                {[...bgTabs, activeTabSnapshot()]
+                  .sort((a, b) => a.id - b.id)
+                  .map((tab) => (
+                    <View key={tab.id} style={[styles.webTabRow, tab.id === activeTabId && styles.webTabRowActive]}>
+                      <TouchableOpacity accessibilityRole="button" style={styles.webTabRowMain} onPress={() => (tab.id === activeTabId ? setTabsOpen(false) : switchToTab(tab.id))}>
+                        <Text style={styles.webTabTitle} numberOfLines={1}>
+                          {tab.title || bareDomain(tab.currentUrl)}
+                        </Text>
+                        <Text style={styles.webTabDomain} numberOfLines={1}>
+                          {bareDomain(tab.currentUrl)}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("webCloseTab")} style={styles.webTabClose} onPress={() => closeTab(tab.id)} hitSlop={8}>
+                        <X size={18} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                <TouchableOpacity accessibilityRole="button" style={styles.webTabNew} onPress={() => openNewTab()}>
+                  <Plus size={18} color="#FFFFFF" />
+                  <Text style={styles.webTabNewText}>{t("mediaPicker.newTab")}</Text>
+                </TouchableOpacity>
+                {tabLimitHit && <Text style={styles.webTabLimit}>{t("mediaPicker.tabLimit", { count: MAX_WEB_TABS })}</Text>}
+              </View>
+            )}
           </View>
         ) : (
           <View style={styles.browserContainer}>
@@ -2186,6 +2355,19 @@ const styles = StyleSheet.create({
   // varsayilan olarak BEYAZ gosteriyordu - bizim koyu temamizla uyusmayip
   // goze batan bir yanip sonme/flash yaratiyordu.
   webview: { flex: 1, backgroundColor: theme.bg },
+  webviewHidden: { position: "absolute", width: 0, height: 0, opacity: 0 },
+  webTabCount: { width: 21, height: 21, borderRadius: 6, borderWidth: 1.8, borderColor: "#FFFFFF", justifyContent: "center", alignItems: "center" },
+  webTabCountText: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
+  webTabsPanel: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#16161D", paddingHorizontal: 14, paddingTop: 8, paddingBottom: 12, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
+  webTabRow: { flexDirection: "row", alignItems: "center", height: 52, borderRadius: 12, paddingLeft: 12, marginBottom: 6, backgroundColor: "rgba(255,255,255,0.06)" },
+  webTabRowActive: { backgroundColor: "rgba(255,255,255,0.16)" },
+  webTabRowMain: { flex: 1, justifyContent: "center", height: 52 },
+  webTabTitle: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
+  webTabDomain: { color: "rgba(255,255,255,0.55)", fontSize: 12, marginTop: 2 },
+  webTabClose: { width: 44, height: 52, justifyContent: "center", alignItems: "center" },
+  webTabNew: { flexDirection: "row", alignItems: "center", justifyContent: "center", height: 44, borderRadius: 12, gap: 8, backgroundColor: "rgba(255,255,255,0.10)" },
+  webTabNewText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
+  webTabLimit: { color: "rgba(255,255,255,0.7)", fontSize: 12, textAlign: "center", marginTop: 8 },
   youtubeLoadingOverlay: {
     position: "absolute",
     top: 0,
