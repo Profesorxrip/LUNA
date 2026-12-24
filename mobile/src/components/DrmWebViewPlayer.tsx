@@ -4,7 +4,7 @@ import Spinner from "./Spinner";
 import RoomCover from "./RoomCover";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
-import { bareDomain, openPlatformApp, platformForUrl, userAgentForUrl } from "../utils/media";
+import { bareDomain, openPlatformApp, platformForUrl } from "../utils/media";
 
 export interface DrmWebViewPlayerHandle {
   play: () => void;
@@ -63,11 +63,7 @@ interface Props {
 const USER_AGENT_DATA_PATCH_JS = `
 (function () {
   try {
-    // "Masaustu sitesi" kimligiyle acilan sayfada (bkz. utils/media.ts
-    // wantsDesktopSite) userAgentData da masaustu olarak bildirilir: kimlik
-    // metniyle tutarli olsun.
-    var desktop = navigator.userAgent.indexOf("Android") === -1 && navigator.userAgent.indexOf("Mobile") === -1;
-    if (desktop || (!navigator.userAgentData && !Object.getOwnPropertyDescriptor(navigator, 'userAgentData'))) {
+    if (!navigator.userAgentData && !Object.getOwnPropertyDescriptor(navigator, 'userAgentData')) {
       var brands = [
         { brand: "Chromium", version: "131" },
         { brand: "Google Chrome", version: "131" },
@@ -75,17 +71,17 @@ const USER_AGENT_DATA_PATCH_JS = `
       ];
       var uaData = {
         brands: brands,
-        mobile: !desktop,
-        platform: desktop ? "Linux" : "Android",
-        toJSON: function () { return { brands: brands, mobile: !desktop, platform: desktop ? "Linux" : "Android" }; },
+        mobile: true,
+        platform: "Android",
+        toJSON: function () { return { brands: brands, mobile: true, platform: "Android" }; },
         getHighEntropyValues: function () {
           return Promise.resolve({
             brands: brands,
-            mobile: !desktop,
-            platform: desktop ? "Linux" : "Android",
-            platformVersion: desktop ? "6.5.0" : "14.0.0",
-            architecture: desktop ? "x86" : "",
-            model: desktop ? "" : "Pixel 8 Pro",
+            mobile: true,
+            platform: "Android",
+            platformVersion: "14.0.0",
+            architecture: "",
+            model: "Pixel 8 Pro",
             uaFullVersion: "131.0.0.0",
             fullVersionList: brands
           });
@@ -879,9 +875,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
           // videonun sonsuza kadar "yukleniyor" kalmasina yol acabiliyor -
           // kullanici kendi hesabiyla girip Netflix'in NATIVE uygulamasi ayni
           // cihazda sorunsuz oynatirken bile.
-          // Netflix "masaustu sitesi" kimligiyle acilir (telefon kimliginde
-          // oynatmiyor); digerleri Android Chrome kimligiyle.
-          userAgent={userAgentForUrl(url)}
+          userAgent="Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
           // Android'de VARSAYILAN false - kapaliyken Netflix/Disney+ gibi
           // DRM'li (Widevine) video sonsuza kadar "yukleniyor" kalirdi,
           // cunku WebView'in kendisi lisans isteginde bulunmaya/izin vermeye

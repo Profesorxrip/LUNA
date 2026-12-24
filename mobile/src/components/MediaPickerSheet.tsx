@@ -27,7 +27,7 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor, drivePreviewUrl, userAgentForUrl, wantsDesktopSite, DESKTOP_SITE_UA } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor, drivePreviewUrl } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -168,11 +168,7 @@ true;
 const USER_AGENT_DATA_PATCH_JS = `
 (function () {
   try {
-    // "Masaustu sitesi" kimligiyle acilan sayfada (bkz. utils/media.ts
-    // wantsDesktopSite) userAgentData da masaustu olarak bildirilir: kimlik
-    // metniyle tutarli olsun.
-    var desktop = navigator.userAgent.indexOf("Android") === -1 && navigator.userAgent.indexOf("Mobile") === -1;
-    if (desktop || (!navigator.userAgentData && !Object.getOwnPropertyDescriptor(navigator, 'userAgentData'))) {
+    if (!navigator.userAgentData && !Object.getOwnPropertyDescriptor(navigator, 'userAgentData')) {
       var brands = [
         { brand: "Chromium", version: "131" },
         { brand: "Google Chrome", version: "131" },
@@ -180,17 +176,17 @@ const USER_AGENT_DATA_PATCH_JS = `
       ];
       var uaData = {
         brands: brands,
-        mobile: !desktop,
-        platform: desktop ? "Linux" : "Android",
-        toJSON: function () { return { brands: brands, mobile: !desktop, platform: desktop ? "Linux" : "Android" }; },
+        mobile: true,
+        platform: "Android",
+        toJSON: function () { return { brands: brands, mobile: true, platform: "Android" }; },
         getHighEntropyValues: function () {
           return Promise.resolve({
             brands: brands,
-            mobile: !desktop,
-            platform: desktop ? "Linux" : "Android",
-            platformVersion: desktop ? "6.5.0" : "14.0.0",
-            architecture: desktop ? "x86" : "",
-            model: desktop ? "" : "Pixel 8 Pro",
+            mobile: true,
+            platform: "Android",
+            platformVersion: "14.0.0",
+            architecture: "",
+            model: "Pixel 8 Pro",
             uaFullVersion: "131.0.0.0",
             fullVersionList: brands
           });
@@ -434,10 +430,13 @@ function ext(key: string): GridItem {
 function getAllItems(t: (key: string) => string): GridItem[] {
   return [
     { key: "youtube", label: "YouTube", logo: "youtube" },
-    ext("netflix"),
+    // Netflix karti KALDIRILDI: Netflix uygulama ici tarayicida oynatmiyor
+    // (telefon kimliginde "uygulama gerekir" duvari; masaustu kimliginde
+    // M7121-1957-205064 hatasi ve oturum kapatma - cihazda goruldu).
+    // Yerine, cihazda calistigi gorulen Prime Video cekildi.
+    ext("prime"),
     ext("hbomax"),
     ext("twitch"),
-    ext("prime"),
     ext("disney"),
     { key: "web", label: "Web", logo: "web" },
     ext("drive"),
@@ -1860,7 +1859,7 @@ export default function MediaPickerSheet({
             <WebView<{}>
               source={{ uri: externalPlatform.url }}
               style={styles.webview}
-              userAgent={userAgentForUrl(externalPlatform.url)}
+              userAgent={ANDROID_CHROME_USER_AGENT}
               ref={externalWebViewRef}
               injectedJavaScriptBeforeContentLoaded={EXTERNAL_VIDEO_DETECT_JS}
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
@@ -1937,9 +1936,6 @@ export default function MediaPickerSheet({
                       webViewRef.current = r;
                     }}
                     source={{ uri: tab.uri }}
-                    // Netflix burada da "masaustu sitesi" kimligiyle acilir
-                    // (Netflix kutucuguyla ayni davranis).
-                    userAgent={wantsDesktopSite(tab.uri) ? DESKTOP_SITE_UA : undefined}
                     // Yeni pencerede acilmak istenen baglanti yeni sekmede
                     // acilir; sekme siniri dolduysa bu sekmede acilir.
                     onOpenWindow={(e) => {

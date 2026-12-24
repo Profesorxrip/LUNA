@@ -223,25 +223,3 @@ export async function driveSourceFor(url: string): Promise<{ type: "external"; u
   }
   return { type: "external", url: drivePreviewUrl(id), label, coverUrl: `https://drive.google.com/thumbnail?id=${id}&sz=w640` };
 }
-
-/** Uygulama ici sayfalarin tarayici kimligi. Varsayilan: Android Chrome. */
-export const ANDROID_CHROME_UA =
-  "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
-/** "Masaustu sitesi" kimligi - Android Chrome'un "Masaustu sitesi" secenegi
- * acikken gonderdigi kimligin AYNISI (Linux masaustu Chrome). */
-export const DESKTOP_SITE_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-/** Masaustu sitesiyle acilan platformlar. Netflix telefon kimliginde
- * "izlemek icin uygulama gerekir" deyip oynatmiyor (cihazda goruldu);
- * masaustu sitesinde kullanicinin kendi hesabiyla oynuyor. DRM'e
- * dokunulmaz: video cihazin kendi korumali oynaticisiyla oynar. */
-export function wantsDesktopSite(url: string | null | undefined): boolean {
-  if (!url) return false;
-  try {
-    return /(^|\.)netflix\.com$/i.test(new URL(url).hostname);
-  } catch {
-    return false;
-  }
-}
-export function userAgentForUrl(url: string | null | undefined): string {
-  return wantsDesktopSite(url) ? DESKTOP_SITE_UA : ANDROID_CHROME_UA;
-}
