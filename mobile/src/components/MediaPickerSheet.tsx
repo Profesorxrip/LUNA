@@ -27,7 +27,7 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor, drivePreviewUrl } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor, drivePreviewUrl, userAgentForUrl } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -168,7 +168,11 @@ true;
 const USER_AGENT_DATA_PATCH_JS = `
 (function () {
   try {
-    if (!navigator.userAgentData && !Object.getOwnPropertyDescriptor(navigator, 'userAgentData')) {
+    // "Masaustu sitesi" kimligiyle acilan sayfada (bkz. utils/media.ts
+    // wantsDesktopSite) userAgentData da masaustu olarak bildirilir: kimlik
+    // metniyle tutarli olsun.
+    var desktop = navigator.userAgent.indexOf("Android") === -1 && navigator.userAgent.indexOf("Mobile") === -1;
+    if (desktop || (!navigator.userAgentData && !Object.getOwnPropertyDescriptor(navigator, 'userAgentData'))) {
       var brands = [
         { brand: "Chromium", version: "131" },
         { brand: "Google Chrome", version: "131" },
@@ -176,17 +180,17 @@ const USER_AGENT_DATA_PATCH_JS = `
       ];
       var uaData = {
         brands: brands,
-        mobile: true,
-        platform: "Android",
-        toJSON: function () { return { brands: brands, mobile: true, platform: "Android" }; },
+        mobile: !desktop,
+        platform: desktop ? "Linux" : "Android",
+        toJSON: function () { return { brands: brands, mobile: !desktop, platform: desktop ? "Linux" : "Android" }; },
         getHighEntropyValues: function () {
           return Promise.resolve({
             brands: brands,
-            mobile: true,
-            platform: "Android",
-            platformVersion: "14.0.0",
-            architecture: "",
-            model: "Pixel 8 Pro",
+            mobile: !desktop,
+            platform: desktop ? "Linux" : "Android",
+            platformVersion: desktop ? "6.5.0" : "14.0.0",
+            architecture: desktop ? "x86" : "",
+            model: desktop ? "" : "Pixel 8 Pro",
             uaFullVersion: "131.0.0.0",
             fullVersionList: brands
           });
@@ -1856,7 +1860,7 @@ export default function MediaPickerSheet({
             <WebView<{}>
               source={{ uri: externalPlatform.url }}
               style={styles.webview}
-              userAgent={ANDROID_CHROME_USER_AGENT}
+              userAgent={userAgentForUrl(externalPlatform.url)}
               ref={externalWebViewRef}
               injectedJavaScriptBeforeContentLoaded={EXTERNAL_VIDEO_DETECT_JS}
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
