@@ -95,7 +95,7 @@ import { formatMessageTime } from "../utils/time";
 import CrownBadge from "../components/CrownBadge";
 import ModeratorBadge from "../components/ModeratorBadge";
 import AdultBadge from "../components/AdultBadge";
-import { coverUrlForSource, platformForUrl, bareDomain, isVideoPageUrl, cleanPageTitle, usesPreciseSync } from "../utils/media";
+import { coverUrlForSource, platformForUrl, bareDomain, isVideoPageUrl, cleanPageTitle, usesPreciseSync, isDriveFileUrl } from "../utils/media";
 import Icon, { IconName } from "../components/Icon";
 import { SkipForwardIcon } from "../components/SkipIcons";
 import { showAlert } from "../components/CustomAlert";
@@ -1144,7 +1144,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Sitenin KENDI dugmeleri kullanilan kaynaklar (YouTube + uygulama ici
   // site videolari - VK, Rutube, Netflix vb.): videonun ustune LUNA dugmesi/
   // sure cubugu konmaz; tam ekran/begen/sonraki video "+" menusundedir.
-  const ownControls = isYtSource || room.playback.source?.type === "external";
+  const ownControls = isYtSource || (room.playback.source?.type === "external" && !isDriveFileUrl(room.playback.source.url));
   // NowPlayingBar.tsx'teki avatar icin - su anki video icin kalici bir "kim
   // sectiyi" bilgimiz olmadigindan (bkz. backlog), liderin kendisi kullanilir.
   const hostParticipant = room.participants.find((p) => p.isHost);

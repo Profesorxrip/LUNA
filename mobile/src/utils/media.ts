@@ -186,3 +186,40 @@ export function usesPreciseSync(source: { type: string; url: string } | null | u
   if (source.type === "youtube" || source.type === "hls" || source.type === "mp4") return true;
   return source.type === "external" && !isDrmSiteUrl(source.url);
 }
+
+/** Google Drive dosya sayfasi mi? Drive videolari odada LUNA'nin kendi
+ * dugmeleriyle yonetilir (Drive'in dugmeleri gizlenir). */
+export function isDriveFileUrl(url: string | null | undefined): boolean {
+  return !!url && /^https?:\/\/drive\.google\.com\/file\/d\/[\w-]+/i.test(url);
+}
+/** Drive paylasim baglantisindan dosya kimligini cikarir (yoksa null). */
+export function driveFileId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/i.exec(url) || /docs\.google\.com\/file\/d\/([\w-]{20,})/i.exec(url);
+  return m ? m[1] : null;
+}
+export function drivePreviewUrl(fileId: string): string {
+  return `https://drive.google.com/file/d/${fileId}/preview`;
+}
+
+/** Paylasilan bir Drive videosu icin oda kaynagi: Drive'in onizleme sayfasi
+ * + Drive'in kendi kucuk resmi (kapak). Dosya adi sayfa basligindan alinir;
+ * alinamazsa "Google Drive" yazilir. Dosya "baglantiya sahip herkes"
+ * olarak paylasilmamissa odadakiler izleyemez. */
+export async function driveSourceFor(url: string): Promise<{ type: "external"; url: string; label: string; coverUrl: string } | null> {
+  const id = driveFileId(url);
+  if (!id) return null;
+  let label = "Google Drive";
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const html = await (await fetch(drivePreviewUrl(id), { signal: ctrl.signal })).text();
+    clearTimeout(timer);
+    const m = /<title>([^<]{1,300})<\/title>/i.exec(html);
+    const name = m ? m[1].replace(/\s*-\s*Google Drive\s*$/i, "").replace(/\.(mp4|mov|mkv|webm|avi|m4v)$/i, "").trim() : "";
+    if (name && !/^(google drive|sign in|oturum)/i.test(name)) label = name.slice(0, 120);
+  } catch {
+    // baslik alinamadi - "Google Drive" kalir
+  }
+  return { type: "external", url: drivePreviewUrl(id), label, coverUrl: `https://drive.google.com/thumbnail?id=${id}&sz=w640` };
+}

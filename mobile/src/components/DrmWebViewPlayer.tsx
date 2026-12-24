@@ -165,6 +165,108 @@ ${VIDEO_BRIDGE_JS}
     window.__lunaSendUp(msg);
   }
 
+  // ---- GOOGLE DRIVE ----
+  // Drive'in onizleme sayfasinda video, Drive'in kendi ic oynaticisinda
+  // (ayri bir cerceve) durur; Android'de o cerceveye kod giremez. Bu yuzden
+  // oynaticiya SAYFANIN ICINDEN, YouTube'un resmi gomme komutlariyla
+  // (postMessage: playVideo/pauseVideo/seekTo/setPlaybackRate) komut verilir
+  // ve durum (saniye, sure, oynuyor mu) ayni yoldan okunur. Ekranda yalnizca
+  // video kalir; dugmeler LUNA'nin kendi dugmeleridir (bkz. RoomScreen).
+  if (window !== window.top && location.hostname === "youtube.googleapis.com" && location.search.indexOf("ps=docs") !== -1) return;
+  if (window === window.top && location.hostname === "drive.google.com" && location.pathname.indexOf("/file/d/") === 0) {
+    (function () {
+      var frame = null, info = {}, heard = false, wasPlaying = false, sentDuration = 0, lastEmit = 0, endedSent = false, filledOk = false;
+      function send(o) {
+        try { if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(o), "*"); } catch (e) {}
+      }
+      function cmd(func, args) { send({ event: "command", func: func, args: args || [], id: 1, channel: "widget" }); }
+      function fillFrame() {
+        if (!document.getElementById("__lunaDriveStyle")) {
+          var st = document.createElement("style");
+          st.id = "__lunaDriveStyle";
+          st.textContent = "html,body{background:#000!important;overflow:hidden!important}body *{visibility:hidden!important}iframe.__lunaDrive{visibility:visible!important;position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;border:0!important;z-index:2147483647!important;transform:none!important}";
+          (document.head || document.documentElement).appendChild(st);
+        }
+        frame.classList.add("__lunaDrive");
+        // Ust ogelerdeki "transform" sabit konumu bozar - kaldirilir.
+        for (var a = frame.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+          var cs = window.getComputedStyle(a);
+          if (cs.transform !== "none" || cs.filter !== "none" || cs.perspective !== "none") {
+            a.style.setProperty("transform", "none", "important");
+            a.style.setProperty("filter", "none", "important");
+            a.style.setProperty("perspective", "none", "important");
+          }
+        }
+        var r = frame.getBoundingClientRect();
+        if (Math.abs(r.width - window.innerWidth) < 3 && Math.abs(r.height - window.innerHeight) < 3 && !filledOk) {
+          filledOk = true;
+          post({ type: "filled" });
+        }
+      }
+      function emit(force) {
+        var s = info.playerState;
+        if (s === undefined) return;
+        // 1 oynuyor, 2 durdu, 3 yukleniyor (onceki durumu korur), 0 bitti.
+        var playing = s === 1 || (s === 3 && wasPlaying);
+        var now = Date.now();
+        if (!force && now - lastEmit < 500) return;
+        lastEmit = now;
+        wasPlaying = playing;
+        post({ type: "state", isPlaying: playing, currentTime: Number(info.currentTime) || 0, rate: Number(info.playbackRate) || 1, live: false });
+      }
+      window.addEventListener("message", function (e) {
+        if (!frame || e.source !== frame.contentWindow) return;
+        var d = e.data;
+        try { if (typeof d === "string") d = JSON.parse(d); } catch (err) { return; }
+        if (!d || !d.event) return;
+        heard = true;
+        var before = info.playerState;
+        if (d.info && typeof d.info === "object") {
+          for (var k in d.info) info[k] = d.info[k];
+        } else if (d.event === "onStateChange" && typeof d.info === "number") {
+          info.playerState = d.info;
+        }
+        var dur = Number(info.duration);
+        if (dur > 0 && isFinite(dur) && Math.abs(dur - sentDuration) > 0.5) {
+          sentDuration = dur;
+          post({ type: "duration", seconds: dur });
+        }
+        if (info.playerState !== before) {
+          post({ type: "buffering", isBuffering: info.playerState === 3 });
+          if (info.playerState === 0) {
+            if (!endedSent) { endedSent = true; post({ type: "ended" }); }
+          } else if (info.playerState === 1) endedSent = false;
+          emit(true);
+        } else emit(false);
+      });
+      function onCmd(e) {
+        var c;
+        try { c = JSON.parse(e.data); } catch (err) { return; }
+        if (!c || !frame) return;
+        if (c.type === "play") cmd("playVideo");
+        else if (c.type === "pause") cmd("pauseVideo");
+        else if (c.type === "seek" && c.seconds >= 0) { info.currentTime = c.seconds; cmd("seekTo", [c.seconds, true]); }
+        else if (c.type === "rate" && c.rate > 0) cmd("setPlaybackRate", [c.rate]);
+      }
+      document.addEventListener("message", onCmd); // Android
+      window.addEventListener("message", onCmd); // iOS
+      window.__lunaPing = function () {
+        post({ type: "ready" });
+        if (filledOk) post({ type: "filled" });
+      };
+      setInterval(function () {
+        var f = document.querySelector('iframe[src*="youtube.googleapis.com/embed"]');
+        if (f && f !== frame) { frame = f; heard = false; filledOk = false; info = {}; }
+        if (!frame) return;
+        fillFrame();
+        // Oynatici "dinliyorum" mesajini alana kadar tekrar gonderilir.
+        if (!heard) send({ event: "listening", id: 1, channel: "widget" });
+      }, 500);
+      post({ type: "ready" });
+    })();
+    return;
+  }
+
   var video = null;
   var heartbeatTimer = null;
   // REKLAM videosu mu? Siteler reklami ayri bir video ogesinde, reklam

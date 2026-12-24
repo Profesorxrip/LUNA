@@ -24,7 +24,7 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -885,6 +885,7 @@ export default function MediaPickerSheet({
     if (!externalPlatform) return;
     cancelAutoPage();
     const url = externalCurrentUrlRef.current || externalPlatform.url;
+    if (selectDriveLink(url)) return;
     const yt = embeddedYouTubeFor(url);
     if (yt) {
       void selectYouTubeVideo(yt);
@@ -1129,6 +1130,19 @@ export default function MediaPickerSheet({
     if (mode === "weburl" && !webBrowsing) refreshQuickSites();
   }, [mode, webBrowsing]);
 
+  // Adres bir Drive dosyasiysa onu odaya ekler (true doner).
+  function selectDriveLink(url: string): boolean {
+    if (!driveFileId(url)) return false;
+    cancelAutoPage();
+    setLoadingTitle(true);
+    void driveSourceFor(url).then((source) => {
+      setLoadingTitle(false);
+      if (!source) return;
+      onSelect(source);
+      handleClose();
+    });
+    return true;
+  }
   function activeTabSnapshot(): WebTab {
     return {
       id: activeTabId,
@@ -1249,6 +1263,8 @@ export default function MediaPickerSheet({
     const normalized = looksLikeUrl(trimmed)
       ? (/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`)
       : `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`;
+    // Google Drive paylasim baglantisi: dogrudan odaya eklenir.
+    if (selectDriveLink(normalized)) return;
     const pathname = normalized.replace(/[?#].*$/, "");
     if (/\.m3u8$/i.test(pathname)) {
       onSelect({ type: "hls", url: normalized, label: domainLabelFor(normalized) });
@@ -1299,6 +1315,7 @@ export default function MediaPickerSheet({
     if (!webCurrentUrl) return;
     // Sayfadaki video gomulu bir YouTube videosuysa uygulamanin kendi
     // YouTube oynaticisiyla acilir (senkron ve kontroller orada hazir).
+    if (selectDriveLink(webCurrentUrl)) return;
     const yt = embeddedYouTubeFor(webCurrentUrl);
     if (yt) {
       void selectYouTubeVideo(yt);
