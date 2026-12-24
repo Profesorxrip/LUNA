@@ -1,11 +1,18 @@
 import { refreshIceServers } from "../utils/webrtc";
 import { io, Socket } from "socket.io-client";
+import { currentDevServerUrl, pickServerUrl } from "../utils/devServerUrl";
 
 // Gercek cihazdan test ederken mobile/.env dosyasina
 // EXPO_PUBLIC_SERVER_URL=http://<sunucu-cihazinin-LAN-IP'si>:3000 yaz -
 // "localhost" telefonun KENDI icini gosterir, sunucuyu calistiran
 // cihazi degil. .env yoksa/tanimli degilse localhost'a duser.
-export const SERVER_URL = process.env.EXPO_PUBLIC_SERVER_URL || "http://localhost:3000";
+// Gelistirmede ev agi adresi degismisse Expo'nun guncel adresine gore
+// kendiliginden duzeltilir (bkz. utils/devServerUrl.ts).
+export const SERVER_URL = pickServerUrl(
+  process.env.EXPO_PUBLIC_SERVER_URL || "http://localhost:3000",
+  __DEV__ ? currentDevServerUrl() : null,
+  __DEV__
+);
 
 let socket: Socket | null = null;
 
