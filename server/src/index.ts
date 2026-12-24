@@ -380,7 +380,7 @@ app.get("/u/:handle", async (req, res) => {
 // Google Drive'dan video secme sayfasi (bkz. drivePickPage.ts,
 // mobile/src/components/MediaPickerSheet.tsx startDrivePick).
 app.get("/drive/pick", (req, res) => {
-  const html = renderDrivePickPage(drivePickConfigFromEnv(), String(req.query.lang || req.headers["accept-language"] || ""), String(req.query.return || ""));
+  const html = renderDrivePickPage(drivePickConfigFromEnv(), String(req.query.lang || req.headers["accept-language"] || ""), String(req.query.return || ""), req.query.skip === "1");
   res.status(200).set("Content-Type", "text/html; charset=utf-8").set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer").send(html);
 });
 

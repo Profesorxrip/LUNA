@@ -21,6 +21,7 @@ type Strings = {
   confirmTitle: string;
   confirmBody: string;
   confirmYes: string;
+  dontAsk: string;
   cancel: string;
   pickAgain: string;
   working: string;
@@ -37,6 +38,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "Paylaşım açılsın mı?",
     confirmBody: "“{name}” bağlantıya sahip herkes tarafından izlenebilir olacak. Odadakilerin izleyebilmesi için bu gerekli.",
     confirmYes: "Paylaş ve odaya ekle",
+    dontAsk: "Bir daha sorma",
     cancel: "Vazgeç",
     pickAgain: "Başka video seç",
     working: "Hazırlanıyor…",
@@ -51,6 +53,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "Turn on sharing?",
     confirmBody: "“{name}” will be viewable by anyone with the link. This is needed so people in the room can watch it.",
     confirmYes: "Share and add to room",
+    dontAsk: "Don't ask again",
     cancel: "Cancel",
     pickAgain: "Choose another video",
     working: "Preparing…",
@@ -65,6 +68,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "Freigabe aktivieren?",
     confirmBody: "„{name}“ kann dann von allen mit dem Link angesehen werden. Das ist nötig, damit die Personen im Raum es sehen können.",
     confirmYes: "Freigeben und zum Raum hinzufügen",
+    dontAsk: "Nicht mehr fragen",
     cancel: "Abbrechen",
     pickAgain: "Anderes Video auswählen",
     working: "Wird vorbereitet…",
@@ -79,6 +83,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "Activer le partage ?",
     confirmBody: "« {name} » sera visible par toute personne disposant du lien. C’est nécessaire pour que les personnes du salon puissent la regarder.",
     confirmYes: "Partager et ajouter au salon",
+    dontAsk: "Ne plus demander",
     cancel: "Annuler",
     pickAgain: "Choisir une autre vidéo",
     working: "Préparation…",
@@ -93,6 +98,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "¿Activar el uso compartido?",
     confirmBody: "“{name}” podrá verlo cualquier persona que tenga el enlace. Es necesario para que quienes están en la sala puedan verlo.",
     confirmYes: "Compartir y añadir a la sala",
+    dontAsk: "No volver a preguntar",
     cancel: "Cancelar",
     pickAgain: "Elegir otro vídeo",
     working: "Preparando…",
@@ -107,6 +113,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "Открыть доступ?",
     confirmBody: "«{name}» сможет посмотреть любой, у кого есть ссылка. Это нужно, чтобы участники комнаты могли смотреть видео.",
     confirmYes: "Открыть доступ и добавить в комнату",
+    dontAsk: "Больше не спрашивать",
     cancel: "Отмена",
     pickAgain: "Выбрать другое видео",
     working: "Подготовка…",
@@ -121,6 +128,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "هل تريد تفعيل المشاركة؟",
     confirmBody: "سيتمكن أي شخص لديه الرابط من مشاهدة «{name}». هذا ضروري ليتمكن الموجودون في الغرفة من المشاهدة.",
     confirmYes: "شارك وأضف إلى الغرفة",
+    dontAsk: "لا تسأل مرة أخرى",
     cancel: "إلغاء",
     pickAgain: "اختر فيديو آخر",
     working: "جارٍ التحضير…",
@@ -135,6 +143,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "Paylaşım açılsın?",
     confirmBody: "“{name}” keçidi olan hər kəs tərəfindən izlənilə biləcək. Otaqdakıların izləyə bilməsi üçün bu lazımdır.",
     confirmYes: "Paylaş və otağa əlavə et",
+    dontAsk: "Bir daha soruşma",
     cancel: "Ləğv et",
     pickAgain: "Başqa video seç",
     working: "Hazırlanır…",
@@ -149,6 +158,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "Ενεργοποίηση κοινής χρήσης;",
     confirmBody: "Το «{name}» θα μπορεί να το δει οποιοσδήποτε έχει τον σύνδεσμο. Αυτό χρειάζεται για να το δουν όσοι είναι στο δωμάτιο.",
     confirmYes: "Κοινή χρήση και προσθήκη στο δωμάτιο",
+    dontAsk: "Να μην ερωτηθώ ξανά",
     cancel: "Ακύρωση",
     pickAgain: "Επιλογή άλλου βίντεο",
     working: "Προετοιμασία…",
@@ -163,6 +173,7 @@ const TEXT: Record<string, Strings> = {
     confirmTitle: "Parvekirin were vekirin?",
     confirmBody: "“{name}” dê ji aliyê her kesê ku lînk pê re ye were temaşekirin. Ji bo ku kesên di odeyê de temaşe bikin ev pêwîst e.",
     confirmYes: "Parve bike û li odeyê zêde bike",
+    dontAsk: "Careke din nepirse",
     cancel: "Betal bike",
     pickAgain: "Vîdyoyeke din hilbijêre",
     working: "Tê amadekirin…",
@@ -196,14 +207,16 @@ export function drivePickConfigFromEnv(): DrivePickConfig {
   };
 }
 
-export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, returnRaw: string): string {
+/** skipConfirm: kullanici daha once "Bir daha sorma"yi isaretlediyse
+ * (tercih uygulamada saklanir) onay ekrani atlanir. */
+export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, returnRaw: string, skipConfirm = false): string {
   const asked = langRaw.slice(0, 2).toLowerCase();
   const lang = TEXT[asked] ? asked : "en";
   const t = TEXT[lang];
   const configured = Boolean(config.clientId && config.apiKey && config.appId);
   const ret = isAllowedDriveReturn(returnRaw) ? returnRaw : "";
   // "<" kacirilir: yapilandirma metni <script> icinden cikamasin.
-  const cfg = JSON.stringify({ ...config, ret, lang, all: TEXT }).replace(/</g, "\\u003c");
+  const cfg = JSON.stringify({ ...config, ret, lang, skip: skipConfirm, all: TEXT }).replace(/</g, "\\u003c");
   return `<!DOCTYPE html>
 <html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">
 <head>
@@ -220,6 +233,8 @@ export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, re
   .main{background:#fff;color:#0B0F1A}
   .ghost{background:rgba(255,255,255,.12);color:#fff}
   .err{color:#FF8A8A}
+  label{display:flex;align-items:center;gap:10px;font-size:15px;color:rgba(255,255,255,.85);margin:0 0 18px;cursor:pointer}
+  input[type=checkbox]{width:22px;height:22px;accent-color:#fff}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -227,6 +242,7 @@ export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, re
 <div class="wrap">
   <h1 id="title">${esc(configured ? t.title : t.notConfigured)}</h1>
   <p id="body">${configured ? esc(t.info) : ""}</p>
+  <label id="dontAskRow" hidden><input type="checkbox" id="dontAsk"><span id="dontAskText"></span></label>
   <button id="main" class="main"${configured ? "" : " hidden"}>${esc(t.start)}</button>
   <button id="alt" class="ghost" hidden></button>
   <button id="cancel" class="ghost">${esc(t.cancel)}</button>
@@ -249,7 +265,9 @@ export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, re
   $("main").textContent = T.start;
   var SCOPE = "https://www.googleapis.com/auth/drive.file";
   // Donus adresi Google'a gidip gelirken sekmede saklanir.
-  if (CFG.ret) { try { sessionStorage.setItem("lunaDriveRet", CFG.ret); } catch (e) {} }
+  if (CFG.ret) { try { sessionStorage.setItem("lunaDriveRet", CFG.ret); sessionStorage.setItem("lunaDriveSkip", CFG.skip ? "1" : ""); } catch (e) {} }
+  var skip = CFG.skip;
+  if (!CFG.ret) { try { skip = sessionStorage.getItem("lunaDriveSkip") === "1"; } catch (e) {} }
   var ret = CFG.ret;
   if (!ret) { try { ret = sessionStorage.getItem("lunaDriveRet") || ""; } catch (e) {} }
   if (!/^(luna|exp|exps):\\/\\//i.test(ret)) ret = "";
@@ -296,6 +314,7 @@ export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, re
     show(T.title, T.working);
     $("main").hidden = true;
     $("alt").hidden = true;
+    $("dontAskRow").hidden = true;
     var view = new google.picker.DocsView(google.picker.ViewId.DOCS_VIDEOS);
     view.setMode(google.picker.DocsViewMode.LIST);
     var picker = new google.picker.PickerBuilder()
@@ -310,7 +329,7 @@ export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, re
         var doc = data.docs[0];
         if (String(doc.mimeType || "").indexOf("video/") !== 0) { askAgain(T.notVideo, "", true); return; }
         picked = { id: String(doc.id), name: String(doc.name || "") };
-        confirmShare();
+        if (skip) share(); else confirmShare();
       })
       .build();
     picker.setVisible(true);
@@ -321,6 +340,7 @@ export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, re
     $("main").textContent = T.pickAgain;
     $("main").onclick = openPicker;
     $("alt").hidden = true;
+    $("dontAskRow").hidden = true;
   }
   // Paylasim YALNIZCA kullanici onaylarsa acilir.
   function confirmShare() {
@@ -331,8 +351,11 @@ export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, re
     $("alt").hidden = false;
     $("alt").textContent = T.pickAgain;
     $("alt").onclick = openPicker;
+    $("dontAskText").textContent = T.dontAsk;
+    $("dontAskRow").hidden = false;
   }
   function share() {
+    $("dontAskRow").hidden = true;
     show(T.confirmTitle, T.working);
     $("main").hidden = true;
     $("alt").hidden = true;
@@ -342,13 +365,16 @@ export function renderDrivePickPage(config: DrivePickConfig, langRaw: string, re
       body: JSON.stringify({ role: "reader", type: "anyone" }),
     }).then(function (r) {
       if (!r.ok) throw new Error("drive " + r.status);
-      back("id=" + encodeURIComponent(picked.id) + "&name=" + encodeURIComponent(picked.name));
+      back("id=" + encodeURIComponent(picked.id) + "&name=" + encodeURIComponent(picked.name) + ($("dontAsk").checked ? "&dontask=1" : ""));
     }).catch(function () {
       show(T.error, "", true);
       $("main").hidden = false;
       $("main").textContent = T.confirmYes;
       $("main").onclick = share;
       $("alt").hidden = false;
+      $("alt").textContent = T.pickAgain;
+      $("alt").onclick = openPicker;
+      if (!skip) $("dontAskRow").hidden = false;
     });
   }
   show(T.title, T.working);

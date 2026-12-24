@@ -19,6 +19,7 @@ import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import * as WebBrowser from "expo-web-browser";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X, MonitorPlay, Plus } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
@@ -407,6 +408,7 @@ interface WebTab {
   canGoBack: boolean;
   canGoForward: boolean;
 }
+const DRIVE_SKIP_CONFIRM_KEY = "drive_skip_share_confirm";
 const MAX_WEB_TABS = 5;
 const NEW_TAB_URL = "https://www.google.com";
 
@@ -960,12 +962,15 @@ export default function MediaPickerSheet({
       // Expo Go'da uygulamanin adresi "exp://..." olur; gercek uygulamada "luna://".
       const initial = (await Linking.getInitialURL().catch(() => null)) || "";
       const returnUrl = /^exps?:\/\//i.test(initial) ? `${initial.replace(/\/?(--\/.*)?$/, "")}/--/drive-picked` : "luna://drive-picked";
-      const pageUrl = `${SERVER_URL}/drive/pick?lang=${encodeURIComponent(i18n.language)}&return=${encodeURIComponent(returnUrl)}`;
+      // "Bir daha sorma" tercihi bu cihazda saklanir; isaretliyse onay ekrani atlanir.
+      const skip = (await AsyncStorage.getItem(DRIVE_SKIP_CONFIRM_KEY).catch(() => null)) === "1";
+      const pageUrl = `${SERVER_URL}/drive/pick?lang=${encodeURIComponent(i18n.language)}&return=${encodeURIComponent(returnUrl)}${skip ? "&skip=1" : ""}`;
       const result = await WebBrowser.openAuthSessionAsync(pageUrl, returnUrl);
       if (result.type !== "success" || !result.url) return;
       const query = new URLSearchParams(result.url.split("?")[1] || "");
       const id = query.get("id") || "";
       if (!/^[\w-]{20,}$/.test(id)) return;
+      if (query.get("dontask") === "1") void AsyncStorage.setItem(DRIVE_SKIP_CONFIRM_KEY, "1").catch(() => {});
       const name = (query.get("name") || "").replace(/\.(mp4|mov|mkv|webm|avi|m4v)$/i, "").trim();
       onSelect({ type: "external", url: drivePreviewUrl(id), label: name.slice(0, 120) || "Google Drive", coverUrl: `https://drive.google.com/thumbnail?id=${id}&sz=w640` });
       handleClose();
