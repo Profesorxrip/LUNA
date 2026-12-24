@@ -366,6 +366,32 @@ ${VIDEO_BRIDGE_JS}
         window.__lunaSendUp(JSON.stringify({ type: 'pageCover', url: c, page: location.href }));
       }
     }, 1000);
+    // Sayfaya GOMULU YouTube videosu: ekranda en cok gorunen YouTube
+    // cercevesinin video numarasi bildirilir (yoksa bos). Sayfa odaya
+    // gonderilirken bu video uygulamanin kendi YouTube oynaticisiyla acilir.
+    setInterval(function () {
+      var best = '', bestArea = 0;
+      var own = false;
+      var vs = document.querySelectorAll('video');
+      for (var k = 0; k < vs.length; k++) if (vs[k].readyState >= 1 && vs[k].getBoundingClientRect().width >= 200) own = true;
+      if (!own) {
+        var fs = document.querySelectorAll('iframe[src]');
+        for (var i = 0; i < fs.length; i++) {
+          var m = /^https?:\\/\\/(?:www\\.)?youtube(?:-nocookie)?\\.com\\/embed\\/([a-zA-Z0-9_-]{11})/.exec(fs[i].src || '');
+          if (!m) continue;
+          var r = fs[i].getBoundingClientRect();
+          var w = Math.min(r.right, window.innerWidth) - Math.max(r.left, 0);
+          var h = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+          if (r.width < 200 || w <= 0 || h <= 0) continue;
+          if (w * h > bestArea) { bestArea = w * h; best = m[1]; }
+        }
+      }
+      var key = best + '|' + location.href;
+      if (window.__lunaLastYt !== key) {
+        window.__lunaLastYt = key;
+        window.__lunaSendUp(JSON.stringify({ type: 'ytEmbed', id: best, page: location.href }));
+      }
+    }, 1000);
   }
   true;
 })();
@@ -523,7 +549,18 @@ export default function MediaPickerSheet({
   const pageTitleRef = useRef<{ title: string; page: string } | null>(null);
   const listTitlesRef = useRef<Set<string>>(new Set());
   const titleWaitRef = useRef(0);
+  // Sayfada ekranda gorunen GOMULU YouTube videosu (bkz. EXTERNAL_VIDEO_DETECT_JS).
+  const ytEmbedRef = useRef<{ id: string; page: string } | null>(null);
+  function embeddedYouTubeFor(url: string): string | null {
+    const e = ytEmbedRef.current;
+    const base = (u: string) => u.split("#")[0];
+    return e && e.id && base(e.page) === base(url) ? e.id : null;
+  }
   function handleCoverMessage(data: any) {
+    if (data?.type === "ytEmbed") {
+      ytEmbedRef.current = typeof data.id === "string" && /^[a-zA-Z0-9_-]{11}$/.test(data.id) ? { id: data.id, page: String(data.page || "") } : null;
+      return;
+    }
     if (data?.type === "title" && typeof data.title === "string") {
       const page = String(data.page || "");
       pageTitleRef.current = { title: data.title, page };
@@ -823,6 +860,11 @@ export default function MediaPickerSheet({
     if (!externalPlatform) return;
     cancelAutoPage();
     const url = externalCurrentUrlRef.current || externalPlatform.url;
+    const yt = embeddedYouTubeFor(url);
+    if (yt) {
+      void selectYouTubeVideo(yt);
+      return;
+    }
     // Acik video sitelerinde sayfanin kendi basligi video adidir; DRM'li
     // platformlarda (video sayfasi kalibi yok) platform adi kalir. Baslik
     // adresten biraz sonra degistigi icin kisa sureli birkac kez beklenir.
@@ -846,6 +888,10 @@ export default function MediaPickerSheet({
     const videoId = extractYouTubeId(url);
     if (!videoId || videoId === detectedVideoRef.current) return;
     detectedVideoRef.current = videoId;
+    await selectYouTubeVideo(videoId);
+  }
+  async function selectYouTubeVideo(videoId: string) {
+    if (loadingTitle) return;
     setLoadingTitle(true);
     const [meta, durationSeconds] = await Promise.all([fetchYouTubeMeta(videoId), fetchYouTubeDuration(videoId)]);
     setLoadingTitle(false);
@@ -1147,6 +1193,13 @@ export default function MediaPickerSheet({
   function handleWebSelectCurrentPage() {
     cancelAutoPage();
     if (!webCurrentUrl) return;
+    // Sayfadaki video gomulu bir YouTube videosuysa uygulamanin kendi
+    // YouTube oynaticisiyla acilir (senkron ve kontroller orada hazir).
+    const yt = embeddedYouTubeFor(webCurrentUrl);
+    if (yt) {
+      void selectYouTubeVideo(yt);
+      return;
+    }
     onSelect({ type: "external", url: webCurrentUrl, label: titleForPage(webCurrentUrl, domainLabelFor(webCurrentUrl)) || webPageTitle || domainLabelFor(webCurrentUrl), coverUrl: coverForPage(webCurrentUrl) });
     handleClose();
   }
