@@ -167,6 +167,21 @@ ${VIDEO_BRIDGE_JS}
 
   var video = null;
   var heartbeatTimer = null;
+  // REKLAM videosu mu? Siteler reklami ayri bir video ogesinde, reklam
+  // kutusunun icinde oynatir (Google IMA: "ima_slot", "ad-container" vb.).
+  // Reklam oynarken: sarma ve hiz komutu UYGULANMAZ (reklam atlanmasin),
+  // saniye/sure/"bitti" bilgisi odaya BILDIRILMEZ (reklamin saniyesi videonun
+  // saniyesi degildir). Reklam bitince asil video kaldigi yerden esitlenir.
+  var AD_WORDS = { ima: 1, ad: 1, ads: 1, advert: 1, adverts: 1, advertisement: 1, preroll: 1, midroll: 1, vast: 1, adslot: 1, adcontainer: 1, adplayer: 1 };
+  function isAdVideo(v) {
+    var n = v;
+    for (var i = 0; i < 7 && n && n !== document.body; i++) {
+      var words = (String(n.className && n.className.baseVal !== undefined ? n.className.baseVal : n.className || "") + " " + (n.id || "")).toLowerCase().split(/[^a-z0-9]+/);
+      for (var w = 0; w < words.length; w++) if (AD_WORDS[words[w]] === 1) return true;
+      n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+    }
+    return false;
+  }
   // Canli yayin: sure sonsuz, ya da (Twitch gibi) iki gunden uzun bir sayi.
   function isLive(v) {
     return !!v && v.readyState >= 1 && (!isFinite(v.duration) || v.duration > 172800);
@@ -178,13 +193,24 @@ ${VIDEO_BRIDGE_JS}
     video.addEventListener("play", emitState);
     video.addEventListener("pause", emitState);
     video.addEventListener("seeked", emitState);
-    video.addEventListener("ended", function () { post({ type: "ended" }); });
+    // Bazi siteler asil videodan once 1 saniyelik bos bir video oynatir (OK.ru):
+    // onun bitisi "video bitti" sayilmaz.
+    // Reklam da ayni video ogesinde oynar (Dailymotion): reklam bitince
+    // "ended" gelir ama hemen ardindan asil video baslar. Bu yuzden kisa bir
+    // sure beklenir; video hala bitmis durumdaysa "video bitti" denir.
+    video.addEventListener("ended", function () {
+      if (video.duration < 3 || isAdVideo(video)) return;
+      var v0 = video;
+      setTimeout(function () {
+        if (video === v0 && v0.ended && v0.paused) post({ type: "ended" });
+      }, 1500);
+    });
     // Sure bilgisi: video, bu kod ona baglanmadan ONCE yuklenmis olabilir
     // (o zaman "loadedmetadata" bir daha gelmez) - bu yuzden baglanir
     // baglanmaz da bildirilir; sure sonradan degisirse (canli/HLS) tekrar.
     function emitDuration() {
       // Canli yayinda sure yoktur (sonsuz ya da anlamsiz buyuk sayi) - bildirilmez.
-      if (isFinite(video.duration) && video.duration > 0 && video.duration <= 172800) post({ type: "duration", seconds: video.duration });
+      if (!isAdVideo(video) && isFinite(video.duration) && video.duration > 0 && video.duration <= 172800) post({ type: "duration", seconds: video.duration });
     }
     video.addEventListener("loadedmetadata", emitDuration);
     video.addEventListener("durationchange", emitDuration);
@@ -200,7 +226,7 @@ ${VIDEO_BRIDGE_JS}
   }
 
   function emitState() {
-    if (!video) return;
+    if (!video || isAdVideo(video)) return;
     post({ type: "state", isPlaying: !video.paused && !video.ended, currentTime: video.currentTime, rate: video.playbackRate || 1, live: isLive(video) });
   }
 
@@ -391,10 +417,11 @@ ${VIDEO_BRIDGE_JS}
   // sayfadadir, her sey normal calisir. Her kullanicinin kendi cihazinda
   // olur; odanin adresi DEGISMEZ (tam sayfa gecisi "urlChange" gondermez).
   var childAlive = false;
+  var everHadVideo = false;
   window.addEventListener("message", function (e) {
     if (typeof e.data === "string" && e.data.indexOf("__luna:") === 0) childAlive = true;
   });
-  var HOP_SKIP = /doubleclick|googlesyndication|googleadservices|adservice|adsystem|\\/ads?[\\/.?]|recaptcha|captcha|challenges\\.cloudflare|accounts\\.google|facebook\\.com\\/plugins|platform\\.twitter|disqus|googletagmanager|about:blank/i;
+  var HOP_SKIP = /doubleclick|googlesyndication|googleadservices|adservice|adsystem|\\/ads?[\\/.?]|recaptcha|captcha|challenges\\.cloudflare|accounts\\.google|facebook\\.com\\/plugins|platform\\.twitter|disqus|googletagmanager|imasdk|googleapis|gstatic|google\\.com|about:blank/i;
   function playerFrame() {
     var frames = document.querySelectorAll("iframe[src]");
     var best = null, bestArea = 0;
@@ -415,6 +442,11 @@ ${VIDEO_BRIDGE_JS}
   }
   function maybeHopToFrame() {
     if (window !== window.top || NO_FILL || childAlive) return;
+    // Bu sayfada bir kez bile gercek video gorulduyse gecis YAPILMAZ: reklam
+    // arasinda video kisa sure kaybolur ve sayfadaki reklam cercevesi
+    // (Dailymotion'da denendi) oynatici sanilip aciliyordu.
+    if (video && (video.readyState >= 1 || !video.paused)) everHadVideo = true;
+    if (everHadVideo) return;
     if (Date.now() - installedAt < 5000) return;
     // Ayni gezinmede en fazla bir gecis (pencere adi sayfalar arasi kalir).
     var m = /^__lunaHop:(\\d+)$/.exec(window.name || "");
@@ -425,8 +457,16 @@ ${VIDEO_BRIDGE_JS}
     }
     var f = playerFrame();
     if (!f) return;
+    var target = f.src;
+    // Dailymotion: cercevenin adresinde video numarasi YOK (sayfa onu ayrica
+    // iletiyor) - dogrudan acilinca oynatici bos kalir. Numara sayfa
+    // adresinden alinip eklenir.
+    if (target.indexOf("dailymotion.com/player") !== -1 && target.indexOf("video=") === -1) {
+      var dm = (location.pathname.split("/video/")[1] || "").split("/")[0].split("?")[0];
+      if (dm) target += (target.indexOf("?") === -1 ? "?" : target.charAt(target.length - 1) === "?" ? "" : "&") + "video=" + encodeURIComponent(dm);
+    }
     window.name = "__lunaHop:" + Date.now();
-    location.replace(f.src);
+    location.replace(target);
   }
 
   // --- Sitenin "otomatik sonraki video" anahtari ----------------------
@@ -511,9 +551,9 @@ ${VIDEO_BRIDGE_JS}
       else if (cmd.type === "pause") video.pause();
       // Canli yayinda "su saniyeye git" anlamsizdir ve yayini bozar (Twitch'te
       // denendi: yayin duruyor, tekrar baslamiyor) - yok sayilir.
-      else if (cmd.type === "seek") { if (!isLive(video)) video.currentTime = cmd.seconds; }
+      else if (cmd.type === "seek") { if (!isLive(video) && !isAdVideo(video)) video.currentTime = cmd.seconds; }
       // Senkron icin kisa sureli hiz ayari (canli yayinda uygulanmaz).
-      else if (cmd.type === "rate") { if (!isLive(video) && cmd.rate > 0) video.playbackRate = cmd.rate; }
+      else if (cmd.type === "rate") { if (!isLive(video) && !isAdVideo(video) && cmd.rate > 0) video.playbackRate = cmd.rate; }
     } catch (err) {}
   }
 
