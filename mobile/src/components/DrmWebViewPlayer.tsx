@@ -11,7 +11,7 @@ export interface DrmWebViewPlayerHandle {
   pause: () => void;
   seekTo: (seconds: number) => void;
   loadVideo: (url: string, startSeconds?: number) => void;
-  getCurrentTime: () => number;
+  getCurrentTime: () => number | undefined;
   // Bu oynaticida anlamsiz (gercek ses/kalite/altyazi kontrolu Netflix'in
   // KENDI arayuzunde, bizim erisemedigimiz bir yerde) - MediaPlayer.tsx'in
   // ortak arayuzunu bozmamak icin no-op olarak duruyorlar.
@@ -192,15 +192,16 @@ ${VIDEO_BRIDGE_JS}
     video.addEventListener("waiting", function () { post({ type: "buffering", isBuffering: true }); });
     video.addEventListener("playing", function () { post({ type: "buffering", isBuffering: false }); });
     if (heartbeatTimer) clearInterval(heartbeatTimer);
+    // Hassas senkron icin sik bildirim (uygulama aradaki sureyi hizla carparak tahmin eder).
     heartbeatTimer = setInterval(function () {
       if (!video.paused) emitState();
-    }, 2000);
+    }, 500);
     emitState();
   }
 
   function emitState() {
     if (!video) return;
-    post({ type: "state", isPlaying: !video.paused && !video.ended, currentTime: video.currentTime });
+    post({ type: "state", isPlaying: !video.paused && !video.ended, currentTime: video.currentTime, rate: video.playbackRate || 1, live: isLive(video) });
   }
 
   // --- Videoyu video alanina oturtma ---------------------------------
@@ -511,6 +512,8 @@ ${VIDEO_BRIDGE_JS}
       // Canli yayinda "su saniyeye git" anlamsizdir ve yayini bozar (Twitch'te
       // denendi: yayin duruyor, tekrar baslamiyor) - yok sayilir.
       else if (cmd.type === "seek") { if (!isLive(video)) video.currentTime = cmd.seconds; }
+      // Senkron icin kisa sureli hiz ayari (canli yayinda uygulanmaz).
+      else if (cmd.type === "rate") { if (!isLive(video) && cmd.rate > 0) video.playbackRate = cmd.rate; }
     } catch (err) {}
   }
 
@@ -554,6 +557,14 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
     // birbirini yarisirdi. "currentUri" SADECE loadVideo() ile degisir.
     const [currentUri, setCurrentUri] = useState(url);
     const lastKnownRef = useRef({ isPlaying: false, currentTime: 0, updatedAtMs: Date.now() });
+    // Sayfanin bildirdigi oynatma hizi ve "canli yayin mi" bilgisi.
+    const rateRef = useRef(1);
+    const liveRef = useRef(false);
+    const estimateNow = () => {
+      const last = lastKnownRef.current;
+      if (!last.isPlaying) return last.currentTime;
+      return last.currentTime + ((Date.now() - last.updatedAtMs) / 1000) * rateRef.current;
+    };
     // loadVideo(url, startSeconds) cagrildiginda video HENUZ yok (sayfa
     // daha yeni yonlendi) - bu yuzden hedef saniyeyi burada bekletip, video
     // GERCEKTEN ortaya cikip ilk "state" mesaji gelince uyguluyoruz.
@@ -635,6 +646,8 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
           return;
         }
         lastKnownRef.current = { isPlaying: msg.isPlaying, currentTime: msg.currentTime, updatedAtMs: Date.now() };
+        if (typeof msg.rate === "number" && msg.rate > 0) rateRef.current = msg.rate;
+        liveRef.current = msg.live === true;
         callbacksRef.current.onStateChange?.(msg.isPlaying, msg.currentTime);
       } else if (msg.type === "buffering") {
         callbacksRef.current.onBuffering?.(msg.isBuffering);
@@ -667,13 +680,16 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
       // HER cagriya WebView icine gidip gelen bir round-trip yaptirmak
       // yerine, oynatiliyorsa gecen sureyi EKLEYEREK aninda tahmin donuyoruz
       // (sunucunun kendi currentPlaybackPosition'iyla AYNI yontem).
-      getCurrentTime: () => {
-        const last = lastKnownRef.current;
-        if (!last.isPlaying) return last.currentTime;
-        return last.currentTime + (Date.now() - last.updatedAtMs) / 1000;
-      },
+      // Canli yayinda "saniye" anlamsizdir: undefined donulur, oda konum
+      // duzeltmesi yapmaz (oynat/duraklat yine uygulanir).
+      getCurrentTime: () => (liveRef.current ? undefined : estimateNow()),
       setVolume: () => {},
-      setPlaybackRate: () => {},
+      setPlaybackRate: (rate: number) => {
+        // Tahmin dogru kalsin diye once o anki saniyeyi sabitle, sonra hizi degistir.
+        lastKnownRef.current = { ...lastKnownRef.current, currentTime: estimateNow(), updatedAtMs: Date.now() };
+        rateRef.current = rate;
+        sendCommand({ type: "rate", rate });
+      },
       setSubtitlesEnabled: () => {},
       setDubTrack: () => {},
     }));

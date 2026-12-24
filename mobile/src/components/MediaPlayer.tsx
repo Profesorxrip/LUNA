@@ -113,7 +113,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
   // Uc oynatici turu de AYNI imzaya sahip (bkz. MediaPlayerHandle) - hangi
   // ref'in "aktif" oldugunu TEK bir yerde secip, asagidaki her metodun
   // kendi ternary'sini tekrarlamasini onluyoruz.
-  function active(): { play: () => void; pause: () => void; seekTo: (s: number) => void; loadVideo: (u: string, s?: number) => void; getCurrentTime: () => number | Promise<number>; setVolume: (v: number) => void; setPlaybackRate: (r: number) => void; setSubtitlesEnabled: (e: boolean) => void; setDubTrack: (i: number) => void } | null {
+  function active(): { play: () => void; pause: () => void; seekTo: (s: number) => void; loadVideo: (u: string, s?: number) => void; getCurrentTime: () => number | undefined | Promise<number>; setVolume: (v: number) => void; setPlaybackRate: (r: number) => void; setSubtitlesEnabled: (e: boolean) => void; setDubTrack: (i: number) => void } | null {
     if (source?.type === "youtube") return youtubeRef.current;
     if (source?.type === "external") return drmRef.current;
     return hlsRef.current;

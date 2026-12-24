@@ -167,3 +167,22 @@ export function cleanPageTitle(title: string | null | undefined, siteLabel?: str
   if (!out || /^https?:\/\//i.test(out) || (siteLabel && out.toLowerCase() === siteLabel.toLowerCase())) return null;
   return out.slice(0, 120);
 }
+
+/** Sifreli (DRM) platform mu? Bu sitelerde oynatici oturtma ve hassas
+ * senkron UYGULANMAZ (kendi tam sayfa oynaticilari var; oynatma hizina
+ * dokunmak denenmedi). DrmWebViewPlayer'daki NO_FILL listesiyle AYNI. */
+export function isDrmSiteUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    return /(^|\.)(netflix|primevideo|amazon|disneyplus|max|hbomax|crunchyroll)\./i.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+/** Hassas senkron (kucuk farkta hiz ayari, buyuk farkta atlama) kullanilan
+ * kaynaklar: YouTube, dogrudan video, ve ACIK site videolari (VK, Rutube...). */
+export function usesPreciseSync(source: { type: string; url: string } | null | undefined): boolean {
+  if (!source) return false;
+  if (source.type === "youtube" || source.type === "hls" || source.type === "mp4") return true;
+  return source.type === "external" && !isDrmSiteUrl(source.url);
+}

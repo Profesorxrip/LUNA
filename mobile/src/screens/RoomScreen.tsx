@@ -95,7 +95,7 @@ import { formatMessageTime } from "../utils/time";
 import CrownBadge from "../components/CrownBadge";
 import ModeratorBadge from "../components/ModeratorBadge";
 import AdultBadge from "../components/AdultBadge";
-import { coverUrlForSource, platformForUrl, bareDomain, isVideoPageUrl, cleanPageTitle } from "../utils/media";
+import { coverUrlForSource, platformForUrl, bareDomain, isVideoPageUrl, cleanPageTitle, usesPreciseSync } from "../utils/media";
 import Icon, { IconName } from "../components/Icon";
 import { SkipForwardIcon } from "../components/SkipIcons";
 import { showAlert } from "../components/CustomAlert";
@@ -1286,8 +1286,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
 
   // Hassas senkron YouTube ve dogrudan video dosyalarinda kullanilir;
   // "external" (Netflix vb.) eski, daha gevsek duzeltmeyle calismaya devam eder.
-  const sourceType = room.playback.source?.type ?? null;
-  const preciseSync = sourceType === "youtube" || sourceType === "hls" || sourceType === "mp4";
+  const preciseSync = usesPreciseSync(room.playback.source);
   // "Lider" modunda liderin oynaticisi olcudur; diger herkes (ve diger
   // modlarda lider de) odanin ortak saatine uyar.
   const hostIsClock = isHost && (room.playbackMode === "leader" || !preciseSync);
@@ -1455,7 +1454,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       // Uzaktan gelen komutu uygularken olusan degisiklik - yeni komut degil.
       if (Date.now() < suppressEmitUntilRef.current) return;
       const pb = roomRef.current.playback;
-      const precise = pb.source?.type === "youtube" || pb.source?.type === "hls" || pb.source?.type === "mp4";
+      const precise = usesPreciseSync(pb.source);
       // Oda zaten bu durumda ve bu saniyedeyse tekrar gondermeye gerek yok.
       if (precise && pb.isPlaying === playing && Math.abs(currentTime - expectedPosition(pb, serverNow())) < 1.5) return;
       // Kendi komutumuz sunucudan donene kadar senkron duzeltmesi karismasin.
