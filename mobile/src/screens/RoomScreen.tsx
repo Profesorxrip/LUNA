@@ -64,6 +64,7 @@ import MessageOptionsSheet from "../components/MessageOptionsSheet";
 import ProfileOptionsSheet, { ProfileOptionsTarget } from "../components/ProfileOptionsSheet";
 import ChatImageBubble from "../components/ChatImageBubble";
 import ReplyPreviewContent from "../components/ReplyPreviewContent";
+import SendMediaSheet from "../components/SendMediaSheet";
 import ReactionDetailsSheet from "../components/ReactionDetailsSheet";
 import VideoMessageBubble from "../components/VideoMessageBubble";
 import LocationMessageBubble from "../components/LocationMessageBubble";
@@ -888,6 +889,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // kendi "id"siyle tutulur ki ayni dosya iki kere secilse bile BIRBIRINDEN
   // AYRI silinebilsin (bkz. PendingImageThumb, removePendingImage).
   const [pendingImages, setPendingImages] = useState<{ id: string; uri: string }[]>([]);
+  const [imageUploadProgress, setImageUploadProgress] = useState(0);
   const [mapVisible, setMapVisible] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -2408,6 +2410,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         showAlert(t("room.signInRequiredTitle"), t("room.signInRequiredBody"));
         return false;
       }
+      setImageUploadProgress(0);
+      let done = 0;
       for (const img of pendingImages) {
         const arrayBuffer = await uriToArrayBuffer(img.uri);
         const ext = img.uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg";
@@ -2418,6 +2422,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         if (uploadError) throw uploadError;
         const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
         await new Promise<void>((resolve) => socket.emit("chat:sendImage", { mediaUrl: publicUrlData.publicUrl }, resolve));
+        done += 1;
+        setImageUploadProgress(Math.round((done / pendingImages.length) * 100));
       }
       setPendingImages([]);
       return true;
@@ -2432,9 +2438,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Alt bardaki gonder okuna, bekleyen fotograf(lar) VARKEN basilirsa cagrilir
   // - mesaj kutusunda yazi da yazilmissa onu fotograflardan HEMEN SONRA
   // gonderir (sohbette ustte fotograf(lar), altta yazi seklinde gorunur).
-  async function sendPendingImagesAndText() {
+  // Onizleme penceresinden (SendMediaSheet) gelen "aciklama" varsa o da
+  // fotograflardan hemen sonra ayri bir yazi mesaji olarak gonderilir
+  // (odada fotografin kendi aciklama alani yok).
+  async function sendPendingImagesAndText(caption?: string) {
     const ok = await sendPickedImages();
-    if (ok) sendChat();
+    if (!ok) return;
+    const extra = caption?.trim();
+    if (extra) socket.emit("chat:send", { text: extra, replyTo: null }, () => {});
+    sendChat();
   }
 
   // Oda haritasi - react-native-maps YERINE WebView+Leaflet kullaniyoruz
@@ -4067,24 +4079,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         }
       />
 
-      {replyingTo && (
-        <View style={styles.replyBar}>
-          <Icon name="reply" size={16} color={theme.accent} />
-          <View style={styles.replyBarText}>
-            <ReplyPreviewContent
-              fromName={replyingTo.fromName}
-              text={replyingTo.text}
-              kind={replyingTo.kind}
-              mediaUrl={replyingTo.mediaUrl}
-              stickerId={replyingTo.stickerId}
-              variant="composer"
-            />
-          </View>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cancelReply")} onPress={() => setReplyingTo(null)} hitSlop={8}>
-            <Icon name="close" size={16} color={theme.textMuted} />
-          </TouchableOpacity>
-        </View>
-      )}
+      {/* Cevap blogu artik burada DEGIL: gruptaki gibi mesaj kutusunun
+          ICINDE, ustte bir kart olarak duruyor (bkz. replyPreviewCard). */}
 
       {/* Secilen fotograflarin onizlemesi - eskiden ayri bir onay modali
           (SendMediaSheet) acardik, simdi replyBar ile AYNI desende alt
@@ -4094,18 +4090,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           icerik" isareti artik ELLE isaretlenmiyor, sunucu fotografi
           otomatik siniflandiriyor (bkz. sendPickedImages). Gondermek icin
           alt bardaki gonder okuna basiliyor. */}
-      {pendingImages.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.pendingImageBar}
-          contentContainerStyle={styles.pendingImageBarContent}
-        >
-          {pendingImages.map((img) => (
-            <PendingImageThumb key={img.id} uri={img.uri} onRemove={() => removePendingImage(img.id)} disabled={uploadingImage} />
-          ))}
-        </ScrollView>
-      )}
+      {/* Fotograf onizlemesi artik gruptaki ile AYNI pencere (SendMediaSheet,
+          asagida). Eski kucuk resim seridi kaldirildi. */}
 
       {/* Alt bar - mikrofon (CANLI sesli sohbet acma/kapama, "sesli mesaj"
           ile KARISTIRILMASIN) / mesaj kutusu (emoji + yazi + ek dosya +
@@ -4124,7 +4110,26 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             KARISTIRILMASIN) alt composer bar'dan GECICI olarak kaldirildi.
             Fonksiyonlar hala burada duruyor - baska bir yere (kullanicinin
             kendi sececegi) baglanmayi bekliyor. */}
-        <View style={styles.inputPill}>
+        <View style={[styles.inputPill, replyingTo && styles.inputPillWithReply]}>
+          {replyingTo && (
+            <View style={styles.replyPreviewCard}>
+              <View style={styles.replyBarAccent} />
+              <View style={styles.replyBarText}>
+                <ReplyPreviewContent
+                  fromName={replyingTo.fromName}
+                  text={replyingTo.text}
+                  kind={replyingTo.kind}
+                  mediaUrl={replyingTo.mediaUrl}
+                  stickerId={replyingTo.stickerId}
+                  variant="composer"
+                />
+              </View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cancelReply")} onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyBarClose}>
+                <Icon name="close" size={16} color={theme.textMuted} />
+              </TouchableOpacity>
+            </View>
+          )}
+          <View style={[styles.inputIconsRow, !replyingTo && styles.inputIconsRowNormal]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")}
             onPress={() => {
               Keyboard.dismiss();
@@ -4196,6 +4201,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </TouchableOpacity>
             )}
           </View>
+          </View>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.inputRoundBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
           {uploadingImage ? (
@@ -4215,6 +4221,19 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           )}
         </TouchableOpacity>
       </View>
+
+      <SendMediaSheet
+        visible={pendingImages.length > 0}
+        images={pendingImages.map((img) => img.uri)}
+        uploading={uploadingImage}
+        uploadProgress={imageUploadProgress}
+        hideViewOnce
+        onCancel={() => setPendingImages([])}
+        onRemoveImage={(index) => setPendingImages((prev) => prev.filter((_, i) => i !== index))}
+        onAddMore={pickImage}
+        onReplaceImage={(index, uri) => setPendingImages((prev) => prev.map((img, i) => (i === index ? { ...img, uri } : img)))}
+        onSend={(caption) => sendPendingImagesAndText(caption)}
+      />
 
       {attachSheetVisible && (
         <View style={styles.attachSheet}>
@@ -5149,17 +5168,23 @@ const styles = StyleSheet.create({
   replyQuoteOwn: { alignSelf: "flex-end" },
   replyQuoteText: { color: theme.textMuted, fontSize: 11, fontStyle: "italic" },
   // Mesaj kutusunun hemen ustunde: "su mesaja yanit yaziyorsun" cubugu.
-  replyBar: {
+  // GroupChatScreen.tsx'teki cevap karti ile BIREBIR AYNI olculer.
+  replyPreviewCard: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: theme.surfaceAlt,
-    borderTopWidth: 1,
-    borderColor: theme.border,
+    alignItems: "stretch",
+    backgroundColor: "#4A4A50",
+    borderRadius: 10,
+    overflow: "hidden",
+    marginHorizontal: 8,
+    marginTop: 3,
+    transform: [{ translateY: 6 }],
   },
-  replyBarText: { flex: 1 },
+  replyBarAccent: { width: 4, backgroundColor: "#FFFFFF" },
+  replyBarText: { flex: 1, paddingVertical: 12, paddingHorizontal: 10 },
+  replyBarClose: { paddingHorizontal: 12, justifyContent: "flex-start", paddingTop: 12 },
+  inputPillWithReply: { flexDirection: "column", alignItems: "stretch", paddingLeft: 0, paddingRight: 0, paddingBottom: 0 },
+  inputIconsRow: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: "row", alignItems: "flex-end", gap: 10, paddingLeft: 14, paddingRight: 10 },
+  inputIconsRowNormal: { paddingLeft: 0, paddingRight: 0 },
   // replyBar ile AYNI desen - secilen fotograflarin alt barin HEMEN
   // UZERINDE uzanan, yatayda kayan onizleme seridi (bkz. pendingImages).
   // "height" SABIT verilmezse ScrollView (horizontal olsa bile) native'de

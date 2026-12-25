@@ -42,6 +42,8 @@ interface Props {
   onAddMore: () => void;
   onReplaceImage: (index: number, uri: string) => void;
   onSend: (caption: string, viewOnce: boolean) => void;
+  /** Oda sohbetinde "tek seferlik" fotograf yok: dugmeyi gizler. */
+  hideViewOnce?: boolean;
 }
 
 const EMOJI_QUICK = ["😀", "😂", "😍", "😎", "🥳", "😢", "😮", "🔥", "❤️", "👍", "🙏", "🎉", "😡", "😴", "🤔", "👀"];
@@ -84,6 +86,7 @@ export default function SendMediaSheet({
   images,
   uploading,
   uploadProgress,
+  hideViewOnce,
   onCancel,
   onRemoveImage,
   onAddMore,
@@ -760,6 +763,7 @@ export default function SendMediaSheet({
                 editable={!uploading}
                 maxLength={1000}
               />
+              {!hideViewOnce && (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
                 onPress={() => setViewOnce((v) => !v)}
                 disabled={uploading}
@@ -768,6 +772,7 @@ export default function SendMediaSheet({
               >
                 {viewOnce ? <VoiceOnceFilledIcon size={50} color="#FFFFFF" /> : <VoiceOnceRingIcon size={50} color="#9A8F80" />}
               </TouchableOpacity>
+              )}
             </View>
             <TouchableOpacity style={styles.sendCircle} onPress={handleSend} disabled={uploading || images.length === 0} hitSlop={6}>
               {uploading ? (
