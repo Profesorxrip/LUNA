@@ -40,7 +40,7 @@ import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize } from "lucide-react-native";
+import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
@@ -4137,9 +4137,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               setEmojiPanelVisible((v) => !v);
             }}
             hitSlop={6}
-            style={styles.inputPillIconSlot}
+            style={styles.barSlot}
           >
-            <Laugh size={25} color="#9CA3AF" strokeWidth={1.6 + (0.3 * 24) / 25} />
+            <View style={styles.barGlassBig}>
+              <Smile size={24} color="#E5E7EB" strokeWidth={1.9} />
+            </View>
           </TouchableOpacity>
           <View style={styles.chatInputWrap}>
           {/* Yuksekligi olcmek icin yazinin gorunmez kopyasi (sondaki bos satir
@@ -4188,38 +4190,32 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 setAttachSheetVisible((v) => !v);
               }}
               hitSlop={6}
-              // Yazi yazilinca kamera kalkar, atac kameranin yerine gecer.
-              style={{ transform: [{ translateX: chatHasText ? -8 : -10 }] }}
             >
-              <View style={{ transform: [{ rotate: "-45deg" }] }}>
-                <Paperclip size={23} color="#9CA3AF" strokeWidth={1.6 + (0.3 * 24) / 23} />
+              {/* Yazi yazilinca kamera kalkar, yazi alani genisler. */}
+              <View style={styles.barGlassSmall}>
+                <Paperclip size={20} color="#D1D5DB" strokeWidth={1.9} />
               </View>
             </TouchableOpacity>
             {!chatHasText && (
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }, { translateY: 1 }] }}>
-                <SimpleLineIcons name="camera" size={28.5} color="#9CA3AF" />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("camera")} onPress={startQuickCapture} hitSlop={6}>
+                <View style={styles.barGlassSmall}>
+                  <Camera size={22} color="#D1D5DB" strokeWidth={1.9} />
+                </View>
               </TouchableOpacity>
             )}
+            {/* Gonder tusu artik kutunun ICINDE (tek parca bar); tek beyaz tus. */}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.barSendBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
+              {uploadingImage ? (
+                <Spinner place="gonderButonlari" size="small" color="#141210" />
+              ) : (
+                <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
+                  <Send size={22} color="#141210" strokeWidth={2.1} />
+                </View>
+              )}
+            </TouchableOpacity>
           </View>
           </View>
         </View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.inputRoundBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
-          {uploadingImage ? (
-            <Spinner place="gonderButonlari" size="small" color="#141210" />
-          ) : (
-            // Lucide'in "Send" (ucak kagidi) glifi viewBox icinde simetrik
-            // DEGIL - gorsel agirligi hafifce sag-uste kayiyor (olcum:
-            // kullanicinin "butona tam ortala" geri bildirimi uzerine
-            // piksel-agirlik-merkezi analiziyle dogrulandi). Bu yuzden
-            // kutuyu degil, SADECE ikonu optik olarak dengelemek icin hafif
-            // ters yonde (sol-asagi) kaydiriyoruz.
-            // Dort ikonun (emoji, atac, kamera, gonder) gorunen boyu ve dikey
-            // hizasi AYNI (23 px) - ust cubuktaki gibi.
-            <View style={{ transform: [{ translateX: -1 }, { translateY: 0 }] }}>
-              <FontAwesome6 name="paper-plane" solid size={23} color="#141210" />
-            </View>
-          )}
-        </TouchableOpacity>
       </View>
 
       <SendMediaSheet
@@ -5183,7 +5179,7 @@ const styles = StyleSheet.create({
   replyBarText: { flex: 1, paddingVertical: 12, paddingHorizontal: 10 },
   replyBarClose: { paddingHorizontal: 12, justifyContent: "flex-start", paddingTop: 12 },
   inputPillWithReply: { flexDirection: "column", alignItems: "stretch", paddingLeft: 0, paddingRight: 0, paddingBottom: 0 },
-  inputIconsRow: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: "row", alignItems: "flex-end", gap: 10, paddingLeft: 14, paddingRight: 10 },
+  inputIconsRow: { flex: 1, minWidth: 0, minHeight: 52, flexDirection: "row", alignItems: "flex-end", gap: 7, paddingLeft: 5, paddingRight: 5 },
   inputIconsRowNormal: { paddingLeft: 0, paddingRight: 0 },
   // replyBar ile AYNI desen - secilen fotograflarin alt barin HEMEN
   // UZERINDE uzanan, yatayda kayan onizleme seridi (bkz. pendingImages).
@@ -5408,22 +5404,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     // Kutu yazdikca YUKARI dogru buyur; ikonlar altta (ilk satir hizasinda) kalir.
     alignItems: "flex-end",
-    gap: 10,
+    gap: 7,
     // Kullanici: "mesaj barı ve gönder butonunun yüksekliğini düşürebilir
     // miyiz" (alt barin ekranin altiyla arasindaki bosluk - bkz. bottomBar -
     // SABIT kalsin diye bottomBar'in kendi padding'i degil, SADECE bu
     // kutunun/butonun kendi yuksekligi kucultuldu). GroupChatScreen.tsx'teki
     // mesaj kutusuyla eskiden BIREBIR AYNI (55px) idi, artik Room'a ozel.
     backgroundColor: "#15202B",
-    borderRadius: 24,
-    minHeight: 48,
-    paddingLeft: 14,
-    paddingRight: 10,
+    borderRadius: 26,
+    minHeight: 52,
+    paddingLeft: 5,
+    paddingRight: 5,
   },
   inputPillIconSlot: { height: 48, justifyContent: "center" },
-  inputPillIconsRow: { flexDirection: "row", alignItems: "center", height: 48 },
+  inputPillIconsRow: { flexDirection: "row", alignItems: "center", height: 52, gap: 7 },
+  // Tek parca bar: emoji tusu gonder tusuyla AYNI boyda cam daire; atac ve
+  // kamera biraz kucuk, ince cerceveli cam; yalnizca gonder tusu beyaz.
+  barSlot: { height: 52, justifyContent: "center" },
+  barGlassBig: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  barGlassSmall: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  barSendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   // Ust/alt bosluk: kaydirilan yazi kutunun kenarina yapismadan kesilsin diye.
-  chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET },
+  chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET, marginVertical: 2, marginLeft: 3 },
   chatInputMirror: {
     position: "absolute",
     left: 0,
