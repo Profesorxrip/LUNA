@@ -79,12 +79,19 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
     hasNextPageRef.current = true;
     setAssets([]);
     setLoading(true);
-    loadFirstPage();
+    // Galeri okunamazsa (orn. Expo Go'nun kisitli erisimi) "izin yok" ekrani
+    // gosterilir; yakalanmamis hata olusmaz.
+    loadFirstPage().catch(() => {
+      setPermissionDenied(true);
+      setLoading(false);
+    });
   }, [visible]);
 
   async function loadFirstPage() {
-    const perm = await MediaLibrary.requestPermissionsAsync();
-    if (!perm.granted) {
+    // Yalnizca fotograf/video izni istenir: ses dosyasi izni (AUDIO) burada
+    // gerekmez ve Expo Go'da tanimli olmadigi icin istek hata verirdi.
+    const perm = await MediaLibrary.requestPermissionsAsync(false, ["photo", "video"]).catch(() => null);
+    if (!perm || !perm.granted) {
       setPermissionDenied(true);
       setLoading(false);
       return;

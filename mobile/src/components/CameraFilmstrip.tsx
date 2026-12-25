@@ -41,15 +41,18 @@ export default function CameraFilmstrip({ visible, onOpenGallery, onPickAsset, p
     setCollapsed(false);
     let cancelled = false;
     (async () => {
-      const perm = await MediaLibrary.requestPermissionsAsync();
-      if (!perm.granted || cancelled) return;
+      // Yalnizca fotograf/video izni istenir: ses dosyasi izni (AUDIO) burada
+      // gerekmez ve Expo Go'da tanimli olmadigi icin istek hata verirdi.
+      // Izin alinamazsa serit bos kalir, uygulama hata vermez.
+      const perm = await MediaLibrary.requestPermissionsAsync(false, ["photo", "video"]).catch(() => null);
+      if (!perm || !perm.granted || cancelled) return;
       const page = await MediaLibrary.getAssetsAsync({
         first: 30,
         mediaType: photosOnly ? ["photo"] : ["photo", "video"],
         sortBy: ["creationTime"],
       });
       if (!cancelled) setAssets(page.assets);
-    })();
+    })().catch(() => {});
     return () => {
       cancelled = true;
     };
