@@ -138,16 +138,32 @@ export default function ParticipantsModal({
   const [dragTop, setDragTop] = useState<number | null>(null);
   const effectiveTopOffset = dragTop ?? restTopOffset;
   const dragStartTopRef = useRef(0);
-  const dragBoundsRef = useRef({ full: fullTopOffset, half: topOffset, rest: restTopOffset });
-  dragBoundsRef.current = { full: fullTopOffset, half: topOffset, rest: restTopOffset };
+  const sheetBottom = modalHeight ?? windowHeight;
+  const dragBoundsRef = useRef({ full: fullTopOffset, half: topOffset, rest: restTopOffset, bottom: sheetBottom });
+  dragBoundsRef.current = { full: fullTopOffset, half: topOffset, rest: restTopOffset, bottom: sheetBottom };
+  // Yarim halin bu kadar altina cekilip birakilirsa kutu kapanir.
+  const CLOSE_DRAG_PX = 80;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  // Surukleyerek kapatilan kutu yeniden acildiginda normal yerinde baslasin.
+  useEffect(() => {
+    if (visible) setDragTop(null);
+  }, [visible]);
   const settleRafRef = useRef<number | null>(null);
-  const settleDragTop = (from: number, to: number) => {
+  // onDone verilirse (kapatma) kutu vardigi yerde KALIR ve onDone cagrilir;
+  // verilmezse kutu normal duracagi yere oturur.
+  const settleDragTop = (from: number, to: number, onDone?: () => void) => {
     const startedAt = Date.now();
     const step = () => {
       const k = Math.min(1, (Date.now() - startedAt) / 150);
       if (k >= 1) {
-        setDragTop(null);
         settleRafRef.current = null;
+        if (onDone) {
+          setDragTop(to);
+          onDone();
+        } else {
+          setDragTop(null);
+        }
         return;
       }
       setDragTop(from + (to - from) * k);
@@ -164,7 +180,16 @@ export default function ParticipantsModal({
   const isDraggingHandleRef = useRef(false);
   const finishDrag = (g: { dy: number }) => {
     const b = dragBoundsRef.current;
-    const from = Math.max(b.full, Math.min(b.half, dragStartTopRef.current + g.dy));
+    const from = Math.max(b.full, Math.min(b.bottom, dragStartTopRef.current + g.dy));
+    // Yarim halin de ALTINA yeterince cekildiyse: kutu parmagin biraktigi
+    // yerden asagi kayarak KAPANIR.
+    if (from > b.half + CLOSE_DRAG_PX) {
+      settleDragTop(from, b.bottom, () => {
+        isDraggingHandleRef.current = false;
+        onCloseRef.current();
+      });
+      return;
+    }
     let expanded = b.rest === b.full && b.full !== b.half;
     if (g.dy < -24) expanded = true;
     else if (g.dy > 24) expanded = false;
@@ -186,7 +211,8 @@ export default function ParticipantsModal({
       },
       onPanResponderMove: (_evt, g) => {
         const b = dragBoundsRef.current;
-        setDragTop(Math.max(b.full, Math.min(b.half, dragStartTopRef.current + g.dy)));
+        // Ust sinir: tam acik hal. Alt sinir: ekranin en alti (kapanma).
+        setDragTop(Math.max(b.full, Math.min(b.bottom, dragStartTopRef.current + g.dy)));
       },
       onPanResponderRelease: (_evt, g) => finishDrag(g),
       onPanResponderTerminate: (_evt, g) => finishDrag(g),

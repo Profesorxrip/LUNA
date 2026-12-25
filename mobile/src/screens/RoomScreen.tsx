@@ -1825,14 +1825,19 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const CAM_CLOSE_DRAG_PX = 80;
   // Kamera sayfasi suruklenirken parmagi takip eder (bkz. RoomAnchoredSheet).
   const camExtraY = useRef(new Animated.Value(0)).current;
+  const finishVideoDragRef = useRef(finishVideoDrag);
+  finishVideoDragRef.current = finishVideoDrag;
   function finishCamDrag(gesture: { dy: number }) {
     const current = camDragStartHeightRef.current - gesture.dy;
     const minH = camShownHeightRef.current;
     const maxH = camHiddenHeightRef.current;
     if (current < minH - CAM_CLOSE_DRAG_PX) {
-      setQuickCaptureActive(false);
-      camExtraY.setValue(0);
-      finishVideoDrag(false);
+      // Kutu parmagin biraktigi yerden asagi kayarak kapanir (birden kaybolmaz).
+      Animated.timing(camExtraY, { toValue: minH, duration: 160, useNativeDriver: false }).start(() => {
+        setQuickCaptureActive(false);
+        camExtraY.setValue(0);
+        finishVideoDragRef.current(false);
+      });
       return;
     }
     Animated.timing(camExtraY, { toValue: 0, duration: 150, useNativeDriver: false }).start();
@@ -4240,6 +4245,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           creatingGif={creatingGif}
           topOffset={topBarHeight + (videoHidden ? 0 : videoNaturalHeight ?? 0)}
           fullTopOffset={topBarHeight}
+          onClose={() => setEmojiPanelVisible(false)}
         />
       )}
 

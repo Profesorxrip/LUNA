@@ -45,6 +45,10 @@ export default function RoomAnchoredSheet({ visible, onClose, videoHidden, video
   videoHiddenRef.current = videoHidden;
   const dragStartHeightRef = useRef(0);
   const CLOSE_DRAG_PX = 80;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const onSetVideoHiddenRef = useRef(onSetVideoHidden);
+  onSetVideoHiddenRef.current = onSetVideoHidden;
   // Yarim halin de ALTINA cekilen kisim (kapatma hareketi) - kutu o kadar asagi kayar.
   const extraY = useRef(new Animated.Value(0)).current;
 
@@ -53,9 +57,12 @@ export default function RoomAnchoredSheet({ visible, onClose, videoHidden, video
     const minH = shownHeightRef.current;
     const maxH = hiddenHeightRef.current;
     if (current < minH - CLOSE_DRAG_PX) {
-      onClose();
-      extraY.setValue(0);
-      onSetVideoHidden(false);
+      // Kutu parmagin biraktigi yerden asagi kayarak kapanir (birden kaybolmaz).
+      Animated.timing(extraY, { toValue: minH, duration: 160, useNativeDriver: false }).start(() => {
+        onCloseRef.current();
+        extraY.setValue(0);
+        onSetVideoHiddenRef.current(false);
+      });
       return;
     }
     Animated.timing(extraY, { toValue: 0, duration: 150, useNativeDriver: false }).start();

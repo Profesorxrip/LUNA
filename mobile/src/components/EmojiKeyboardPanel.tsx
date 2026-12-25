@@ -60,6 +60,8 @@ function chunk<T>(arr: T[], size: number): T[][] {
 }
 
 interface Props {
+  // Verilirse tutamac en kucuk halin de altina cekilince panel kapanir.
+  onClose?: () => void;
   onSelect: (emoji: string) => void;
   // Bundle edilmis hazir paketten (stickerId) YA DA kullanicinin kendi
   // yukledigi bir cikartmadan (mediaUrl) biri dolu olur, digeri null.
@@ -119,6 +121,7 @@ interface Props {
  *   panel kapanir. "Oluştur"/"Ekle" hucresi her paketin basinda SABIT durur.
  */
 export default function EmojiKeyboardPanel({
+  onClose,
   onSelect,
   onSendSticker,
   customStickers,
@@ -190,9 +193,24 @@ export default function EmojiKeyboardPanel({
     if (draggingRef.current) return;
     Animated.timing(offsetAnim, { toValue: Math.max(0, fullHeight - panelHeight), duration: 160, useNativeDriver: false }).start();
   }, [fullHeight, panelHeight, offsetAnim]);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  // En kucuk halin bu kadar altina cekilip birakilirsa panel kapanir
+  // (yalnizca onClose verilen ekranlarda).
+  const CLOSE_DRAG_PX = 80;
   const finishDrag = (gesture: { dy: number }) => {
-    draggingRef.current = false;
     const current = dragStartHeightRef.current - gesture.dy;
+    if (onCloseRef.current && current < PANEL_HEIGHT - CLOSE_DRAG_PX) {
+      // Panel parmagin biraktigi yerden asagi kayarak kapanir.
+      Animated.timing(offsetAnim, { toValue: fullHeightRef.current, duration: 160, useNativeDriver: false }).start(() => {
+        draggingRef.current = false;
+        levelRef.current = 0;
+        setLevel(0);
+        onCloseRef.current?.();
+      });
+      return;
+    }
+    draggingRef.current = false;
     const midpoint1 = (PANEL_HEIGHT + videoAnchoredHeightRef.current) / 2;
     const midpoint2 = (videoAnchoredHeightRef.current + fullHeightRef.current) / 2;
     const next: PanelLevel = current < midpoint1 ? 0 : current < midpoint2 ? 1 : 2;
@@ -212,7 +230,9 @@ export default function EmojiKeyboardPanel({
         draggingRef.current = true;
       },
       onPanResponderMove: (_evt, gesture) => {
-        const current = Math.max(PANEL_HEIGHT, Math.min(fullHeightRef.current, dragStartHeightRef.current - gesture.dy));
+        // Alt sinir: kapatilabilen ekranlarda panel en kucuk halin de altina iner.
+        const minHeight = onCloseRef.current ? 0 : PANEL_HEIGHT;
+        const current = Math.max(minHeight, Math.min(fullHeightRef.current, dragStartHeightRef.current - gesture.dy));
         offsetAnim.setValue(fullHeightRef.current - current);
       },
       onPanResponderRelease: (_evt, gesture) => finishDrag(gesture),
