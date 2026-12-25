@@ -5422,10 +5422,10 @@ const styles = StyleSheet.create({
   // kamera biraz kucuk, ince cerceveli cam; yalnizca gonder tusu beyaz.
   barSlot: { height: 52, justifyContent: "center" },
   barGlassBig: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
-  barGlassSmall: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  barGlassSmall: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
   barSendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   // Ust/alt bosluk: kaydirilan yazi kutunun kenarina yapismadan kesilsin diye.
-  chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET, marginVertical: 2, marginLeft: 3 },
+  chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET, marginVertical: 2, marginLeft: 7 },
   chatInputMirror: {
     position: "absolute",
     left: 0,
