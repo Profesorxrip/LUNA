@@ -1,3 +1,4 @@
+import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
 import { useState } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -126,10 +127,14 @@ export default function VideoSettingsSheet({
     setExpanded((cur) => (cur === section ? null : section));
   }
 
+  const drag = useSheetDragToClose(visible, onClose);
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity activeOpacity={1} style={styles.sheet} onPress={() => {}}>
+        <AnimatedSheet activeOpacity={1} style={[styles.sheet, drag.sheetStyle]} onPress={() => {}}>
+          <View {...drag.handleProps}>
+            <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.25)", marginTop: 8, marginBottom: 8 }} />
+          </View>
           <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={styles.header}>{t("videoSettings.header")}</Text>
 
@@ -291,7 +296,7 @@ export default function VideoSettingsSheet({
               <Text style={styles.rowValueText}>{muteOtherAudio ? t("roomSettings.on") : t("roomSettings.off")}</Text>
             </TouchableOpacity>
           </ScrollView>
-        </TouchableOpacity>
+        </AnimatedSheet>
       </TouchableOpacity>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import DragToCloseSheet from "../components/DragToCloseSheet";
 import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -2586,6 +2587,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
 
       <Modal visible={reportVisible} transparent animationType="slide" onRequestClose={() => setReportVisible(false)} statusBarTranslucent>
         <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setReportVisible(false)}>
+          <DragToCloseSheet onClose={() => setReportVisible(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.sheetCard}>
             <View style={styles.sheetHandleTop} />
             <Text style={styles.sheetTitle}>{t("dm.reportTitle", { name: reportTarget?.name })}</Text>
@@ -2610,6 +2612,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               </TouchableOpacity>
             </LinearGradient>
           </TouchableOpacity>
+        </DragToCloseSheet>
         </TouchableOpacity>
       </Modal>
 

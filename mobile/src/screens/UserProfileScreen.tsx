@@ -2522,6 +2522,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           activeOpacity={1}
           onPress={() => setComposerTagPickerVisible(false)}
         >
+          <DragToCloseSheet onClose={() => setComposerTagPickerVisible(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, styles.tagPickerSheetCard]}>
             <View style={styles.sheetHandle} />
             {composerFriends.length === 0 ? (
@@ -2555,6 +2556,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               <Text style={[styles.sheetRowText, styles.tagPickerDoneText]}>{upper(t("userProfile.tagPeopleDone"))}</Text>
             </TouchableOpacity>
           </TouchableOpacity>
+        </DragToCloseSheet>
         </TouchableOpacity>
       </Modal>
 

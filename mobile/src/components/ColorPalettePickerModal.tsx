@@ -1,3 +1,4 @@
+import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
 import React, { useEffect, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, PanResponder } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -87,11 +88,14 @@ export default function ColorPalettePickerModal({
     },
   });
 
+  const drag = useSheetDragToClose(visible, onClose);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <TouchableOpacity style={styles.paletteOverlay} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity activeOpacity={1} style={styles.paletteCard}>
-          <View style={styles.sheetHandleTop} />
+        <AnimatedSheet activeOpacity={1} style={[styles.paletteCard, drag.sheetStyle]}>
+          <View {...drag.handleProps}>
+            <View style={styles.sheetHandleTop} />
+          </View>
 
           {/* Doygunluk (sat) / parlaklik (val) karesi - saf ton rengi
               uzerine beyaz->seffaf (yatay) ve seffaf->siyah (dikey) iki
@@ -148,7 +152,7 @@ export default function ColorPalettePickerModal({
               <Text style={styles.paletteDoneBtnDarkText}>{upper(t("sendMedia.colorPaletteDone"))}</Text>
             </TouchableOpacity>
           </LinearGradient>
-        </TouchableOpacity>
+        </AnimatedSheet>
       </TouchableOpacity>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import DragToCloseSheet from "../components/DragToCloseSheet";
 import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -3093,6 +3094,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
 
       <Modal visible={expiryVisible} transparent animationType="slide" onRequestClose={() => setExpiryVisible(false)} statusBarTranslucent>
         <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setExpiryVisible(false)}>
+          <DragToCloseSheet onClose={() => setExpiryVisible(false)}>
           <View style={styles.sheetCard}>
             <View style={styles.sheetHandleTop} />
             <Text style={styles.sheetTitle}>{t("dm.menuExpiry")}</Text>
@@ -3107,11 +3109,13 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               </TouchableOpacity>
             ))}
           </View>
+        </DragToCloseSheet>
         </TouchableOpacity>
       </Modal>
 
       <Modal visible={reportVisible} transparent animationType="slide" onRequestClose={() => setReportVisible(false)} statusBarTranslucent>
         <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setReportVisible(false)}>
+          <DragToCloseSheet onClose={() => setReportVisible(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.sheetCard}>
             <View style={styles.sheetHandleTop} />
             <Text style={styles.sheetTitle}>{t("dm.reportTitle", { name: peer.name })}</Text>
@@ -3136,6 +3140,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               </TouchableOpacity>
             </LinearGradient>
           </TouchableOpacity>
+        </DragToCloseSheet>
         </TouchableOpacity>
       </Modal>
 
