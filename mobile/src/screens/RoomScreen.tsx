@@ -1922,10 +1922,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           setPollDragging(true);
           return true;
         }
-        if (ay > 8 && ay > ax * 1.5) {
-          videoGestureKindRef.current = "hide";
-          return true;
-        }
+        // Videoyu gizleme artik videonun USTUNDEN yapilmaz: yalnizca videonun
+        // altindaki haptan (bkz. showVideoPanResponder). Boylece videoya
+        // dokunmak/kaydirmak videoyu yanlislikla kapatmaz.
         return false;
       },
       onPanResponderMove: (_evt, g) => {
@@ -1969,22 +1968,53 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
 
   // Video gizliyken ust barin hemen altinda duran tutamac: dokununca ya da
   // asagi cekince video geri acilir (cekerken video parmagi takip eder).
+  // Videonun altindaki hap: video ACIKKEN yukari cekince gizler, GIZLIYKEN
+  // asagi cekince (ya da dokununca) geri acar. Video parmagi takip eder.
+  const handleDragFromHiddenRef = useRef(false);
+  const [videoHandleDragging, setVideoHandleDragging] = useState(false);
+  // Hap birakilinca: gizlenecekse normal yol; acik kalacaksa video tam
+  // boyuna kayarak doner ve ANCAK ondan sonra boy yeniden serbest birakilir.
+  const endHandleDragRef = useRef((_hide: boolean) => {});
+  endHandleDragRef.current = (hide: boolean) => {
+    if (hide) {
+      finishVideoDrag(true);
+      setVideoHandleDragging(false);
+      return;
+    }
+    setVideoHidden(false);
+    Animated.spring(videoCollapseAnim, { toValue: 1, useNativeDriver: false, bounciness: 4 }).start(() => setVideoHandleDragging(false));
+  };
   const showVideoPanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        handleDragFromHiddenRef.current = videoHiddenRef.current;
+        if (!videoHiddenRef.current) {
+          // Acik videonun boyu normalde serbesttir; hap tutulunca boy
+          // surukleme degerine baglanir ki video parmagi takip etsin.
+          videoCollapseAnim.setValue(1);
+          setVideoHandleDragging(true);
+        }
+      },
       onPanResponderMove: (_evt, g) => {
         const h = videoNaturalHeightRef.current;
         if (!h) return;
-        videoCollapseAnim.setValue(Math.max(0, Math.min(1, g.dy / h)));
+        const base = handleDragFromHiddenRef.current ? 0 : 1;
+        videoCollapseAnim.setValue(Math.max(0, Math.min(1, base + g.dy / h)));
       },
       onPanResponderRelease: (_evt, g) => {
         const h = videoNaturalHeightRef.current || 1;
-        const tapped = Math.abs(g.dy) < 6 && Math.abs(g.dx) < 6;
-        finishVideoDrag(!(tapped || g.dy > h * 0.2 || g.vy > 0.5));
+        if (handleDragFromHiddenRef.current) {
+          const tapped = Math.abs(g.dy) < 6 && Math.abs(g.dx) < 6;
+          finishVideoDrag(!(tapped || g.dy > h * 0.2 || g.vy > 0.5));
+          return;
+        }
+        // Acikken: yeterince yukari cekildiyse (ya da hizli itildiyse) gizle.
+        endHandleDragRef.current(-g.dy > h * 0.2 || g.vy < -0.5);
       },
-      onPanResponderTerminate: () => finishVideoDrag(true),
+      onPanResponderTerminate: () => endHandleDragRef.current(handleDragFromHiddenRef.current),
     })
   ).current;
 
@@ -3631,7 +3661,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               // hareketi/sonucu sirasinda devreye giriyor.
               fullscreenVideo
                 ? styles.mediaAnimatedFullscreen
-                : videoHidden && videoNaturalHeight != null
+                : (videoHidden || videoHandleDragging) && videoNaturalHeight != null
                 ? {
                     height: videoCollapseAnim.interpolate({ inputRange: [0, 1], outputRange: [0, videoNaturalHeight] }),
                     overflow: "hidden",
@@ -3889,7 +3919,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             <FullscreenChatStrip message={fullscreenCaption} fallbackName={t("room.systemFallback")} photoLabel={t("room.photoCaption")} />
           )}
           {fullscreenVideo && ownControls && quickMenuEl}
-          {videoHidden && !fullscreenVideo && !!room.playback.source && (
+          {/* Hap video ACIKKEN de gorunur: videoyu gizlemenin/gostermenin tek yolu. */}
+          {!fullscreenVideo && (
             <View style={styles.showVideoHandleWrap} {...showVideoPanResponder.panHandlers}>
               <View style={styles.showVideoHandle} />
             </View>
