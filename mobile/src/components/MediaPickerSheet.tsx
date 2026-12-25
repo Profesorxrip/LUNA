@@ -61,7 +61,8 @@ const GRID_LOGO_SOURCES: Record<string, any> = {
   webText: require("../../assets/logos-grid/web-text.png"),
   spotify: require("../../assets/logos-grid/spotify.png"),
   crunchyroll: require("../../assets/logos-grid/crunchyroll.png"),
-  vk: require("../../assets/logos-grid/vk.png"),
+  // VK kutucugu vkvideo.ru acar: logo da VK Video (sitenin kendi logosu).
+  vk: require("../../assets/logos-grid/vk-video.png"),
 };
 
 interface Props {
