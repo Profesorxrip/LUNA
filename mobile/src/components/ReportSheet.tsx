@@ -1,3 +1,4 @@
+import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
 import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -103,14 +104,18 @@ export default function ReportSheetHost() {
     );
   }
 
+  // Kanca her cizimde ayni sirada calismali: erken cikistan ONCE.
+  const drag = useSheetDragToClose(!!request, close);
   if (!request) return null;
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={close}>
-          <TouchableOpacity activeOpacity={1} style={styles.card}>
-            <View style={styles.handle} />
+          <AnimatedSheet activeOpacity={1} style={[styles.card, drag.sheetStyle]} onPress={() => {}}>
+            <View {...drag.handleProps}>
+              <View style={styles.handle} />
+            </View>
             <Text style={styles.title}>
               {request.targetName ? t("dm.reportTitle", { name: request.targetName }) : t("report.titleGeneric")}
             </Text>
@@ -151,7 +156,7 @@ export default function ReportSheetHost() {
                 <Text style={styles.submitText}>{upper(t("dm.reportSend"))}</Text>
               </TouchableOpacity>
             </LinearGradient>
-          </TouchableOpacity>
+          </AnimatedSheet>
         </TouchableOpacity>
       </KeyboardAvoidingView>
     </Modal>

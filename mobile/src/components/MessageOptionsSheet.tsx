@@ -1,3 +1,4 @@
+import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
 import { useMemo, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -50,13 +51,17 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
     setQuery("");
   }
 
+  // Kanca her cizimde ayni sirada calismali: erken cikistan ONCE.
+  const drag = useSheetDragToClose(visible, handleClose);
   if (!message) return null;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose} statusBarTranslucent>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={handleClose}>
-        <TouchableOpacity activeOpacity={1} style={styles.sheet} onPress={() => {}}>
-          <View style={styles.handle} />
+        <AnimatedSheet activeOpacity={1} style={[styles.sheet, drag.sheetStyle]} onPress={() => {}}>
+          <View {...drag.handleProps}>
+            <View style={styles.handle} />
+          </View>
 
           <View style={styles.previewRow}>
             <Avatar name={message.from || "?"} avatarUrl={message.fromAvatarUrl} size={34} />
@@ -145,7 +150,7 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
               </View>
             </>
           )}
-        </TouchableOpacity>
+        </AnimatedSheet>
       </TouchableOpacity>
     </Modal>
   );

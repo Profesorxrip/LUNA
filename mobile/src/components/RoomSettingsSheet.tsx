@@ -303,9 +303,13 @@ export default function RoomSettingsSheet({
   const { height: windowHeight } = useWindowDimensions();
   const [modalHeight, setModalHeight] = useState<number | null>(null);
   // Icerigi kutuya yaymak icin: kullanilabilir yukseklik - icerigin dogal boyu.
-  const [bodyAvail, setBodyAvail] = useState<number | null>(null);
+  // bodyChrome = kutunun icerik DISINDAKI sabit kismi (tutamac + bosluklar).
+  // Icerik, kutu TAM acilsa bile YARIM haldeki boyunda kalir (buyumez):
+  // kullanilabilir yukseklik her zaman yarim hale gore hesaplanir.
+  const [bodyChrome, setBodyChrome] = useState<number | null>(null);
   const [bodyNatural, setBodyNatural] = useState<number | null>(null);
-  const extraSpace = bodyAvail != null && bodyNatural != null ? Math.max(0, Math.floor(bodyAvail - bodyNatural)) : 0;
+  const halfSheetHeight = Math.max(0, (modalHeight ?? windowHeight) - topOffset);
+  const extraSpace = bodyChrome != null && bodyNatural != null ? Math.max(0, Math.floor(halfSheetHeight - bodyChrome - bodyNatural)) : 0;
 
   // Video gorunurken (topOffset > fullTopOffset, yani "yarim ekran" tabani)
   // kullanici tutamaci yukari/asagi surukleyerek paneli tam ekrana
@@ -433,7 +437,16 @@ export default function RoomSettingsSheet({
           <View style={styles.dragHandleArea} hitSlop={{ bottom: 14 }} {...dragPanResponder.panHandlers}>
             <View style={styles.dragHandle} />
           </View>
-          <ScrollView showsVerticalScrollIndicator={false} onLayout={(e) => setBodyAvail(e.nativeEvent.layout.height)}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            onLayout={(e) => {
+              // Suruklenirken olcme: kutunun boyu o an degisiyor.
+              if (dragTop != null) return;
+              const sheetHeight = Math.max(0, (modalHeight ?? windowHeight) - restTopOffset);
+              const chrome = Math.round(sheetHeight - e.nativeEvent.layout.height);
+              setBodyChrome((prev) => (prev != null && Math.abs(prev - chrome) < 2 ? prev : chrome));
+            }}
+          >
             <View
               onLayout={(e) => {
                 // Dogal (bosluk eklenmemis) icerik yuksekligi = olculen - eklenen.

@@ -1,3 +1,4 @@
+import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
 import React from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -42,11 +43,14 @@ export default function CallMoreOptionsSheet({
   const { t } = useTranslation();
   const config = QUALITY_CONFIG[quality];
 
+  const drag = useSheetDragToClose(visible, onClose);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity activeOpacity={1} style={styles.sheet} onPress={() => {}}>
-          <View style={styles.handle} />
+        <AnimatedSheet activeOpacity={1} style={[styles.sheet, drag.sheetStyle]} onPress={() => {}}>
+          <View {...drag.handleProps}>
+            <View style={styles.handle} />
+          </View>
           {!!onAddCall && (
             <TouchableOpacity
               style={styles.row}
@@ -78,7 +82,7 @@ export default function CallMoreOptionsSheet({
               ))}
             </View>
           </View>
-        </TouchableOpacity>
+        </AnimatedSheet>
       </TouchableOpacity>
     </Modal>
   );

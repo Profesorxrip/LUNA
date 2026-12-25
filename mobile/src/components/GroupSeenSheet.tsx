@@ -1,3 +1,4 @@
+import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
 import Avatar from "./Avatar";
@@ -23,11 +24,14 @@ interface Props {
  * Bilgisi"ni kapatan uyeler hep "gormeyenler"de kalir. */
 export default function GroupSeenSheet({ visible, seen, notSeen, onClose }: Props) {
   const { t, i18n } = useTranslation();
+  const drag = useSheetDragToClose(visible, onClose);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity activeOpacity={1} style={styles.sheet} onPress={() => {}}>
-          <View style={styles.handle} />
+        <AnimatedSheet activeOpacity={1} style={[styles.sheet, drag.sheetStyle]} onPress={() => {}}>
+          <View {...drag.handleProps}>
+            <View style={styles.handle} />
+          </View>
           <ScrollView>
             <Text style={styles.title}>{t("chat.actionSeenBy")}</Text>
             {seen.length === 0 && <Text style={styles.empty}>{t("chat.seenByNone")}</Text>}
@@ -54,7 +58,7 @@ export default function GroupSeenSheet({ visible, seen, notSeen, onClose }: Prop
               </>
             )}
           </ScrollView>
-        </TouchableOpacity>
+        </AnimatedSheet>
       </TouchableOpacity>
     </Modal>
   );
