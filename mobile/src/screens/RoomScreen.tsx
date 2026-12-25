@@ -3919,12 +3919,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             <FullscreenChatStrip message={fullscreenCaption} fallbackName={t("room.systemFallback")} photoLabel={t("room.photoCaption")} />
           )}
           {fullscreenVideo && ownControls && quickMenuEl}
-          {/* Hap video ACIKKEN de gorunur: videoyu gizlemenin/gostermenin tek yolu. */}
-          {!fullscreenVideo && (
-            <View style={styles.showVideoHandleWrap} {...showVideoPanResponder.panHandlers}>
-              <View style={styles.showVideoHandle} />
-            </View>
-          )}
+          {/* Video hapi artik burada DEGIL: yer kaplamasin diye ekranin ustune
+              bindirilmis halde ciziliyor (bkz. asagida videoPillTouch). */}
 
           {/* YouTube: LUNA dugmeleri videonun USTUNDE degil ALTINDA durur;
               videoya dokunus dogrudan YouTube'a gider (Watch2Gether gibi). */}
@@ -4260,6 +4256,18 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               <Text style={styles.attachGridText}>{t("dm.attachContact")}</Text>
             </TouchableOpacity>
           </View>
+        </View>
+      )}
+
+      {/* Video hapi: videonun alt kenarinin hemen altinda, sohbetin USTUNE
+          binmis kucuk bir hap. Yer KAPLAMAZ (bosluk/serit yok) ve yalnizca
+          hapin kendisinden tutulunca calisir. Video gizliyken ust barin
+          hemen altinda durur. Bu alan (sohbet sutunu) zaten videonun alt
+          kenarindan basladigi icin hap en ustte (top: 0) durur ve video
+          kuculup buyudukce kendiliginden onunla birlikte hareket eder. */}
+      {!fullscreenVideo && (
+        <View style={styles.videoPillTouch} {...showVideoPanResponder.panHandlers}>
+          <View style={styles.showVideoHandle} />
         </View>
       )}
 
@@ -4745,6 +4753,9 @@ const styles = StyleSheet.create({
   mediaAnimatedFullscreen: { flex: 1 },
   mediaSection: { position: "relative" },
   showVideoHandleWrap: { height: 26, alignItems: "center", justifyContent: "center" },
+  // Hapin dokunma alani: hapin kendisinden biraz genis (parmakla tutulabilsin),
+  // ama ekran genisliginde bir serit DEGIL. Yerlesimde yer kaplamaz.
+  videoPillTouch: { position: "absolute", top: 0, alignSelf: "center", width: 76, height: 22, alignItems: "center", justifyContent: "center", zIndex: 5 },
   showVideoHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.45)" },
   // Tam ekran yatay modda bu View (video + kontroller) flex:1 ile roomBody'nin
   // (ust bar gizliyken TUM ekranin) kalan butun yuksekligini kaplar.
