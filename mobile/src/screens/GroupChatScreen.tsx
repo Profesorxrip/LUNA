@@ -242,6 +242,13 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
   // hasMediaCaption (item.mediaUrl'e bagli) FALSE olur; yazi acik goruntuyeci
   // acikken KAYBOLMASIN diye acilis anindaki degeri burada saklıyoruz.
   const [viewOnceViewerUri, setViewOnceViewerUri] = useState<{ uri: string; kind: "photo" | "video"; caption?: string } | null>(null);
+  // Balonun altinda EN FAZLA 3 farkli tepki gorunur (oda ile ayni): en cok
+  // verilenler one gelir. Tamami basili tutunca acilan panelde durur.
+  const shownReactions = reactions
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => b.r.count - a.r.count || a.i - b.i)
+    .slice(0, 3)
+    .map(({ r }) => r);
   const isGifSticker = item.kind === "sticker" && !!item.stickerId?.startsWith("gif-");
   const consumedColor = isMine ? "rgba(255,255,255,0.6)" : MUTED;
   // Kullanici istegi: foto/video/gif ACILDIKTAN sonraki ikon+yazi GRI olsun
@@ -331,7 +338,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
           <View
             style={[
               styles.bubble,
-              reactions.length > 0 && { minWidth: reactionMinWidth(reactions.length) },
+              shownReactions.length > 0 && { minWidth: reactionMinWidth(shownReactions.length) },
               (isPlainText || item.deletedForEveryone) && styles.bubblePlainTextPad,
               isMine ? styles.bubbleMine : styles.bubbleTheirs,
               !groupedWithPrev && (isMine ? styles.bubbleMineFirst : styles.bubbleTheirsFirst),
@@ -541,7 +548,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
           </View>
           {reactions.length > 0 && (
             <View style={[styles.reactionBadgeRow, isMine ? styles.reactionBadgeRowMine : styles.reactionBadgeRowTheirs]}>
-              {reactions.map((r) => (
+              {shownReactions.map((r) => (
                 <TouchableOpacity
                   key={r.emoji}
                   activeOpacity={0.7}
