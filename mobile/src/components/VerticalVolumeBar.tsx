@@ -5,6 +5,9 @@ import Icon, { IconName } from "./Icon";
 interface Props {
   value: number; // 0..1
   onValueChange: (value: number) => void;
+  /** Suruklerken SIK SIK cagrilir: sesi aninda uygulamak icin. Ekrani
+   *  yeniden cizdirecek bir sey YAPMAMALI (yoksa cubuk takilir). */
+  onLiveChange?: (value: number) => void;
   icon: IconName;
   // Ses kapalıyken (deger esigin altindaysa) dolgu/ikon rengi acik/kapali
   // farkini HEMEN gosterebilsin diye ayri tutuluyor - sadece dolgu
@@ -16,7 +19,7 @@ interface Props {
 
 // Deneme: "ses çubukları" - yatay kaydırıcı yerine dikey, hap (kapsül)
 // şeklinde bir ses seviyesi göstergesi/kaydırıcısı.
-export default function VerticalVolumeBar({ value, onValueChange, icon, muted, height }: Props) {
+export default function VerticalVolumeBar({ value, onValueChange, onLiveChange, icon, muted, height }: Props) {
   const heightRef = useRef(1);
   // Dolgunun yuksekligi (px). Suruklerken React'i HIC yeniden cizdirmeden
   // dogrudan bu deger guncellenir - cubuk parmagi akici takip eder.
@@ -51,6 +54,9 @@ export default function VerticalVolumeBar({ value, onValueChange, icon, muted, h
   const onChangeRef = useRef(onValueChange);
   onChangeRef.current = onValueChange;
   const latestRef = useRef(value);
+  const onLiveRef = useRef(onLiveChange);
+  onLiveRef.current = onLiveChange;
+  const lastLiveAtRef = useRef(0);
   const startYRef = useRef(0);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -62,6 +68,12 @@ export default function VerticalVolumeBar({ value, onValueChange, icon, muted, h
     const v = 1 - clamped / heightRef.current;
     latestRef.current = v;
     fillAnim.setValue(fillFor(v));
+    // Ses parmakla BIRLIKTE degisir (saniyede en cok ~16 kez).
+    const now = Date.now();
+    if (now - lastLiveAtRef.current >= 60) {
+      lastLiveAtRef.current = now;
+      onLiveRef.current?.(v);
+    }
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     idleTimerRef.current = setTimeout(() => onChangeRef.current(latestRef.current), 140);
   }

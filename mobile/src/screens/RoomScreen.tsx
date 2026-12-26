@@ -1206,6 +1206,19 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const voice = useVoiceChat();
   // Mesajlarin ustundeki "+" karesi (bkz. asagida voiceSquare) acik mi.
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+  // Tam ekranda "+" surekli durmaz: ekrana dokununca (oynaticinin kendi
+  // dugmeleriyle birlikte) gorunur, birkac saniye sonra kendiliginden
+  // gizlenir. Menu acikken gizlenmez.
+  const [fsPlusVisible, setFsPlusVisible] = useState(false);
+  const fsPlusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function showFsPlus() {
+    setFsPlusVisible(true);
+    if (fsPlusTimerRef.current) clearTimeout(fsPlusTimerRef.current);
+    fsPlusTimerRef.current = setTimeout(() => setFsPlusVisible(false), 3500);
+  }
+  useEffect(() => () => {
+    if (fsPlusTimerRef.current) clearTimeout(fsPlusTimerRef.current);
+  }, []);
   const quickMenuAnim = useRef(new Animated.Value(0)).current;
   function toggleQuickMenu() {
     const next = !quickMenuOpen;
@@ -1844,6 +1857,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   function toggleFullscreenVideo() {
     setFullscreenVideo((v) => {
       const next = !v;
+      // Tam ekrana girince "+" kisa bir sure gorunur, sonra gizlenir.
+      if (next) showFsPlus();
       if (next) ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
       else ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
       // Tam ekranda telefonun bildirim cubugu gizlenir, cikinca geri gelir.
@@ -3793,7 +3808,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           sohbet olarak akar (roomBody/videoCol/chatCol sadece DESKTOP'ta
           ekstra stil alir, mobilde gorunum ESKISI GIBI kalir). */}
       <View style={[styles.roomBody, isDesktop && styles.roomBodyDesktop]}>
-        <View style={[isDesktop && styles.videoColDesktop, fullscreenVideo && styles.videoColFullscreen]}>
+        <View style={[isDesktop && styles.videoColDesktop, fullscreenVideo && styles.videoColFullscreen]} onTouchStart={fullscreenVideo ? showFsPlus : undefined}>
           {/* Medya alani - ust barin hemen altinda, ustune binmeden. Tam ekran
               yatay modda flex:1 ile TUM ekrani kaplar (bkz. mediaSectionFullscreen).
               "Videoyu gizle" bu Animated.View'in yuksekligini 0'a indirip
@@ -4068,7 +4083,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           {fullscreenVideo && ownControls && (
             <FullscreenChatStrip message={fullscreenCaption} fallbackName={t("room.systemFallback")} photoLabel={t("room.photoCaption")} />
           )}
-          {fullscreenVideo && ownControls && quickMenuEl}
+          {fullscreenVideo && ownControls && (fsPlusVisible || quickMenuOpen) && quickMenuEl}
           {/* Video hapi artik burada DEGIL: yer kaplamasin diye ekranin ustune
               bindirilmis halde ciziliyor (bkz. asagida videoPillTouch). */}
 
@@ -4697,8 +4712,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         onLeaveVoice={voice.leave}
         voiceVolume={voiceVolume}
         onVoiceVolumeChange={handleVoiceVolumeChange}
+        onVoiceVolumeLive={(v) => voice.setRemoteVolume(v)}
         videoVolume={videoVolume}
         onVideoVolumeChange={handleVideoVolumeChange}
+        onVideoVolumeLive={(v) => playerRef.current?.setVolume(v)}
         topOffset={topBarHeight + (videoHidden ? 0 : videoNaturalHeight ?? 0)}
         fullTopOffset={topBarHeight}
       />

@@ -38,9 +38,13 @@ interface Props {
   // arasindaki cubuk).
   voiceVolume: number;
   onVoiceVolumeChange: (v: number) => void;
+  // Surukleme SIRASINDA ses aninda degissin diye (ekrani yeniden cizdirmez).
+  onVoiceVolumeLive?: (v: number) => void;
   // Su an izlenen videonun/medyanin sesi - ayri bir cubuk (bkz. RoomScreen.tsx).
   videoVolume: number;
   onVideoVolumeChange: (v: number) => void;
+  // Surukleme SIRASINDA ses aninda degissin diye (ekrani yeniden cizdirmez).
+  onVideoVolumeLive?: (v: number) => void;
   // Panel videonun ALT KENARINDA baslasin diye (bkz. RoomScreen.tsx
   // topBarHeight + videoNaturalHeight) - video gizlendiginde (videoHidden)
   // bu deger topBarHeight'a duser, panel en yukari kadar cikar.
@@ -91,8 +95,12 @@ export interface RoomSettingsBodyProps {
   onSetMicOpenToAll: (open: boolean) => void;
   voiceVolume: number;
   onVoiceVolumeChange: (v: number) => void;
+  // Surukleme SIRASINDA ses aninda degissin diye (ekrani yeniden cizdirmez).
+  onVoiceVolumeLive?: (v: number) => void;
   videoVolume: number;
   onVideoVolumeChange: (v: number) => void;
+  // Surukleme SIRASINDA ses aninda degissin diye (ekrani yeniden cizdirmez).
+  onVideoVolumeLive?: (v: number) => void;
   /** Icerigin altinda BOS kalan yukseklik (odadaki panel olcup verir). Bu
    * bosluk bolum aralarina ve ses cubuklarinin boyuna dagitilir - boylece
    * icerik her telefonda kutuyu en alta kadar doldurur. */
@@ -117,8 +125,10 @@ export function RoomSettingsBody({
   onSetMicOpenToAll,
   voiceVolume,
   onVoiceVolumeChange,
+  onVoiceVolumeLive,
   videoVolume,
   onVideoVolumeChange,
+  onVideoVolumeLive,
   extraSpace = 0,
 }: RoomSettingsBodyProps) {
   const { t } = useTranslation();
@@ -215,6 +225,7 @@ export function RoomSettingsBody({
             height={barHeight}
             value={voiceVolume}
             onValueChange={onVoiceVolumeChange}
+            onLiveChange={onVoiceVolumeLive}
             icon={voiceVolume <= VOLUME_MUTE_THRESHOLD ? "phoneOff" : "phoneDevice"}
             muted={voiceVolume <= VOLUME_MUTE_THRESHOLD}
           />
@@ -225,6 +236,7 @@ export function RoomSettingsBody({
             height={barHeight}
             value={videoVolume}
             onValueChange={onVideoVolumeChange}
+            onLiveChange={onVideoVolumeLive}
             icon={videoVolume <= VOLUME_MUTE_THRESHOLD ? "sesKapali1" : "sesAcik1"}
             muted={videoVolume <= VOLUME_MUTE_THRESHOLD}
           />
@@ -291,8 +303,10 @@ export default function RoomSettingsSheet({
   onLeaveVoice,
   voiceVolume,
   onVoiceVolumeChange,
+  onVoiceVolumeLive,
   videoVolume,
   onVideoVolumeChange,
+  onVideoVolumeLive,
   topOffset,
   fullTopOffset,
 }: Props) {
@@ -469,8 +483,10 @@ export default function RoomSettingsSheet({
               onSetMicOpenToAll={onSetMicOpenToAll}
               voiceVolume={voiceVolume}
               onVoiceVolumeChange={onVoiceVolumeChange}
+              onVoiceVolumeLive={onVoiceVolumeLive}
               videoVolume={videoVolume}
               onVideoVolumeChange={onVideoVolumeChange}
+              onVideoVolumeLive={onVideoVolumeLive}
             />
             </View>
           </ScrollView>
