@@ -1216,6 +1216,17 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (fsPlusTimerRef.current) clearTimeout(fsPlusTimerRef.current);
     fsPlusTimerRef.current = setTimeout(() => setFsPlusVisible(false), 3500);
   }
+  // Ekrana dokunma: "+" gizliyse gosterir, gorunuyorsa (oynaticinin kendi
+  // dugmeleri gibi) gizler. Dokunulan sey "+"in KENDISI ya da acik menusu
+  // ise gizlenmez, yalnizca sure yeniden baslar.
+  const fsPlusTouchedRef = useRef(false);
+  function handleFsTouch() {
+    const onPlus = fsPlusTouchedRef.current;
+    fsPlusTouchedRef.current = false;
+    if (onPlus || quickMenuOpen || !fsPlusVisible) return showFsPlus();
+    if (fsPlusTimerRef.current) clearTimeout(fsPlusTimerRef.current);
+    setFsPlusVisible(false);
+  }
   useEffect(() => () => {
     if (fsPlusTimerRef.current) clearTimeout(fsPlusTimerRef.current);
   }, []);
@@ -3646,6 +3657,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // videonun YANINDAKI bos seritte (bkz. asagida fullscreenVideo && isYtSource).
   const quickMenuEl = (
       <Animated.View
+        onTouchStart={() => { fsPlusTouchedRef.current = true; }}
         style={[
           styles.voiceSquare,
           { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + ((isHost || isModerator ? 4 : 3) + (ownControls ? 3 : 0)) * 42 + 4] }) },
@@ -3808,7 +3820,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           sohbet olarak akar (roomBody/videoCol/chatCol sadece DESKTOP'ta
           ekstra stil alir, mobilde gorunum ESKISI GIBI kalir). */}
       <View style={[styles.roomBody, isDesktop && styles.roomBodyDesktop]}>
-        <View style={[isDesktop && styles.videoColDesktop, fullscreenVideo && styles.videoColFullscreen]} onTouchStart={fullscreenVideo ? showFsPlus : undefined}>
+        <View style={[isDesktop && styles.videoColDesktop, fullscreenVideo && styles.videoColFullscreen]} onTouchStart={fullscreenVideo ? handleFsTouch : undefined}>
           {/* Medya alani - ust barin hemen altinda, ustune binmeden. Tam ekran
               yatay modda flex:1 ile TUM ekrani kaplar (bkz. mediaSectionFullscreen).
               "Videoyu gizle" bu Animated.View'in yuksekligini 0'a indirip
