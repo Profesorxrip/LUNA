@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { View, PanResponder, StyleSheet, LayoutChangeEvent } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Animated, View, PanResponder, StyleSheet, LayoutChangeEvent } from "react-native";
 import Icon, { IconName } from "./Icon";
 
 interface Props {
@@ -18,38 +18,58 @@ interface Props {
 // şeklinde bir ses seviyesi göstergesi/kaydırıcısı.
 export default function VerticalVolumeBar({ value, onValueChange, icon, muted, height }: Props) {
   const heightRef = useRef(1);
-  const [trackHeight, setTrackHeight] = useState(1);
+  // Dolgunun yuksekligi (px). Suruklerken React'i HIC yeniden cizdirmeden
+  // dogrudan bu deger guncellenir - cubuk parmagi akici takip eder.
+  const fillAnim = useRef(new Animated.Value(0)).current;
+  const draggingRef = useRef(false);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
+  // En altta birkac piksellik iz kalmasin diye deger neredeyse sifirsa
+  // dolgu tamamen kaldirilir.
+  function fillFor(v: number) {
+    return v <= 0.02 ? 0 : heightRef.current * v;
+  }
 
   function handleLayout(e: LayoutChangeEvent) {
     heightRef.current = e.nativeEvent.layout.height;
-    setTrackHeight(e.nativeEvent.layout.height);
+    if (!draggingRef.current) fillAnim.setValue(fillFor(valueRef.current));
   }
 
-  // Suruklerken cubuk KENDI icinde aninda guncellenir; disariya (oda ekrani
-  // - agir bir yeniden cizim) en fazla ~120 ms'de bir ve birakinca haber
-  // verilir. Eskiden her parmak hareketinde tum oda ekrani yeniden
-  // ciziliyor, cubuk takilarak ilerliyordu.
-  const [dragValue, setDragValue] = useState<number | null>(null);
+  // Disaridan gelen deger (ornegin baska yerden ses degisti) cubuga yansir;
+  // suruklerken parmak onceliklidir.
+  useEffect(() => {
+    if (!draggingRef.current) fillAnim.setValue(fillFor(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  // Disariya (oda ekrani - agir bir yeniden cizim) parmak HAREKET EDERKEN
+  // haber verilmez: her haber butun oda ekranini yeniden cizdiriyor, cubuk
+  // takilarak ilerliyordu (kullanici: "akıcı değil sürüklerken"). Parmak
+  // kisa bir an durunca ve birakinca haber verilir - ses yine surukleme
+  // sirasinda degisir, ama akicilik bozulmaz.
   const onChangeRef = useRef(onValueChange);
   onChangeRef.current = onValueChange;
-  const lastSentAtRef = useRef(0);
   const latestRef = useRef(value);
   const startYRef = useRef(0);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+  }, []);
 
   function updateFromY(y: number) {
     const clamped = Math.max(0, Math.min(heightRef.current, y));
     const v = 1 - clamped / heightRef.current;
     latestRef.current = v;
-    setDragValue(v);
-    const now = Date.now();
-    if (now - lastSentAtRef.current >= 120) {
-      lastSentAtRef.current = now;
-      onChangeRef.current(v);
-    }
+    fillAnim.setValue(fillFor(v));
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = setTimeout(() => onChangeRef.current(latestRef.current), 140);
   }
   function endDrag() {
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = null;
+    draggingRef.current = false;
     onChangeRef.current(latestRef.current);
-    setDragValue(null);
   }
 
   const panResponder = useRef(
@@ -60,11 +80,10 @@ export default function VerticalVolumeBar({ value, onValueChange, icon, muted, h
       // suruklenirken yarida kesiliyordu).
       onPanResponderTerminationRequest: () => false,
       // Dokunulan nokta bir kez (basista) cubugun icindeki konumdan alinir;
-      // suruklerken parmagin NE KADAR oynadigi (dy) eklenir. Eskiden her
-      // harekette "locationY" okunuyordu: bu deger telefonda parmak cubugun
-      // disina cikinca / baska bir ogenin ustunden gecince ziplar, cubuk
-      // parmagi takip etmez, yalnizca dokunulan yere atlardi.
+      // suruklerken parmagin NE KADAR oynadigi (dy) eklenir. "locationY"
+      // telefonda parmak cubugun disina cikinca ziplar.
       onPanResponderGrant: (evt) => {
+        draggingRef.current = true;
         startYRef.current = evt.nativeEvent.locationY;
         updateFromY(startYRef.current);
       },
@@ -74,21 +93,14 @@ export default function VerticalVolumeBar({ value, onValueChange, icon, muted, h
     })
   ).current;
 
-  // En altta birkaç pikselik mavi iz kalmasin diye deger neredeyse sifirsa
-  // (ornegin tam dibe degmeyen bir surukleme/tiklama ile) dolguyu tamamen
-  // kaldiriyoruz - cubuk o zaman komple ust yarinin (bos) rengine donuyor.
-  const shown = dragValue ?? value;
-  const filledHeight = shown <= 0.02 ? 0 : trackHeight * shown;
-  const capRadius = Math.min(28, filledHeight / 2);
+  // Dolgunun ust koseleri: dolgu alcakken yarim daire, yukseldikce 28'de sabit.
+  const capRadius = fillAnim.interpolate({ inputRange: [0, 56], outputRange: [0, 28], extrapolate: "clamp" });
 
   return (
     <View style={[styles.wrap, height != null && { height }]} onLayout={handleLayout} {...panResponder.panHandlers}>
-      <View
+      <Animated.View
         pointerEvents="none"
-        style={[
-          styles.filled,
-          { height: filledHeight, borderTopLeftRadius: capRadius, borderTopRightRadius: capRadius },
-        ]}
+        style={[styles.filled, { height: fillAnim, borderTopLeftRadius: capRadius, borderTopRightRadius: capRadius }]}
       />
       <View style={styles.iconWrap} pointerEvents="none">
         <Icon name={icon} size={20} color={muted ? "#6B7686" : "#FFFFFF"} />
