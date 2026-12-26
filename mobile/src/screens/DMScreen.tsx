@@ -22,7 +22,7 @@ import {
 } from "react-native";
 import Spinner from "../components/Spinner";
 import { RotateCw } from "lucide-react-native";
-import { uploadChatImage } from "../utils/chatImageUpload";
+import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
@@ -463,7 +463,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
@@ -506,7 +506,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
@@ -519,7 +519,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </TouchableOpacity>
@@ -536,7 +536,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
@@ -549,7 +549,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </TouchableOpacity>
@@ -575,7 +575,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
@@ -588,7 +588,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </TouchableOpacity>
@@ -684,7 +684,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                   {isMine && item.kind !== "call" && (
                     <MaterialIcons
                       // Henuz gonderilmedi: tik yerine saat.
-                      name={item.uploadState ? "schedule" : seen ? "done-all" : "done"}
+                      name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"}
                       size={16}
                       color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"}
                     />
@@ -695,7 +695,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
           </View>
           {/* Gonderilmekte olan fotograf: sol alt kosede yukleme isareti;
               yuklenemediyse ayni yerde "yeniden dene". */}
-          {!!item.uploadState && !isViewOnceBadgeRow && (
+          {!!item.uploadState && isPhotoBubble && (
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.7}
@@ -1538,7 +1538,44 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "uploading" as const } : m)));
     finishLocalImage(localId, uploadChatImage(job.uri));
   }
-  retryLocalUpload = retryLocalImage;
+
+  // --- Video / dosya / muzik / sesli mesaj: fotografla AYNI duzen ---------
+  // Gonderilir gonderilmez sohbete duser, yukleme arka planda surer; bitince
+  // gercek mesaj yerini alir. Yuklenemezse kaybolmaz, dokununca yeniden
+  // dener (yuklenmis dosya ikinci kez YUKLENMEZ, yalnizca gonderim denenir).
+  const localJobsRef = useRef(new Map<string, () => Promise<any>>());
+  async function runLocalJob(localId: string) {
+    const run = localJobsRef.current.get(localId);
+    if (!run) return;
+    try {
+      const message = await run();
+      localJobsRef.current.delete(localId);
+      setMessages((prev) => (message ? prev.filter((m) => m.id !== message.id).map((m) => (m.id === localId ? message : m)) : prev.filter((m) => m.id !== localId)));
+    } catch {
+      setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "failed" as const } : m)));
+    }
+  }
+  function sendLocal(fields: Record<string, unknown>, uri: string, ext: string, contentType: string, event: string, payload: Record<string, unknown>) {
+    const localId = `local-${Date.now()}-${randomFileToken()}`;
+    let mediaUrl: string | null = null;
+    localJobsRef.current.set(localId, async () => {
+      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType);
+      const res: any = await new Promise((resolve) => socket.emit(event, { toUserId: peer.userId, mediaUrl, ...payload }, resolve));
+      if (!res?.ok) throw new Error(res?.error || "send-failed");
+      return res.message;
+    });
+    setMessages((prev) => [...prev, { id: localId, uploadState: "uploading", fromUserId: myUserId, fromName: "", text: "", replyTo: null, createdAt: Date.now(), expiresAt: null, mediaUrl: uri, ...fields } as (typeof prev)[number]]);
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 60);
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 350);
+    return runLocalJob(localId);
+  }
+  function retryLocalAny(localId: string) {
+    if (localImagesRef.current.has(localId)) return retryLocalImage(localId);
+    if (!localJobsRef.current.has(localId)) return;
+    setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "uploading" as const } : m)));
+    runLocalJob(localId);
+  }
+  retryLocalUpload = retryLocalAny;
 
   // Yazi (caption) sadece SON fotografa eklenir.
   async function sendPickedImage(caption: string, viewOnce: boolean) {
@@ -1621,19 +1658,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         setVideoQueue((prev) => prev.slice(1));
         return;
       }
-      const arrayBuffer = await uriToArrayBuffer(uri);
+      // Onizleme HEMEN kapanir; video sohbete duser, yukleme arkada surer.
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "mp4";
       const contentType = mimeType || (ext === "mov" ? "video/quicktime" : "video/mp4");
-      const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
-      const path = `${myUserId}/${fileName}`;
-      await uploadWithProgress("chat-media", path, arrayBuffer, contentType, (pct) => setVideoUploadProgress(pct));
-      const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-      await new Promise<void>((resolve, reject) => {
-        socket.emit(
-          "dm:sendVideo",
-          {
-            toUserId: peer.userId,
-            mediaUrl: publicUrlData.publicUrl,
+      void sendLocal({ kind: "video", text: caption || "", viewOnce: meta.viewOnce || undefined }, uri, ext, contentType, "dm:sendVideo", {
             caption: caption || undefined,
             muted: meta.muted,
             speed: meta.speed,
@@ -1642,15 +1670,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             rotationDeg: meta.rotationDeg,
             cropRegion: meta.cropRegion,
             viewOnce: meta.viewOnce,
-          },
-          (res: any) => {
-            if (res?.ok) {
-              setMessages((prev) => [...prev, res.message]);
-              resolve();
-            } else reject(new Error(res?.error || "Video gönderilemedi."));
-          }
-        );
-      });
+          });
       setVideoQueue((prev) => prev.slice(1));
     } catch (err: any) {
       showAlert(t("dm.sendFailedTitle"), err?.message || "Video gönderilirken bir hata oluştu.");
@@ -1780,35 +1800,16 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   }
 
   async function sendFilesDirect(filesToSend: PickedFileAsset[]) {
-    if (!filesToSend.length || !myUserId || sendingFile) return;
+    if (!filesToSend.length || !myUserId) return;
     setFilePreviewVisible(false);
     setPendingFiles([]);
     setRecentSelectionMode(false);
     setSelectedRecentUris([]);
-    setSendingFile(true);
-    try {
-      for (const asset of filesToSend) {
-        const arrayBuffer = await uriToArrayBuffer(asset.uri);
-        const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-        const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
-        await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", () => {});
-        const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-        await new Promise<void>((resolve) => {
-          socket.emit(
-            "dm:sendFile",
-            { toUserId: peer.userId, mediaUrl: publicUrlData.publicUrl, fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType },
-            (res: any) => {
-              if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-              else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
-              resolve();
-            }
-          );
-        });
-      }
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
-    } finally {
-      setSendingFile(false);
+    // Her dosya hemen sohbete duser, yukleme arka planda surer.
+    for (const asset of filesToSend) {
+      const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
+      const info = { fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType };
+      void sendLocal({ kind: "file", ...info }, asset.uri, ext, asset.mimeType || "application/octet-stream", "dm:sendFile", info);
     }
   }
 
@@ -1851,35 +1852,16 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   }
 
   async function sendMusicFilesDirect(filesToSend: PickedFileAsset[]) {
-    if (!filesToSend.length || !myUserId || sendingFile) return;
+    if (!filesToSend.length || !myUserId) return;
     setFilePreviewVisible(false);
     setPendingFiles([]);
     setMusicSelectionMode(false);
     setSelectedMusicUris([]);
-    setSendingFile(true);
-    try {
-      for (const asset of filesToSend) {
-        const arrayBuffer = await uriToArrayBuffer(asset.uri);
-        const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-        const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
-        await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", () => {});
-        const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-        await new Promise<void>((resolve) => {
-          socket.emit(
-            "dm:sendMusic",
-            { toUserId: peer.userId, mediaUrl: publicUrlData.publicUrl, fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType },
-            (res: any) => {
-              if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-              else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
-              resolve();
-            }
-          );
-        });
-      }
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
-    } finally {
-      setSendingFile(false);
+    // Her dosya hemen sohbete duser, yukleme arka planda surer.
+    for (const asset of filesToSend) {
+      const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
+      const info = { fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType };
+      void sendLocal({ kind: "music", ...info }, asset.uri, ext, asset.mimeType || "application/octet-stream", "dm:sendMusic", info);
     }
   }
 
@@ -1905,39 +1887,17 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
 
   async function confirmSendFile() {
     const asset = pendingFiles[0];
-    if (!asset || !myUserId || sendingFile) return;
-    setSendingFile(true);
-    setFileUploadProgress(0);
-    try {
-      const arrayBuffer = await uriToArrayBuffer(asset.uri);
-      const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-      const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
-      await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", setFileUploadProgress);
-      const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-      socket.emit(
-        pendingAttachKind === "music" ? "dm:sendMusic" : "dm:sendFile",
-        {
-          toUserId: peer.userId,
-          mediaUrl: publicUrlData.publicUrl,
-          fileName: asset.name,
-          fileSize: asset.size,
-          mimeType: asset.mimeType,
-          caption: fileCaption.trim() || undefined,
-        },
-        (res: any) => {
-          if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-          else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
-        }
-      );
-      setPendingFiles([]);
-      setFileCaption("");
-      setPendingAttachKind("file");
-      setFilePreviewVisible(false);
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
-    } finally {
-      setSendingFile(false);
-    }
+    if (!asset || !myUserId) return;
+    const isMusic = pendingAttachKind === "music";
+    const caption = fileCaption.trim() || undefined;
+    // Onizleme HEMEN kapanir; dosya sohbete duser, yukleme arkada surer.
+    setFilePreviewVisible(false);
+    setPendingFiles([]);
+    setFileCaption("");
+    setPendingAttachKind("file");
+    const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
+    const info = { fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType };
+    void sendLocal({ kind: isMusic ? "music" : "file", ...info, text: caption || "" }, asset.uri, ext, asset.mimeType || "application/octet-stream", isMusic ? "dm:sendMusic" : "dm:sendFile", { ...info, caption });
   }
 
   // Mikrofon dugmesi: TIKLAYINCA kayit baslar (composer yerine kayit cubugu
@@ -1989,26 +1949,9 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     setRecordingPaused(false);
     const uri = audioRecorder.uri;
     if (!uri || !myUserId) return;
-    setSendingVoice(true);
-    try {
-      const arrayBuffer = await uriToArrayBuffer(uri);
-      const path = `${myUserId}/${Date.now()}-${randomFileToken()}.m4a`;
-      await uploadWithProgress("chat-media", path, arrayBuffer, "audio/m4a", () => {});
-      const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-      socket.emit(
-        "dm:sendVoice",
-        { toUserId: peer.userId, mediaUrl: publicUrlData.publicUrl, durationMs, viewOnce },
-        (res: any) => {
-          if (res?.ok) setMessages((prev) => [...prev, res.message]);
-          else showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
-        }
-      );
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), sendErrorText(err?.message, t("dm.genericSendErrorBody")));
-    } finally {
-      setSendingVoice(false);
-      setVoiceOnceView(false);
-    }
+    setVoiceOnceView(false);
+    // Sesli mesaj hemen sohbete duser, yukleme arka planda surer.
+    void sendLocal({ kind: "voice", durationMs, viewOnce: viewOnce || undefined }, uri, "m4a", "audio/m4a", "dm:sendVoice", { durationMs, viewOnce });
   }
 
   // Tek-gorunumluk sesli mesaj ilk kez oynatilmaya baslandiginda (bkz.

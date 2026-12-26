@@ -1,7 +1,7 @@
 // Sohbet fotografi yukleme - oda, grup ve ozel mesaj AYNI yolu kullanir.
 import { Image, Platform } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
-import { supabase } from "../services/supabase";
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "../services/supabase";
 import { uriToArrayBuffer } from "./uriToArrayBuffer";
 import { randomFileToken } from "./randomFileToken";
 
@@ -42,6 +42,51 @@ export async function uploadChatImage(uri: string): Promise<string> {
         new Promise<{ error: Error }>((resolve) => setTimeout(() => resolve({ error: new Error("timeout") }), 45000)),
       ]);
       if (error) throw error;
+      return supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+// Video / dosya / muzik / sesli mesaj yukleme - fotografla AYNI kurallar:
+// kendiliginden 3 kez dener. Buyuk dosyalar uzun surebilecegi icin sabit
+// bir sure siniri yok; 45 sn boyunca HIC ilerleme olmazsa (baglanti
+// takildi) deneme basarisiz sayilir ve yenisi baslar.
+export async function uploadChatFile(uri: string, ext: string, contentType: string): Promise<string> {
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData.session?.user?.id;
+      const token = sessionData.session?.access_token;
+      if (!userId || !token) throw new Error("not-signed-in");
+      const arrayBuffer = await uriToArrayBuffer(uri);
+      const path = `${userId}/${Date.now()}-${randomFileToken()}.${ext || "bin"}`;
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        let stall: ReturnType<typeof setTimeout> | null = null;
+        const arm = () => {
+          if (stall) clearTimeout(stall);
+          stall = setTimeout(() => xhr.abort(), 45000);
+        };
+        const done = (fn: () => void) => {
+          if (stall) clearTimeout(stall);
+          fn();
+        };
+        xhr.open("POST", `${SUPABASE_URL}/storage/v1/object/chat-media/${path}`);
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
+        xhr.setRequestHeader("Content-Type", contentType || "application/octet-stream");
+        xhr.upload.onprogress = arm;
+        xhr.onload = () => done(() => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`upload_failed_${xhr.status}`))));
+        xhr.onerror = () => done(() => reject(new Error("upload_network_error")));
+        xhr.onabort = () => done(() => reject(new Error("upload_stalled")));
+        arm();
+        xhr.send(arrayBuffer);
+      });
       return supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
     } catch (err) {
       lastErr = err;

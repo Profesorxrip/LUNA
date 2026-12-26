@@ -22,7 +22,7 @@ import {
 } from "react-native";
 import Spinner from "../components/Spinner";
 import { RotateCw } from "lucide-react-native";
-import { uploadChatImage } from "../utils/chatImageUpload";
+import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
@@ -547,7 +547,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
                   {!!editedLabel && <Text style={styles.metaTime}>{editedLabel}</Text>}
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && !item.deletedForEveryone && (
-                    <MaterialIcons name={item.uploadState ? "schedule" : seenByAll ? "done-all" : "done"} size={16} color={seenByAll ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seenByAll ? "done-all" : "done"} size={16} color={seenByAll ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
@@ -556,7 +556,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
           </View>
           {/* Gonderilmekte olan fotograf: sol alt kosede yukleme isareti;
               yuklenemediyse ayni yerde "yeniden dene". */}
-          {!!item.uploadState && !isViewOnceBadgeRow && (
+          {!!item.uploadState && isPhotoBubble && (
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.7}
@@ -1340,31 +1340,16 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     if (chosen.length) sendFilesDirect(chosen);
   }
   async function sendFilesDirect(filesToSend: PickedFileAsset[]) {
-    if (!filesToSend.length || !myUserId || sendingFile) return;
+    if (!filesToSend.length || !myUserId) return;
     setFilePreviewVisible(false);
     setPendingFiles([]);
     setRecentSelectionMode(false);
     setSelectedRecentUris([]);
-    setSendingFile(true);
-    try {
-      for (const asset of filesToSend) {
-        const arrayBuffer = await uriToArrayBuffer(asset.uri);
-        const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-        const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
-        await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", () => {});
-        const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-        await new Promise<void>((resolve) => {
-          socket.emit("group:sendFile", { groupId: group.id, mediaUrl: publicUrlData.publicUrl, fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType }, (res: any) => {
-            if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-            else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
-            resolve();
-          });
-        });
-      }
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
-    } finally {
-      setSendingFile(false);
+    // Her dosya hemen sohbete duser, yukleme arka planda surer.
+    for (const asset of filesToSend) {
+      const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
+      const info = { fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType };
+      void sendLocal({ kind: "file", ...info }, asset.uri, ext, asset.mimeType || "application/octet-stream", "group:sendFile", info);
     }
   }
   function toggleMusicSelection(uri: string) {
@@ -1392,31 +1377,16 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     if (chosen.length) sendMusicFilesDirect(chosen);
   }
   async function sendMusicFilesDirect(filesToSend: PickedFileAsset[]) {
-    if (!filesToSend.length || !myUserId || sendingFile) return;
+    if (!filesToSend.length || !myUserId) return;
     setFilePreviewVisible(false);
     setPendingFiles([]);
     setMusicSelectionMode(false);
     setSelectedMusicUris([]);
-    setSendingFile(true);
-    try {
-      for (const asset of filesToSend) {
-        const arrayBuffer = await uriToArrayBuffer(asset.uri);
-        const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-        const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
-        await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", () => {});
-        const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-        await new Promise<void>((resolve) => {
-          socket.emit("group:sendMusic", { groupId: group.id, mediaUrl: publicUrlData.publicUrl, fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType }, (res: any) => {
-            if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
-            else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
-            resolve();
-          });
-        });
-      }
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
-    } finally {
-      setSendingFile(false);
+    // Her dosya hemen sohbete duser, yukleme arka planda surer.
+    for (const asset of filesToSend) {
+      const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
+      const info = { fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType };
+      void sendLocal({ kind: "music", ...info }, asset.uri, ext, asset.mimeType || "application/octet-stream", "group:sendMusic", info);
     }
   }
   function cancelPendingFile() {
@@ -1436,33 +1406,16 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   }
   async function confirmSendFile() {
     const asset = pendingFiles[0];
-    if (!asset || !myUserId || sendingFile) return;
-    setSendingFile(true);
-    setFileUploadProgress(0);
-    try {
-      const arrayBuffer = await uriToArrayBuffer(asset.uri);
-      const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
-      const path = `${myUserId}/${Date.now()}-${randomFileToken()}.${ext}`;
-      await uploadWithProgress("chat-media", path, arrayBuffer, asset.mimeType || "application/octet-stream", (pct) => setFileUploadProgress(pct));
-      const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-      const event = pendingAttachKind === "music" ? "group:sendMusic" : "group:sendFile";
-      await new Promise<void>((resolve, reject) => {
-        socket.emit(event, { groupId: group.id, mediaUrl: publicUrlData.publicUrl, fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType, caption: fileCaption || undefined }, (res: any) => {
-          if (res?.ok && res.message) {
-            setMessages((prev) => [...prev, res.message]);
-            resolve();
-          } else reject(new Error(res?.error || t("dm.genericSendErrorBody")));
-        });
-      });
-      setFilePreviewVisible(false);
-      setPendingFiles([]);
-      setFileCaption("");
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
-    } finally {
-      setSendingFile(false);
-      setFileUploadProgress(0);
-    }
+    if (!asset || !myUserId) return;
+    const isMusic = pendingAttachKind === "music";
+    const caption = fileCaption.trim() || undefined;
+    // Onizleme HEMEN kapanir; dosya sohbete duser, yukleme arkada surer.
+    setFilePreviewVisible(false);
+    setPendingFiles([]);
+    setFileCaption("");
+    const ext = asset.name.split(".").pop()?.toLowerCase() || "bin";
+    const info = { fileName: asset.name, fileSize: asset.size, mimeType: asset.mimeType };
+    void sendLocal({ kind: isMusic ? "music" : "file", ...info, text: caption || "" }, asset.uri, ext, asset.mimeType || "application/octet-stream", isMusic ? "group:sendMusic" : "group:sendFile", { ...info, caption });
   }
 
   function sendSticker(stickerId: string | null, mediaUrl: string | null) {
@@ -1685,7 +1638,44 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "uploading" as const } : m)));
     finishLocalImage(localId, uploadChatImage(job.uri));
   }
-  retryLocalUpload = retryLocalImage;
+
+  // --- Video / dosya / muzik / sesli mesaj: fotografla AYNI duzen ---------
+  // Gonderilir gonderilmez sohbete duser, yukleme arka planda surer; bitince
+  // gercek mesaj yerini alir. Yuklenemezse kaybolmaz, dokununca yeniden
+  // dener (yuklenmis dosya ikinci kez YUKLENMEZ, yalnizca gonderim denenir).
+  const localJobsRef = useRef(new Map<string, () => Promise<any>>());
+  async function runLocalJob(localId: string) {
+    const run = localJobsRef.current.get(localId);
+    if (!run) return;
+    try {
+      const message = await run();
+      localJobsRef.current.delete(localId);
+      setMessages((prev) => (message ? prev.filter((m) => m.id !== message.id).map((m) => (m.id === localId ? message : m)) : prev.filter((m) => m.id !== localId)));
+    } catch {
+      setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "failed" as const } : m)));
+    }
+  }
+  function sendLocal(fields: Record<string, unknown>, uri: string, ext: string, contentType: string, event: string, payload: Record<string, unknown>) {
+    const localId = `local-${Date.now()}-${randomFileToken()}`;
+    let mediaUrl: string | null = null;
+    localJobsRef.current.set(localId, async () => {
+      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType);
+      const res: any = await new Promise((resolve) => socket.emit(event, { groupId: group.id, mediaUrl, ...payload }, resolve));
+      if (!res?.ok) throw new Error(res?.error || "send-failed");
+      return res.message;
+    });
+    setMessages((prev) => [...prev, { id: localId, uploadState: "uploading", groupId: group.id, fromUserId: myUserId, fromName: "", text: "", replyTo: null, createdAt: Date.now(), mediaUrl: uri, ...fields } as (typeof prev)[number]]);
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 60);
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 350);
+    return runLocalJob(localId);
+  }
+  function retryLocalAny(localId: string) {
+    if (localImagesRef.current.has(localId)) return retryLocalImage(localId);
+    if (!localJobsRef.current.has(localId)) return;
+    setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "uploading" as const } : m)));
+    runLocalJob(localId);
+  }
+  retryLocalUpload = retryLocalAny;
 
   // Yazi (caption) sadece SON fotografa eklenir.
   async function sendPickedImage(caption: string, viewOnce: boolean) {
@@ -1749,25 +1739,10 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         setVideoQueue((prev) => prev.slice(1));
         return;
       }
-      const arrayBuffer = await uriToArrayBuffer(uri);
+      // Onizleme HEMEN kapanir; video sohbete duser, yukleme arkada surer.
       const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "mp4";
       const contentType = mimeType || (ext === "mov" ? "video/quicktime" : "video/mp4");
-      const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
-      const path = `${myUserId}/${fileName}`;
-      await uploadWithProgress("chat-media", path, arrayBuffer, contentType, (pct) => setVideoUploadProgress(pct));
-      const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-      await new Promise<void>((resolve, reject) => {
-        socket.emit(
-          "group:sendVideo",
-          { groupId: group.id, mediaUrl: publicUrlData.publicUrl, caption: caption || undefined, viewOnce: meta.viewOnce },
-          (res: any) => {
-            if (res?.ok) {
-              setMessages((prev) => [...prev, res.message]);
-              resolve();
-            } else reject(new Error(res?.error || t("dm.genericSendErrorBody")));
-          }
-        );
-      });
+      void sendLocal({ kind: "video", text: caption || "", viewOnce: meta.viewOnce || undefined }, uri, ext, contentType, "group:sendVideo", { caption: caption || undefined, viewOnce: meta.viewOnce });
       setVideoQueue((prev) => prev.slice(1));
     } catch (err: any) {
       showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
@@ -1912,22 +1887,9 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     setRecordingPaused(false);
     const uri = audioRecorder.uri;
     if (!uri || !myUserId) return;
-    setSendingVoice(true);
-    try {
-      const arrayBuffer = await uriToArrayBuffer(uri);
-      const path = `${myUserId}/${Date.now()}-${randomFileToken()}.m4a`;
-      await uploadWithProgress("chat-media", path, arrayBuffer, "audio/m4a", () => {});
-      const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-      socket.emit("group:sendVoice", { groupId: group.id, mediaUrl: publicUrlData.publicUrl, durationMs, viewOnce }, (res: any) => {
-        if (res?.ok) setMessages((prev) => [...prev, res.message]);
-        else showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
-      });
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.genericSendErrorBody"));
-    } finally {
-      setSendingVoice(false);
-      setVoiceOnceView(false);
-    }
+    setVoiceOnceView(false);
+    // Sesli mesaj hemen sohbete duser, yukleme arka planda surer.
+    void sendLocal({ kind: "voice", durationMs, viewOnce: viewOnce || undefined }, uri, "m4a", "audio/m4a", "group:sendVoice", { durationMs, viewOnce });
   }
 
   const micPan = useRef(
