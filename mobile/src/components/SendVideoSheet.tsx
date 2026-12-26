@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
-import { CircleArrowDown, Play, Send, RotateCw, Crop, PenLine, Type, X, Check, FaceGrinning } from "lucide-react-native";
+import { CircleArrowDown, Play, Send, RotateCw, Crop, PenLine, Type, X, Check, FaceGrinning, Smile } from "lucide-react-native";
 import Icon from "./Icon";
 import { VoiceOnceRingIcon, VoiceOnceFilledIcon } from "./CustomIcons";
 import { theme } from "../theme";
@@ -714,7 +714,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
             <View style={styles.composerRow}>
               <View style={styles.captionBox}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")} onPress={() => setEmojiOpen((o) => !o)} hitSlop={6}>
-                  <FaceGrinning size={22} color="#9A8F80" />
+                  <View style={styles.barGlassBig}><Smile size={24} color="#E5E7EB" strokeWidth={1.9} /></View>
                 </TouchableOpacity>
                 <TextInput
                   style={styles.captionInput}
@@ -729,18 +729,18 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
                   onPress={() => setViewOnce((v) => !v)}
                   disabled={uploading}
                   hitSlop={6}
-                  style={{ transform: [{ translateX: -8 }, { translateY: 1 }] }}
+                  style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
                 >
-                  {viewOnce ? <VoiceOnceFilledIcon size={50} color="#FFFFFF" /> : <VoiceOnceRingIcon size={50} color="#9A8F80" />}
+                  {viewOnce ? <VoiceOnceFilledIcon size={44} color="#FFFFFF" /> : <VoiceOnceRingIcon size={44} color="#9A8F80" />}
                 </TouchableOpacity>
-              </View>
               <TouchableOpacity style={styles.sendCircle} onPress={handleSend} disabled={uploading || !uri} hitSlop={6}>
                 {uploading ? (
                   <Text style={styles.sendProgressText}>{uploadProgress}%</Text>
                 ) : (
-                  <Send size={20} color="#141210" />
+                  <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}><Send size={22} color="#141210" strokeWidth={2.1} /></View>
                 )}
               </TouchableOpacity>
+              </View>
             </View>
           </View>
         )}
@@ -878,20 +878,22 @@ const styles = StyleSheet.create({
   emojiGrid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 14, paddingBottom: 6, gap: 2 },
   emojiCell: { width: "12.5%", aspectRatio: 1, alignItems: "center", justifyContent: "center" },
   emojiCellText: { fontSize: 22 },
-  composerRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingBottom: 24, paddingTop: 8 },
+  composerRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingBottom: 15, paddingTop: 8 },
   captionBox: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 7,
     backgroundColor: "#15202B",
-    borderRadius: 27.5,
-    height: 55,
-    paddingLeft: 14,
-    paddingRight: 10,
+    borderRadius: 26,
+    height: 52,
+    paddingLeft: 5,
+    paddingRight: 5,
   },
   captionInput: {
     flex: 1,
+    minWidth: 0,
+    marginLeft: 10,
     color: theme.text,
     fontSize: 14,
     paddingTop: 7,
@@ -899,6 +901,9 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
     outlineStyle: "none",
   } as any,
-  sendCircle: { width: 55, height: 55, borderRadius: 27.5, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+  // Sohbet ekranlarindaki tek parca barla AYNI: cam emoji tusu, kutunun
+  // icinde tek beyaz gonder tusu.
+  barGlassBig: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  sendCircle: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
   sendProgressText: { color: "#141210", fontSize: 11, fontWeight: "800" },
 });

@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, HardDrive, FaceGrinning, Send } from "lucide-react-native";
+import { CircleArrowDown, HardDrive, FaceGrinning, Smile, Send } from "lucide-react-native";
 import { fileIconFor, formatFileSize } from "../utils/format";
 import type { PickedFileAsset, RecentFileEntry } from "../utils/recentFiles";
 import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";
@@ -168,7 +168,7 @@ export default function FilePreviewModal({
             <View style={[styles.composerRow, { paddingBottom: insets.bottom + 12 }]}>
               <View style={styles.captionBox}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")} onPress={() => setEmojiOpen((v) => !v)} hitSlop={6}>
-                  <FaceGrinning size={22} color="#9A8F80" />
+                  <View style={styles.barGlassBig}><Smile size={24} color="#E5E7EB" strokeWidth={1.9} /></View>
                 </TouchableOpacity>
                 <TextInput
                   style={styles.captionInput}
@@ -178,10 +178,10 @@ export default function FilePreviewModal({
                   placeholderTextColor="#9A8F80"
                   maxLength={1000}
                 />
-              </View>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.sendCircle} onPress={onSend} hitSlop={6}>
-                <Send size={20} color="#141210" />
+                <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}><Send size={22} color="#141210" strokeWidth={2.1} /></View>
               </TouchableOpacity>
+              </View>
             </View>
           </View>
         )}
@@ -318,20 +318,22 @@ const styles = StyleSheet.create({
   },
   fileName: { color: "#FFFFFF", fontSize: 17, fontWeight: "700", textAlign: "center" },
   fileMeta: { color: "rgba(255,255,255,0.55)", fontSize: 13, marginTop: 6 },
-  composerRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 8 },
+  composerRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingTop: 8 },
   captionBox: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 7,
     backgroundColor: "#1E2A36",
-    borderRadius: 27.5,
-    height: 55,
-    paddingLeft: 14,
-    paddingRight: 10,
+    borderRadius: 26,
+    height: 52,
+    paddingLeft: 5,
+    paddingRight: 5,
   },
   captionInput: {
     flex: 1,
+    minWidth: 0,
+    marginLeft: 10,
     color: "#FFFFFF",
     fontSize: 14,
     paddingTop: 7,
@@ -348,7 +350,10 @@ const styles = StyleSheet.create({
   },
   emojiCell: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   emojiChar: { fontSize: 22 },
-  sendCircle: { width: 55, height: 55, borderRadius: 27.5, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+  // Sohbet ekranlarindaki tek parca barla AYNI: cam emoji tusu, kutunun
+  // icinde tek beyaz gonder tusu.
+  barGlassBig: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  sendCircle: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
   progressWrap: { width: "100%", marginTop: 28, alignItems: "center", gap: 8 },
   progressTrack: { width: "100%", height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.12)", overflow: "hidden" },
   progressFill: { height: "100%", backgroundColor: "#0EA5E9", borderRadius: 3 },
