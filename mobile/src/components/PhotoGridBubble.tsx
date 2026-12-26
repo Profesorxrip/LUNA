@@ -107,7 +107,8 @@ export default function PhotoGridBubble({ photos, size = 280, senderName, sentAt
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: 8, overflow: "hidden" },
+  // Cercevenin kosesi 8, dolgusu 3: ic kose 5 olunca koseler ayni merkezli durur.
+  wrap: { borderRadius: 5, overflow: "hidden" },
   row: { flexDirection: "row" },
   cellImage: { width: "100%", height: "100%" },
   extraOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },

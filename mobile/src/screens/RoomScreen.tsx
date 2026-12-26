@@ -38,6 +38,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
+import * as ImageManipulator from "expo-image-manipulator";
 import { setStatusBarHidden } from "expo-status-bar";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -182,7 +183,9 @@ const viewOnceStyles = StyleSheet.create({
   // Rozet (40) satir yuksekliginden buyuk: balon buyumesin diye 21'lik kutuda tasar.
   iconWrap: { height: 21, justifyContent: "center", alignItems: "center", overflow: "visible" },
   text: { fontSize: 16, lineHeight: 21, marginLeft: -10 },
-  spacer: { fontSize: 11, color: "transparent" },
+  // "transparent" telefonda ic ice yazida ust yazinin rengini aliyor ve saat
+  // IKI KEZ gorunuyordu; diger balonlardaki gorunmez renk kullanilir.
+  spacer: { fontSize: 11, color: "#FFFFFF01" },
 });
 const REPLY_SWIPE_MAX = 64;
 // Bu genislikten (px) itibaren PC/masaustu duzenine geciliyor: video solda
@@ -262,10 +265,10 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
     return <StickerMessageBubble stickerId={item.stickerId ?? null} mediaUrl={item.mediaUrl ?? null} />;
   }
   if (item.kind === "video" && item.mediaUrl) {
-    return <VideoMessageBubble uri={item.mediaUrl} size={280} borderRadius={8} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
+    return <VideoMessageBubble uri={item.mediaUrl} size={280} borderRadius={5} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
   }
   if (item.mediaUrl) {
-    return <ChatImageBubble uri={item.mediaUrl} isAdult={item.isAdult} size={280} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
+    return <ChatImageBubble uri={item.mediaUrl} isAdult={item.isAdult} size={280} borderRadius={5} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
   }
   return null;
 }
@@ -2488,8 +2491,29 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // sendPendingImagesAndText) o metin fotograflardan SONRA cikabilsin.
   // Basari/basarisizlik donduruyor ki metin, fotograflar BASARIYLA
   // gonderilmeden gonderilmesin.
-  async function sendPickedImages(viewOnce?: boolean): Promise<boolean> {
-    if (pendingImages.length === 0) return true;
+  // Fotograf gondermeden once kucultulur: telefon kamerasinin fotografi
+  // 4-12 MB olabiliyor, oldugu gibi yuklemek cok uzun suruyordu. Uzun kenar
+  // en fazla 1600 px, JPEG %75 - sohbet icin fazlasiyla yeterli, boyut
+  // genelde 10 kat kuculur. Kucultme basarisiz olursa asil dosya yuklenir.
+  async function shrinkImageForUpload(uri: string): Promise<string> {
+    if (Platform.OS === "web") return uri;
+    try {
+      const size = await new Promise<{ w: number; h: number }>((resolve, reject) =>
+        Image.getSize(uri, (w, h) => resolve({ w, h }), reject)
+      );
+      const longEdge = Math.max(size.w, size.h);
+      const actions = longEdge > 1600 ? [{ resize: size.w >= size.h ? { width: 1600 } : { height: 1600 } }] : [];
+      const out = await ImageManipulator.manipulateAsync(uri, actions, { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG });
+      return out.uri;
+    } catch {
+      return uri;
+    }
+  }
+
+  // Verilen fotograflari yukleyip sohbete gonderir. Yuklemeler AYNI ANDA
+  // yapilir (eskiden sirayla), sohbete secildikleri sirayla dusurulur.
+  async function sendPickedImages(images: { id: string; uri: string }[], viewOnce?: boolean): Promise<boolean> {
+    if (images.length === 0) return true;
     setUploadingImage(true);
     try {
       const { data: userData } = await supabase.auth.getUser();
@@ -2500,20 +2524,24 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       }
       setImageUploadProgress(0);
       let done = 0;
-      for (const img of pendingImages) {
-        const arrayBuffer = await uriToArrayBuffer(img.uri);
-        const ext = img.uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg";
-        const contentType = ext === "png" ? "image/png" : "image/jpeg";
-        const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
-        const path = `${userId}/${fileName}`;
-        const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, arrayBuffer, { contentType });
-        if (uploadError) throw uploadError;
-        const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-        await new Promise<void>((resolve) => socket.emit("chat:sendImage", { mediaUrl: publicUrlData.publicUrl, viewOnce: viewOnce || undefined }, resolve));
-        done += 1;
-        setImageUploadProgress(Math.round((done / pendingImages.length) * 100));
+      const urls = await Promise.all(
+        images.map(async (img) => {
+          const uri = await shrinkImageForUpload(img.uri);
+          const arrayBuffer = await uriToArrayBuffer(uri);
+          const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg";
+          const contentType = ext === "png" ? "image/png" : "image/jpeg";
+          const fileName = `${Date.now()}-${randomFileToken()}.${ext === "png" ? "png" : "jpg"}`;
+          const path = `${userId}/${fileName}`;
+          const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, arrayBuffer, { contentType });
+          if (uploadError) throw uploadError;
+          done += 1;
+          setImageUploadProgress(Math.round((done / images.length) * 100));
+          return supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
+        })
+      );
+      for (const mediaUrl of urls) {
+        await new Promise<void>((resolve) => socket.emit("chat:sendImage", { mediaUrl, viewOnce: viewOnce || undefined }, resolve));
       }
-      setPendingImages([]);
       return true;
     } catch (err: any) {
       showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.imageSendErrorBody"));
@@ -2523,18 +2551,23 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     }
   }
 
-  // Alt bardaki gonder okuna, bekleyen fotograf(lar) VARKEN basilirsa cagrilir
-  // - mesaj kutusunda yazi da yazilmissa onu fotograflardan HEMEN SONRA
-  // gonderir (sohbette ustte fotograf(lar), altta yazi seklinde gorunur).
-  // Onizleme penceresinden (SendMediaSheet) gelen "aciklama" varsa o da
-  // fotograflardan hemen sonra ayri bir yazi mesaji olarak gonderilir
-  // (odada fotografin kendi aciklama alani yok).
+  // Onizleme penceresinden (SendMediaSheet) "gonder"e basilinca cagrilir.
+  // Pencere HEMEN kapanir, yukleme arka planda surer - bu sirada sohbet ve
+  // gonder tusu kullanilabilir. Mesaj kutusunda yazi varsa hemen gonderilir;
+  // onizlemedeki "aciklama" fotograflardan sonra ayri bir yazi olarak duser
+  // (odada fotografin kendi aciklama alani yok). Yukleme basarisiz olursa
+  // fotograflar onizlemeye geri konur, kaybolmaz.
   async function sendPendingImagesAndText(caption?: string, viewOnce?: boolean) {
-    const ok = await sendPickedImages(viewOnce);
-    if (!ok) return;
+    const images = pendingImages;
+    setPendingImages([]);
+    sendChat();
+    const ok = await sendPickedImages(images, viewOnce);
+    if (!ok) {
+      setPendingImages((prev) => [...images, ...prev]);
+      return;
+    }
     const extra = caption?.trim();
     if (extra) socket.emit("chat:send", { text: extra, replyTo: null }, () => {});
-    sendChat();
   }
 
   // Oda haritasi - react-native-maps YERINE WebView+Leaflet kullaniyoruz
@@ -4286,14 +4319,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </TouchableOpacity>
             )}
             {/* Gonder tusu artik kutunun ICINDE (tek parca bar); tek beyaz tus. */}
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.barSendBtn} onPress={() => sendPendingImagesAndText()} hitSlop={8} disabled={uploadingImage}>
-              {uploadingImage ? (
-                <Spinner place="gonderButonlari" size="small" color="#141210" />
-              ) : (
-                <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
-                  <Send size={22} color="#141210" strokeWidth={2.1} />
-                </View>
-              )}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.barSendBtn} onPress={sendChat} hitSlop={8}>
+              {/* Fotograf yuklenirken de KULLANILIR: yukleme arka planda
+                  surer, tus kilitlenmez ve donen halka gostermez. */}
+              <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
+                <Send size={22} color="#141210" strokeWidth={2.1} />
+              </View>
             </TouchableOpacity>
           </View>
           </View>
@@ -5119,7 +5150,10 @@ const styles = StyleSheet.create({
   // ChatImageBubble/VideoMessageBubble/GifMessageBubble cagrilarindaki
   // size={280}) 272'den 280'e BUYUTULDU: 280 + paddingLeft(3) +
   // paddingRight(3) = 286, balon genisligiyle TAM ORTUSUYOR.
-  bubblePhotoPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5, width: 286 },
+  // Cerceve her yanda ESIT (3 px); fotografin kosesi (5) cercevenin kosesiyle
+  // (8) ayni merkezli - kullanici: "fotoğraf kenarları çerçeve kenarlarıyla
+  // aynı olmalı ki yapay durmasın".
+  bubblePhotoPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 3, paddingBottom: 3, width: 286 },
   // Kullanici: "foto/video/gif altinda mesaj (caption) YOKSA alt bosluk 3px
   // olsun, VARSA degistirme" - video'nun captionLU hali de bubblePhotoPad
   // kullandigi icin (yukarisi) paddingBottom'u DOGRUDAN degistiremeyiz, bu

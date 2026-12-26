@@ -549,7 +549,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
               <VideoMessageBubble
                 uri={item.mediaUrl}
                 size={280}
-                borderRadius={8}
+                borderRadius={5}
                 senderName={item.fromName}
                 sentAt={item.createdAt}
                 onReply={onReply}
@@ -589,7 +589,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 uri={item.mediaUrl}
                 isAdult={item.isAdult}
                 size={280}
-                borderRadius={8}
+                borderRadius={5}
                 senderName={item.fromName}
                 sentAt={item.createdAt}
                 onReply={onReply}

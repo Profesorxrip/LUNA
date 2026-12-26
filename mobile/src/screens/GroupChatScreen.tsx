@@ -453,7 +453,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
                 <Text style={[styles.metaTime, styles.viewOnceUnopenedTime]}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
               </TouchableOpacity>
             ) : item.kind === "video" && item.mediaUrl ? (
-              <VideoMessageBubble uri={item.mediaUrl} size={280} borderRadius={8} senderName={item.fromName} sentAt={item.createdAt} onReply={onReply} />
+              <VideoMessageBubble uri={item.mediaUrl} size={280} borderRadius={5} senderName={item.fromName} sentAt={item.createdAt} onReply={onReply} />
             ) : item.kind === "photo" && item.viewOnce && item.viewOnceConsumed ? (
               <View style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>
@@ -472,7 +472,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
               </TouchableOpacity>
             ) : item.kind === "photo" && item.mediaUrl ? (
               <>
-                <ChatImageBubble uri={item.mediaUrl} isAdult={item.isAdult} size={280} senderName={item.fromName} sentAt={item.createdAt} onReply={onReply} />
+                <ChatImageBubble uri={item.mediaUrl} isAdult={item.isAdult} size={280} borderRadius={5} senderName={item.fromName} sentAt={item.createdAt} onReply={onReply} />
               </>
             ) : isEmojiOnly(item.text) ? (
               <Text style={styles.bubbleTextEmojiOnly}>{item.text}</Text>
