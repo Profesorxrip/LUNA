@@ -741,13 +741,6 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
     // orada uygulama ici oynatma takilabilir ve baska cikis yoktur. Acik
     // sitelerde (VK, Rutube, Twitch...) video kutusunda videodan baska bir
     // sey olmaz. Liste, sayfa kodundaki NO_FILL ile AYNI.
-    const showEscape = useMemo(() => {
-      try {
-        return /(^|\.)(netflix|primevideo|amazon|disneyplus|max|hbomax|crunchyroll)\./i.test(new URL(currentUri || "").hostname);
-      } catch {
-        return false;
-      }
-    }, [currentUri]);
     const pendingRef = useRef(true);
     const reinject = useCallback(() => {
       webviewRef.current?.injectJavaScript(
@@ -899,17 +892,9 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
             <Spinner place="videoYukleniyor" size="large" />
           </View>
         )}
-        {/* Kacis kapisi: WebView'de giris/oynatma sorun cikarirsa platformun
-            KENDI uygulamasinda/tarayicida acabilsin - senkron o zaman durur,
-            sohbet/sesli sohbet yine de acik kalir. */}
-{showEscape && (
-        <TouchableOpacity
-          style={styles.openExternalBtn}
-          onPress={() => openPlatformApp(platformForUrl(currentUri) || { url: currentUri })}
-        >
-          <Text style={styles.openExternalBtnText}>↗ {platformForUrl(currentUri)?.label || bareDomain(currentUri) || label || "Harici"}'de aç</Text>
-        </TouchableOpacity>
-        )}
+        {/* Kullanici: "sitelerde, platformlarda hicbirinde kacis tusu
+            olmasin" - eskiden burada duran "X'de ac" dugmesi kaldirildi.
+            Video kutusunda videodan baska bir sey durmaz. */}
       </View>
     );
   }

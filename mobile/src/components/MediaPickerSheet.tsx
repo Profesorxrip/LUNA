@@ -1898,20 +1898,8 @@ export default function MediaPickerSheet({
               // secim hic tetiklenmez.
               allowsProtectedMedia
             />
-            {/* Kacis kapisi: bu platform gezinirken de video hic algilanmaz/
-                takilirsa host dogrudan kendi uygulamasina gecebilir - sohbete
-                hic girilmedigi icin burada "oda" kavrami yok, sadece sheet'i
-                kapatip uygulamayi aciyoruz. */}
-            <TouchableOpacity
-              style={styles.externalEscapeBtn}
-              onPress={() => {
-                const platform = externalPlatform;
-                handleClose();
-                if (platform) openPlatformApp(platform);
-              }}
-            >
-              <Text style={styles.externalEscapeBtnText}>{t("mediaPicker.openInApp", { label: externalPlatform.label, suffix: locativeSuffix(externalPlatform.label) })}</Text>
-            </TouchableOpacity>
+            {/* Kullanici: "platformlarda hicbirinde kacis tusu olmasin" -
+                eskiden burada duran "X'de ac" dugmesi kaldirildi. */}
           </View>
         ) : webBrowsing ? (
           // Kullanici: "Google sayfasının üstünde bunu görmek istemiyorum",
