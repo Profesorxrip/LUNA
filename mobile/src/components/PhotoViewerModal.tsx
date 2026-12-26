@@ -459,6 +459,9 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
             )}
           </View>
           <View style={styles.topBarRight}>
+            {/* Sureli tek seferlik: kalan sure ust barda duz yazi olarak durur,
+                fotografa dokununca barla birlikte gizlenir. */}
+            {onceStarted && onceLeft > 0 && <Text style={styles.onceCountdownText}>{onceLeft}</Text>}
             {/* FriendsScreen.tsx'teki "Geri Al" kutusunun AYNI ikonu
                 (undo-arrow.png, bkz. Icon.tsx "undoArrow") - dogal yonu
                 SAGA baktigi icin oldugu gibi Ilet, yatayda TERS cevrilince
@@ -493,11 +496,6 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
           style={[styles.imageWrap, { opacity: dismissOpacity }]}
           {...panResponder.panHandlers}
         >
-          {onceStarted && onceLeft > 0 && (
-            <View pointerEvents="none" style={styles.onceCountdown}>
-              <Text style={styles.onceCountdownText}>{onceLeft}</Text>
-            </View>
-          )}
           {displayUri && (
             <Animated.Image
               source={{ uri: displayUri }}
@@ -618,9 +616,8 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     backgroundColor: "#121212",
   },
-  // Sureli tek seferlik geri sayimi: fotografin sag ust kosesinde.
-  onceCountdown: { position: "absolute", top: 12, right: 14, zIndex: 5, minWidth: 38, height: 38, borderRadius: 19, paddingHorizontal: 8, backgroundColor: "rgba(0,0,0,0.6)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
-  onceCountdownText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
+  // Sureli tek seferlik geri sayimi: ust barda, cercevesiz duz yazi.
+  onceCountdownText: { color: "#FFFFFF", fontSize: 17, fontWeight: "700", marginRight: 10, minWidth: 22, textAlign: "right", fontVariant: ["tabular-nums"] },
   topBarLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1, marginRight: 10 },
   topBarRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
