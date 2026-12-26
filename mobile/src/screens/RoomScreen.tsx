@@ -38,6 +38,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
+import { setStatusBarHidden } from "expo-status-bar";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize } from "lucide-react-native";
@@ -1805,6 +1806,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       const next = !v;
       if (next) ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
       else ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      // Tam ekranda telefonun bildirim cubugu gizlenir, cikinca geri gelir.
+      try {
+        setStatusBarHidden(next, "fade");
+      } catch {}
       return next;
     });
   }
@@ -1814,6 +1819,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   useEffect(() => {
     return () => {
       ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      try {
+        setStatusBarHidden(false, "fade");
+      } catch {}
     };
   }, []);
 
@@ -3783,12 +3791,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   height: Math.round((estimatedVideoWidth * 9) / 16),
                 },
                 fullscreenVideo && styles.mediaSectionFullscreen,
-                // YouTube tam ekrani: oynatici en fazla 16:9 genisliginde ve her
-                // iki yanda en az 56 px serit kalir - "+" menusu oynaticinin
-                // USTUNDE degil YANINDA durur (YouTube kurali).
+                // YouTube tam ekrani: oynatici ekranin YUKSEKLIGINI tam
+                // doldurur (16:9). Eskiden iki yanda "+" menusu icin sabit
+                // 56 px serit ayriliyordu; dar ekranlarda bu, videoyu
+                // kucultup ustte ve altta bosluk birakiyordu (kullanici:
+                // "yukarıdan ve aşağıdan boşluk bırakılmış"). "+" menusu
+                // yanda yer varsa orada, yoksa kosede durur.
                 fullscreenVideo && ownControls && {
                   alignSelf: "center" as const,
-                  width: Math.min(windowWidth - 112, Math.round((screenHeight * 16) / 9)),
+                  width: Math.min(windowWidth, Math.round((screenHeight * 16) / 9)),
                 },
               ]}
               onLayout={(e) => {
