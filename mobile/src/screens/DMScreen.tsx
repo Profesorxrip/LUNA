@@ -4015,7 +4015,10 @@ const styles = StyleSheet.create({
   // ortalanip tasiriliyor).
   viewOnceUnopenedRow: { flexDirection: "row", alignItems: "center", gap: 8, marginLeft: -10 },
   viewOnceUnopenedRowMineShift: { transform: [{ translateX: 0 }] },
-  viewOnceUnopenedIconWrap: { height: 21, justifyContent: "center", alignItems: "center", overflow: "visible" },
+  // Ikon satirin ortasinda dursa da harflerin govdesi (kuyruklar haric)
+  // satir ortasinin biraz USTUNDE kalir; ikon o kadar yukari alinir ki
+  // yaziyla ayni hizada gorunsun.
+  viewOnceUnopenedIconWrap: { height: 21, justifyContent: "center", alignItems: "center", overflow: "visible", transform: [{ translateY: -1.5 }] },
   viewOnceUnopenedText: { fontSize: 16, lineHeight: 21, marginLeft: -10 },
   viewOnceUnopenedTime: { marginTop: 22 },
   sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },

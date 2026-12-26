@@ -2848,7 +2848,10 @@ const styles = StyleSheet.create({
   // yuksekligi bozulmasin diye rozeti sabit 21px'lik bir kutu icinde
   // ortalayip tasiriyoruz (overflow visible) - boylece balonun toplam
   // yuksekligi duz metin balonuyla AYNI kaliyor.
-  viewOnceUnopenedIconWrap: { height: 21, justifyContent: "center", alignItems: "center", overflow: "visible" },
+  // Ikon satirin ortasinda dursa da harflerin govdesi (kuyruklar haric)
+  // satir ortasinin biraz USTUNDE kalir; ikon o kadar yukari alinir ki
+  // yaziyla ayni hizada gorunsun.
+  viewOnceUnopenedIconWrap: { height: 21, justifyContent: "center", alignItems: "center", overflow: "visible", transform: [{ translateY: -1.5 }] },
   viewOnceUnopenedText: { fontSize: 16, lineHeight: 21, marginLeft: -10 },
   viewOnceUnopenedTime: { marginTop: 22 },
   forwardedRow: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 3 },

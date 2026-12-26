@@ -194,7 +194,10 @@ const uploadBadgeStyles = StyleSheet.create({
 const viewOnceStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8, marginLeft: -10 },
   // Rozet (40) satir yuksekliginden buyuk: balon buyumesin diye 21'lik kutuda tasar.
-  iconWrap: { height: 21, justifyContent: "center", alignItems: "center", overflow: "visible" },
+  // Ikon satirin ortasinda dursa da harflerin govdesi (kuyruklar haric)
+  // satir ortasinin biraz USTUNDE kalir; ikon o kadar yukari alinir ki
+  // yaziyla ayni hizada gorunsun.
+  iconWrap: { height: 21, justifyContent: "center", alignItems: "center", overflow: "visible", transform: [{ translateY: -1.5 }] },
   text: { fontSize: 16, lineHeight: 21, marginLeft: -10 },
   // "transparent" telefonda ic ice yazida ust yazinin rengini aliyor ve saat
   // IKI KEZ gorunuyordu; diger balonlardaki gorunmez renk kullanilir.
