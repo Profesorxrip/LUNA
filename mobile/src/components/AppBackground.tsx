@@ -1,5 +1,5 @@
 import { Dimensions, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, G, RadialGradient, Rect, Stop } from "react-native-svg";
 
 /** Uygulamanin PAYLASILAN arka plani - koyu lacivertten neredeyse siyaha
  * gecen bir degrade (arkaplan denemesindeki "Mavi A" secenegi). App.tsx'te
@@ -28,6 +28,11 @@ const GRADIENT_LOCATIONS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1] a
 // ekranin ust ortasindan yayilir, kenarlara ve alta dogru koyulasir.
 // Yayilma bir elips: genisligin 1.2 kati, yuksekligin 0.75'i. Elipsin
 // disinda kalan yer son (en koyu) renkle dolar.
+// Elips, degradenin kendi donusumuyle (gradientTransform) DEGIL, cizimin
+// yapildigi katmanin olceklenmesiyle elde edilir: degrade duz bir daire
+// (merkez 0,0 - yaricap 1), katman ise ust ortaya tasinip yatayda 1.2 x
+// genislik, dikeyde 0.75 x yukseklik kadar buyutulur. gradientTransform
+// Android'de web'dekinden farkli yorumlanip isigi yanlis yere koyuyordu.
 export default function AppBackground() {
   const win = useWindowDimensions();
   // Bildirim cubugunun arkasi da dolsun diye ekranin TAM boyu kullanilir.
@@ -38,13 +43,16 @@ export default function AppBackground() {
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: GRADIENT_COLORS[GRADIENT_COLORS.length - 1] }]}>
       <Svg width={width} height={height}>
         <Defs>
-          <RadialGradient id="lunaAppBg" cx={0} cy={0} r={1} gradientUnits="objectBoundingBox" gradientTransform="translate(0.5 0) scale(1.2 0.75)">
+          <RadialGradient id="lunaAppBg" cx={0} cy={0} r={1} fx={0} fy={0} gradientUnits="userSpaceOnUse">
             {GRADIENT_COLORS.map((color, i) => (
               <Stop key={i} offset={GRADIENT_LOCATIONS[i]} stopColor={color} />
             ))}
           </RadialGradient>
         </Defs>
-        <Rect x={0} y={0} width={width} height={height} fill="url(#lunaAppBg)" />
+        <G transform={`translate(${width / 2} 0) scale(${width * 1.2} ${height * 0.75})`}>
+          {/* Olceklenmis katmanda TUM ekrani kaplayan dikdortgen. */}
+          <Rect x={-0.5 / 1.2} y={0} width={1 / 1.2} height={1 / 0.75} fill="url(#lunaAppBg)" />
+        </G>
       </Svg>
     </View>
   );
