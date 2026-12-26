@@ -477,6 +477,13 @@ function PendingImageThumb({ uri, onRemove, disabled }: { uri: string; onRemove:
  * doldurup tasdigi icin ustten baslamaya devam ediyor. Bu sayede react-
  * native-web'de desteklenmeyen onTextLayout'a bagli kalinmiyor ve native'de
  * de ilk render'da dogru pozisyonla cikiyor - sonradan "ziplama" olmuyor. */
+// Tepki rozetleri balonun altinda yan yana durur. Kisa mesajda (tek harf
+// gibi) balon rozetlerden dar kaldigi icin rozetler disari tasiyordu;
+// balona, rozetlerin sigacagi kadar en az genislik verilir.
+function reactionMinWidth(count: number): number {
+  return count > 0 ? 16 + count * 31 + (count - 1) * 2 : 0;
+}
+
 function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onLongPressMessage, isFriend, senderIsHost, senderIsModerator, onReactWithEmoji, onVotePoll }: ChatBubbleRowProps) {
   const { t, i18n } = useTranslation();
   const translateX = useRef(new Animated.Value(0)).current;
@@ -630,6 +637,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
       style={[
         styles.bubble,
         isPlainText && styles.bubblePlainTextPad,
+        hasReactions && { minWidth: reactionMinWidth(reactionGroups.length) },
         isOwn ? styles.bubbleMine : styles.bubbleTheirs,
         !groupedWithPrev && (isOwn ? styles.bubbleMineFirst : styles.bubbleTheirsFirst),
         bubblePad,

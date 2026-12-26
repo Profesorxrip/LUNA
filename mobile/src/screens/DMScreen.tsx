@@ -244,6 +244,13 @@ interface DMBubbleRowProps {
 // mesajimizi SAGDAN SOLA, karsidakinin mesajini SOLDAN SAGA kaydirinca
 // yanitlama (reply) tetikleniyor. Satir translateX ile kaydirilirken
 // kenarda bir "reply" ikonu belirip bosalan tarafi gosteriyor.
+// Tepki rozetleri balonun altinda yan yana durur. Kisa mesajda (tek harf
+// gibi) balon rozetlerden dar kaldigi icin rozetler disari tasiyordu;
+// balona, rozetlerin sigacagi kadar en az genislik verilir.
+function reactionMinWidth(count: number): number {
+  return count > 0 ? 16 + count * 31 + (count - 1) * 2 : 0;
+}
+
 function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTap, onReply, onReport, onShowInChat, onLongPress, onConsumeVoiceOnce, onConsumeMediaOnce, onVotePoll }: DMBubbleRowProps) {
   const { t, i18n } = useTranslation();
   const translateX = useRef(new Animated.Value(0)).current;
@@ -373,6 +380,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
           <View
             style={[
               styles.bubble,
+              ((item.myReaction ? 1 : 0) + (item.peerReaction ? 1 : 0)) > 0 && { minWidth: reactionMinWidth(((item.myReaction ? 1 : 0) + (item.peerReaction ? 1 : 0))) },
               (isPlainText || item.deletedForEveryone) && styles.bubblePlainTextPad,
               isMine ? styles.bubbleMine : styles.bubbleTheirs,
               !groupedWithPrev && (isMine ? styles.bubbleMineFirst : styles.bubbleTheirsFirst),

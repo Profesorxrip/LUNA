@@ -221,6 +221,13 @@ interface BubbleRowProps {
  * (swipe) GORSEL incelikleri BILINCLI olarak disarida birakildi (bunlar
  * salt estetik, "ozellik calisiyor mu" sorusuyla ilgisiz) - yanitlama hala
  * basili tutma menusundeki "Yanıtla" ile TAM calisir. */
+// Tepki rozetleri balonun altinda yan yana durur. Kisa mesajda (tek harf
+// gibi) balon rozetlerden dar kaldigi icin rozetler disari tasiyordu;
+// balona, rozetlerin sigacagi kadar en az genislik verilir.
+function reactionMinWidth(count: number): number {
+  return count > 0 ? 16 + count * 31 + (count - 1) * 2 : 0;
+}
+
 function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seenByAll, mentionHandles, myUserId, onReactWithEmoji, onTap, onLongPress, onReply, onConsumeMediaOnce, onVotePoll, onReportUser, onShowInChat }: BubbleRowProps) {
   const { t, i18n } = useTranslation();
   const [voiceTimeLabel, setVoiceTimeLabel] = useState("0:00");
@@ -324,6 +331,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
           <View
             style={[
               styles.bubble,
+              reactions.length > 0 && { minWidth: reactionMinWidth(reactions.length) },
               (isPlainText || item.deletedForEveryone) && styles.bubblePlainTextPad,
               isMine ? styles.bubbleMine : styles.bubbleTheirs,
               !groupedWithPrev && (isMine ? styles.bubbleMineFirst : styles.bubbleTheirsFirst),
