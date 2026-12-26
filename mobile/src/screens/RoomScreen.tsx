@@ -549,7 +549,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   const isViewOnce = !!item.viewOnce && !!item.mediaUrl && (item.kind === "video" || !item.kind);
   // Gonderilirken/yuklenemediginde saatin yaninda kucuk bir simge de var:
   // yazi ona degmesin diye ayrilan bosluk o kadar uzatilir.
-  const viewOnceTimeSpacer = (item.uploadState ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "\u00A0\u00A0\u00A0") + formatMessageTime(item.ts, i18n.language);
+  const viewOnceTimeSpacer = (item.uploadState ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "\u00A0\u00A0\u00A0") + formatMessageTime(item.ts, i18n.language);
   const mediaContent = isViewOnce ? (
     <RoomViewOnceRow item={item} isOwn={isOwn} timeSpacer={viewOnceTimeSpacer} onReply={onReply} />
   ) : (
