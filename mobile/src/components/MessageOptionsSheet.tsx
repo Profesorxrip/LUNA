@@ -182,7 +182,10 @@ const styles = StyleSheet.create({
   previewTime: { color: "rgba(255,255,255,0.5)", fontSize: 11 },
   quickRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
   quickEmoji: { width: 42, height: 42, borderRadius: 21, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_BORDER, justifyContent: "center", alignItems: "center" },
-  quickEmojiText: { fontSize: 22 },
+  // Emoji dairenin TAM ortasinda dursun: sabit satir yuksekligi, yazi tipinin
+  // kendi ust/alt boslugu kapali (Android), 1 px asagi (emoji govdesi satirin
+  // biraz ustunde kaliyor).
+  quickEmojiText: { fontSize: 22, lineHeight: 28, height: 28, textAlign: "center", textAlignVertical: "center", includeFontPadding: false, transform: [{ translateY: 0.8 }] },
   expandButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: GLASS_BORDER, justifyContent: "center", alignItems: "center" },
   actionsList: { marginHorizontal: 14, borderRadius: 16, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_BORDER, overflow: "hidden" },
   actionRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderColor: "rgba(255,255,255,0.07)" },
