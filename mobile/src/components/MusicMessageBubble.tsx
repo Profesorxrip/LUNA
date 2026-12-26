@@ -1,4 +1,5 @@
 import React from "react";
+import UploadIndicator from "./UploadIndicator";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Music, Play, Pause } from "lucide-react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
@@ -7,6 +8,8 @@ import { formatDuration } from "../utils/format";
 interface Props {
   uri: string;
   title: string;
+  /** Mesaj hala GONDERILIYORSA yerel kimligi: dugme yerine yukleme halkasi cikar. */
+  uploadId?: string | null;
 }
 
 // Kullanici: "pembe renkli olması çok irite ediyor" - turuncu/amber'e
@@ -17,7 +20,7 @@ const MUSIC_ICON_DARK = "#2A1700";
 /** Sohbette paylasilan muzik balonu - FileMessageBubble ile AYNI kart
  * olcusu/dolgusu, ama indirme yerine expo-audio ile DOGRUDAN (VoiceMessageBubble
  * ile ayni oynatma motoru) calar - sagdaki ikon play/pause olarak degisir. */
-export default function MusicMessageBubble({ uri, title }: Props) {
+export default function MusicMessageBubble({ uri, title, uploadId }: Props) {
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
   const displayTitle = title.replace(/\.[^./]+$/, "");
@@ -44,9 +47,13 @@ export default function MusicMessageBubble({ uri, title }: Props) {
         </Text>
         <Text style={styles.meta}>{timeLabel}</Text>
       </View>
-      <View style={styles.playBtn}>
-        {status.playing ? <Pause size={14} color={MUSIC_ICON_DARK} /> : <Play size={14} color={MUSIC_ICON_DARK} fill={MUSIC_ICON_DARK} />}
-      </View>
+      {uploadId ? (
+        <UploadIndicator id={uploadId} size={30} color={MUSIC_COLOR} />
+      ) : (
+        <View style={styles.playBtn}>
+          {status.playing ? <Pause size={14} color={MUSIC_ICON_DARK} /> : <Play size={14} color={MUSIC_ICON_DARK} fill={MUSIC_ICON_DARK} />}
+        </View>
+      )}
     </TouchableOpacity>
   );
 }

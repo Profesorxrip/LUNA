@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import UploadIndicator from "./UploadIndicator";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, TouchableOpacity, StyleSheet, Image, Animated, Easing } from "react-native";
 import { Play, Pause } from "lucide-react-native";
@@ -23,6 +24,8 @@ interface Props {
   // play ucgeni yerine gonderim ekranindaki (SendMediaSheet/SendVideoSheet)
   // "1" rozetinin DOLU versiyonu (VoiceOnceFilledIcon) gosterilsin.
   viewOnceUnplayed?: boolean;
+  /** Mesaj hala GONDERILIYORSA yerel kimligi: dugme yerine yukleme halkasi cikar. */
+  uploadId?: string | null;
 }
 
 const BAR_COUNT = 24;
@@ -46,7 +49,7 @@ function waveformHeights(seed: string): number[] {
  * Sure etiketi artik DMScreen'in alt bilgi satirinda (gonderim saatiyle ayni
  * hizada) gosteriliyor - bkz. onTimeLabel. expo-audio'nun kendi oynatma
  * durumunu (useAudioPlayerStatus) izler, kendi "playing" state'ini TUTMAZ. */
-export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPlay, viewOnceUnplayed }: Props) {
+export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPlay, viewOnceUnplayed, uploadId }: Props) {
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
   const duration = status.duration || (durationMs ? durationMs / 1000 : 0);
@@ -104,7 +107,11 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
         }
       }}
     >
-      {!status.playing && viewOnceUnplayed && status.currentTime === 0 ? (
+      {uploadId ? (
+        <View style={styles.uploadSlot}>
+          <UploadIndicator id={uploadId} size={30} color="#FFFFFF" />
+        </View>
+      ) : !status.playing && viewOnceUnplayed && status.currentTime === 0 ? (
         // Rozetin (voice-once-filled.png) "1" rakami GERCEKTE opak daire
         // icinde SEFFAF bir delik - tintColor tek renk uygulandigi icin
         // "ici siyah, disi beyaz" ayni resimle yapilamiyor. Bunun yerine
@@ -150,6 +157,7 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8, minWidth: 205 },
+  uploadSlot: { width: 30, height: 30, alignItems: "center", justifyContent: "center" },
   playBtn: {
     width: 30,
     height: 30,

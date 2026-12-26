@@ -1,4 +1,6 @@
 import PollCountdown, { usePollActive } from "../components/PollCountdown";
+import UploadIndicator from "../components/UploadIndicator";
+import { setUploadProgress as setMsgUploadProgress, clearUploadProgress } from "../utils/uploadProgress";
 import PollVideoOverlay, { POLL_GRID_GAP } from "../components/PollVideoOverlay";
 import TopBarFlipSwap from "../components/TopBarFlipSwap";
 import VoiceAvatarStack, { type VoicePerson } from "../components/VoiceAvatarStack";
@@ -172,7 +174,7 @@ function RoomViewOnceRow({ item, isOwn, timeSpacer, onReply }: { item: ChatMessa
     <>
       <TouchableOpacity activeOpacity={0.7} onPress={open} disabled={opened} style={viewOnceStyles.row}>
         <View style={viewOnceStyles.iconWrap}>
-          <VoiceOnceRingIcon size={40} color={color} />
+          {item.uploadState === "uploading" ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.localId} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={color} />}
         </View>
         <Text style={[viewOnceStyles.text, { color }]}>
           {isVideo ? t("dm.kindVideo") : t("dm.kindPhoto")}
@@ -189,7 +191,7 @@ function RoomViewOnceRow({ item, isOwn, timeSpacer, onReply }: { item: ChatMessa
   );
 }
 const uploadBadgeStyles = StyleSheet.create({
-  badge: { position: "absolute", left: 6, bottom: 6, width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", left: "50%", top: "50%", marginLeft: -27, marginTop: -27, width: 54, height: 54, borderRadius: 27, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
 });
 const viewOnceStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8, marginLeft: -10 },
@@ -254,7 +256,7 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
     return <LocationMessageBubble latitude={item.latitude} longitude={item.longitude} />;
   }
   if (item.kind === "file" && item.mediaUrl) {
-    return <FileMessageBubble uri={item.mediaUrl} fileName={item.fileName || item.text} fileSize={item.fileSize} mimeType={item.mimeType} />;
+    return <FileMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} fileName={item.fileName || item.text} fileSize={item.fileSize} mimeType={item.mimeType} />;
   }
   if (item.kind === "contact" && item.sharedUserName) {
     return <ContactMessageBubble name={item.sharedUserName} handle={item.sharedUserHandle} avatarUrl={item.sharedUserAvatarUrl} />;
@@ -272,7 +274,7 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
     );
   }
   if (item.kind === "music" && item.mediaUrl) {
-    return <MusicMessageBubble uri={item.mediaUrl} title={item.fileName || item.text} />;
+    return <MusicMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} title={item.fileName || item.text} />;
   }
   if (item.kind === "sticker" && item.stickerId?.startsWith("gif-")) {
     return <GifMessageBubble stickerId={item.stickerId ?? null} mediaUrl={item.mediaUrl ?? null} size={280} />;
@@ -281,7 +283,7 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
     return <StickerMessageBubble stickerId={item.stickerId ?? null} mediaUrl={item.mediaUrl ?? null} />;
   }
   if (item.kind === "video" && item.mediaUrl) {
-    return <VideoMessageBubble uri={item.mediaUrl} size={280} borderRadius={5} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
+    return <VideoMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} size={280} borderRadius={5} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
   }
   if (item.mediaUrl) {
     return <ChatImageBubble uri={item.mediaUrl} isAdult={item.isAdult} size={280} borderRadius={5} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
@@ -690,7 +692,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
                 hitSlop={10}
                 style={uploadBadgeStyles.badge}
               >
-                {item.uploadState === "failed" ? <RotateCw size={18} color="#FFFFFF" strokeWidth={2.2} /> : <Spinner place="gonderButonlari" size="small" color="#FFFFFF" />}
+                {item.uploadState === "failed" ? <RotateCw size={24} color="#FFFFFF" strokeWidth={2.2} /> : <UploadIndicator id={item.localId} size={40} color="#FFFFFF" />}
               </TouchableOpacity>
             )}
           </>
@@ -2616,6 +2618,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     try {
       const message = await run();
       localJobsRef.current.delete(localId);
+      clearUploadProgress(localId);
       setMessages((prev) => prev.filter((m) => m.localId !== localId));
     } catch {
       setMessages((prev) => prev.map((m) => (m.localId === localId ? { ...m, uploadState: "failed" as const } : m)));
@@ -2625,7 +2628,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     const localId = `local-${Date.now()}-${randomFileToken()}`;
     let mediaUrl: string | null = null;
     localJobsRef.current.set(localId, async () => {
-      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType);
+      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType, (f) => setMsgUploadProgress(localId, f));
       const res: any = await new Promise((resolve) => socket.emit(event, { mediaUrl, ...payload }, resolve));
       if (!res?.ok) throw new Error(res?.error || "send-failed");
       return res.message;

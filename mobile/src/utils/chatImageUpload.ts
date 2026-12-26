@@ -55,7 +55,7 @@ export async function uploadChatImage(uri: string): Promise<string> {
 // kendiliginden 3 kez dener. Buyuk dosyalar uzun surebilecegi icin sabit
 // bir sure siniri yok; 45 sn boyunca HIC ilerleme olmazsa (baglanti
 // takildi) deneme basarisiz sayilir ve yenisi baslar.
-export async function uploadChatFile(uri: string, ext: string, contentType: string): Promise<string> {
+export async function uploadChatFile(uri: string, ext: string, contentType: string, onProgress?: (fraction: number) => void): Promise<string> {
   let lastErr: unknown = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -80,7 +80,10 @@ export async function uploadChatFile(uri: string, ext: string, contentType: stri
         xhr.setRequestHeader("Authorization", `Bearer ${token}`);
         xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
         xhr.setRequestHeader("Content-Type", contentType || "application/octet-stream");
-        xhr.upload.onprogress = arm;
+        xhr.upload.onprogress = (e) => {
+          arm();
+          if (onProgress && e && e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total);
+        };
         xhr.onload = () => done(() => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`upload_failed_${xhr.status}`))));
         xhr.onerror = () => done(() => reject(new Error("upload_network_error")));
         xhr.onabort = () => done(() => reject(new Error("upload_stalled")));

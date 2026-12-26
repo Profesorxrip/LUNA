@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import UploadIndicator from "./UploadIndicator";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import DownloadIndicator from "./DownloadIndicator";
 import { showAlert } from "./CustomAlert";
@@ -10,6 +11,8 @@ interface Props {
   fileName: string;
   fileSize?: number | null;
   mimeType?: string | null;
+  /** Mesaj hala GONDERILIYORSA yerel kimligi: dugme yerine yukleme halkasi cikar. */
+  uploadId?: string | null;
 }
 
 const FILE_COLOR = "#F28B82";
@@ -18,7 +21,7 @@ const FILE_COLOR = "#F28B82";
  * cihaza indirip (native: expo-sharing ile "Paylas/Kaydet" sayfasini acar,
  * web: dogrudan yeni sekmede acar) kullaniciya birakir. Ikon kutusunun
  * kosesindeki rozet dosya uzantisini gosterir (orn. "PDF"). */
-export default function FileMessageBubble({ uri, fileName, fileSize, mimeType }: Props) {
+export default function FileMessageBubble({ uri, fileName, fileSize, mimeType, uploadId }: Props) {
   const [downloading, setDownloading] = useState(false);
   // 0-1 arasi ilerleme; null = toplam boyut bilinmiyor.
   const [progress, setProgress] = useState<number | null>(null);
@@ -68,7 +71,11 @@ export default function FileMessageBubble({ uri, fileName, fileSize, mimeType }:
         </Text>
         {!!fileSize && <Text style={styles.size}>{formatFileSize(fileSize)}</Text>}
       </View>
-      <DownloadIndicator state={downloading ? "downloading" : downloaded ? "done" : "idle"} progress={progress} color="rgba(255,255,255,0.8)" />
+      {uploadId ? (
+        <UploadIndicator id={uploadId} size={26} color="rgba(255,255,255,0.9)" />
+      ) : (
+        <DownloadIndicator state={downloading ? "downloading" : downloaded ? "done" : "idle"} progress={progress} color="rgba(255,255,255,0.8)" />
+      )}
     </TouchableOpacity>
   );
 }

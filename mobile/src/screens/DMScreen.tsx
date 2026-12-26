@@ -1,4 +1,6 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
+import UploadIndicator from "../components/UploadIndicator";
+import { setUploadProgress as setMsgUploadProgress, clearUploadProgress } from "../utils/uploadProgress";
 import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -470,7 +472,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 </View>
               </View>
             ) : item.kind === "voice" && item.mediaUrl ? (
-              <VoiceMessageBubble
+              <VoiceMessageBubble uploadId={item.uploadState === "uploading" ? item.id : undefined}
                 uri={item.mediaUrl}
                 durationMs={item.durationMs}
                 onTimeLabel={setVoiceTimeLabel}
@@ -480,7 +482,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
             ) : item.kind === "location" && item.latitude != null && item.longitude != null ? (
               <LocationMessageBubble latitude={item.latitude} longitude={item.longitude} />
             ) : item.kind === "file" && item.mediaUrl ? (
-              <FileMessageBubble
+              <FileMessageBubble uploadId={item.uploadState === "uploading" ? item.id : undefined}
                 uri={item.mediaUrl}
                 fileName={item.fileName || item.text}
                 fileSize={item.fileSize}
@@ -498,7 +500,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 onVote={(optionIndex) => onVotePoll?.(item.id, optionIndex)}
               />
             ) : item.kind === "music" && item.mediaUrl ? (
-              <MusicMessageBubble uri={item.mediaUrl} title={item.fileName || item.text} />
+              <MusicMessageBubble uploadId={item.uploadState === "uploading" ? item.id : undefined} uri={item.mediaUrl} title={item.fileName || item.text} />
             ) : isGifSticker && item.viewOnce && item.viewOnceConsumed ? (
               <View style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>
@@ -515,7 +517,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
             ) : isGifSticker && item.viewOnce && item.mediaUrl ? (
               <TouchableOpacity activeOpacity={0.7} onPress={openViewOnceMedia} style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>
-                  <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />
+                  {item.uploadState === "uploading" ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
                 </View>
                 <Text style={[styles.viewOnceUnopenedText, { color: isMine ? "#FFFFFF" : TEXT }]}>{t("dm.kindGif")}</Text>
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
@@ -545,7 +547,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
             ) : item.kind === "video" && item.viewOnce && item.mediaUrl ? (
               <TouchableOpacity activeOpacity={0.7} onPress={openViewOnceMedia} style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>
-                  <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />
+                  {item.uploadState === "uploading" ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
                 </View>
                 <Text style={[styles.viewOnceUnopenedText, { color: isMine ? "#FFFFFF" : TEXT }]}>{t("dm.kindVideo")}</Text>
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
@@ -556,7 +558,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 </View>
               </TouchableOpacity>
             ) : item.kind === "video" && item.mediaUrl ? (
-              <VideoMessageBubble
+              <VideoMessageBubble uploadId={item.uploadState === "uploading" ? item.id : undefined}
                 uri={item.mediaUrl}
                 size={280}
                 borderRadius={5}
@@ -584,7 +586,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
             ) : item.kind === "photo" && item.viewOnce && item.mediaUrl ? (
               <TouchableOpacity activeOpacity={0.7} onPress={openViewOnceMedia} style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>
-                  <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />
+                  {item.uploadState === "uploading" ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
                 </View>
                 <Text style={[styles.viewOnceUnopenedText, { color: isMine ? "#FFFFFF" : TEXT }]}>{t("dm.kindPhoto")}</Text>
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
@@ -706,7 +708,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
               hitSlop={10}
               style={styles.uploadBadge}
             >
-              {item.uploadState === "failed" ? <RotateCw size={18} color="#FFFFFF" strokeWidth={2.2} /> : <Spinner place="gonderButonlari" size="small" color="#FFFFFF" />}
+              {item.uploadState === "failed" ? <RotateCw size={24} color="#FFFFFF" strokeWidth={2.2} /> : <UploadIndicator id={item.id} size={40} color="#FFFFFF" />}
             </TouchableOpacity>
           )}
           {hasReaction && (
@@ -1552,6 +1554,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     try {
       const message = await run();
       localJobsRef.current.delete(localId);
+      clearUploadProgress(localId);
       setMessages((prev) => (message ? prev.filter((m) => m.id !== message.id).map((m) => (m.id === localId ? message : m)) : prev.filter((m) => m.id !== localId)));
     } catch {
       setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "failed" as const } : m)));
@@ -1561,7 +1564,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     const localId = `local-${Date.now()}-${randomFileToken()}`;
     let mediaUrl: string | null = null;
     localJobsRef.current.set(localId, async () => {
-      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType);
+      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType, (f) => setMsgUploadProgress(localId, f));
       const res: any = await new Promise((resolve) => socket.emit(event, { toUserId: peer.userId, mediaUrl, ...payload }, resolve));
       if (!res?.ok) throw new Error(res?.error || "send-failed");
       return res.message;
@@ -2718,7 +2721,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                         style={styles.uploadBadge}
                       >
                         {displayItem.photos.some((ph) => ph.uploadState === "uploading") ? (
-                          <Spinner place="gonderButonlari" size="small" color="#FFFFFF" />
+                          <UploadIndicator id={displayItem.photos.find((ph) => ph.uploadState === "uploading")?.id} size={40} color="#FFFFFF" />
                         ) : (
                           <RotateCw size={18} color="#FFFFFF" strokeWidth={2.2} />
                         )}
@@ -3439,7 +3442,7 @@ const styles = StyleSheet.create({
   // kaldirilir; balon satirin tamamini kullanabilir.
   bubbleWrapPhoto: { maxWidth: "100%" },
   bubbleWrapWithReaction: { marginBottom: 13 },
-  uploadBadge: { position: "absolute", left: 9, bottom: 9, width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  uploadBadge: { position: "absolute", left: "50%", top: "50%", marginLeft: -27, marginTop: -27, width: 54, height: 54, borderRadius: 27, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   // Kullanicinin istegi: TUM kenarlar (ilk balonun cikintili sag-ust kosesiyle
   // AYNI) keskin/az yuvarlak dursun.
   bubble: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8, position: "relative" },
