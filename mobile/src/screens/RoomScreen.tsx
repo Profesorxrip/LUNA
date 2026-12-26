@@ -3866,20 +3866,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   />
                 </View>
               )}
-              {/* Video yuklenirken (odada biri tamponlanirken) videonun
-                  ORTASINDA LUNA spinner'i - YouTube'un ustundeki kapak
-                  resminin de ustunde gorunur. */}
-              {/* YouTube'da GOSTERILMEZ: YouTube kendi yukleniyor isaretini
-                  gosteriyor, ustune ikincisi binmesin. */}
-              {room.playback.source && room.playback.source.type !== "youtube" && room.buffering.anyoneBuffering && !adultBlurActive && !videoHidden && (
-                <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]} pointerEvents="none">
-                  {/* Acik renkli video karelerinin ustunde de secilsin diye
-                      arkasinda yari saydam koyu bir yuvarlak. */}
-                  <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(5,8,15,0.55)", alignItems: "center", justifyContent: "center" }}>
-                    <Spinner place="videoYukleniyor" size={44} />
-                  </View>
-                </View>
-              )}
+              {/* Kullanici: "her yerden kaldir" - videonun ortasindaki LUNA
+                  yukleme halkasi artik hicbir kaynakta gosterilmez. */}
               {/* Kucuk videoya dokununca panel kapanir (dokunus oynaticiya gitmez). */}
               {pollLiveSlot && (
                 <TouchableOpacity

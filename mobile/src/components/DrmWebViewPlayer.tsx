@@ -887,11 +887,9 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
             <RoomCover coverUrl={coverUrl || pageCover} style={StyleSheet.absoluteFill} logoWidth={110} />
           </View>
         )}
-        {(loading || covered) && (
-          <View style={styles.loadingOverlay} pointerEvents="none">
-            <Spinner place="videoYukleniyor" size="large" />
-          </View>
-        )}
+        {/* Kullanici: "her yerden kaldir" - videonun ustundeki LUNA yukleme
+            halkasi artik hicbir platformda gosterilmez (YouTube'da zaten
+            yoktu). Yuklenirken yalnizca kapak gorunur. */}
         {/* Kullanici: "sitelerde, platformlarda hicbirinde kacis tusu
             olmasin" - eskiden burada duran "X'de ac" dugmesi kaldirildi.
             Video kutusunda videodan baska bir sey durmaz. */}
