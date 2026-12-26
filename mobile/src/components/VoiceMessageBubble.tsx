@@ -1,6 +1,6 @@
 import { a11y } from "../utils/a11y";
-import React, { useEffect, useMemo } from "react";
-import { View, TouchableOpacity, StyleSheet, Image } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { View, TouchableOpacity, StyleSheet, Image, Animated, Easing } from "react-native";
 import { Play, Pause } from "lucide-react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { formatDuration } from "../utils/format";
@@ -52,7 +52,26 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
   const duration = status.duration || (durationMs ? durationMs / 1000 : 0);
   const progress = duration > 0 ? Math.min(1, status.currentTime / duration) : 0;
   const heights = useMemo(() => waveformHeights(uri), [uri]);
-  const activeBars = Math.round(progress * BAR_COUNT);
+  // Dolus AKICI: beyazlik cubuklarin icinden kesintisiz akar (cubuk yarim da
+  // dolabilir). Soluk cubuklarin ustunde, AYNI yerde duran beyaz cubuklar
+  // soldan saga genisleyen bir pencereden gorunur. Oynatici konumu seyrek
+  // bildirdigi icin her bildirimde pencere "kalan surede sona kadar" duz
+  // hizla ilerletilir; duraklatinca oldugu yerde kalir.
+  const [waveWidth, setWaveWidth] = useState(0);
+  const fillAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    fillAnim.stopAnimation();
+    fillAnim.setValue(progress);
+    if (status.playing && duration > 0 && progress < 1) {
+      Animated.timing(fillAnim, {
+        toValue: 1,
+        duration: Math.max(0, (duration - status.currentTime) * 1000),
+        easing: Easing.linear,
+        useNativeDriver: false,
+      }).start();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status.playing, status.currentTime, duration]);
   const timeLabel = formatDuration(status.playing || status.currentTime > 0 ? status.currentTime : duration);
 
   useEffect(() => {
@@ -108,10 +127,22 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
           {status.playing ? <Pause size={13} color="#0F172A" /> : <Play size={13} color="#0F172A" fill="#0F172A" />}
         </View>
       )}
-      <View style={styles.wave}>
+      <View style={styles.wave} onLayout={(e) => setWaveWidth(e.nativeEvent.layout.width)}>
         {heights.map((barHeight, i) => (
-          <View key={i} style={[styles.bar, { height: barHeight }, i < activeBars && styles.barActive]} />
+          <View key={i} style={[styles.bar, { height: barHeight }]} />
         ))}
+        {waveWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.waveFillClip, { width: fillAnim.interpolate({ inputRange: [0, 1], outputRange: [0, waveWidth] }) }]}
+          >
+            <View style={[styles.waveFillRow, { width: waveWidth }]}>
+              {heights.map((barHeight, i) => (
+                <View key={i} style={[styles.bar, styles.barActive, { height: barHeight }]} />
+              ))}
+            </View>
+          </Animated.View>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -139,4 +170,6 @@ const styles = StyleSheet.create({
   wave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 2.5, height: 18 },
   bar: { flex: 1, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.3)" },
   barActive: { backgroundColor: "#FFFFFF" },
+  waveFillClip: { position: "absolute", left: 0, top: 0, bottom: 0, overflow: "hidden" },
+  waveFillRow: { flexDirection: "row", alignItems: "center", gap: 2.5, height: 18 },
 });

@@ -5,6 +5,7 @@ import {
   View,
   Text,
   Animated,
+  Easing,
   PanResponder,
   TouchableOpacity,
   StyleSheet,
@@ -26,6 +27,10 @@ import FriendsScreen from "../screens/FriendsScreen";
 import FitText from "./FitText";
 import { theme } from "../theme";
 import { onceSecondsOf, stripOnceSeconds } from "../utils/viewOnce";
+import Svg, { Circle } from "react-native-svg";
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const ONCE_PIE_LEN = 2 * Math.PI * 5.5;
 
 interface Props {
   uri: string | null;
@@ -138,12 +143,15 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
   const displayUri = rawUri ? stripOnceSeconds(rawUri) : null;
   const onceSeconds = onceSecondsOf(rawUri);
   const [onceLeft, setOnceLeft] = useState(0);
+  const oncePieAnim = useRef(new Animated.Value(0)).current;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const onceStarted = onceSeconds > 0 && !!displayUri && loadedUri === displayUri;
   useEffect(() => {
     if (!onceStarted) return;
     const endAt = Date.now() + onceSeconds * 1000;
+    oncePieAnim.setValue(0);
+    Animated.timing(oncePieAnim, { toValue: 1, duration: onceSeconds * 1000, easing: Easing.linear, useNativeDriver: false }).start();
     setOnceLeft(onceSeconds);
     const timer = setInterval(() => {
       const left = Math.ceil((endAt - Date.now()) / 1000);
@@ -461,7 +469,26 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
           <View style={styles.topBarRight}>
             {/* Sureli tek seferlik: kalan sure ust barda duz yazi olarak durur,
                 fotografa dokununca barla birlikte gizlenir. */}
-            {onceStarted && onceLeft > 0 && <Text style={styles.onceCountdownText}>{onceLeft}</Text>}
+            {onceStarted && onceLeft > 0 && (
+              <View style={styles.oncePie}>
+                <Svg width={26} height={26} viewBox="0 0 32 32">
+                  <Circle cx={16} cy={16} r={14} fill="none" stroke="#FFFFFF" strokeWidth={2} />
+                  {/* Dolu daire: yaricapinin yarisinda, yaricap kalinliginda
+                      bir cizgi = pasta. Cizgi kisaldikca dilim dilim eksilir. */}
+                  <AnimatedCircle
+                    cx={16}
+                    cy={16}
+                    r={5.5}
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth={11}
+                    strokeDasharray={`${ONCE_PIE_LEN} ${ONCE_PIE_LEN}`}
+                    strokeDashoffset={oncePieAnim.interpolate({ inputRange: [0, 1], outputRange: [0, ONCE_PIE_LEN] })}
+                    transform="rotate(-90 16 16)"
+                  />
+                </Svg>
+              </View>
+            )}
             {/* FriendsScreen.tsx'teki "Geri Al" kutusunun AYNI ikonu
                 (undo-arrow.png, bkz. Icon.tsx "undoArrow") - dogal yonu
                 SAGA baktigi icin oldugu gibi Ilet, yatayda TERS cevrilince
@@ -616,8 +643,8 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     backgroundColor: "#121212",
   },
-  // Sureli tek seferlik geri sayimi: ust barda, cercevesiz duz yazi.
-  onceCountdownText: { color: "#FFFFFF", fontSize: 17, fontWeight: "700", marginRight: 10, minWidth: 22, textAlign: "right", fontVariant: ["tabular-nums"] },
+  // Sureli tek seferlik geri sayimi: ust barda, sure boyunca eksilen dolu daire.
+  oncePie: { width: 26, height: 26, marginRight: 10 },
   topBarLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1, marginRight: 10 },
   topBarRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
