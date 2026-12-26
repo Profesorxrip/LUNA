@@ -24,6 +24,7 @@ import Spinner from "../components/Spinner";
 import { RotateCw } from "lucide-react-native";
 import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
 import { withOnceSeconds } from "../utils/viewOnce";
+import QuickReactionBar from "../components/QuickReactionBar";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
@@ -2260,10 +2261,23 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
             />
           );
           })();
-          if (!dayPill) return row;
+          // Basili tutulan mesajin HEMEN USTUNDE hizli tepki kutusu.
+          const reactionBar =
+            actionMenuMessage?.id === item.id ? (
+              <QuickReactionBar
+                mine={isMine}
+                current={myUserId ? reactionsByMessage[item.id]?.[myUserId] : null}
+                onPick={(emoji) => {
+                  reactWithEmoji(item, emoji);
+                  closeActionMenu();
+                }}
+              />
+            ) : null;
+          if (!dayPill && !reactionBar) return row;
           return (
             <>
               {dayPill}
+              {reactionBar}
               {row}
             </>
           );

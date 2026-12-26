@@ -24,6 +24,7 @@ import Spinner from "../components/Spinner";
 import { RotateCw } from "lucide-react-native";
 import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
 import { withOnceSeconds } from "../utils/viewOnce";
+import QuickReactionBar from "../components/QuickReactionBar";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
@@ -2319,6 +2320,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     socket.emit("dm:react", { withUserId: peer.userId, messageId: message.id, emoji: next });
   }
 
+  // Basili tutunca cikan hizli tepki kutusu: ayni emojiye tekrar basmak
+  // tepkiyi geri alir (cift tiklamayla AYNI kayit yolu).
+  function reactWithEmoji(message: DMMessage, emoji: string) {
+    const next = message.myReaction === emoji ? null : emoji;
+    setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, myReaction: next } : m)));
+    socket.emit("dm:react", { withUserId: peer.userId, messageId: message.id, emoji: next });
+  }
+
   function chooseExpiry(ms: number | null) {
     socket.emit("dm:setExpiry", { withUserId: peer.userId, ms }, (res: any) => {
       if (res?.ok) setExpiresAfterMs(ms);
@@ -2769,10 +2778,23 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
             />
           );
           })();
-          if (!newDay) return row;
+          // Basili tutulan mesajin HEMEN USTUNDE hizli tepki kutusu.
+          const pressed = displayItem.type === "single" && actionMenuMessage?.id === displayItem.message.id ? displayItem.message : null;
+          const reactionBar = pressed ? (
+            <QuickReactionBar
+              mine={pressed.fromUserId === myUserId}
+              current={pressed.myReaction}
+              onPick={(emoji) => {
+                reactWithEmoji(pressed, emoji);
+                closeActionMenu();
+              }}
+            />
+          ) : null;
+          if (!newDay && !reactionBar) return row;
           return (
             <>
-              <ChatInfoPill label={formatDayLabel(rowTs, i18n.language, t)} />
+              {newDay && <ChatInfoPill label={formatDayLabel(rowTs, i18n.language, t)} />}
+              {reactionBar}
               {row}
             </>
           );
