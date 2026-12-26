@@ -38,7 +38,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
-import * as ImageManipulator from "expo-image-manipulator";
+import { uploadChatImage } from "../utils/chatImageUpload";
 import { setStatusBarHidden } from "expo-status-bar";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -2518,25 +2518,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // sendPendingImagesAndText) o metin fotograflardan SONRA cikabilsin.
   // Basari/basarisizlik donduruyor ki metin, fotograflar BASARIYLA
   // gonderilmeden gonderilmesin.
-  // Fotograf gondermeden once kucultulur: telefon kamerasinin fotografi
-  // 4-12 MB olabiliyor, oldugu gibi yuklemek cok uzun suruyordu. Uzun kenar
-  // en fazla 1600 px, JPEG %75 - sohbet icin fazlasiyla yeterli, boyut
-  // genelde 10 kat kuculur. Kucultme basarisiz olursa asil dosya yuklenir.
-  async function shrinkImageForUpload(uri: string): Promise<string> {
-    if (Platform.OS === "web") return uri;
-    try {
-      const size = await new Promise<{ w: number; h: number }>((resolve, reject) =>
-        Image.getSize(uri, (w, h) => resolve({ w, h }), reject)
-      );
-      const longEdge = Math.max(size.w, size.h);
-      const actions = longEdge > 1600 ? [{ resize: size.w >= size.h ? { width: 1600 } : { height: 1600 } }] : [];
-      const out = await ImageManipulator.manipulateAsync(uri, actions, { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG });
-      return out.uri;
-    } catch {
-      return uri;
-    }
-  }
-
   // --- Fotograf gonderme (WhatsApp duzeni) ---------------------------------
   // "Gonder"e basilir basilmaz fotograf sohbete DUSER (cihazdaki dosyadan),
   // kosesinde yukleme isareti doner. Yukleme arka planda yapilir; bitince
@@ -2549,35 +2530,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     setMessages((prev) => prev.map((m) => (m.localId === localId ? { ...m, uploadState: state } : m)));
   }
 
-  // Tek bir fotografi depoya yukler; internet anlik giderse kendiliginden
-  // yeniden dener. Basarinca herkese acik adresini dondurur.
+  // Yukleme ortak yoldan yapilir (bkz. utils/chatImageUpload.ts).
   async function uploadLocalImage(localId: string): Promise<string> {
     const job = localUploadsRef.current.get(localId);
     if (!job) throw new Error("no-job");
-    let lastErr: unknown = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const { data: userData } = await supabase.auth.getUser();
-        const userId = userData.user?.id;
-        if (!userId) throw new Error(t("room.signInRequiredBody"));
-        const uri = await shrinkImageForUpload(job.uri);
-        const arrayBuffer = await uriToArrayBuffer(uri);
-        const isPng = (uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg") === "png";
-        const path = `${userId}/${Date.now()}-${randomFileToken()}.${isPng ? "png" : "jpg"}`;
-        // Baglanti takilirsa yukleme sonsuza kadar donmesin: 45 sn'de
-        // cevap gelmezse bu deneme basarisiz sayilir, yenisi baslar.
-        const { error: uploadError } = await Promise.race([
-          supabase.storage.from("chat-media").upload(path, arrayBuffer, { contentType: isPng ? "image/png" : "image/jpeg" }),
-          new Promise<{ error: Error }>((resolve) => setTimeout(() => resolve({ error: new Error("timeout") }), 45000)),
-        ]);
-        if (uploadError) throw uploadError;
-        return supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
-      } catch (err) {
-        lastErr = err;
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
-      }
-    }
-    throw lastErr;
+    return uploadChatImage(job.uri);
   }
 
   // Yuklenen fotografi sohbete yollar ve cihazdaki gecici balonu kaldirir.

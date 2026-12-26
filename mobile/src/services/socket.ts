@@ -353,6 +353,9 @@ export interface DMReply {
 
 export interface DMMessage {
   id: string;
+  // YALNIZCA cihazda: gonderilmekte olan fotograf (id "local-..." ile).
+  // Yukleme bitince sunucudan gelen gercek mesaj bunun yerini alir.
+  uploadState?: "uploading" | "failed";
   fromUserId: string;
   // Mesaj duzenlendiyse zamani.
   editedAt?: number | null;
@@ -439,6 +442,9 @@ export interface GroupReply {
 // eslessin.
 export interface GroupMessage {
   id: string;
+  // YALNIZCA cihazda: gonderilmekte olan fotograf (id "local-..." ile).
+  // Yukleme bitince sunucudan gelen gercek mesaj bunun yerini alir.
+  uploadState?: "uploading" | "failed";
   groupId: string;
   fromUserId: string;
   // Mesaj duzenlendiyse zamani.

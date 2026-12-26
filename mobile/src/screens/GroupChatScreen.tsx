@@ -21,6 +21,8 @@ import {
   Linking,
 } from "react-native";
 import Spinner from "../components/Spinner";
+import { RotateCw } from "lucide-react-native";
+import { uploadChatImage } from "../utils/chatImageUpload";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
@@ -228,6 +230,10 @@ function reactionMinWidth(count: number): number {
   return count > 0 ? 16 + count * 31 + (count - 1) * 2 : 0;
 }
 
+// Yuklenemeyen fotografa dokununca yeniden denemek icin: ekran kendi
+// islevini buraya baglar (balon satiri ayri bir bilesen).
+let retryLocalUpload: (localId: string) => void = () => {};
+
 function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seenByAll, mentionHandles, myUserId, onReactWithEmoji, onTap, onLongPress, onReply, onConsumeMediaOnce, onVotePoll, onReportUser, onShowInChat }: BubbleRowProps) {
   const { t, i18n } = useTranslation();
   const [voiceTimeLabel, setVoiceTimeLabel] = useState("0:00");
@@ -294,6 +300,8 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
     !!(item.mediaUrl || isGifSticker) &&
     !isViewOnceBadgeRow;
   function openViewOnceMedia() {
+    // Henuz gonderilmedi: acilmaz (yuklenemediyse dokunmak yeniden dener).
+    if (item.uploadState) return;
     if (!item.mediaUrl) return;
     const caption = hasMediaCaption ? item.text : undefined;
     if (item.kind === "video") {
@@ -331,8 +339,8 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
       <View style={[styles.bubbleCol, isPhotoBubble && styles.bubbleColPhoto]}>
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={onTap}
-          onLongPress={item.deletedForEveryone ? undefined : onLongPress}
+          onPress={item.uploadState ? (item.uploadState === "failed" ? () => retryLocalUpload(item.id) : undefined) : onTap}
+          onLongPress={item.deletedForEveryone || item.uploadState ? undefined : onLongPress}
           style={[styles.bubbleWrap, reactions.length > 0 && styles.bubbleWrapWithReaction]}
         >
           <View
@@ -539,13 +547,27 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
                   {!!editedLabel && <Text style={styles.metaTime}>{editedLabel}</Text>}
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && !item.deletedForEveryone && (
-                    <MaterialIcons name={seenByAll ? "done-all" : "done"} size={16} color={seenByAll ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState ? "schedule" : seenByAll ? "done-all" : "done"} size={16} color={seenByAll ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
             )}
             </View>
           </View>
+          {/* Gonderilmekte olan fotograf: sol alt kosede yukleme isareti;
+              yuklenemediyse ayni yerde "yeniden dene". */}
+          {!!item.uploadState && !isViewOnceBadgeRow && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.7}
+              disabled={item.uploadState !== "failed"}
+              onPress={() => retryLocalUpload(item.id)}
+              hitSlop={10}
+              style={styles.uploadBadge}
+            >
+              {item.uploadState === "failed" ? <RotateCw size={18} color="#FFFFFF" strokeWidth={2.2} /> : <Spinner place="gonderButonlari" size="small" color="#FFFFFF" />}
+            </TouchableOpacity>
+          )}
           {reactions.length > 0 && (
             <View style={[styles.reactionBadgeRow, isMine ? styles.reactionBadgeRowMine : styles.reactionBadgeRowTheirs]}>
               {shownReactions.map((r) => (
@@ -1633,44 +1655,75 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     setPendingImages((prev) => prev.map((u, i) => (i === index ? uri : u)));
   }
 
+  // --- Fotograf gonderme (WhatsApp duzeni; oda ekraniyla AYNI) -----------
+  // "Gonder"e basilir basilmaz fotograf sohbete DUSER (cihazdaki dosyadan),
+  // kosesinde yukleme isareti doner; onizleme hemen kapanir. Yukleme bitince
+  // sunucudan gelen gercek mesaj ayni yerde yerini alir. Yuklenemezse
+  // fotograf KAYBOLMAZ: kendiliginden 3 kez denenir, yine olmazsa balonda
+  // "yeniden dene" isareti kalir, dokununca tekrar dener.
+  const localImagesRef = useRef(new Map<string, { uri: string; caption?: string; viewOnce: boolean }>());
+
+  async function finishLocalImage(localId: string, upload: Promise<string>) {
+    try {
+      const mediaUrl = await upload;
+      const job = localImagesRef.current.get(localId);
+      if (!job) return;
+      const res: any = await new Promise((resolve) =>
+        socket.emit("group:sendImage", { groupId: group.id, mediaUrl, caption: job.caption, viewOnce: job.viewOnce }, resolve)
+      );
+      if (!res?.ok || !res.message) throw new Error(res?.error || "send-failed");
+      localImagesRef.current.delete(localId);
+      setMessages((prev) => prev.filter((m) => m.id !== res.message.id).map((m) => (m.id === localId ? res.message : m)));
+    } catch {
+      setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "failed" as const } : m)));
+    }
+  }
+
+  function retryLocalImage(localId: string) {
+    const job = localImagesRef.current.get(localId);
+    if (!job) return;
+    setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "uploading" as const } : m)));
+    finishLocalImage(localId, uploadChatImage(job.uri));
+  }
+  retryLocalUpload = retryLocalImage;
+
+  // Yazi (caption) sadece SON fotografa eklenir.
   async function sendPickedImage(caption: string, viewOnce: boolean) {
     if (!pendingImages.length || !myUserId) return;
-    setUploadingImage(true);
-    setUploadProgress(0);
-    const total = pendingImages.length;
-    try {
-      for (let i = 0; i < total; i++) {
-        const uri = pendingImages[i];
-        const arrayBuffer = await uriToArrayBuffer(uri);
-        const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg";
-        const contentType = ext === "png" ? "image/png" : "image/jpeg";
-        const fileName = `${Date.now()}-${randomFileToken()}.${ext}`;
-        const path = `${myUserId}/${fileName}`;
-        await uploadWithProgress("chat-media", path, arrayBuffer, contentType, (pct) => {
-          setUploadProgress(Math.round(((i + pct / 100) / total) * 100));
-        });
-        const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-        const isLast = i === total - 1;
-        await new Promise<void>((resolve, reject) => {
-          socket.emit(
-            "group:sendImage",
-            { groupId: group.id, mediaUrl: publicUrlData.publicUrl, caption: isLast ? caption || undefined : undefined, viewOnce },
-            (res: any) => {
-              if (res?.ok) {
-                setMessages((prev) => [...prev, res.message]);
-                resolve();
-              } else reject(new Error(res?.error || t("dm.imageSendFailedBody")));
-            }
-          );
-        });
-      }
-      setPendingImages([]);
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.imageSendErrorBody"));
-    } finally {
-      setUploadingImage(false);
-      setUploadProgress(0);
-    }
+    const uris = pendingImages;
+    setPendingImages([]);
+    const now = Date.now();
+    const ids = uris.map((_, i) => `local-${now}-${i}-${randomFileToken()}`);
+    uris.forEach((uri, i) =>
+      localImagesRef.current.set(ids[i], { uri, caption: i === uris.length - 1 ? caption || undefined : undefined, viewOnce })
+    );
+    setMessages((prev) => [
+      ...prev,
+      ...uris.map(
+        (uri, i) =>
+          ({
+            id: ids[i],
+            uploadState: "uploading",
+            fromUserId: myUserId,
+            fromName: "",
+            text: i === uris.length - 1 ? caption || "" : "",
+            mediaUrl: uri,
+            kind: "photo",
+            viewOnce: viewOnce || undefined,
+            replyTo: null,
+            createdAt: now + i,
+            groupId: group.id,
+          }) as (typeof prev)[number]
+      ),
+    ]);
+    // Yeni dusen fotograf gorunsun: onizleme kapanirken liste olcumu
+    // gecikebildigi icin en alta kaydirma acikca (iki kez) yapilir.
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 60);
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 350);
+    // Yuklemeler AYNI ANDA baslar; sohbete secildikleri sirayla gonderilir.
+    const uploads = uris.map((uri) => uploadChatImage(uri));
+    uploads.forEach((u) => u.catch(() => {}));
+    for (let i = 0; i < ids.length; i++) await finishLocalImage(ids[i], uploads[i]);
   }
 
   async function sendPickedVideo(uri: string, mimeType: string | null | undefined, caption: string, meta: VideoSendMeta) {
@@ -2784,6 +2837,7 @@ const styles = StyleSheet.create({
   bubbleContentBelowSenderName: { paddingTop: 22 },
   bubbleWrap: { position: "relative" },
   bubbleWrapWithReaction: { marginBottom: 13 },
+  uploadBadge: { position: "absolute", left: 9, bottom: 9, width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   bubble: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8, position: "relative" },
   bubbleMineFirst: { borderTopRightRadius: 0 },
   bubbleTheirsFirst: { borderTopLeftRadius: 0 },
