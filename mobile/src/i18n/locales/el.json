@@ -781,6 +781,8 @@
     "back": "Πίσω"
   },
   "emoji": {
+    "slotsHint": "Πάτησε ένα emoji πάνω για να το αλλάξεις",
+    "slotsHintPick": "Τώρα διάλεξε το νέο emoji από κάτω",
     "quickReactionTitle": "ΓΡΗΓΟΡΗ ΑΝΤΙΔΡΑΣΗ",
     "searchPlaceholder": "ΑΝΑΖΗΤΗΣΗ EMOJI",
     "noResults": "Δεν βρέθηκαν αποτελέσματα",

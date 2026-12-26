@@ -781,6 +781,8 @@
     "back": "Vegere"
   },
   "emoji": {
+    "slotsHint": "Ji bo guhertinê li emojiyeke jorîn bixe",
+    "slotsHintPick": "Niha ji jêr emojiya nû hilbijêre",
     "quickReactionTitle": "BERSIVA LEZ",
     "searchPlaceholder": "EMOJIYÊ BIGERE",
     "noResults": "Encam nehat dîtin",

@@ -3,10 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-nati
 import { Plus } from "lucide-react-native";
 import EmojiPickerSheet from "./EmojiPickerSheet";
 import { a11y } from "../utils/a11y";
-
-// Oda ekranindaki basili tutma kutusuyla (MessageOptionsSheet.tsx) AYNI liste.
-// Ilk 6 emoji hemen gorunur, devami yana kaydirinca gelir.
-export const QUICK_REACTION_EMOJIS = ["😂", "❤️", "😮", "😢", "🙏", "👍", "🔥", "🥰", "👏", "😡", "🎉", "💯", "😍", "🤔", "😭", "👎"];
+import { useQuickReactions } from "../utils/quickReactions";
 
 interface Props {
   /** Kendi mesajimsa saga, degilse sola yaslanir (balonla ayni taraf). */
@@ -21,12 +18,14 @@ interface Props {
  * disina tasan bir katman olsaydi Android'de dokunuslar ulasmazdi. */
 export default function QuickReactionBar({ mine, current, onPick }: Props) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Emojiler kullanicinin sectigi liste (emoji penceresinin ustunden duzenlenir).
+  const emojis = useQuickReactions();
   return (
     <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
       <View style={styles.bar}>
         {/* Emojiler yana kaydirilir; "+" her zaman sagda sabit durur. */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-          {QUICK_REACTION_EMOJIS.map((emoji) => (
+          {emojis.map((emoji) => (
             <TouchableOpacity
               key={emoji}
               accessibilityRole="button"
@@ -47,6 +46,7 @@ export default function QuickReactionBar({ mine, current, onPick }: Props) {
       <EmojiPickerSheet
         visible={pickerOpen}
         selected={current || ""}
+        customizeQuickReactions
         onSelect={(emoji) => {
           setPickerOpen(false);
           onPick(emoji);

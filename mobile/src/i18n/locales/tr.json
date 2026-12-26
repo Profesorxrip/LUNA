@@ -781,6 +781,8 @@
     "back": "Geri Dön"
   },
   "emoji": {
+    "slotsHint": "Değiştirmek için yukarıdaki bir emojiye dokun",
+    "slotsHintPick": "Şimdi aşağıdan yeni emojiyi seç",
     "quickReactionTitle": "HIZLI TEPKİ",
     "searchPlaceholder": "EMOJİ ARA",
     "noResults": "Sonuç bulunamadı",

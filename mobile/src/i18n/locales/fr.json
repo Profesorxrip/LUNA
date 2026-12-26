@@ -781,6 +781,8 @@
     "back": "Retour"
   },
   "emoji": {
+    "slotsHint": "Touchez un emoji ci-dessus pour le changer",
+    "slotsHintPick": "Choisissez maintenant le nouvel emoji ci-dessous",
     "quickReactionTitle": "RÉACTION RAPIDE",
     "searchPlaceholder": "RECHERCHER UN EMOJI",
     "noResults": "Aucun résultat trouvé",

@@ -781,6 +781,8 @@
     "back": "رجوع"
   },
   "emoji": {
+    "slotsHint": "اضغط على رمز في الأعلى لتغييره",
+    "slotsHintPick": "اختر الآن الرمز الجديد من الأسفل",
     "quickReactionTitle": "رد فعل سريع",
     "searchPlaceholder": "ابحث عن رمز تعبيري",
     "noResults": "لا توجد نتائج",

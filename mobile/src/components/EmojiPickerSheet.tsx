@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
+import { useQuickReactions, replaceQuickReaction } from "../utils/quickReactions";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { getEmojiCategories } from "../data/emojiCategories";
 import { searchEmojis } from "../data/emojiSearch";
@@ -28,6 +29,10 @@ interface Props {
   selected: string;
   onSelect: (emoji: string) => void;
   onClose: () => void;
+  /** Verilirse pencerenin ustunde hizli tepki kutusundaki emojiler bir
+   *  cercevede gosterilir ve DEGISTIRILEBILIR: cercevedeki bir emojiye
+   *  dokun, sonra asagidan yenisini sec. */
+  customizeQuickReactions?: boolean;
 }
 
 /** Hizli Tepki icin TAM emoji klavyesi (unicode-emoji-json'daki ~1900 emoji,
@@ -35,7 +40,7 @@ interface Props {
  * hesaplanmis sabit satir yukseklikleriyle (getItemLayout) virtualize
  * edildigi icin 1900+ emoji olmasina ragmen akici kaydiriliyor, ustteki
  * kategori sekmelerine basinca ilgili bolume aninda ziplanabiliyor. */
-export default function EmojiPickerSheet({ visible, selected, onSelect, onClose }: Props) {
+export default function EmojiPickerSheet({ visible, selected, onSelect, onClose, customizeQuickReactions }: Props) {
   const { t, i18n } = useTranslation();
   const [fontsLoaded] = useFonts({ BebasNeue_400Regular });
   const listRef = useRef<FlatList<ListItem>>(null);
@@ -44,9 +49,24 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose 
   const searchResults = useMemo(() => searchEmojis(query), [query]);
   const emojiCategories = useMemo(() => getEmojiCategories(), [i18n.language]);
 
+  const quickReactions = useQuickReactions();
+  // Cercevede secili yuva (degistirilecek emoji). null = secim yok: asagidan
+  // secilen emoji dogrudan tepki olarak verilir.
+  const [slot, setSlot] = useState<number | null>(null);
+
   function handleClose() {
     setQuery("");
+    setSlot(null);
     onClose();
+  }
+
+  function pick(emoji: string) {
+    if (customizeQuickReactions && slot !== null) {
+      replaceQuickReaction(slot, emoji);
+      setSlot(null);
+      return;
+    }
+    onSelect(emoji);
   }
 
   const { items, sectionStartIndex, layouts } = useMemo(() => {
@@ -83,6 +103,28 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose 
           <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("emoji.quickReactionTitle"))}</Text>
           <Text style={styles.currentEmoji}>{selected}</Text>
         </View>
+
+        {customizeQuickReactions && (
+          <View style={styles.slotsWrap}>
+            <View style={styles.slotsBar}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.slotsContent}>
+                {quickReactions.map((emoji, i) => (
+                  <TouchableOpacity
+                    key={`${i}-${emoji}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={emoji}
+                    activeOpacity={0.7}
+                    style={[styles.slotCell, slot === i && styles.slotCellOn]}
+                    onPress={() => setSlot((cur) => (cur === i ? null : i))}
+                  >
+                    <Text style={styles.slotEmoji}>{emoji}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+            <Text style={styles.slotsHint}>{slot === null ? t("emoji.slotsHint") : t("emoji.slotsHintPick")}</Text>
+          </View>
+        )}
 
         <LinearGradient colors={["#FFFFFF", "#38BDF8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.searchBarBorder}>
           <LinearGradient
@@ -131,7 +173,7 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose 
                 <TouchableOpacity
                   key={emoji}
                   style={[styles.emojiCellWrap, emoji === selected && styles.emojiCellSelected]}
-                  onPress={() => onSelect(emoji)}
+                  onPress={() => pick(emoji)}
                 >
                   <Text style={styles.emojiText}>{emoji}</Text>
                 </TouchableOpacity>
@@ -155,7 +197,7 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose 
                     <TouchableOpacity
                       key={emoji}
                       style={[styles.emojiCell, emoji === selected && styles.emojiCellSelected]}
-                      onPress={() => onSelect(emoji)}
+                      onPress={() => pick(emoji)}
                     >
                       <Text style={styles.emojiText}>{emoji}</Text>
                     </TouchableOpacity>
@@ -183,6 +225,14 @@ const styles = StyleSheet.create({
     paddingTop: st(54),
     paddingBottom: 14,
   },
+  // Hizli tepki kutusunun AYNISI (bkz. QuickReactionBar.tsx) - buradan duzenlenir.
+  slotsWrap: { paddingHorizontal: 16, marginBottom: 12 },
+  slotsBar: { borderRadius: 24, backgroundColor: "#122238", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", padding: 4 },
+  slotsContent: { gap: 2, alignItems: "center" },
+  slotCell: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "transparent" },
+  slotCellOn: { backgroundColor: "rgba(255,255,255,0.16)", borderColor: "#FFFFFF" },
+  slotEmoji: { fontSize: 22, lineHeight: 28, height: 28, textAlign: "center", textAlignVertical: "center", includeFontPadding: false, transform: [{ translateY: 0.8 }] },
+  slotsHint: { color: "#9AA4B2", fontSize: 12, marginTop: 7, marginLeft: 6 },
   backTouch: { outlineWidth: 0, outlineStyle: "none" } as any,
   title: { color: "#FFFFFF", fontSize: 16, fontWeight: "800", letterSpacing: 0.3 },
   titleFontLoaded: { fontFamily: "BebasNeue_400Regular", fontWeight: "400", fontSize: 22, letterSpacing: 1.4 },
