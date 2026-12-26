@@ -18,30 +18,39 @@ interface Props {
 }
 
 /** Gonderilen medyanin yukleme gostergesi (indirmedeki DownloadIndicator'in
- * esi): yukleme ilerledikce DOLAN, yavasca donen bir halka ve ortasinda
- * IPTAL carpisi (WhatsApp'taki gibi) - dokununca yukleme kesilir ve mesaj
- * sohbetten kalkar. Ilerleme bilinmiyorsa halkanin ceyregi doner. */
+ * esi): halka GERCEK yukleme yuzdesini gosterir - saat 12'den baslar, yukleme
+ * ilerledikce dolar (donmez). Ortasinda IPTAL carpisi var (WhatsApp'taki
+ * gibi): dokununca yukleme kesilir ve mesaj sohbetten kalkar. Yalnizca
+ * yukleme HENUZ baslamadiysa (hazirlaniyor) kisa bir yay doner. */
 export default function UploadIndicator({ id, size = 30, color = "#FFFFFF", backdrop }: Props) {
   const progress = useUploadProgress(id);
   const spin = useRef(new Animated.Value(0)).current;
-  const fill = useRef(new Animated.Value(progress ?? 0.25)).current;
+  const waiting = progress === null;
+  const fill = useRef(new Animated.Value(progress ?? 0.12)).current;
 
   useEffect(() => {
     const spinLoop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1400, easing: Easing.linear, useNativeDriver: USE_NATIVE }));
+    if (!waiting) {
+      spin.setValue(0);
+      return;
+    }
     spinLoop.start();
     return () => spinLoop.stop();
-  }, [spin]);
+  }, [spin, waiting]);
 
   // Halka sicramadan, akarak dolar.
   useEffect(() => {
-    const target = progress === null ? 0.25 : Math.max(0.06, Math.min(1, progress));
+    const target = progress === null ? 0.12 : Math.max(0.02, Math.min(1, progress));
     Animated.timing(fill, { toValue: target, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
   }, [progress, fill]);
 
   const stroke = Math.max(2.5, size * 0.085);
+  // Carpi halkanin TAM ortasinda: kutu ile ayni merkezde, tam piksele
+  // oturan (boyut farki cift sayi) mutlak konumlu bir katmanda cizilir.
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
-  const iconSize = Math.round(size * 0.5);
+  let iconSize = Math.round(size * 0.46);
+  if ((size - iconSize) % 2 !== 0) iconSize += 1;
   const ring = (
     <View style={[styles.box, { width: size, height: size }]} accessibilityRole="progressbar">
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["-90deg", "270deg"] }) }] }]}>
@@ -60,7 +69,9 @@ export default function UploadIndicator({ id, size = 30, color = "#FFFFFF", back
           />
         </Svg>
       </Animated.View>
-      <X size={iconSize} color={color} strokeWidth={2.6} />
+      <View style={[StyleSheet.absoluteFill, styles.box]} pointerEvents="none">
+        <X size={iconSize} color={color} strokeWidth={2.6} />
+      </View>
     </View>
   );
   const outer = size + 12;

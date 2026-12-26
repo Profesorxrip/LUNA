@@ -2584,7 +2584,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   async function uploadLocalImage(localId: string): Promise<string> {
     const job = localUploadsRef.current.get(localId);
     if (!job) throw new Error("no-job");
-    return uploadChatImage(job.uri);
+    return uploadChatImage(job.uri, (f) => setMsgUploadProgress(localId, f), localId);
   }
 
   // Yuklenen fotografi sohbete yollar ve cihazdaki gecici balonu kaldirir.

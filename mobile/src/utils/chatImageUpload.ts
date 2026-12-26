@@ -25,31 +25,13 @@ export async function shrinkImageForUpload(uri: string): Promise<string> {
 }
 
 // Tek bir fotografi "chat-media" deposuna yukler ve herkese acik adresini
-// dondurur. Internet anlik giderse kendiliginden 3 kez yeniden dener;
-// baglanti takilirsa deneme 45 sn'de basarisiz sayilir.
-export async function uploadChatImage(uri: string): Promise<string> {
-  let lastErr: unknown = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const { data: userData } = await supabase.auth.getUser();
-      const userId = userData.user?.id;
-      if (!userId) throw new Error("not-signed-in");
-      const small = await shrinkImageForUpload(uri);
-      const arrayBuffer = await uriToArrayBuffer(small);
-      const isPng = (small.split(".").pop()?.toLowerCase().split("?")[0] || "jpg") === "png";
-      const path = `${userId}/${Date.now()}-${randomFileToken()}.${isPng ? "png" : "jpg"}`;
-      const { error } = await Promise.race([
-        supabase.storage.from("chat-media").upload(path, arrayBuffer, { contentType: isPng ? "image/png" : "image/jpeg" }),
-        new Promise<{ error: Error }>((resolve) => setTimeout(() => resolve({ error: new Error("timeout") }), 45000)),
-      ]);
-      if (error) throw error;
-      return supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
-    } catch (err) {
-      lastErr = err;
-      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
-    }
-  }
-  throw lastErr;
+// dondurur. Video/dosya ile AYNI yukleme yolunu kullanir (uploadChatFile):
+// kendiliginden 3 kez dener, 45 sn hic ilerleme olmazsa deneme basarisiz
+// sayilir, yukleme yuzdesi bildirilir ve iptal edilebilir.
+export async function uploadChatImage(uri: string, onProgress?: (fraction: number) => void, cancelKey?: string): Promise<string> {
+  const small = await shrinkImageForUpload(uri);
+  const isPng = (small.split(".").pop()?.toLowerCase().split("?")[0] || "jpg") === "png";
+  return uploadChatFile(small, isPng ? "png" : "jpg", isPng ? "image/png" : "image/jpeg", onProgress, cancelKey);
 }
 
 // Video / dosya / muzik / sesli mesaj yukleme - fotografla AYNI kurallar:
