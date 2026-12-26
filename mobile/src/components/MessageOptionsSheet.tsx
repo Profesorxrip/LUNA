@@ -60,7 +60,9 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose} statusBarTranslucent>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={handleClose}>
         <AnimatedSheet activeOpacity={1} style={[styles.sheet, drag.sheetStyle]} onPress={() => {}}>
-          <View {...drag.handleProps}>
+          {/* Tutamac: asagi surukleyince kutu kapanir. Parmak ince cizgiyi
+              tutturmak zorunda kalmasin diye dokunma alani genis. */}
+          <View {...drag.handleProps} style={styles.handleArea}>
             <View style={styles.handle} />
           </View>
 
@@ -160,7 +162,8 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
 const GLASS = "rgba(255,255,255,0.07)";
 const GLASS_BORDER = "rgba(255,255,255,0.09)";
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
+  // Arkasi KARARMAZ (kullanici istegi): sohbet oldugu gibi gorunur.
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: "#122238",
     borderTopLeftRadius: 24,
@@ -170,8 +173,9 @@ const styles = StyleSheet.create({
     paddingBottom: 26,
     maxHeight: "72%",
   },
-  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.3)", alignSelf: "center", marginTop: 10, marginBottom: 8 },
-  previewRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginHorizontal: 14, marginTop: 4, padding: 12, borderRadius: 16, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_BORDER },
+  handleArea: { paddingTop: 10, paddingBottom: 10 },
+  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.3)", alignSelf: "center" },
+  previewRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginHorizontal: 14, marginTop: 0, padding: 12, borderRadius: 16, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_BORDER },
   previewTextCol: { flex: 1, gap: 3 },
   previewText: { color: "#FFFFFF", fontSize: 14, lineHeight: 19 },
   previewFrom: { fontWeight: "700" },
