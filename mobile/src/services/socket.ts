@@ -173,6 +173,8 @@ export interface ChatMessage {
   text: string;
   // Gercek fotograf mesaji - verilmisse "text" sadece yedek ozet ("📷 Fotograf").
   mediaUrl?: string;
+  // Tek seferlik fotograf/video: sohbette icerik gosterilmez, bir kez acilir.
+  viewOnce?: boolean;
   isAdult?: boolean;
   // "Chat Mesajlarini Otomatik Cevir" acikken SONRADAN ("room:chatTranslation"
   // ile) dolar - dil kodu -> cevrilmis metin (bkz. RoomScreen.tsx ChatBubbleRow).

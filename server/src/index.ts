@@ -3873,8 +3873,9 @@ io.on("connection", (socket: Socket) => {
   // olursa (bkz. RoomScreen.tsx sendPendingImagesAndText) istemcinin "once
   // fotograf, SONRA yazi" sirasini garanti edebilmesi icin var - yazi, bu
   // ack gelmeden gonderilmiyor.
-  socket.on("chat:sendImage", async ({ mediaUrl }: { mediaUrl: string }, ack) => {
+  socket.on("chat:sendImage", async ({ mediaUrl, viewOnce }: { mediaUrl: string; viewOnce?: boolean }, ack) => {
     if (!currentRoomCode || !isNonEmptyString(mediaUrl, 2000)) return ack?.();
+    if (viewOnce !== undefined && typeof viewOnce !== "boolean") return ack?.();
     const code = currentRoomCode;
     const participant = getRoom(code)?.participants.get(socket.id);
     if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
@@ -3898,6 +3899,9 @@ io.on("connection", (socket: Socket) => {
       text: "📷 Fotoğraf",
       mediaUrl,
       isAdult,
+      // Tek seferlik fotograf: uygulama icerigi sohbette gostermez, bir kez
+      // acilinca kapatir (oda mesajlari saklanmadigi icin takip cihazda).
+      viewOnce: viewOnce || undefined,
       ts: Date.now(),
     });
     ack?.();
@@ -3918,8 +3922,9 @@ io.on("connection", (socket: Socket) => {
   // atlaniyor).
   socket.on(
     "chat:sendVideo",
-    ({ mediaUrl, durationMs, caption }: { mediaUrl: string; durationMs?: number; caption?: string }, ack) => {
+    ({ mediaUrl, durationMs, caption, viewOnce }: { mediaUrl: string; durationMs?: number; caption?: string; viewOnce?: boolean }, ack) => {
       if (!currentRoomCode || !isNonEmptyString(mediaUrl, 2000)) return ack?.({ ok: false });
+      if (viewOnce !== undefined && typeof viewOnce !== "boolean") return ack?.({ ok: false });
       if (durationMs !== undefined && !isFiniteNumber(durationMs, 0, 24 * 60 * 60 * 1000)) return ack?.({ ok: false });
       if (caption !== undefined && !isOptionalString(caption, 1000)) return ack?.({ ok: false });
       const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
@@ -3935,6 +3940,7 @@ io.on("connection", (socket: Socket) => {
         kind: "video",
         mediaUrl,
         durationMs,
+        viewOnce: viewOnce || undefined,
         ts: Date.now(),
       });
       ack?.({ ok: true });

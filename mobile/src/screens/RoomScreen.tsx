@@ -75,6 +75,9 @@ import MusicMessageBubble from "../components/MusicMessageBubble";
 import StickerMessageBubble from "../components/StickerMessageBubble";
 import GifMessageBubble from "../components/GifMessageBubble";
 import SendVideoSheet from "../components/SendVideoSheet";
+import PhotoViewerModal from "../components/PhotoViewerModal";
+import VideoViewerModal from "../components/VideoViewerModal";
+import { VoiceOnceRingIcon } from "../components/CustomIcons";
 import LocationPickerModal, { type PickedLocation } from "../components/LocationPickerModal";
 import FilePreviewModal from "../components/FilePreviewModal";
 import PollComposerModal from "../components/PollComposerModal";
@@ -129,6 +132,56 @@ const DRIFT_TOLERANCE_SECONDS = 1.5;
 const GUEST_RESYNC_INTERVAL_MS = 3000;
 const HOST_HEARTBEAT_INTERVAL_MS = 5000;
 const REPLY_SWIPE_TRIGGER = 48;
+
+// Tek seferlik fotograf/video: oda mesajlari sunucuda saklanmadigi icin
+// "acildi" bilgisi cihazda tutulur. Liste satirlari ekran disina cikinca
+// yeniden olusturuldugu icin bilgi satirda degil burada durur.
+const openedViewOnceIds = new Set<string>();
+
+/** Sohbette tek seferlik fotograf/video satiri: icerik GOSTERILMEZ, yalnizca
+ * rozet + tur yazisi. Dokununca tam ekran acilir ve bir daha acilamaz
+ * (gruptaki tek seferlik satirla ayni davranis). */
+function RoomViewOnceRow({ item, isOwn, timeSpacer, onReply }: { item: ChatMessage; isOwn: boolean; timeSpacer: string; onReply: () => void }) {
+  const { t } = useTranslation();
+  const key = item.id || item.mediaUrl || "";
+  const [opened, setOpened] = useState(openedViewOnceIds.has(key));
+  const [viewer, setViewer] = useState<string | null>(null);
+  const isVideo = item.kind === "video";
+  const caption = isVideo && item.text && item.text !== "🎥 Video" ? item.text : undefined;
+  const color = opened ? "#9A9A9A" : "#FFFFFF";
+  function open() {
+    if (opened || !item.mediaUrl) return;
+    openedViewOnceIds.add(key);
+    setOpened(true);
+    setViewer(item.mediaUrl);
+  }
+  return (
+    <>
+      <TouchableOpacity activeOpacity={0.7} onPress={open} disabled={opened} style={viewOnceStyles.row}>
+        <View style={viewOnceStyles.iconWrap}>
+          <VoiceOnceRingIcon size={40} color={color} />
+        </View>
+        <Text style={[viewOnceStyles.text, { color }]}>
+          {isVideo ? t("dm.kindVideo") : t("dm.kindPhoto")}
+          <Text style={viewOnceStyles.spacer}>{timeSpacer}</Text>
+        </Text>
+      </TouchableOpacity>
+      {!isVideo && (
+        <PhotoViewerModal uri={viewer} onClose={() => setViewer(null)} senderName={item.from} sentAt={item.ts} onReply={onReply} hideForward hideDownload caption={caption} />
+      )}
+      {isVideo && (
+        <VideoViewerModal uri={viewer} onClose={() => setViewer(null)} senderName={item.from} sentAt={item.ts} onReply={onReply} hideForward hideDownload caption={caption} />
+      )}
+    </>
+  );
+}
+const viewOnceStyles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 8, marginLeft: -10 },
+  // Rozet (40) satir yuksekliginden buyuk: balon buyumesin diye 21'lik kutuda tasar.
+  iconWrap: { height: 21, justifyContent: "center", alignItems: "center", overflow: "visible" },
+  text: { fontSize: 16, lineHeight: 21, marginLeft: -10 },
+  spacer: { fontSize: 11, color: "transparent" },
+});
 const REPLY_SWIPE_MAX = 64;
 // Bu genislikten (px) itibaren PC/masaustu duzenine geciliyor: video solda
 // buyuk, sohbet saginda sabit genislikte DAIMA ACIK bir panel olarak duruyor
@@ -458,7 +511,13 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
 
   // Ayni emojiyi veren herkes TEK bir kartta toplanir (bkz.
   // groupReactionsByEmoji) - farkli emoji farkli kart acar.
-  const mediaContent = renderMediaContent(item, onReply, onVotePoll);
+  const isViewOnce = !!item.viewOnce && !!item.mediaUrl && (item.kind === "video" || !item.kind);
+  const viewOnceTimeSpacer = "\u00A0\u00A0\u00A0" + formatMessageTime(item.ts, i18n.language);
+  const mediaContent = isViewOnce ? (
+    <RoomViewOnceRow item={item} isOwn={isOwn} timeSpacer={viewOnceTimeSpacer} onReply={onReply} />
+  ) : (
+    renderMediaContent(item, onReply, onVotePoll)
+  );
   const reactionGroups = item.reactions && item.reactions.length > 0 ? topReactionGroups(groupReactionsByEmoji(item.reactions)) : [];
   const allReactionGroups = item.reactions && item.reactions.length > 0 ? groupReactionsByEmoji(item.reactions) : [];
   const reactionBadges = reactionGroups.length > 0 && (
@@ -499,7 +558,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // haric - Room'da ikisi de yok).
   const isGifSticker = item.kind === "sticker" && !!item.stickerId?.startsWith("gif-");
   const isPlainSticker = item.kind === "sticker" && !isGifSticker;
-  const isPhotoLike = (item.kind === "video" || (!item.kind && !!item.mediaUrl)) && !isPlainSticker;
+  const isPhotoLike = (item.kind === "video" || (!item.kind && !!item.mediaUrl)) && !isPlainSticker && !isViewOnce;
   const bubblePad =
     item.kind === "location"
       ? styles.bubbleLocationPad
@@ -521,6 +580,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
         text={item.replyTo.text}
         kind={item.replyTo.kind}
         mediaUrl={item.replyTo.mediaUrl}
+        viewOnce={item.replyTo.viewOnce}
         stickerId={item.replyTo.stickerId}
         variant="bubble"
       />
@@ -529,9 +589,9 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // Video'da gercek bir yazi (caption) olabilir, foto/sticker/diger
   // turlerde HICBIR ZAMAN ayri bir yazi yok (bkz. server/src/index.ts
   // chat:sendVideo/sendImage - sadece video "caption"i gercekten alir).
-  const hasMediaCaption = item.kind === "video" && !!item.mediaUrl && !!item.text && item.text !== "🎥 Video";
+  const hasMediaCaption = !isViewOnce && item.kind === "video" && !!item.mediaUrl && !!item.text && item.text !== "🎥 Video";
   const metaOverlayStyle =
-    item.kind !== "location" && item.kind !== "file" && item.kind !== "music" && item.kind !== "poll" && item.kind !== "contact" && (item.kind !== "sticker" || isGifSticker) && (item.mediaUrl || isGifSticker) && !hasMediaCaption
+    !isViewOnce && item.kind !== "location" && item.kind !== "file" && item.kind !== "music" && item.kind !== "poll" && item.kind !== "contact" && (item.kind !== "sticker" || isGifSticker) && (item.mediaUrl || isGifSticker) && !hasMediaCaption
       ? styles.metaRowPhotoOverlay
       : item.kind === "music"
         ? styles.metaRowMusicOverlay
@@ -555,7 +615,8 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // gibi konumlansin" - bkz. reactionBox / bubbleWrapWithReaction), o yuzden
   // tepkili mesajda da saat ayni yerde kalir.
   const hasReactions = reactionGroups.length > 0;
-  const isPlainText = !mediaContent;
+  // Tek seferlik satir duz yazi balonu gibi yerlesir (dolgu ve saat ayni).
+  const isPlainText = !mediaContent || isViewOnce;
   const inlineTime = isPlainText;
   const inlineCaptionTime = hasMediaCaption;
   const metaSpacer = "\u00A0\u00A0\u00A0" + formatMessageTime(item.ts, i18n.language);
@@ -2400,7 +2461,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // sendPendingImagesAndText) o metin fotograflardan SONRA cikabilsin.
   // Basari/basarisizlik donduruyor ki metin, fotograflar BASARIYLA
   // gonderilmeden gonderilmesin.
-  async function sendPickedImages(): Promise<boolean> {
+  async function sendPickedImages(viewOnce?: boolean): Promise<boolean> {
     if (pendingImages.length === 0) return true;
     setUploadingImage(true);
     try {
@@ -2421,7 +2482,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, arrayBuffer, { contentType });
         if (uploadError) throw uploadError;
         const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
-        await new Promise<void>((resolve) => socket.emit("chat:sendImage", { mediaUrl: publicUrlData.publicUrl }, resolve));
+        await new Promise<void>((resolve) => socket.emit("chat:sendImage", { mediaUrl: publicUrlData.publicUrl, viewOnce: viewOnce || undefined }, resolve));
         done += 1;
         setImageUploadProgress(Math.round((done / pendingImages.length) * 100));
       }
@@ -2441,8 +2502,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Onizleme penceresinden (SendMediaSheet) gelen "aciklama" varsa o da
   // fotograflardan hemen sonra ayri bir yazi mesaji olarak gonderilir
   // (odada fotografin kendi aciklama alani yok).
-  async function sendPendingImagesAndText(caption?: string) {
-    const ok = await sendPickedImages();
+  async function sendPendingImagesAndText(caption?: string, viewOnce?: boolean) {
+    const ok = await sendPickedImages(viewOnce);
     if (!ok) return;
     const extra = caption?.trim();
     if (extra) socket.emit("chat:send", { text: extra, replyTo: null }, () => {});
@@ -2905,7 +2966,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (videos.length) setVideoQueue((prev) => [...prev, ...videos.map((a) => ({ uri: a.uri, mimeType: a.mimeType }))]);
   }
 
-  async function sendPickedVideo(uri: string, mimeType: string | null | undefined, caption: string) {
+  async function sendPickedVideo(uri: string, mimeType: string | null | undefined, caption: string, viewOnce?: boolean) {
     if (!myUserId) return;
     setUploadingVideo(true);
     setVideoUploadProgress(0);
@@ -2918,7 +2979,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       await uploadWithProgress("chat-media", path, arrayBuffer, contentType, (pct) => setVideoUploadProgress(pct));
       const { data: publicUrlData } = supabase.storage.from("chat-media").getPublicUrl(path);
       await new Promise<void>((resolve, reject) => {
-        socket.emit("chat:sendVideo", { mediaUrl: publicUrlData.publicUrl, caption: caption || undefined }, (res: any) => {
+        socket.emit("chat:sendVideo", { mediaUrl: publicUrlData.publicUrl, caption: caption || undefined, viewOnce: viewOnce || undefined }, (res: any) => {
           if (res?.ok) resolve();
           else reject(new Error(res?.error || t("dm.genericSendErrorBody")));
         });
@@ -3044,7 +3105,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       text: item.text,
       fromName: item.fromSocketId === socket.id ? t("dm.you") : item.from || "?",
       kind,
-      mediaUrl: item.mediaUrl ?? null,
+      // Tek seferlik icerigin kucuk resmi cevap kartinda GORUNMESIN.
+      mediaUrl: item.viewOnce ? null : item.mediaUrl ?? null,
+      viewOnce: item.viewOnce || undefined,
       stickerId: item.stickerId ?? null,
     });
   }
@@ -4120,6 +4183,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   text={replyingTo.text}
                   kind={replyingTo.kind}
                   mediaUrl={replyingTo.mediaUrl}
+                  viewOnce={replyingTo.viewOnce}
                   stickerId={replyingTo.stickerId}
                   variant="composer"
                 />
@@ -4223,12 +4287,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         images={pendingImages.map((img) => img.uri)}
         uploading={uploadingImage}
         uploadProgress={imageUploadProgress}
-        hideViewOnce
         onCancel={() => setPendingImages([])}
         onRemoveImage={(index) => setPendingImages((prev) => prev.filter((_, i) => i !== index))}
         onAddMore={pickImage}
         onReplaceImage={(index, uri) => setPendingImages((prev) => prev.map((img, i) => (i === index ? { ...img, uri } : img)))}
-        onSend={(caption) => sendPendingImagesAndText(caption)}
+        onSend={(caption, viewOnce) => sendPendingImagesAndText(caption, viewOnce)}
       />
 
       {attachSheetVisible && (
@@ -4394,7 +4457,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         uploading={uploadingVideo}
         uploadProgress={videoUploadProgress}
         onCancel={() => setVideoQueue((prev) => prev.slice(1))}
-        onSend={(caption) => sendPickedVideo(videoQueue[0].uri, videoQueue[0].mimeType, caption)}
+        onSend={(caption, meta) => sendPickedVideo(videoQueue[0].uri, videoQueue[0].mimeType, caption, meta?.viewOnce)}
       />
 
       <GalleryPickerModal
