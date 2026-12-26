@@ -39,6 +39,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as Location from "expo-location";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
+import { withOnceSeconds } from "../utils/viewOnce";
 import { setStatusBarHidden } from "expo-status-bar";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -2533,7 +2534,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // sunucudan gelen gercek mesaj yerini alir. Yuklenemezse fotograf
   // KAYBOLMAZ: kendiliginden 3 kez yeniden denenir, yine olmazsa balonda
   // "yeniden dene" isareti kalir, dokununca tekrar dener.
-  const localUploadsRef = useRef(new Map<string, { uri: string; viewOnce?: boolean }>());
+  const localUploadsRef = useRef(new Map<string, { uri: string; viewOnce?: boolean; onceSeconds?: number }>());
 
   function setLocalUploadState(localId: string, state: "uploading" | "failed") {
     setMessages((prev) => prev.map((m) => (m.localId === localId ? { ...m, uploadState: state } : m)));
@@ -2550,8 +2551,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   async function finishLocalImage(localId: string, upload: Promise<string>) {
     try {
       const mediaUrl = await upload;
-      const viewOnce = localUploadsRef.current.get(localId)?.viewOnce;
-      const res: any = await new Promise((resolve) => socket.emit("chat:sendImage", { mediaUrl, viewOnce: viewOnce || undefined }, resolve));
+      const job = localUploadsRef.current.get(localId);
+      const viewOnce = job?.viewOnce;
+      const res: any = await new Promise((resolve) => socket.emit("chat:sendImage", { mediaUrl: withOnceSeconds(mediaUrl, job?.onceSeconds), viewOnce: viewOnce || undefined }, resolve));
       if (res && res.ok === false) throw new Error(res.error || "send-failed");
       localUploadsRef.current.delete(localId);
       setMessages((prev) => prev.filter((m) => m.localId !== localId));
@@ -2608,14 +2610,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Pencere HEMEN kapanir. Mesaj kutusunda yazi varsa hemen gonderilir;
   // onizlemedeki "aciklama" fotograflardan sonra ayri bir yazi olarak duser
   // (odada fotografin kendi aciklama alani yok).
-  async function sendPendingImagesAndText(caption?: string, viewOnce?: boolean) {
+  async function sendPendingImagesAndText(caption?: string, viewOnce?: boolean, onceSeconds?: number) {
     const images = pendingImages;
     setPendingImages([]);
     sendChat();
     if (images.length === 0) return;
     const now = Date.now();
     const ids = images.map((img, i) => `local-${now}-${i}-${randomFileToken()}`);
-    images.forEach((img, i) => localUploadsRef.current.set(ids[i], { uri: img.uri, viewOnce }));
+    images.forEach((img, i) => localUploadsRef.current.set(ids[i], { uri: img.uri, viewOnce, onceSeconds }));
     setMessages((prev) => [
       ...prev,
       ...images.map(
@@ -4362,7 +4364,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         onRemoveImage={(index) => setPendingImages((prev) => prev.filter((_, i) => i !== index))}
         onAddMore={pickImage}
         onReplaceImage={(index, uri) => setPendingImages((prev) => prev.map((img, i) => (i === index ? { ...img, uri } : img)))}
-        onSend={(caption, viewOnce) => sendPendingImagesAndText(caption, viewOnce)}
+        onSend={(caption, viewOnce, onceSeconds) => sendPendingImagesAndText(caption, viewOnce, onceSeconds)}
       />
 
       {attachSheetVisible && (

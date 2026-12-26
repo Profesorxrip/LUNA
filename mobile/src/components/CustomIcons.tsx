@@ -1,4 +1,4 @@
-import { Image } from "react-native";
+import { Image, View } from "react-native";
 import Svg, { Circle, Defs, G, Line, Mask, Path, Rect } from "react-native-svg";
 
 interface Props {
@@ -135,6 +135,7 @@ export function VideoOffIcon({ size = 24, color = "#F5F5F7" }: Props) {
 const ONCE_DOT_ANGLES = [-60, -30, 0, 30, 60];
 export function VoiceOnceRingIcon({ size = 24, color = "#F5F5F7" }: Props) {
   return (
+    <View style={{ width: size, height: size, flexShrink: 0 }}>
     <Svg width={size} height={size} viewBox="0 0 1024 1024" fill="none">
       {/* Sol yarim halka: ustten baslar, soldan dolanip altta biter. */}
       <Path d="M512 310.5 A201.5 201.5 0 0 0 512 713.5" stroke={color} strokeWidth={44} strokeLinecap="round" />
@@ -145,12 +146,14 @@ export function VoiceOnceRingIcon({ size = 24, color = "#F5F5F7" }: Props) {
       })}
       <Path d="M478 432 H530 V592" stroke={color} strokeWidth={46} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
+    </View>
   );
 }
 
 export function VoiceOnceFilledIcon({ size = 24, color = "#F5F5F7" }: Props) {
   // "1" dairenin icinden OYULUR (arkadaki renk gorunur) - eski PNG ile ayni.
   return (
+    <View style={{ width: size, height: size, flexShrink: 0 }}>
     <Svg width={size} height={size} viewBox="0 0 1024 1024" fill="none">
       <Defs>
         <Mask id="onceFilledCut" x="0" y="0" width="1024" height="1024" maskUnits="userSpaceOnUse">
@@ -160,6 +163,7 @@ export function VoiceOnceFilledIcon({ size = 24, color = "#F5F5F7" }: Props) {
       </Defs>
       <Circle cx={512} cy={512} r={258} fill={color} mask="url(#onceFilledCut)" />
     </Svg>
+    </View>
   );
 }
 

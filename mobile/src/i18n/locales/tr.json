@@ -815,6 +815,13 @@
   "sendMedia": {
     "send": "Gönder",
     "captionPlaceholder": "Mesaj ekle...",
+    "onceTitle": "GÖRÜNME SÜRESİ",
+    "onceOff": "Kapalı",
+    "onceOffDesc": "Normal gönderilir",
+    "onceUntilClose": "1 kez",
+    "onceUntilCloseDesc": "Kapatana kadar açık kalır",
+    "onceSeconds": "{{n}} saniye",
+    "onceSecondsDesc": "Açılınca {{n}} sn sonra kapanır",
     "stickerDefaultText": "Metin",
     "colorPaletteTitle": "Renk Paleti",
     "colorPaletteDone": "Tamam",

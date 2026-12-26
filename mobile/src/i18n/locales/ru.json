@@ -815,6 +815,13 @@
   "sendMedia": {
     "send": "Отправить",
     "captionPlaceholder": "Добавить сообщение...",
+    "onceTitle": "ВРЕМЯ ПРОСМОТРА",
+    "onceOff": "Выкл.",
+    "onceOffDesc": "Отправляется как обычно",
+    "onceUntilClose": "Один раз",
+    "onceUntilCloseDesc": "Открыто, пока не закроете",
+    "onceSeconds": "{{n}} секунд",
+    "onceSecondsDesc": "Закроется через {{n}} с после открытия",
     "stickerDefaultText": "Текст",
     "colorPaletteTitle": "Палитра цветов",
     "colorPaletteDone": "Готово",

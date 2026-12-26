@@ -815,6 +815,13 @@
   "sendMedia": {
     "send": "Göndər",
     "captionPlaceholder": "Mesaj əlavə et...",
+    "onceTitle": "GÖRÜNMƏ MÜDDƏTİ",
+    "onceOff": "Söndürülüb",
+    "onceOffDesc": "Adi göndərilir",
+    "onceUntilClose": "1 dəfə",
+    "onceUntilCloseDesc": "Bağlayana qədər açıq qalır",
+    "onceSeconds": "{{n}} saniyə",
+    "onceSecondsDesc": "Açılandan {{n}} san sonra bağlanır",
     "stickerDefaultText": "Mətn",
     "colorPaletteTitle": "Rəng Palitrası",
     "colorPaletteDone": "Tamam",

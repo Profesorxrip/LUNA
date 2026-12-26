@@ -23,6 +23,7 @@ import {
 import Spinner from "../components/Spinner";
 import { RotateCw } from "lucide-react-native";
 import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
+import { withOnceSeconds } from "../utils/viewOnce";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
@@ -1514,7 +1515,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   // sunucudan gelen gercek mesaj ayni yerde yerini alir. Yuklenemezse
   // fotograf KAYBOLMAZ: kendiliginden 3 kez denenir, yine olmazsa balonda
   // "yeniden dene" isareti kalir, dokununca tekrar dener.
-  const localImagesRef = useRef(new Map<string, { uri: string; caption?: string; viewOnce: boolean }>());
+  const localImagesRef = useRef(new Map<string, { uri: string; caption?: string; viewOnce: boolean; onceSeconds?: number }>());
 
   async function finishLocalImage(localId: string, upload: Promise<string>) {
     try {
@@ -1522,7 +1523,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       const job = localImagesRef.current.get(localId);
       if (!job) return;
       const res: any = await new Promise((resolve) =>
-        socket.emit("dm:sendImage", { toUserId: peer.userId, mediaUrl, caption: job.caption, viewOnce: job.viewOnce }, resolve)
+        socket.emit("dm:sendImage", { toUserId: peer.userId, mediaUrl: withOnceSeconds(mediaUrl, job.onceSeconds), caption: job.caption, viewOnce: job.viewOnce }, resolve)
       );
       if (!res?.ok || !res.message) throw new Error(res?.error || "send-failed");
       localImagesRef.current.delete(localId);
@@ -1578,14 +1579,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   retryLocalUpload = retryLocalAny;
 
   // Yazi (caption) sadece SON fotografa eklenir.
-  async function sendPickedImage(caption: string, viewOnce: boolean) {
+  async function sendPickedImage(caption: string, viewOnce: boolean, onceSeconds?: number) {
     if (!pendingImages.length || !myUserId) return;
     const uris = pendingImages;
     setPendingImages([]);
     const now = Date.now();
     const ids = uris.map((_, i) => `local-${now}-${i}-${randomFileToken()}`);
     uris.forEach((uri, i) =>
-      localImagesRef.current.set(ids[i], { uri, caption: i === uris.length - 1 ? caption || undefined : undefined, viewOnce })
+      localImagesRef.current.set(ids[i], { uri, caption: i === uris.length - 1 ? caption || undefined : undefined, viewOnce, onceSeconds })
     );
     setMessages((prev) => [
       ...prev,
@@ -2821,9 +2822,9 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                 style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}
               >
                 {voiceOnceView ? (
-                  <VoiceOnceFilledIcon size={46} color="#FFFFFF" />
+                  <VoiceOnceFilledIcon size={52} color="#FFFFFF" />
                 ) : (
-                  <VoiceOnceRingIcon size={46} color={MUTED} />
+                  <VoiceOnceRingIcon size={52} color={MUTED} />
                 )}
               </TouchableOpacity>
             </View>

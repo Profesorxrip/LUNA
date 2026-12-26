@@ -815,6 +815,13 @@
   "sendMedia": {
     "send": "Αποστολή",
     "captionPlaceholder": "Προσθήκη μηνύματος...",
+    "onceTitle": "ΧΡΟΝΟΣ ΠΡΟΒΟΛΗΣ",
+    "onceOff": "Ανενεργό",
+    "onceOffDesc": "Αποστέλλεται κανονικά",
+    "onceUntilClose": "Μία φορά",
+    "onceUntilCloseDesc": "Μένει ανοιχτή μέχρι να κλείσει",
+    "onceSeconds": "{{n}} δευτερόλεπτα",
+    "onceSecondsDesc": "Κλείνει {{n}} δ. μετά το άνοιγμα",
     "stickerDefaultText": "Κείμενο",
     "colorPaletteTitle": "Παλέτα Χρωμάτων",
     "colorPaletteDone": "Τέλος",

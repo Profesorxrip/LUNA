@@ -731,7 +731,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
                   hitSlop={6}
                   style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
                 >
-                  {viewOnce ? <VoiceOnceFilledIcon size={44} color="#FFFFFF" /> : <VoiceOnceRingIcon size={44} color="#9A8F80" />}
+                  {viewOnce ? <VoiceOnceFilledIcon size={50} color="#FFFFFF" /> : <VoiceOnceRingIcon size={50} color="#9A8F80" />}
                 </TouchableOpacity>
               <TouchableOpacity style={styles.sendCircle} onPress={handleSend} disabled={uploading || !uri} hitSlop={6}>
                 {uploading ? (

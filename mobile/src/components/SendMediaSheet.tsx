@@ -15,6 +15,7 @@ import {
   PanResponder,
   Animated,
   ScrollView,
+  Pressable,
 } from "react-native";
 import Spinner from "./Spinner";
 import { useTranslation } from "react-i18next";
@@ -24,6 +25,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import Svg, { Path } from "react-native-svg";
 import { RotateCw, Crop, PenLine, Type, Plus, X, Check, FaceGrinning, Smile, Trash2, Send, CircleArrowDown } from "lucide-react-native";
 import { theme } from "../theme";
+import { ONCE_SECONDS_OPTIONS } from "../utils/viewOnce";
 import { VoiceOnceRingIcon, VoiceOnceFilledIcon } from "./CustomIcons";
 import { clamp, STICKER_COLORS } from "../utils/colorMath";
 import { computeContainRect, clampCropRect, resizeCropRect } from "../utils/cropMath";
@@ -41,7 +43,8 @@ interface Props {
   onRemoveImage: (index: number) => void;
   onAddMore: () => void;
   onReplaceImage: (index: number, uri: string) => void;
-  onSend: (caption: string, viewOnce: boolean) => void;
+  // onceSeconds: sureli tek seferlik (0 = kapatana kadar acik).
+  onSend: (caption: string, viewOnce: boolean, onceSeconds?: number) => void;
   /** Oda sohbetinde "tek seferlik" fotograf yok: dugmeyi gizler. */
   hideViewOnce?: boolean;
 }
@@ -99,6 +102,10 @@ export default function SendMediaSheet({
   const [caption, setCaption] = useState("");
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [viewOnce, setViewOnce] = useState(false);
+  // Sureli tek seferlik: 0 = sure yok (kapatana kadar acik), yoksa saniye.
+  const [onceSeconds, setOnceSeconds] = useState(0);
+  const [onceMenuOpen, setOnceMenuOpen] = useState(false);
+  const [composerHeight, setComposerHeight] = useState(71);
   const [drawing, setDrawing] = useState(false);
   const [drawColor, setDrawColor] = useState("#FFFFFF");
   const [editingStickerId, setEditingStickerId] = useState<string | null>(null);
@@ -460,7 +467,7 @@ export default function SendMediaSheet({
 
   async function handleSend() {
     await flattenIndex(activeIndex);
-    onSend(caption.trim(), viewOnce);
+    onSend(caption.trim(), viewOnce, viewOnce ? onceSeconds : 0);
   }
 
   const activeUri = images[activeIndex];
@@ -749,7 +756,7 @@ export default function SendMediaSheet({
         )}
 
         {!cropping && (
-          <View style={styles.composerRow}>
+          <View style={styles.composerRow} onLayout={(e) => setComposerHeight(e.nativeEvent.layout.height)}>
             <View style={styles.captionBox}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")} onPress={() => setEmojiOpen((o) => !o)} hitSlop={6}>
                 <View style={styles.barGlassBig}><Smile size={24} color="#E5E7EB" strokeWidth={1.9} /></View>
@@ -765,12 +772,12 @@ export default function SendMediaSheet({
               />
               {!hideViewOnce && (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
-                onPress={() => setViewOnce((v) => !v)}
+                onPress={() => setOnceMenuOpen((o) => !o)}
                 disabled={uploading}
                 hitSlop={6}
                 style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
               >
-                {viewOnce ? <VoiceOnceFilledIcon size={44} color="#FFFFFF" /> : <VoiceOnceRingIcon size={44} color="#9A8F80" />}
+                {viewOnce ? <VoiceOnceFilledIcon size={50} color="#FFFFFF" /> : <VoiceOnceRingIcon size={50} color="#9A8F80" />}
               </TouchableOpacity>
               )}
             <TouchableOpacity style={styles.sendCircle} onPress={handleSend} disabled={uploading || images.length === 0} hitSlop={6}>
@@ -782,6 +789,44 @@ export default function SendMediaSheet({
             </TouchableOpacity>
             </View>
           </View>
+        )}
+
+        {/* Tek seferlik tusuna basinca acilan sure kutusu. Disina dokununca kapanir. */}
+        {onceMenuOpen && !cropping && (
+          <>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setOnceMenuOpen(false)} />
+            <View style={[styles.onceMenu, { bottom: composerHeight }]}>
+              <Text style={styles.onceMenuTitle}>{t("sendMedia.onceTitle")}</Text>
+              {[
+                { key: "off", title: t("sendMedia.onceOff"), desc: t("sendMedia.onceOffDesc"), on: !viewOnce, pick: () => { setViewOnce(false); setOnceSeconds(0); } },
+                { key: "once", title: t("sendMedia.onceUntilClose"), desc: t("sendMedia.onceUntilCloseDesc"), on: viewOnce && onceSeconds === 0, pick: () => { setViewOnce(true); setOnceSeconds(0); } },
+                ...ONCE_SECONDS_OPTIONS.map((n) => ({
+                  key: String(n),
+                  title: t("sendMedia.onceSeconds", { n }),
+                  desc: t("sendMedia.onceSecondsDesc", { n }),
+                  on: viewOnce && onceSeconds === n,
+                  pick: () => { setViewOnce(true); setOnceSeconds(n); },
+                })),
+              ].map((row) => (
+                <TouchableOpacity
+                  key={row.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={row.title}
+                  activeOpacity={0.7}
+                  style={[styles.onceMenuRow, row.on && styles.onceMenuRowOn]}
+                  onPress={() => { row.pick(); setOnceMenuOpen(false); }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.onceMenuRowTitle}>{row.title}</Text>
+                    <Text style={styles.onceMenuRowDesc}>{row.desc}</Text>
+                  </View>
+                  {row.on && (
+                    <View style={styles.onceMenuCheck}><Check size={13} color="#141210" strokeWidth={3} /></View>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
         )}
 
         <ColorPalettePickerModal
@@ -903,6 +948,14 @@ const styles = StyleSheet.create({
   emojiGrid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 14, paddingBottom: 6, gap: 2 },
   emojiCell: { width: "12.5%", aspectRatio: 1, alignItems: "center", justifyContent: "center" },
   emojiCellText: { fontSize: 22 },
+  // Sure kutusu: bar rengimizde, cikintisiz, barin hemen ustunde saga yasli.
+  onceMenu: { position: "absolute", right: 58, width: 232, backgroundColor: "#15202B", borderRadius: 18, borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", paddingVertical: 8, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  onceMenuTitle: { color: "#9AA4B2", fontSize: 11, fontWeight: "700", letterSpacing: 0.5, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
+  onceMenuRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 9 },
+  onceMenuRowOn: { backgroundColor: "rgba(255,255,255,0.08)" },
+  onceMenuRowTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  onceMenuRowDesc: { color: "#8B96A5", fontSize: 11.5, marginTop: 1 },
+  onceMenuCheck: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   composerRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingBottom: 15, paddingTop: 8 },
   // Ana DM ekranindaki mesaj cubuguyla (inputPill) AYNI stil - koyu lacivert
   // hap, emoji ikonu icerde solda, metin yaninda (bkz. DMScreen.tsx).

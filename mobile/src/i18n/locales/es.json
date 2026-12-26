@@ -815,6 +815,13 @@
   "sendMedia": {
     "send": "Enviar",
     "captionPlaceholder": "Añade un mensaje...",
+    "onceTitle": "TIEMPO DE VISUALIZACIÓN",
+    "onceOff": "Desactivado",
+    "onceOffDesc": "Se envía normalmente",
+    "onceUntilClose": "Una vez",
+    "onceUntilCloseDesc": "Permanece abierta hasta cerrarla",
+    "onceSeconds": "{{n}} segundos",
+    "onceSecondsDesc": "Se cierra {{n}} s después de abrirla",
     "stickerDefaultText": "Texto",
     "colorPaletteTitle": "Paleta de colores",
     "colorPaletteDone": "Listo",

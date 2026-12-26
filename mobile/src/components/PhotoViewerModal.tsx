@@ -25,6 +25,7 @@ import { getSocket } from "../services/socket";
 import FriendsScreen from "../screens/FriendsScreen";
 import FitText from "./FitText";
 import { theme } from "../theme";
+import { onceSecondsOf, stripOnceSeconds } from "../utils/viewOnce";
 
 interface Props {
   uri: string | null;
@@ -130,7 +131,31 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
   useEffect(() => {
     if (uri) setCurrentIndex(initialIndex ?? 0);
   }, [uri]);
-  const displayUri = list[currentIndex] ?? null;
+  // Sureli tek seferlik fotograf: sure adresin sonunda tasinir (bkz.
+  // utils/viewOnce.ts). Fotograf GORUNDUGU anda geri sayim baslar, bitince
+  // goruntuleyici kendiliginden kapanir.
+  const rawUri = list[currentIndex] ?? null;
+  const displayUri = rawUri ? stripOnceSeconds(rawUri) : null;
+  const onceSeconds = onceSecondsOf(rawUri);
+  const [onceLeft, setOnceLeft] = useState(0);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const onceStarted = onceSeconds > 0 && !!displayUri && loadedUri === displayUri;
+  useEffect(() => {
+    if (!onceStarted) return;
+    const endAt = Date.now() + onceSeconds * 1000;
+    setOnceLeft(onceSeconds);
+    const timer = setInterval(() => {
+      const left = Math.ceil((endAt - Date.now()) / 1000);
+      if (left <= 0) {
+        clearInterval(timer);
+        onCloseRef.current();
+      } else {
+        setOnceLeft(left);
+      }
+    }, 200);
+    return () => clearInterval(timer);
+  }, [onceStarted, onceSeconds, displayUri]);
   // Yakinlastirilmamisken yatay surukleme ile fotograflar arasi gecis -
   // dikey kapatma suruklemesiyle (dismissY) AYNI mantik, ayri eksen.
   const pageDragX = useRef(new Animated.Value(0)).current;
@@ -468,6 +493,11 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
           style={[styles.imageWrap, { opacity: dismissOpacity }]}
           {...panResponder.panHandlers}
         >
+          {onceStarted && onceLeft > 0 && (
+            <View pointerEvents="none" style={styles.onceCountdown}>
+              <Text style={styles.onceCountdownText}>{onceLeft}</Text>
+            </View>
+          )}
           {displayUri && (
             <Animated.Image
               source={{ uri: displayUri }}
@@ -588,6 +618,9 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     backgroundColor: "#121212",
   },
+  // Sureli tek seferlik geri sayimi: fotografin sag ust kosesinde.
+  onceCountdown: { position: "absolute", top: 12, right: 14, zIndex: 5, minWidth: 38, height: 38, borderRadius: 19, paddingHorizontal: 8, backgroundColor: "rgba(0,0,0,0.6)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
+  onceCountdownText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
   topBarLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1, marginRight: 10 },
   topBarRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },

@@ -815,6 +815,13 @@
   "sendMedia": {
     "send": "Send",
     "captionPlaceholder": "Add a message...",
+    "onceTitle": "VIEWING TIME",
+    "onceOff": "Off",
+    "onceOffDesc": "Sent normally",
+    "onceUntilClose": "Once",
+    "onceUntilCloseDesc": "Stays open until closed",
+    "onceSeconds": "{{n}} seconds",
+    "onceSecondsDesc": "Closes {{n}} s after opening",
     "stickerDefaultText": "Text",
     "colorPaletteTitle": "Color Palette",
     "colorPaletteDone": "Done",

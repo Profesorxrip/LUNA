@@ -815,6 +815,13 @@
   "sendMedia": {
     "send": "Bişîne",
     "captionPlaceholder": "Peyamek zêde bike...",
+    "onceTitle": "DEMA DÎTINÊ",
+    "onceOff": "Girtî",
+    "onceOffDesc": "Bi awayê asayî tê şandin",
+    "onceUntilClose": "1 car",
+    "onceUntilCloseDesc": "Heta were girtin vekirî dimîne",
+    "onceSeconds": "{{n}} çirke",
+    "onceSecondsDesc": "Piştî vekirinê di {{n}} çirkeyan de tê girtin",
     "stickerDefaultText": "Nivîs",
     "colorPaletteTitle": "Palêta Rengan",
     "colorPaletteDone": "Temam",

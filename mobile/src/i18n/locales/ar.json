@@ -815,6 +815,13 @@
   "sendMedia": {
     "send": "إرسال",
     "captionPlaceholder": "أضف رسالة...",
+    "onceTitle": "مدة العرض",
+    "onceOff": "إيقاف",
+    "onceOffDesc": "تُرسل بشكل عادي",
+    "onceUntilClose": "مرة واحدة",
+    "onceUntilCloseDesc": "تبقى مفتوحة حتى الإغلاق",
+    "onceSeconds": "{{n}} ثانية",
+    "onceSecondsDesc": "تُغلق بعد {{n}} ث من الفتح",
     "stickerDefaultText": "نص",
     "colorPaletteTitle": "لوحة الألوان",
     "colorPaletteDone": "تم",
