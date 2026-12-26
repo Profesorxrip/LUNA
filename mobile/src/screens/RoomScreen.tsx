@@ -41,6 +41,7 @@ import * as ScreenOrientation from "expo-screen-orientation";
 import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
 import { withOnceSeconds } from "../utils/viewOnce";
 import { setStatusBarHidden } from "expo-status-bar";
+import { NavigationBar } from "expo-navigation-bar";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert } from "lucide-react-native";
@@ -1876,6 +1877,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       try {
         setStatusBarHidden(next, "fade");
       } catch {}
+      // Android'de ekranin altindaki geri / ana ekran tuslari da gizlenir.
+      if (Platform.OS === "android") {
+        try {
+          NavigationBar.setHidden(next);
+        } catch {}
+      }
       return next;
     });
   }
@@ -1887,6 +1894,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
       try {
         setStatusBarHidden(false, "fade");
+        if (Platform.OS === "android") NavigationBar.setHidden(false);
       } catch {}
     };
   }, []);
