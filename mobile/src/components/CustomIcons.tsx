@@ -126,23 +126,40 @@ export function VideoOffIcon({ size = 24, color = "#F5F5F7" }: Props) {
 // silindi - bkz. yukaridaki video-camera/microphone ile ayni yontem).
 // tintColor ile aktif/pasif renge boyanabiliyor (DMScreen.tsx kilitli
 // kayit cubugu).
+// Tek seferlik ("1") ikonlari. Eskiden elle cizilmis PNG'lerdi
+// (assets/icons/voice-once-*.png); cizim tuvalin tam ortasinda degildi
+// (halka 15/22 px sola-yukari, dolu olan 20 px saga kayikti), bu yuzden
+// kodda ortalansa bile mesaj barinda ve balonda ortali durmuyordu. Artik
+// vektor olarak, tuvalin TAM ortasinda cizilir. Gorunen boyutlar eski
+// PNG'lerle AYNI tutuldu (halka cap 447/1024, dolu cap 516/1024).
+const ONCE_DOT_ANGLES = [-60, -30, 0, 30, 60];
 export function VoiceOnceRingIcon({ size = 24, color = "#F5F5F7" }: Props) {
   return (
-    <Image
-      source={require("../../assets/icons/voice-once-ring.png")}
-      style={{ width: size, height: size, tintColor: color, backgroundColor: "transparent" }}
-      resizeMode="contain"
-    />
+    <Svg width={size} height={size} viewBox="0 0 1024 1024" fill="none">
+      {/* Sol yarim halka: ustten baslar, soldan dolanip altta biter. */}
+      <Path d="M512 310.5 A201.5 201.5 0 0 0 512 713.5" stroke={color} strokeWidth={44} strokeLinecap="round" />
+      {/* Sag yarim: noktalar. */}
+      {ONCE_DOT_ANGLES.map((deg) => {
+        const rad = (deg * Math.PI) / 180;
+        return <Circle key={deg} cx={512 + 201.5 * Math.cos(rad)} cy={512 + 201.5 * Math.sin(rad)} r={23} fill={color} />;
+      })}
+      <Path d="M478 432 H530 V592" stroke={color} strokeWidth={46} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
   );
 }
 
 export function VoiceOnceFilledIcon({ size = 24, color = "#F5F5F7" }: Props) {
+  // "1" dairenin icinden OYULUR (arkadaki renk gorunur) - eski PNG ile ayni.
   return (
-    <Image
-      source={require("../../assets/icons/voice-once-filled.png")}
-      style={{ width: size, height: size, tintColor: color }}
-      resizeMode="contain"
-    />
+    <Svg width={size} height={size} viewBox="0 0 1024 1024" fill="none">
+      <Defs>
+        <Mask id="onceFilledCut" x="0" y="0" width="1024" height="1024" maskUnits="userSpaceOnUse">
+          <Rect x={0} y={0} width={1024} height={1024} fill="#FFFFFF" />
+          <Path d="M478 418 H532 V606" stroke="#000000" strokeWidth={52} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Mask>
+      </Defs>
+      <Circle cx={512} cy={512} r={258} fill={color} mask="url(#onceFilledCut)" />
+    </Svg>
   );
 }
 
