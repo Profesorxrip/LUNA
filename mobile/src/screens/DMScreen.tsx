@@ -2754,8 +2754,8 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           // ALTINA TAM OTURAN tek parca bir cubuk (pill + ayri yuvarlak
           // dugme YOK artik - WhatsApp'in kilitli kayit cubugu gibi).
           <View style={styles.recordingLockedBar}>
-            <View style={[styles.recordLockedTopRow, { transform: [{ translateY: -5 }] }]}>
-              <View style={{ height: 58, justifyContent: "center", marginLeft: 6.9 }}>
+            <View style={[styles.recordLockedTopRow]}>
+              <View style={{ height: 46, justifyContent: "center", marginLeft: 12 }}>
                 <Text style={[styles.recordingTimeLocked, { transform: [{ translateY: -1 }] }]}>
                   {formatRecordingTime(recorderState.durationMillis)}
                 </Text>
@@ -2772,12 +2772,12 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
                 onPress={() => setVoiceOnceView((v) => !v)}
                 hitSlop={8}
-                style={{ width: 58, height: 58, marginRight: -1.5, alignItems: "center", justifyContent: "center" }}
+                style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}
               >
                 {voiceOnceView ? (
-                  <VoiceOnceFilledIcon size={58} color="#FFFFFF" />
+                  <VoiceOnceFilledIcon size={46} color="#FFFFFF" />
                 ) : (
-                  <VoiceOnceRingIcon size={58} color={MUTED} />
+                  <VoiceOnceRingIcon size={46} color={MUTED} />
                 )}
               </TouchableOpacity>
             </View>
@@ -2785,18 +2785,17 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")}
                 onPress={cancelVoiceRecording}
                 hitSlop={8}
-                style={[styles.inputRoundBtn, { backgroundColor: "#FF4D4F" }]}
-              >
-                <Trash2 size={20} color="#FFFFFF" />
+                style={styles.recordDeleteGlass}>
+                <Trash2 size={20} color="#FF6B6D" strokeWidth={1.9} />
               </TouchableOpacity>
               <TouchableOpacity onPress={pauseResumeRecording} hitSlop={8} style={styles.recordPausePill}>
-                {recordingPaused ? <Play size={20} color={TEXT} /> : <Pause size={20} color={TEXT} />}
+                {recordingPaused ? <Play size={18} color="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" strokeWidth={1.9} />}
                 <Text style={[styles.recordPausePillText, { transform: [{ translateY: 1 }] }]}>
                   {recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
-                {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <View style={{ transform: [{ translateX: -1 }] }}><FontAwesome6 name="paper-plane" solid size={23} color="#141210" /></View>}
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.recordSendBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
+                {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}><Send size={22} color="#141210" strokeWidth={2.1} /></View>}
               </TouchableOpacity>
             </View>
           </View>
@@ -3712,20 +3711,23 @@ const styles = StyleSheet.create({
   // Kilitli kayit modunda inputBar'in kendi dolgusu (sag/sol/alt) iptal
   // edilir - cubuk EKRANIN TAM kenarlarina otursun diye (bkz. asagidaki
   // recordingLockedBar - dolgu artik ONUN kendi icinde).
-  inputBarLockedWrap: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
+  // Kilitli kayit cubugu artik normal barla AYNI yerde ve bosluklarla durur.
+  inputBarLockedWrap: {},
   // Kilitli kayit cubugu - sagi solu TAM kaplar, 100px sabit yukseklikte,
   // ekranin altina TAM oturur (WhatsApp'taki kilitli kayit cubugu gibi).
+  // Yeni tek parca barla AYNI dil: yuvarlak koseli kutu, cam tuslar, tek
+  // beyaz tus (gonder).
   recordingLockedBar: {
-    width: "100%",
-    height: 150,
+    flex: 1,
     flexDirection: "column",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 24,
-    // Profil ekranindaki kutularla AYNI koyu lacivert - bkz. yukarida
-    // ayni renk kullanan actionSquare/encryptionNotice.
+    gap: 4,
+    padding: 5,
+    paddingTop: 7,
+    borderRadius: 26,
     backgroundColor: "#15202B",
   },
+  recordDeleteGlass: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,77,79,0.16)", borderWidth: 1, borderColor: "rgba(255,107,109,0.35)", alignItems: "center", justifyContent: "center" },
+  recordSendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   // Ust satir: kirmizi nokta + sure solda, tek-gonderimlik rozeti sagda.
   recordLockedTopRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   // Sure yazisi ile tek-gonderimlik dugmesi arasindaki canli ses dalgasi.
@@ -3734,7 +3736,7 @@ const styles = StyleSheet.create({
   // Alt satir: sil (solda), duraklat/devam hapı (ortada), gonder (sagda) -
   // ayri bir satirda olduklari icin genisligi UST satirdaki ogelerden
   // (sure/rozet) ETKILENMIYOR.
-  recordLockedBottomRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  recordLockedBottomRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   // Kilitli kayit cubugundaki "Duraklat/Devam et" hap (pill) butonu -
   // ikon + yazi yan yana, ortalanmis.
   recordPausePill: {
@@ -3742,10 +3744,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    width: 260,
-    height: 55,
-    borderRadius: 27.5,
-    backgroundColor: "#55555A",
+    flex: 1,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
   },
   recordPausePillText: { color: TEXT, fontSize: 14, fontWeight: "600" },
   // WhatsApp'taki gibi TEK bir hap (pill) kutu - emoji/ek/kamera ikonlari

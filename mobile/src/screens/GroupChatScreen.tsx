@@ -2243,8 +2243,8 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         )}
         {voiceRecording && recordingLocked ? (
           <View style={styles.recordingLockedBar}>
-            <View style={[styles.recordLockedTopRow, { transform: [{ translateY: -5 }] }]}>
-              <View style={{ height: 58, justifyContent: "center", marginLeft: 6.9 }}>
+            <View style={[styles.recordLockedTopRow]}>
+              <View style={{ height: 46, justifyContent: "center", marginLeft: 12 }}>
                 <Text style={[styles.recordingTimeLocked, { transform: [{ translateY: -1 }] }]}>
                   {formatRecordingTime(recorderState.durationMillis)}
                 </Text>
@@ -2257,23 +2257,23 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
                 onPress={() => setVoiceOnceView((v) => !v)}
                 hitSlop={8}
-                style={{ width: 58, height: 58, marginRight: -1.5, alignItems: "center", justifyContent: "center" }}
+                style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}
               >
-                {voiceOnceView ? <VoiceOnceFilledIcon size={58} color="#FFFFFF" /> : <VoiceOnceRingIcon size={58} color={MUTED} />}
+                {voiceOnceView ? <VoiceOnceFilledIcon size={46} color="#FFFFFF" /> : <VoiceOnceRingIcon size={46} color={MUTED} />}
               </TouchableOpacity>
             </View>
             <View style={styles.recordLockedBottomRow}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={cancelVoiceRecording} hitSlop={8} style={[styles.inputRoundBtn, { backgroundColor: "#FF4D4F" }]}>
-                <Trash2 size={20} color="#FFFFFF" />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={cancelVoiceRecording} hitSlop={8} style={styles.recordDeleteGlass}>
+                <Trash2 size={20} color="#FF6B6D" strokeWidth={1.9} />
               </TouchableOpacity>
               <TouchableOpacity onPress={pauseResumeRecording} hitSlop={8} style={styles.recordPausePill}>
-                {recordingPaused ? <Play size={20} color={TEXT} /> : <Pause size={20} color={TEXT} />}
+                {recordingPaused ? <Play size={18} color="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" strokeWidth={1.9} />}
                 <Text style={[styles.recordPausePillText, { transform: [{ translateY: 1 }] }]}>
                   {recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
-                {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <View style={{ transform: [{ translateX: -1 }] }}><FontAwesome6 name="paper-plane" solid size={23} color="#141210" /></View>}
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.recordSendBtn} onPress={sendVoiceRecording} disabled={sendingVoice} hitSlop={8}>
+                {sendingVoice ? <Spinner place="gonderButonlari" size="small" color="#141210" /> : <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}><Send size={22} color="#141210" strokeWidth={2.1} /></View>}
               </TouchableOpacity>
             </View>
           </View>
@@ -2870,7 +2870,8 @@ const styles = StyleSheet.create({
   voiceMetaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11, marginLeft: 38 },
   inputBar: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 15 },
   inputBarWithReply: { alignItems: "flex-end" },
-  inputBarLockedWrap: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
+  // Kilitli kayit cubugu artik normal barla AYNI yerde ve bosluklarla durur.
+  inputBarLockedWrap: {},
   inputPill: { flex: 1, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#15202B", borderRadius: 26, paddingLeft: 5, paddingRight: 54 },
   // DMScreen.tsx ve oda ekraniyla AYNI: kutu ve yuvarlak buton 48px.
   inputPillNormal: { minHeight: 52 },
@@ -2907,28 +2908,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // Yeni tek parca barla AYNI dil: yuvarlak koseli kutu, cam tuslar, tek
+  // beyaz tus (gonder).
   recordingLockedBar: {
-    width: "100%",
-    height: 150,
+    flex: 1,
     flexDirection: "column",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 24,
+    gap: 4,
+    padding: 5,
+    paddingTop: 7,
+    borderRadius: 26,
     backgroundColor: "#15202B",
   },
+  recordDeleteGlass: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,77,79,0.16)", borderWidth: 1, borderColor: "rgba(255,107,109,0.35)", alignItems: "center", justifyContent: "center" },
+  recordSendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   recordLockedTopRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   recordLiveWave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 1.5, height: 18 },
   recordLiveWaveBar: { flex: 1, borderRadius: 1, backgroundColor: MUTED },
-  recordLockedBottomRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  recordLockedBottomRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   recordPausePill: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    width: 260,
-    height: 55,
-    borderRadius: 27.5,
-    backgroundColor: "#55555A",
+    flex: 1,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
   },
   recordPausePillText: { color: TEXT, fontSize: 14, fontWeight: "600" },
   // flex:1 + minWidth:0 - satir kutudan tasip atac/kamerayi mikrofonun ustune itmesin.
