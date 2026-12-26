@@ -1,5 +1,5 @@
-import { StyleSheet } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { Dimensions, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
 /** Uygulamanin PAYLASILAN arka plani - koyu lacivertten neredeyse siyaha
  * gecen bir degrade (arkaplan denemesindeki "Mavi A" secenegi). App.tsx'te
@@ -24,14 +24,28 @@ const GRADIENT_COLORS = [
 ] as const;
 const GRADIENT_LOCATIONS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1] as const;
 
+// "Ustten isik" (kullanicinin sectigi G3 taslagi): AYNI 9 renk, ama isik
+// ekranin ust ortasindan yayilir, kenarlara ve alta dogru koyulasir.
+// Yayilma bir elips: genisligin 1.2 kati, yuksekligin 0.75'i. Elipsin
+// disinda kalan yer son (en koyu) renkle dolar.
 export default function AppBackground() {
+  const win = useWindowDimensions();
+  // Bildirim cubugunun arkasi da dolsun diye ekranin TAM boyu kullanilir.
+  const screen = Dimensions.get("screen");
+  const width = Math.max(win.width, 1);
+  const height = Math.max(win.height, Platform.OS === "web" ? 0 : screen.height, 1);
   return (
-    <LinearGradient
-      colors={GRADIENT_COLORS}
-      locations={GRADIENT_LOCATIONS}
-      start={{ x: 0.1, y: 0 }}
-      end={{ x: 0.9, y: 1 }}
-      style={StyleSheet.absoluteFill}
-    />
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: GRADIENT_COLORS[GRADIENT_COLORS.length - 1] }]}>
+      <Svg width={width} height={height}>
+        <Defs>
+          <RadialGradient id="lunaAppBg" cx={0} cy={0} r={1} gradientUnits="objectBoundingBox" gradientTransform="translate(0.5 0) scale(1.2 0.75)">
+            {GRADIENT_COLORS.map((color, i) => (
+              <Stop key={i} offset={GRADIENT_LOCATIONS[i]} stopColor={color} />
+            ))}
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={height} fill="url(#lunaAppBg)" />
+      </Svg>
+    </View>
   );
 }
