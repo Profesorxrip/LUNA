@@ -548,7 +548,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
     extrapolate: "clamp",
   });
 
-  const rowStyle = isOwn ? styles.messageRowOwn : styles.messageRow;
+  const rowStyleBase = isOwn ? styles.messageRowOwn : styles.messageRow;
   // GroupChatScreen.tsx'teki replyQuote ile BIREBIR AYNI - balonun USTUNDE
   // DEGIL, balonun kendi renkli arka planinin ICINDE, yari saydam beyaz bir
   // kutu (bu sayede hem kendi mavi balonumda hem baskasinin gri balonunda
@@ -559,6 +559,9 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   const isGifSticker = item.kind === "sticker" && !!item.stickerId?.startsWith("gif-");
   const isPlainSticker = item.kind === "sticker" && !isGifSticker;
   const isPhotoLike = (item.kind === "video" || (!item.kind && !!item.mediaUrl)) && !isPlainSticker && !isViewOnce;
+  const isWideMedia = isPhotoLike || isGifSticker;
+  const rowStyle = isWideMedia ? [rowStyleBase, styles.messageRowWideMedia] : rowStyleBase;
+  const colMaxWidth = isWideMedia ? ("100%" as const) : bubbleColMaxWidth;
   const bubblePad =
     item.kind === "location"
       ? styles.bubbleLocationPad
@@ -690,7 +693,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
         // mesajimda HIC avatar yok (kullanici: "benim ppm grup mesajında
         // gözükmüyor buradada gözükmesin istiyorum") - sadece baloncuk,
         // sagdan hizali.
-        <View style={[styles.bubbleCol, { maxWidth: bubbleColMaxWidth }]}>
+        <View style={[styles.bubbleCol, { maxWidth: colMaxWidth }]}>
           <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={[styles.bubbleWrap, hasReactions && styles.bubbleWrapWithReaction]}>
             {bubbleInner}
             {reactionBadges}
@@ -711,7 +714,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
               <ChatAvatar name={item.from || "?"} avatarUrl={item.fromAvatarUrl} isFriend={isFriend} isHost={senderIsHost} isModerator={senderIsModerator} />
             </View>
           }
-          <View style={[styles.bubbleCol, { maxWidth: bubbleColMaxWidth }]}>
+          <View style={[styles.bubbleCol, { maxWidth: colMaxWidth }]}>
             <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={[styles.bubbleWrap, hasReactions && styles.bubbleWrapWithReaction]}>
               {bubbleInner}
               {reactionBadges}
@@ -5026,6 +5029,11 @@ const styles = StyleSheet.create({
   // görünsün") - sabit renkler (ROOM_BUBBLE_MINE_COLOR vb.) kasitli olarak
   // theme.* token'lari DEGIL, oradaki TAM AYNI hex degerler.
   bubbleCol: { maxWidth: "75%" },
+  // Fotograf/video/GIF balonu sabit genisliktedir (286). Sutunun %75 siniri
+  // cogu telefonda bundan DAR kaldigi icin balon sutundan tasip kayiyordu
+  // (kendi mesajlarinda ekranin sag kenarindan disari). Bu balonlarda sinir
+  // kaldirilir; balon satirin tamamini kullanabilir.
+  messageRowWideMedia: { maxWidth: "100%" },
   bubbleWrap: { position: "relative" },
   // GroupChatScreen.tsx ile AYNI: alt kenara asili tepki kutusu sonraki
   // mesajin ustune binmesin diye.

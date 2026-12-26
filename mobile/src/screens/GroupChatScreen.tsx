@@ -268,6 +268,17 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
   // arayuzunu koruyor (bubbleVoicePad/metaRowVoice) - sadece DINLENDIKTEN
   // SONRA foto/video/gif ile AYNI kompakt rozet+yazi+saat satirina geciyor.
   const isVoiceConsumedBadgeRow = item.kind === "voice" && !!item.viewOnce && !!item.viewOnceConsumed;
+  const isPhotoBubble =
+    !item.deletedForEveryone &&
+    item.kind !== "voice" &&
+    item.kind !== "location" &&
+    item.kind !== "file" &&
+    item.kind !== "poll" &&
+    item.kind !== "contact" &&
+    item.kind !== "music" &&
+    (item.kind !== "sticker" || isGifSticker) &&
+    !!(item.mediaUrl || isGifSticker) &&
+    !isViewOnceBadgeRow;
   function openViewOnceMedia() {
     if (!item.mediaUrl) return;
     const caption = hasMediaCaption ? item.text : undefined;
@@ -303,7 +314,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
           )}
         </View>
       )}
-      <View style={styles.bubbleCol}>
+      <View style={[styles.bubbleCol, isPhotoBubble && styles.bubbleColPhoto]}>
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={onTap}
@@ -2737,6 +2748,11 @@ const styles = StyleSheet.create({
   senderAvatarWrap: { width: 28 },
   senderAvatarSpacer: { width: 28, height: 28 },
   bubbleCol: { maxWidth: "75%" },
+  // Fotograf/video/GIF balonu sabit genisliktedir (286). Sutunun %75 siniri
+  // cogu telefonda bundan DAR kaldigi icin balon sutundan tasip kayiyordu
+  // (kendi mesajlarinda ekranin sag kenarindan disari). Bu balonlarda sinir
+  // kaldirilir; balon satirin tamamini kullanabilir.
+  bubbleColPhoto: { maxWidth: "100%" },
   // Kullanici istegi: gonderen adi mesaj TURUNE BAKMAKSIZIN (foto/video/ses/
   // normal metin, hepsinde balonun KENDI dolgusu (padding) FARKLI) HER ZAMAN
   // balonun sol/ust kenarindan AYNI 7/5px'te olsun - balonun degisen

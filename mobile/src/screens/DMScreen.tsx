@@ -307,6 +307,20 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
     (isMine ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "");
   const hasReaction = !!(item.myReaction || item.peerReaction);
   const isViewOnceBadgeRow = !!item.viewOnce && (item.kind === "photo" || item.kind === "video" || isGifSticker);
+  // Balonun fotograf/video/GIF balonu olup olmadigi (asagidaki bubblePhotoPad
+  // kosuluyla AYNI) - sutun siniri bu balonlarda kaldirilir.
+  const isPhotoBubble =
+    !item.deletedForEveryone &&
+    item.kind !== "voice" &&
+    item.kind !== "location" &&
+    item.kind !== "file" &&
+    item.kind !== "poll" &&
+    item.kind !== "contact" &&
+    item.kind !== "music" &&
+    item.kind !== "call" &&
+    (item.kind !== "sticker" || isGifSticker) &&
+    !!(item.mediaUrl || isGifSticker) &&
+    !isViewOnceBadgeRow;
   const isVoiceConsumedBadgeRow = item.kind === "voice" && !!item.viewOnce && !!item.viewOnceConsumed;
   function openViewOnceMedia() {
     if (!item.mediaUrl) return;
@@ -355,7 +369,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
       >
         <Icon name="reply" size={16} color={MUTED} />
       </Animated.View>
-      <TouchableOpacity activeOpacity={0.7} onPress={onTap} onLongPress={item.deletedForEveryone ? undefined : onLongPress} style={[styles.bubbleWrap, hasReaction && styles.bubbleWrapWithReaction]}>
+      <TouchableOpacity activeOpacity={0.7} onPress={onTap} onLongPress={item.deletedForEveryone ? undefined : onLongPress} style={[styles.bubbleWrap, isPhotoBubble && styles.bubbleWrapPhoto, hasReaction && styles.bubbleWrapWithReaction]}>
           <View
             style={[
               styles.bubble,
@@ -2647,7 +2661,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               >
                 <TouchableOpacity
                   activeOpacity={0.85}
-                  style={styles.bubbleWrap}
+                  style={[styles.bubbleWrap, styles.bubbleWrapPhoto]}
                   onPress={() => {}}
                   onLongPress={() => openActionMenu(displayItem.photos[displayItem.photos.length - 1])}
                 >
@@ -3364,6 +3378,11 @@ const styles = StyleSheet.create({
   messageRowTheirs: { justifyContent: "flex-start" },
   // WhatsApp'taki gibi GERCEK renkli balonlar (kullanicinin istegi).
   bubbleWrap: { maxWidth: "75%", position: "relative" },
+  // Fotograf/video/GIF balonu sabit genisliktedir (286). Sutunun %75 siniri
+  // cogu telefonda bundan DAR kaldigi icin balon sutundan tasip kayiyordu
+  // (kendi mesajlarinda ekranin sag kenarindan disari). Bu balonlarda sinir
+  // kaldirilir; balon satirin tamamini kullanabilir.
+  bubbleWrapPhoto: { maxWidth: "100%" },
   bubbleWrapWithReaction: { marginBottom: 13 },
   // Kullanicinin istegi: TUM kenarlar (ilk balonun cikintili sag-ust kosesiyle
   // AYNI) keskin/az yuvarlak dursun.
