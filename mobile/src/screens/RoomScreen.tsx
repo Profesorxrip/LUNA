@@ -547,7 +547,9 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // Ayni emojiyi veren herkes TEK bir kartta toplanir (bkz.
   // groupReactionsByEmoji) - farkli emoji farkli kart acar.
   const isViewOnce = !!item.viewOnce && !!item.mediaUrl && (item.kind === "video" || !item.kind);
-  const viewOnceTimeSpacer = "\u00A0\u00A0\u00A0" + formatMessageTime(item.ts, i18n.language);
+  // Gonderilirken/yuklenemediginde saatin yaninda kucuk bir simge de var:
+  // yazi ona degmesin diye ayrilan bosluk o kadar uzatilir.
+  const viewOnceTimeSpacer = (item.uploadState ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "\u00A0\u00A0\u00A0") + formatMessageTime(item.ts, i18n.language);
   const mediaContent = isViewOnce ? (
     <RoomViewOnceRow item={item} isOwn={isOwn} timeSpacer={viewOnceTimeSpacer} onReply={onReply} />
   ) : (
