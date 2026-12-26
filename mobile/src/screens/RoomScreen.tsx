@@ -1,6 +1,6 @@
 import PollCountdown, { usePollActive } from "../components/PollCountdown";
 import UploadIndicator from "../components/UploadIndicator";
-import { setUploadProgress as setMsgUploadProgress, clearUploadProgress } from "../utils/uploadProgress";
+import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import PollVideoOverlay, { POLL_GRID_GAP } from "../components/PollVideoOverlay";
 import TopBarFlipSwap from "../components/TopBarFlipSwap";
 import VoiceAvatarStack, { type VoicePerson } from "../components/VoiceAvatarStack";
@@ -687,8 +687,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
               <TouchableOpacity
                 accessibilityRole="button"
                 activeOpacity={0.7}
-                disabled={item.uploadState !== "failed"}
-                onPress={() => item.localId && retryLocalUpload(item.localId)}
+                onPress={() => item.localId && (item.uploadState === "failed" ? retryLocalUpload(item.localId) : cancelUpload(item.localId))}
                 hitSlop={10}
                 style={uploadBadgeStyles.badge}
               >
@@ -2591,6 +2590,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     try {
       const mediaUrl = await upload;
       const job = localUploadsRef.current.get(localId);
+      if (!job) return; // iptal edildi
       const viewOnce = job?.viewOnce;
       const res: any = await new Promise((resolve) => socket.emit("chat:sendImage", { mediaUrl: withOnceSeconds(mediaUrl, job?.onceSeconds), viewOnce: viewOnce || undefined }, resolve));
       if (res && res.ok === false) throw new Error(res.error || "send-failed");
@@ -2612,6 +2612,17 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // gercek mesaj yerini alir. Yuklenemezse kaybolmaz, dokununca yeniden
   // dener (yuklenmis dosya ikinci kez YUKLENMEZ, yalnizca gonderim denenir).
   const localJobsRef = useRef(new Map<string, () => Promise<any>>());
+  // Yukleme halkasindaki IPTAL carpisi: yukleme kesilir (bkz.
+  // utils/uploadProgress.ts), bekleyen is silinir, balon sohbetten kalkar.
+  useEffect(
+    () =>
+      subscribeUploadCancel((localId) => {
+        localJobsRef.current.delete(localId);
+        localUploadsRef.current.delete(localId);
+        setMessages((prev) => prev.filter((m) => m.localId !== localId));
+      }),
+    []
+  );
   async function runLocalJob(localId: string) {
     const run = localJobsRef.current.get(localId);
     if (!run) return;
@@ -2628,7 +2639,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     const localId = `local-${Date.now()}-${randomFileToken()}`;
     let mediaUrl: string | null = null;
     localJobsRef.current.set(localId, async () => {
-      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType, (f) => setMsgUploadProgress(localId, f));
+      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType, (f) => setMsgUploadProgress(localId, f), localId);
+      if (isUploadCancelled(localId)) throw new Error("upload_cancelled");
       const res: any = await new Promise((resolve) => socket.emit(event, { mediaUrl, ...payload }, resolve));
       if (!res?.ok) throw new Error(res?.error || "send-failed");
       return res.message;

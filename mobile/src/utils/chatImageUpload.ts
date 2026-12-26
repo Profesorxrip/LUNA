@@ -4,6 +4,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "../services/supabase";
 import { uriToArrayBuffer } from "./uriToArrayBuffer";
 import { randomFileToken } from "./randomFileToken";
+import { isUploadCancelled, setUploadAborter } from "./uploadProgress";
 
 // Fotograf gondermeden once kucultulur: telefon kamerasinin fotografi
 // 4-12 MB olabiliyor, oldugu gibi yuklemek cok uzun suruyordu. Uzun kenar
@@ -55,7 +56,7 @@ export async function uploadChatImage(uri: string): Promise<string> {
 // kendiliginden 3 kez dener. Buyuk dosyalar uzun surebilecegi icin sabit
 // bir sure siniri yok; 45 sn boyunca HIC ilerleme olmazsa (baglanti
 // takildi) deneme basarisiz sayilir ve yenisi baslar.
-export async function uploadChatFile(uri: string, ext: string, contentType: string, onProgress?: (fraction: number) => void): Promise<string> {
+export async function uploadChatFile(uri: string, ext: string, contentType: string, onProgress?: (fraction: number) => void, cancelKey?: string): Promise<string> {
   let lastErr: unknown = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -64,6 +65,7 @@ export async function uploadChatFile(uri: string, ext: string, contentType: stri
       const token = sessionData.session?.access_token;
       if (!userId || !token) throw new Error("not-signed-in");
       const arrayBuffer = await uriToArrayBuffer(uri);
+      if (isUploadCancelled(cancelKey)) throw new Error("upload_cancelled");
       const path = `${userId}/${Date.now()}-${randomFileToken()}.${ext || "bin"}`;
       await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
@@ -88,11 +90,17 @@ export async function uploadChatFile(uri: string, ext: string, contentType: stri
         xhr.onerror = () => done(() => reject(new Error("upload_network_error")));
         xhr.onabort = () => done(() => reject(new Error("upload_stalled")));
         arm();
+        // Kullanici iptal ederse yukleme hemen kesilir.
+        if (cancelKey) setUploadAborter(cancelKey, () => xhr.abort());
         xhr.send(arrayBuffer);
       });
+      if (cancelKey) setUploadAborter(cancelKey, null);
       return supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
     } catch (err) {
       lastErr = err;
+      if (cancelKey) setUploadAborter(cancelKey, null);
+      // Iptal edildiyse yeniden DENENMEZ.
+      if (isUploadCancelled(cancelKey)) throw err;
       await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
     }
   }

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, Platform, View, StyleSheet } from "react-native";
+import { Animated, Easing, Platform, View, StyleSheet, TouchableOpacity } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { ArrowUp } from "lucide-react-native";
-import { useUploadProgress } from "../utils/uploadProgress";
+import { X } from "lucide-react-native";
+import { a11y } from "../utils/a11y";
+import { useUploadProgress, cancelUpload } from "../utils/uploadProgress";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const USE_NATIVE = Platform.OS !== "web";
@@ -18,23 +19,18 @@ interface Props {
 
 /** Gonderilen medyanin yukleme gostergesi (indirmedeki DownloadIndicator'in
  * esi): yukleme ilerledikce DOLAN, yavasca donen bir halka ve ortasinda
- * yukari akan ok. Ilerleme bilinmiyorsa halkanin ceyregi doner. */
+ * IPTAL carpisi (WhatsApp'taki gibi) - dokununca yukleme kesilir ve mesaj
+ * sohbetten kalkar. Ilerleme bilinmiyorsa halkanin ceyregi doner. */
 export default function UploadIndicator({ id, size = 30, color = "#FFFFFF", backdrop }: Props) {
   const progress = useUploadProgress(id);
   const spin = useRef(new Animated.Value(0)).current;
-  const arrow = useRef(new Animated.Value(0)).current;
   const fill = useRef(new Animated.Value(progress ?? 0.25)).current;
 
   useEffect(() => {
     const spinLoop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1400, easing: Easing.linear, useNativeDriver: USE_NATIVE }));
-    const arrowLoop = Animated.loop(Animated.timing(arrow, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.quad), useNativeDriver: USE_NATIVE }));
     spinLoop.start();
-    arrowLoop.start();
-    return () => {
-      spinLoop.stop();
-      arrowLoop.stop();
-    };
-  }, [spin, arrow]);
+    return () => spinLoop.stop();
+  }, [spin]);
 
   // Halka sicramadan, akarak dolar.
   useEffect(() => {
@@ -64,25 +60,26 @@ export default function UploadIndicator({ id, size = 30, color = "#FFFFFF", back
           />
         </Svg>
       </Animated.View>
-      <View style={[styles.arrowClip, { width: iconSize, height: iconSize }]}>
-        <Animated.View
-          style={{
-            opacity: arrow.interpolate({ inputRange: [0, 0.15, 0.8, 1], outputRange: [0, 1, 1, 0] }),
-            transform: [{ translateY: arrow.interpolate({ inputRange: [0, 1], outputRange: [iconSize * 0.7, -iconSize * 0.7] }) }],
-          }}
-        >
-          <ArrowUp size={iconSize} color={color} strokeWidth={2.6} />
-        </Animated.View>
-      </View>
+      <X size={iconSize} color={color} strokeWidth={2.6} />
     </View>
   );
-  if (!backdrop) return ring;
   const outer = size + 12;
-  return <View style={[styles.box, styles.backdrop, { width: outer, height: outer, borderRadius: outer / 2 }]}>{ring}</View>;
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={a11y("cancel")}
+      activeOpacity={0.6}
+      disabled={!id}
+      hitSlop={12}
+      onPress={() => id && cancelUpload(id)}
+      style={backdrop ? [styles.box, styles.backdrop, { width: outer, height: outer, borderRadius: outer / 2 }] : undefined}
+    >
+      {ring}
+    </TouchableOpacity>
+  );
 }
 
 const styles = StyleSheet.create({
   box: { alignItems: "center", justifyContent: "center" },
   backdrop: { backgroundColor: "rgba(0,0,0,0.55)" },
-  arrowClip: { overflow: "hidden", alignItems: "center", justifyContent: "center" },
 });

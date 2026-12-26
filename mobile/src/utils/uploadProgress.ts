@@ -32,3 +32,35 @@ export function useUploadProgress(id?: string | null): number | null {
   }, [id]);
   return value;
 }
+
+// --- Iptal ------------------------------------------------------------
+// Halkanin ortasindaki carpiya basilinca: suren yukleme kesilir (aborter),
+// acik sohbet ekrani da balonu kaldirir (cancelListeners).
+const cancelled = new Set<string>();
+const aborters = new Map<string, () => void>();
+const cancelListeners = new Set<(id: string) => void>();
+
+export function isUploadCancelled(id?: string | null): boolean {
+  return !!id && cancelled.has(id);
+}
+
+/** Suren yuklemeyi kesecek fonksiyonu kaydeder (bitince null ile silinir). */
+export function setUploadAborter(id: string, abort: (() => void) | null) {
+  if (abort) aborters.set(id, abort);
+  else aborters.delete(id);
+}
+
+export function cancelUpload(id: string) {
+  cancelled.add(id);
+  aborters.get(id)?.();
+  aborters.delete(id);
+  clearUploadProgress(id);
+  cancelListeners.forEach((fn) => fn(id));
+}
+
+export function subscribeUploadCancel(fn: (id: string) => void): () => void {
+  cancelListeners.add(fn);
+  return () => {
+    cancelListeners.delete(fn);
+  };
+}

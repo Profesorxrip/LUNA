@@ -1,6 +1,6 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
 import UploadIndicator from "../components/UploadIndicator";
-import { setUploadProgress as setMsgUploadProgress, clearUploadProgress } from "../utils/uploadProgress";
+import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -703,8 +703,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.7}
-              disabled={item.uploadState !== "failed"}
-              onPress={() => retryLocalUpload(item.id)}
+              onPress={() => (item.uploadState === "failed" ? retryLocalUpload(item.id) : cancelUpload(item.id))}
               hitSlop={10}
               style={styles.uploadBadge}
             >
@@ -1548,6 +1547,17 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   // gercek mesaj yerini alir. Yuklenemezse kaybolmaz, dokununca yeniden
   // dener (yuklenmis dosya ikinci kez YUKLENMEZ, yalnizca gonderim denenir).
   const localJobsRef = useRef(new Map<string, () => Promise<any>>());
+  // Yukleme halkasindaki IPTAL carpisi: yukleme kesilir (bkz.
+  // utils/uploadProgress.ts), bekleyen is silinir, balon sohbetten kalkar.
+  useEffect(
+    () =>
+      subscribeUploadCancel((localId) => {
+        localJobsRef.current.delete(localId);
+        localImagesRef.current.delete(localId);
+        setMessages((prev) => prev.filter((m) => m.id !== localId));
+      }),
+    []
+  );
   async function runLocalJob(localId: string) {
     const run = localJobsRef.current.get(localId);
     if (!run) return;
@@ -1564,7 +1574,8 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     const localId = `local-${Date.now()}-${randomFileToken()}`;
     let mediaUrl: string | null = null;
     localJobsRef.current.set(localId, async () => {
-      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType, (f) => setMsgUploadProgress(localId, f));
+      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType, (f) => setMsgUploadProgress(localId, f), localId);
+      if (isUploadCancelled(localId)) throw new Error("upload_cancelled");
       const res: any = await new Promise((resolve) => socket.emit(event, { toUserId: peer.userId, mediaUrl, ...payload }, resolve));
       if (!res?.ok) throw new Error(res?.error || "send-failed");
       return res.message;
@@ -2715,15 +2726,18 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                       <TouchableOpacity
                         accessibilityRole="button"
                         activeOpacity={0.7}
-                        disabled={!displayItem.photos.some((ph) => ph.uploadState === "failed")}
-                        onPress={() => displayItem.photos.filter((ph) => ph.uploadState === "failed").forEach((ph) => retryLocalUpload(ph.id))}
+                        onPress={() =>
+                          displayItem.photos.some((ph) => ph.uploadState === "uploading")
+                            ? displayItem.photos.filter((ph) => ph.uploadState === "uploading").forEach((ph) => cancelUpload(ph.id))
+                            : displayItem.photos.filter((ph) => ph.uploadState === "failed").forEach((ph) => retryLocalUpload(ph.id))
+                        }
                         hitSlop={10}
                         style={styles.uploadBadge}
                       >
                         {displayItem.photos.some((ph) => ph.uploadState === "uploading") ? (
                           <UploadIndicator id={displayItem.photos.find((ph) => ph.uploadState === "uploading")?.id} size={40} color="#FFFFFF" />
                         ) : (
-                          <RotateCw size={18} color="#FFFFFF" strokeWidth={2.2} />
+                          <RotateCw size={24} color="#FFFFFF" strokeWidth={2.2} />
                         )}
                       </TouchableOpacity>
                     )}

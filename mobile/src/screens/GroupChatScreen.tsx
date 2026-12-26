@@ -1,6 +1,6 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
 import UploadIndicator from "../components/UploadIndicator";
-import { setUploadProgress as setMsgUploadProgress, clearUploadProgress } from "../utils/uploadProgress";
+import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -564,8 +564,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.7}
-              disabled={item.uploadState !== "failed"}
-              onPress={() => retryLocalUpload(item.id)}
+              onPress={() => (item.uploadState === "failed" ? retryLocalUpload(item.id) : cancelUpload(item.id))}
               hitSlop={10}
               style={styles.uploadBadge}
             >
@@ -1648,6 +1647,17 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   // gercek mesaj yerini alir. Yuklenemezse kaybolmaz, dokununca yeniden
   // dener (yuklenmis dosya ikinci kez YUKLENMEZ, yalnizca gonderim denenir).
   const localJobsRef = useRef(new Map<string, () => Promise<any>>());
+  // Yukleme halkasindaki IPTAL carpisi: yukleme kesilir (bkz.
+  // utils/uploadProgress.ts), bekleyen is silinir, balon sohbetten kalkar.
+  useEffect(
+    () =>
+      subscribeUploadCancel((localId) => {
+        localJobsRef.current.delete(localId);
+        localImagesRef.current.delete(localId);
+        setMessages((prev) => prev.filter((m) => m.id !== localId));
+      }),
+    []
+  );
   async function runLocalJob(localId: string) {
     const run = localJobsRef.current.get(localId);
     if (!run) return;
@@ -1664,7 +1674,8 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     const localId = `local-${Date.now()}-${randomFileToken()}`;
     let mediaUrl: string | null = null;
     localJobsRef.current.set(localId, async () => {
-      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType, (f) => setMsgUploadProgress(localId, f));
+      if (!mediaUrl) mediaUrl = await uploadChatFile(uri, ext, contentType, (f) => setMsgUploadProgress(localId, f), localId);
+      if (isUploadCancelled(localId)) throw new Error("upload_cancelled");
       const res: any = await new Promise((resolve) => socket.emit(event, { groupId: group.id, mediaUrl, ...payload }, resolve));
       if (!res?.ok) throw new Error(res?.error || "send-failed");
       return res.message;
