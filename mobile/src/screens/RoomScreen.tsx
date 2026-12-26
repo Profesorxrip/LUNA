@@ -42,7 +42,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import { setStatusBarHidden } from "expo-status-bar";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize } from "lucide-react-native";
+import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
@@ -141,6 +141,10 @@ const REPLY_SWIPE_TRIGGER = 48;
 // yeniden olusturuldugu icin bilgi satirda degil burada durur.
 const openedViewOnceIds = new Set<string>();
 
+// Yuklenemeyen fotografa dokununca yeniden denemek icin: oda ekrani kendi
+// islevini buraya baglar (balon satiri ayri bir bilesen).
+let retryLocalUpload: (localId: string) => void = () => {};
+
 /** Sohbette tek seferlik fotograf/video satiri: icerik GOSTERILMEZ, yalnizca
  * rozet + tur yazisi. Dokununca tam ekran acilir ve bir daha acilamaz
  * (gruptaki tek seferlik satirla ayni davranis). */
@@ -151,8 +155,12 @@ function RoomViewOnceRow({ item, isOwn, timeSpacer, onReply }: { item: ChatMessa
   const [viewer, setViewer] = useState<string | null>(null);
   const isVideo = item.kind === "video";
   const caption = isVideo && item.text && item.text !== "🎥 Video" ? item.text : undefined;
-  const color = opened ? "#9A9A9A" : "#FFFFFF";
+  const failed = item.uploadState === "failed";
+  const color = failed ? "#F87171" : opened || item.uploadState === "uploading" ? "#9A9A9A" : "#FFFFFF";
   function open() {
+    // Henuz gonderilemediyse dokunmak yeniden dener.
+    if (failed && item.localId) return retryLocalUpload(item.localId);
+    if (item.uploadState) return;
     if (opened || !item.mediaUrl) return;
     openedViewOnceIds.add(key);
     setOpened(true);
@@ -178,6 +186,9 @@ function RoomViewOnceRow({ item, isOwn, timeSpacer, onReply }: { item: ChatMessa
     </>
   );
 }
+const uploadBadgeStyles = StyleSheet.create({
+  badge: { position: "absolute", left: 6, bottom: 6, width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+});
 const viewOnceStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8, marginLeft: -10 },
   // Rozet (40) satir yuksekliginden buyuk: balon buyumesin diye 21'lik kutuda tasar.
@@ -656,7 +667,23 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
       <View style={!isOwn && !groupedWithPrev ? [styles.bubbleContentBelowSenderName, isPlainText && styles.bubbleContentBelowSenderNamePlain] : undefined}>
         {replyQuote}
         {mediaContent ? (
-          mediaContent
+          <>
+            {mediaContent}
+            {/* Gonderilmekte olan fotograf: sol alt kosede yukleme isareti.
+                Yuklenemediyse ayni yerde "yeniden dene" - dokununca dener. */}
+            {!!item.uploadState && !isViewOnce && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                activeOpacity={0.7}
+                disabled={item.uploadState !== "failed"}
+                onPress={() => item.localId && retryLocalUpload(item.localId)}
+                hitSlop={10}
+                style={uploadBadgeStyles.badge}
+              >
+                {item.uploadState === "failed" ? <RotateCw size={18} color="#FFFFFF" strokeWidth={2.2} /> : <Spinner place="gonderButonlari" size="small" color="#FFFFFF" />}
+              </TouchableOpacity>
+            )}
+          </>
         ) : (
           <>
             {isEmojiRun(displayText || "") && inlineTime && !translation ? (
@@ -2510,62 +2537,106 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     }
   }
 
-  // Verilen fotograflari yukleyip sohbete gonderir. Yuklemeler AYNI ANDA
-  // yapilir (eskiden sirayla), sohbete secildikleri sirayla dusurulur.
-  async function sendPickedImages(images: { id: string; uri: string }[], viewOnce?: boolean): Promise<boolean> {
-    if (images.length === 0) return true;
-    setUploadingImage(true);
+  // --- Fotograf gonderme (WhatsApp duzeni) ---------------------------------
+  // "Gonder"e basilir basilmaz fotograf sohbete DUSER (cihazdaki dosyadan),
+  // kosesinde yukleme isareti doner. Yukleme arka planda yapilir; bitince
+  // sunucudan gelen gercek mesaj yerini alir. Yuklenemezse fotograf
+  // KAYBOLMAZ: kendiliginden 3 kez yeniden denenir, yine olmazsa balonda
+  // "yeniden dene" isareti kalir, dokununca tekrar dener.
+  const localUploadsRef = useRef(new Map<string, { uri: string; viewOnce?: boolean }>());
+
+  function setLocalUploadState(localId: string, state: "uploading" | "failed") {
+    setMessages((prev) => prev.map((m) => (m.localId === localId ? { ...m, uploadState: state } : m)));
+  }
+
+  // Tek bir fotografi depoya yukler; internet anlik giderse kendiliginden
+  // yeniden dener. Basarinca herkese acik adresini dondurur.
+  async function uploadLocalImage(localId: string): Promise<string> {
+    const job = localUploadsRef.current.get(localId);
+    if (!job) throw new Error("no-job");
+    let lastErr: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const { data: userData } = await supabase.auth.getUser();
+        const userId = userData.user?.id;
+        if (!userId) throw new Error(t("room.signInRequiredBody"));
+        const uri = await shrinkImageForUpload(job.uri);
+        const arrayBuffer = await uriToArrayBuffer(uri);
+        const isPng = (uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg") === "png";
+        const path = `${userId}/${Date.now()}-${randomFileToken()}.${isPng ? "png" : "jpg"}`;
+        // Baglanti takilirsa yukleme sonsuza kadar donmesin: 45 sn'de
+        // cevap gelmezse bu deneme basarisiz sayilir, yenisi baslar.
+        const { error: uploadError } = await Promise.race([
+          supabase.storage.from("chat-media").upload(path, arrayBuffer, { contentType: isPng ? "image/png" : "image/jpeg" }),
+          new Promise<{ error: Error }>((resolve) => setTimeout(() => resolve({ error: new Error("timeout") }), 45000)),
+        ]);
+        if (uploadError) throw uploadError;
+        return supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
+      } catch (err) {
+        lastErr = err;
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      }
+    }
+    throw lastErr;
+  }
+
+  // Yuklenen fotografi sohbete yollar ve cihazdaki gecici balonu kaldirir.
+  async function finishLocalImage(localId: string, upload: Promise<string>) {
     try {
-      const { data: userData } = await supabase.auth.getUser();
-      const userId = userData.user?.id;
-      if (!userId) {
-        showAlert(t("room.signInRequiredTitle"), t("room.signInRequiredBody"));
-        return false;
-      }
-      setImageUploadProgress(0);
-      let done = 0;
-      const urls = await Promise.all(
-        images.map(async (img) => {
-          const uri = await shrinkImageForUpload(img.uri);
-          const arrayBuffer = await uriToArrayBuffer(uri);
-          const ext = uri.split(".").pop()?.toLowerCase().split("?")[0] || "jpg";
-          const contentType = ext === "png" ? "image/png" : "image/jpeg";
-          const fileName = `${Date.now()}-${randomFileToken()}.${ext === "png" ? "png" : "jpg"}`;
-          const path = `${userId}/${fileName}`;
-          const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, arrayBuffer, { contentType });
-          if (uploadError) throw uploadError;
-          done += 1;
-          setImageUploadProgress(Math.round((done / images.length) * 100));
-          return supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
-        })
-      );
-      for (const mediaUrl of urls) {
-        await new Promise<void>((resolve) => socket.emit("chat:sendImage", { mediaUrl, viewOnce: viewOnce || undefined }, resolve));
-      }
-      return true;
-    } catch (err: any) {
-      showAlert(t("dm.sendFailedTitle"), err?.message || t("dm.imageSendErrorBody"));
-      return false;
-    } finally {
-      setUploadingImage(false);
+      const mediaUrl = await upload;
+      const viewOnce = localUploadsRef.current.get(localId)?.viewOnce;
+      const res: any = await new Promise((resolve) => socket.emit("chat:sendImage", { mediaUrl, viewOnce: viewOnce || undefined }, resolve));
+      if (res && res.ok === false) throw new Error(res.error || "send-failed");
+      localUploadsRef.current.delete(localId);
+      setMessages((prev) => prev.filter((m) => m.localId !== localId));
+    } catch {
+      setLocalUploadState(localId, "failed");
     }
   }
 
+  function retryLocalImage(localId: string) {
+    if (!localUploadsRef.current.has(localId)) return;
+    setLocalUploadState(localId, "uploading");
+    finishLocalImage(localId, uploadLocalImage(localId));
+  }
+  retryLocalUpload = retryLocalImage;
+
   // Onizleme penceresinden (SendMediaSheet) "gonder"e basilinca cagrilir.
-  // Pencere HEMEN kapanir, yukleme arka planda surer - bu sirada sohbet ve
-  // gonder tusu kullanilabilir. Mesaj kutusunda yazi varsa hemen gonderilir;
+  // Pencere HEMEN kapanir. Mesaj kutusunda yazi varsa hemen gonderilir;
   // onizlemedeki "aciklama" fotograflardan sonra ayri bir yazi olarak duser
-  // (odada fotografin kendi aciklama alani yok). Yukleme basarisiz olursa
-  // fotograflar onizlemeye geri konur, kaybolmaz.
+  // (odada fotografin kendi aciklama alani yok).
   async function sendPendingImagesAndText(caption?: string, viewOnce?: boolean) {
     const images = pendingImages;
     setPendingImages([]);
     sendChat();
-    const ok = await sendPickedImages(images, viewOnce);
-    if (!ok) {
-      setPendingImages((prev) => [...images, ...prev]);
-      return;
-    }
+    if (images.length === 0) return;
+    const now = Date.now();
+    const ids = images.map((img, i) => `local-${now}-${i}-${randomFileToken()}`);
+    images.forEach((img, i) => localUploadsRef.current.set(ids[i], { uri: img.uri, viewOnce }));
+    setMessages((prev) => [
+      ...prev,
+      ...images.map(
+        (img, i): ChatMessage => ({
+          localId: ids[i],
+          uploadState: "uploading",
+          system: false,
+          from: "",
+          fromSocketId: socket.id,
+          text: "📷 Fotoğraf",
+          mediaUrl: img.uri,
+          viewOnce: viewOnce || undefined,
+          ts: now + i,
+        })
+      ),
+    ]);
+    // Yeni dusen fotograf gorunsun: onizleme kapanirken liste olcumu
+    // gecikebildigi icin en alta kaydirma acikca (iki kez) yapilir.
+    setTimeout(() => chatListRef.current?.scrollToEnd({ animated: false }), 60);
+    setTimeout(() => chatListRef.current?.scrollToEnd({ animated: true }), 350);
+    // Yuklemeler AYNI ANDA baslar; sohbete secildikleri sirayla dusurulur.
+    const uploads = ids.map((id) => uploadLocalImage(id));
+    uploads.forEach((p) => p.catch(() => {}));
+    for (let i = 0; i < ids.length; i++) await finishLocalImage(ids[i], uploads[i]);
     const extra = caption?.trim();
     if (extra) socket.emit("chat:send", { text: extra, replyTo: null }, () => {});
   }

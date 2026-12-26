@@ -175,6 +175,11 @@ export interface ChatMessage {
   mediaUrl?: string;
   // Tek seferlik fotograf/video: sohbette icerik gosterilmez, bir kez acilir.
   viewOnce?: boolean;
+  // YALNIZCA cihazda: gonderilmekte olan fotograf (sunucudan gelmez).
+  // Fotograf "gonder"e basilir basilmaz sohbete duser; yukleme bitince
+  // sunucudan gelen gercek mesaj bunun yerini alir.
+  localId?: string;
+  uploadState?: "uploading" | "failed";
   isAdult?: boolean;
   // "Chat Mesajlarini Otomatik Cevir" acikken SONRADAN ("room:chatTranslation"
   // ile) dolar - dil kodu -> cevrilmis metin (bkz. RoomScreen.tsx ChatBubbleRow).
