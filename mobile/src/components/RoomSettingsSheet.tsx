@@ -218,7 +218,7 @@ export function RoomSettingsBody({
             icon={voiceVolume <= VOLUME_MUTE_THRESHOLD ? "phoneOff" : "phoneDevice"}
             muted={voiceVolume <= VOLUME_MUTE_THRESHOLD}
           />
-          <Text style={styles.volumeLabel} numberOfLines={2}>{t("roomSettings.voiceVolumeLabel")}</Text>
+          <Text style={styles.volumeLabel} numberOfLines={2}>{twoLineLabel(t("roomSettings.voiceVolumeLabel"))}</Text>
         </View>
         <View style={styles.verticalVolumeItem}>
           <VerticalVolumeBar
@@ -228,7 +228,7 @@ export function RoomSettingsBody({
             icon={videoVolume <= VOLUME_MUTE_THRESHOLD ? "sesKapali1" : "sesAcik1"}
             muted={videoVolume <= VOLUME_MUTE_THRESHOLD}
           />
-          <Text style={styles.volumeLabel} numberOfLines={2}>{t("roomSettings.videoVolumeLabel")}</Text>
+          <Text style={styles.volumeLabel} numberOfLines={2}>{twoLineLabel(t("roomSettings.videoVolumeLabel"))}</Text>
         </View>
         {/* Deneme: iki toggle küçültülüp ses çubuklarının yanına sıkıştırıldı. */}
         <View style={[styles.compactToggles, { marginTop: 70 }]}>
@@ -480,6 +480,13 @@ export default function RoomSettingsSheet({
   );
 }
 
+// Ses yazilari HER ZAMAN iki satir: ustte "SOHBET" / "VIDEO", altta "SESI"
+// (kullanici istegi - iki yazi ayni bicimde dursun). Son bosluktan bolunur.
+function twoLineLabel(label: string): string {
+  const i = label.trim().lastIndexOf(" ");
+  return i < 0 ? label : label.slice(0, i) + "\n" + label.slice(i + 1);
+}
+
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "transparent" },
   // Panel artik sabit bir yuzde yukseklik yerine, videonun ALT KENARINDAN
@@ -547,9 +554,9 @@ const styles = StyleSheet.create({
   volumeRowNoTopBorder: { paddingTop: 0 },
   volumeLabel: {
     color: theme.textMuted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
-    letterSpacing: 0.3,
+    letterSpacing: 0.5,
     textAlign: "center",
     // Yazi cubugun altinda ORTALI durur. Eskiden iki yandan 20 px dolgu
     // vardi; 70 px'lik kutuda yaziya 30 px kaliyor, yazi harf harf
