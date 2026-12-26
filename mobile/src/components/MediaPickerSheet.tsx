@@ -27,7 +27,7 @@ import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/sock
 import type { MediaSource } from "../services/socket";
 import { supabase } from "../services/supabase";
 import { theme } from "../theme";
-import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, driveFileId, driveSourceFor, drivePreviewUrl } from "../utils/media";
+import { badgeInfoForSource, bareDomain, coverUrlForMedia, EXTERNAL_PLATFORMS, isVideoPageUrl, openPlatformApp, cleanPageTitle, primeDetailId, isPrimeUrl, driveFileId, driveSourceFor, drivePreviewUrl } from "../utils/media";
 import RoomCover from "./RoomCover";
 import PlatformBadge from "./PlatformBadge";
 import { extractYouTubeId, fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
@@ -578,6 +578,16 @@ export default function MediaPickerSheet({
   const tappedThumbRef = useRef<{ url: string; href: string; at: number } | null>(null);
   const pageCoverRef = useRef<{ url: string; page: string } | null>(null);
   const pageTitleRef = useRef<{ title: string; page: string } | null>(null);
+  // Prime Video: son gezilen ICERIK sayfasinin adi ve kapagi. Oynatici o
+  // sayfanin ustunde acilir (adres degisebilir ya da ayni kalir), bu yuzden
+  // ad/kapak adres eslesmesiyle degil icerik kimligiyle hatirlanir.
+  const primeInfoRef = useRef<{ id: string; title?: string; cover?: string } | null>(null);
+  function notePrime(page: string, patch: { title?: string; cover?: string }) {
+    const id = primeDetailId(page);
+    if (!id) return;
+    const cur = primeInfoRef.current;
+    primeInfoRef.current = cur && cur.id === id ? { ...cur, ...patch } : { id, ...patch };
+  }
   const listTitlesRef = useRef<Set<string>>(new Set());
   const titleWaitRef = useRef(0);
   // Sayfada ekranda gorunen GOMULU YouTube videosu (bkz. EXTERNAL_VIDEO_DETECT_JS).
@@ -595,13 +605,17 @@ export default function MediaPickerSheet({
     if (data?.type === "title" && typeof data.title === "string") {
       const page = String(data.page || "");
       pageTitleRef.current = { title: data.title, page };
+      notePrime(page, { title: data.title });
       // Video sayfasi OLMAYAN sayfalarin basliklari (liste/ana sayfa) video adi degildir.
       if (!isVideoPageUrl(page)) listTitlesRef.current.add(data.title);
       return;
     }
     if (typeof data?.url !== "string" || data.url.length > 1900) return;
     if (data.type === "thumb") tappedThumbRef.current = { url: data.url, href: String(data.href || ""), at: Date.now() };
-    else if (data.type === "pageCover") pageCoverRef.current = { url: data.url, page: String(data.page || "") };
+    else if (data.type === "pageCover") {
+      pageCoverRef.current = { url: data.url, page: String(data.page || "") };
+      notePrime(String(data.page || ""), { cover: data.url });
+    }
   }
   // Secilen sayfa icin kapak: dokunulan kart AYNI videoya gidiyorsa onun
   // resmi (video kimligi/yolu adreste geciyorsa); yoksa sayfanin kendi kapagi.
@@ -904,6 +918,22 @@ export default function MediaPickerSheet({
     // Acik video sitelerinde sayfanin kendi basligi video adidir; DRM'li
     // platformlarda (video sayfasi kalibi yok) platform adi kalir. Baslik
     // adresten biraz sonra degistigi icin kisa sureli birkac kez beklenir.
+    // Prime Video: ad ve kapak, son gezilen icerik sayfasindan alinir
+    // (oynatilan adres baska bir icerigin sayfasi DEGILSE).
+    if (isPrimeUrl(url)) {
+      const info = primeInfoRef.current;
+      const here = primeDetailId(url);
+      const mine = info && (!here || here === info.id) ? info : null;
+      titleWaitRef.current = 0;
+      onSelect({
+        type: "external",
+        url,
+        label: (mine && cleanPageTitle(mine.title, externalPlatform.label)) || externalPlatform.label,
+        coverUrl: mine?.cover || coverForPage(url),
+      });
+      handleClose();
+      return;
+    }
     const title = isVideoPageUrl(url) ? titleForPage(url, externalPlatform.label) : null;
     if (!title && isVideoPageUrl(url) && titleWaitRef.current < 5) {
       titleWaitRef.current += 1;
@@ -1218,6 +1248,7 @@ export default function MediaPickerSheet({
     ytEmbedRef.current = null;
     pageCoverRef.current = null;
     pageTitleRef.current = null;
+    primeInfoRef.current = null;
     tappedThumbRef.current = null;
     webViewRef.current = tabRefs.current[tab.id] ?? null;
     // Sayfa bilgilerini (baslik, kapak, gomulu video) yeniden bildirsin.

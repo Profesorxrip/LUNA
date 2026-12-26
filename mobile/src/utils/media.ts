@@ -94,6 +94,18 @@ export function isVideoPageUrl(url: string | null | undefined): boolean {
   return VIDEO_PAGE_PATTERNS.some((re) => re.test(url));
 }
 
+/** Prime Video icerik sayfasinin kimligi (adresteki "detail/<KIMLIK>").
+ * Oynatici bu sayfanin USTUNDE acilir; adresin geri kalani (ref=..., dil
+ * oneki) degisse de kimlik ayni kalir. Prime disi adreste null. */
+export function primeDetailId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const m = /^https?:\/\/([a-z0-9-]+\.)*(primevideo\.com|amazon\.[a-z.]+)\/.*?(?:detail|dp)\/([A-Z0-9]{10,})/i.exec(url);
+  return m ? m[3].toUpperCase() : null;
+}
+export function isPrimeUrl(url: string | null | undefined): boolean {
+  return !!url && /^https?:\/\/([a-z0-9-]+\.)*(primevideo\.com|amazon\.[a-z.]+)\//i.test(url);
+}
+
 export function bareDomain(url: string): string {
   return url.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
 }
@@ -162,6 +174,13 @@ export function badgeInfoForSource(source: MediaSource | null): SourceBadgeInfo 
  * ise null. */
 export function cleanPageTitle(title: string | null | undefined, siteLabel?: string | null): string | null {
   if (!title) return null;
+  // Prime Video basliklari "Prime Video: <ad>" bicimindedir: site adi BASTA
+  // durur, geri kalani (sezon bilgisi dahil) icerigin adidir.
+  const prime = /^\s*(?:Prime Video|Amazon(?:\.[a-z.]+)?)\s*:\s*(.+)$/iu.exec(title);
+  if (prime) {
+    const name = prime[1].replace(/^(?:Watch|İzle)\s+/iu, "").trim();
+    return name.length >= 2 && !/^https?:\/\//i.test(name) ? name.slice(0, 120) : null;
+  }
   const t0 = title.replace(/\s*[|\-–—]\s*[^|\-–—]{0,40}$/u, "").trim();
   const out = t0.length >= 3 ? t0 : title.trim();
   if (!out || /^https?:\/\//i.test(out) || (siteLabel && out.toLowerCase() === siteLabel.toLowerCase())) return null;

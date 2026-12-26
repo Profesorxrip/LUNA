@@ -37,7 +37,7 @@ interface Props {
   // gonderilsin ve TAKIPCILERIN kendi WebView'i de ayni sayfaya gitsin
   // (bkz. RoomScreen.tsx appliedSourceUrlRef - syncable oldugu icin source
   // degisince otomatik loadVideo() cagrilir).
-  onUrlChange?: (url: string, title?: string) => void;
+  onUrlChange?: (url: string, title?: string, cover?: string) => void;
   fullscreen?: boolean;
 }
 
@@ -628,7 +628,9 @@ ${VIDEO_BRIDGE_JS}
         var sentFor = lastUrl;
         setTimeout(function () {
           if (location.href !== sentFor) return;
-          post({ type: "urlChange", url: sentFor, title: document.title || "" });
+          var om = document.querySelector('meta[property="og:image"],meta[name="og:image"],meta[name="twitter:image"]');
+          var oc = om && om.getAttribute("content");
+          post({ type: "urlChange", url: sentFor, title: document.title || "", cover: oc && /^https?:/i.test(oc) ? oc : "" });
         }, 1500);
       }
     }, 1000);
@@ -639,6 +641,48 @@ ${VIDEO_BRIDGE_JS}
       post({ type: "ready" });
       if (NO_FILL || (filled && filled.isConnected)) post({ type: "filled" });
     };
+  }
+
+  // --- Kucuk video kutusunda oynatici dugmeleri ---------------------------
+  // Sifreli platformlarin (Prime Video vb.) oynaticisi sayfayi OLDUGU GIBI
+  // gosterir; dugmeleri telefon genisligine gore cizildigi icin odanin kucuk
+  // video kutusunda videoyu kapliyordu. Video oynarken ve tam ekran DEGILKEN
+  // sayfaya "ekranin yatay genisligi kadar genissin" denir (viewport) ve
+  // tarayici onu kutuya sigacak kadar kucultur: dugmeler tam ekrandaki
+  // oranlarinda gorunur. Tam ekranda sayfanin kendi ayari geri gelir.
+  // Icerige/DRM'e dokunulmaz; yalnizca sayfanin olcegi degisir.
+  if (window === window.top && NO_FILL) {
+    var vpOriginal = null;
+    var vpApplied = "";
+    window.__lunaDocked = window.__lunaDocked !== false;
+    window.__lunaViewport = function () {
+      try {
+        var metas = document.querySelectorAll('meta[name="viewport"]');
+        var want = window.__lunaDocked && video && video.isConnected && video.readyState >= 1;
+        if (want) {
+          if (!metas.length) {
+            var mm = document.createElement("meta");
+            mm.setAttribute("name", "viewport");
+            mm.setAttribute("content", "width=device-width, initial-scale=1");
+            (document.head || document.documentElement).appendChild(mm);
+            metas = [mm];
+          }
+          if (vpOriginal === null) vpOriginal = { content: metas[0].getAttribute("content") || "width=device-width, initial-scale=1", base: window.innerWidth };
+          var wide = Math.max(screen.width, screen.height);
+          var base = vpOriginal.base || screen.width;
+          if (!(wide > base * 1.2)) return;
+          var sc = Math.round((base / wide) * 1000) / 1000;
+          var content = "width=" + wide + ", initial-scale=" + sc + ", minimum-scale=" + sc + ", maximum-scale=" + sc + ", user-scalable=no";
+          for (var i = 0; i < metas.length; i++) if (metas[i].getAttribute("content") !== content) metas[i].setAttribute("content", content);
+          vpApplied = content;
+        } else if (vpApplied && vpOriginal) {
+          for (var j = 0; j < metas.length; j++) if (metas[j].getAttribute("content") === vpApplied) metas[j].setAttribute("content", vpOriginal.content);
+          vpApplied = "";
+          vpOriginal = null;
+        }
+      } catch (e) {}
+    };
+    setInterval(window.__lunaViewport, 1000);
   }
 
   // RN tarafindan "window.postMessage" ile gonderilen uzaktan komutlari
@@ -744,7 +788,8 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
     const pendingRef = useRef(true);
     const reinject = useCallback(() => {
       webviewRef.current?.injectJavaScript(
-        pendingRef.current ? INJECTED_JS + "\n;try{window.__lunaPing&&window.__lunaPing();}catch(e){};true;" : INJECTED_JS
+        `window.__lunaDocked=${fullscreenRef.current ? "false" : "true"};` +
+        (pendingRef.current ? INJECTED_JS + "\n;try{window.__lunaPing&&window.__lunaPing();}catch(e){};true;" : INJECTED_JS)
       );
     }, []);
     useEffect(() => {
@@ -753,6 +798,12 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
     }, [reinject]);
 
     pendingRef.current = loading || covered;
+    // Tam ekran / normal ekran bilgisini sayfaya bildir (bkz. __lunaViewport).
+    const fullscreenRef = useRef(!!fullscreen);
+    fullscreenRef.current = !!fullscreen;
+    useEffect(() => {
+      webviewRef.current?.injectJavaScript(`window.__lunaDocked=${fullscreen ? "false" : "true"};try{window.__lunaViewport&&window.__lunaViewport();}catch(e){};true;`);
+    }, [fullscreen]);
     // Yeni videoya gecilince beklemeden bir kez sor (bkz. __lunaPing).
     useEffect(() => {
       const id = setTimeout(reinject, 400);
@@ -791,7 +842,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
       } else if (msg.type === "ended") {
         callbacksRef.current.onEnded?.();
       } else if (msg.type === "urlChange") {
-        callbacksRef.current.onUrlChange?.(msg.url, typeof msg.title === "string" ? msg.title : undefined);
+        callbacksRef.current.onUrlChange?.(msg.url, typeof msg.title === "string" ? msg.title : undefined, typeof msg.cover === "string" && msg.cover ? msg.cover : undefined);
       }
     }
 
