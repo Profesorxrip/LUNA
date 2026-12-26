@@ -1539,7 +1539,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     const job = localImagesRef.current.get(localId);
     if (!job) return;
     setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, uploadState: "uploading" as const } : m)));
-    finishLocalImage(localId, uploadChatImage(job.uri));
+    finishLocalImage(localId, uploadChatImage(job.uri, (f) => setMsgUploadProgress(localId, f), localId));
   }
 
   // --- Video / dosya / muzik / sesli mesaj: fotografla AYNI duzen ---------
@@ -1627,7 +1627,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 60);
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 350);
     // Yuklemeler AYNI ANDA baslar; sohbete secildikleri sirayla gonderilir.
-    const uploads = uris.map((uri) => uploadChatImage(uri));
+    const uploads = uris.map((uri, i) => uploadChatImage(uri, (f) => setMsgUploadProgress(ids[i], f), ids[i]));
     uploads.forEach((u) => u.catch(() => {}));
     for (let i = 0; i < ids.length; i++) await finishLocalImage(ids[i], uploads[i]);
   }
