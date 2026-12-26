@@ -100,7 +100,7 @@ import ChatInfoPill from "../components/ChatInfoPill";
 import ChatTypingBubble from "../components/ChatTypingBubble";
 import { useTypingEmitter, useTypingUsers } from "../utils/typing";
 
-import { splitLinks, isEmojiOnly, splitMentions, mentionQuery, applyMention } from "../utils/messageText";
+import { splitLinks, isEmojiOnly, isEmojiRun, splitMentions, mentionQuery, applyMention } from "../utils/messageText";
 import { useJumpToBottom } from "../utils/jumpToBottom";
 import { useDraft, groupDraftKey } from "../utils/draft";
 import LinkPreviewCard from "../components/LinkPreviewCard";
@@ -461,6 +461,11 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
               </>
             ) : isEmojiOnly(item.text) ? (
               <Text style={styles.bubbleTextEmojiOnly}>{item.text}</Text>
+            ) : isEmojiRun(item.text || "") ? (
+              <View style={styles.emojiRunRow}>
+                <Text style={styles.emojiRunText}>{item.text}</Text>
+                <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
+              </View>
             ) : (
               <>
               {!!firstLinkUrl && <LinkPreviewCard url={firstLinkUrl} isMine={isMine} onLongPress={onLongPress} />}
@@ -2782,6 +2787,11 @@ const styles = StyleSheet.create({
   bubbleTheirs: { backgroundColor: "#1E293B" },
   bubbleText: { color: TEXT, fontSize: 16, lineHeight: 21 },
   // DMScreen.tsx ile AYNI: tek emojilik mesaj buyuk, baglantilar tiklanabilir.
+  // Yalnizca emojilerden olusan mesaj (2+ emoji): emojiler KENDI yazi
+  // kutusunda, saat boslugu ayri bir kutuda durur. Satir yuksekligi genis
+  // tutulur ki telefonda emojinin ustu kesilmesin.
+  emojiRunRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end" },
+  emojiRunText: { color: "#FFFFFF", fontSize: 20, lineHeight: 28, flexShrink: 1, paddingRight: 2 },
   bubbleTextEmojiOnly: { color: TEXT, fontSize: 40, lineHeight: 48 },
   bubbleLink: { color: "#7DD3FC", textDecorationLine: "underline" },
   bubbleLinkMine: { color: "#FFFFFF" },

@@ -23,9 +23,9 @@ export function splitLinks(text: string): { text: string; url?: string }[] {
 // Mesaj SADECE tek bir emojiden oluşuyorsa (boşluklar hariç) true - bu
 // mesajlar balonda büyük gösterilir. Hermes'te \p{...} desteğine
 // güvenmemek için emoji aralıkları kod noktasıyla kontrol ediliyor.
-export function isEmojiOnly(text: string): boolean {
+function countEmojiOnly(text: string): number {
   const cps = Array.from(text.trim()).map((c) => c.codePointAt(0) ?? 0);
-  if (!cps.length) return false;
+  if (!cps.length) return 0;
   const isModifier = (cp: number) =>
     cp === 0x200d || cp === 0xfe0f || (cp >= 0x1f3fb && cp <= 0x1f3ff) || (cp >= 0xe0020 && cp <= 0xe007f);
   const isEmojiBase = (cp: number) =>
@@ -40,12 +40,24 @@ export function isEmojiOnly(text: string): boolean {
   for (const cp of cps) {
     if (cp === 0x20 || cp === 0x0a) { prevZwj = false; continue; }
     if (isModifier(cp)) { prevZwj = cp === 0x200d; continue; }
-    if (!isEmojiBase(cp)) return false;
+    if (!isEmojiBase(cp)) return 0;
     // ZWJ ile birleşik emojiler (👨‍👩‍👧 gibi) tek emoji sayılır.
     if (!prevZwj) count++;
     prevZwj = false;
   }
-  return count === 1;
+  return count;
+}
+
+export function isEmojiOnly(text: string): boolean {
+  return countEmojiOnly(text) === 1;
+}
+
+// Mesaj yalnizca BIRDEN FAZLA emojiden olusuyorsa true ("😂😂😂" gibi).
+// Bu mesajlar ayri cizilir: telefonda emoji, yaziya gore daha genis ve
+// daha yuksek yer kaplar; saat boslugu AYNI yazinin icine gomulunce balon
+// dar olculup emojiler sigmiyor / ustten kesiliyordu.
+export function isEmojiRun(text: string): boolean {
+  return countEmojiOnly(text) >= 2;
 }
 
 // ---------------------------------------------------------------------

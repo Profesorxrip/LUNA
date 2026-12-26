@@ -75,6 +75,7 @@ import MusicMessageBubble from "../components/MusicMessageBubble";
 import StickerMessageBubble from "../components/StickerMessageBubble";
 import GifMessageBubble from "../components/GifMessageBubble";
 import SendVideoSheet from "../components/SendVideoSheet";
+import { isEmojiRun } from "../utils/messageText";
 import PhotoViewerModal from "../components/PhotoViewerModal";
 import VideoViewerModal from "../components/VideoViewerModal";
 import { VoiceOnceRingIcon } from "../components/CustomIcons";
@@ -646,10 +647,17 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
           mediaContent
         ) : (
           <>
+            {isEmojiRun(displayText || "") && inlineTime && !translation ? (
+              <View style={styles.emojiRunRow}>
+                <Text style={styles.emojiRunText}>{displayText}</Text>
+                <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
+              </View>
+            ) : (
             <Text style={styles.bubbleText} selectable={false}>
               {displayText}
               {inlineTime && !translation && <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>}
             </Text>
+            )}
             {translation && (
               <TouchableOpacity onPress={() => setShowOriginal((v) => !v)} hitSlop={6}>
                 <Text style={styles.translatedHint}>{showOriginal ? t("room.showTranslation") : t("room.showOriginal")}</Text>
@@ -5054,6 +5062,11 @@ const styles = StyleSheet.create({
   bubbleTailSvgTheirs: { left: -6 },
   bubbleMine: { backgroundColor: ROOM_BUBBLE_MINE_COLOR },
   bubbleTheirs: { backgroundColor: ROOM_BUBBLE_THEIRS_COLOR },
+  // Yalnizca emojilerden olusan mesaj (2+ emoji): emojiler KENDI yazi
+  // kutusunda, saat boslugu ayri bir kutuda durur. Satir yuksekligi genis
+  // tutulur ki telefonda emojinin ustu kesilmesin.
+  emojiRunRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end" },
+  emojiRunText: { color: "#FFFFFF", fontSize: 20, lineHeight: 28, flexShrink: 1, paddingRight: 2 },
   bubbleText: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 16, lineHeight: 21 },
   // TypingBubble icindeki zipliyan 3 nokta - duz metin bubbleText yerine.
   // Kullanici: "yazıyor balonunun yüksekliği pp ile aynı olmalıydı" -
