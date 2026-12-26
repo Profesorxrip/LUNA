@@ -54,6 +54,9 @@ import {
   Bell,
   BellOff,
   X,
+  Smile,
+  Camera,
+  Send,
 } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SimpleLineIcons, MaterialCommunityIcons, Ionicons, FontAwesome6 } from "@expo/vector-icons";
@@ -2327,9 +2330,11 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                         setEmojiPanelVisible((v) => !v);
                       }}
                       hitSlop={6}
-                      style={styles.inputPillIconSlot}
+                      style={styles.barSlot}
                     >
-                      <Laugh size={25} color="#9CA3AF" strokeWidth={1.6 + (0.3 * 24) / 25} />
+                      <View style={styles.barGlassBig}>
+                        <Smile size={24} color="#E5E7EB" strokeWidth={1.9} />
+                      </View>
                     </TouchableOpacity>
                     <View style={styles.chatInputWrap}>
                     {/* Yuksekligi olcmek icin yazinin gorunmez kopyasi. */}
@@ -2370,16 +2375,12 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                           setAttachSheetVisible((v) => !v);
                         }}
                         hitSlop={6}
-                        // Yazi yazilinca kamera kalkar, atac kameranin yerine gecer.
-                        style={{ transform: [{ translateX: chatHasText ? -8 : -10 }] }}
                       >
-                        <View style={{ transform: [{ rotate: "-45deg" }] }}>
-                          <Paperclip size={23} color="#9CA3AF" strokeWidth={1.6 + (0.3 * 24) / 23} />
-                        </View>
+                        <View style={styles.barGlassSmall}><Paperclip size={20} color="#D1D5DB" strokeWidth={1.9} /></View>
                       </TouchableOpacity>
                       {!chatHasText && (
-                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.camera")} onPress={startQuickCapture} hitSlop={6} style={{ marginLeft: 5, transform: [{ translateX: -5 }, { translateY: 1 }] }}>
-                          <SimpleLineIcons name="camera" size={28.5} color="#9CA3AF" />
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.camera")} onPress={startQuickCapture} hitSlop={6}>
+                          <View style={styles.barGlassSmall}><Camera size={22} color="#D1D5DB" strokeWidth={1.9} /></View>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -2388,14 +2389,14 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               )}
             </View>
             {!voiceRecording && input.trim() ? (
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.inputRoundBtn} onPress={sendMessage} hitSlop={8}>
-                <View style={{ transform: [{ translateX: -1 }] }}><FontAwesome6 name="paper-plane" solid size={23} color="#141210" /></View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.send")} style={styles.barSendBtnAbs} onPress={sendMessage} hitSlop={8}>
+                <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}><Send size={22} color="#141210" strokeWidth={2.1} /></View>
               </TouchableOpacity>
             ) : (
-              <View style={styles.inputRoundBtn} {...micPan.panHandlers}>
+              <View style={styles.barSendBtnAbs} {...micPan.panHandlers}>
                 {/* Oda ekranindaki mikrofon (ses cubuklari) ikonuyla AYNI sekil. */}
-                <Svg width={25} height={25} viewBox="0 0 24 24">
-                  <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke="#141210" strokeWidth={(2.5 * 24) / 25} fill="none" />
+                <Svg width={22} height={22} viewBox="0 0 24 24">
+                  <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke="#141210" strokeWidth={(2.3 * 24) / 22} fill="none" />
                 </Svg>
               </View>
             )}
@@ -2870,18 +2871,27 @@ const styles = StyleSheet.create({
   inputBar: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 15 },
   inputBarWithReply: { alignItems: "flex-end" },
   inputBarLockedWrap: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
-  inputPill: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#15202B", borderRadius: 24, paddingLeft: 14, paddingRight: 10 },
+  inputPill: { flex: 1, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#15202B", borderRadius: 26, paddingLeft: 5, paddingRight: 54 },
   // DMScreen.tsx ve oda ekraniyla AYNI: kutu ve yuvarlak buton 48px.
-  inputPillNormal: { minHeight: 48 },
+  inputPillNormal: { minHeight: 52 },
   // Cevap/duzenleme yokken ikonlar oda ekranindaki mesaj kutusuyla AYNI
   // yerde dursun: kenar boslugu sadece kutunun kendisinden gelir.
-  inputIconsRowNormal: { paddingLeft: 0, paddingRight: 0, marginLeft: 0 },
+  inputIconsRowNormal: { paddingLeft: 0, paddingRight: 0 },
   inputPillIconSlot: { height: 48, justifyContent: "center" },
-  inputPillIconsRow: { flexDirection: "row", alignItems: "center", height: 48 },
-  chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET },
+  inputPillIconsRow: { flexDirection: "row", alignItems: "center", height: 52, gap: 7 },
+  // Oda ekranindaki (RoomScreen.tsx) tek parca barla AYNI gorunum: emoji
+  // tusu gonderle ayni boyda cam daire; atac ve kamera ince cerceveli cam;
+  // tek beyaz tus gonder/mikrofon. Beyaz tus JSX'te kutunun DISINDA kalir
+  // (ses kaydi surukleme hareketi kopmasin diye) ama kutunun icinde
+  // gorunsun diye mutlak konumla sag alta oturur; kutu ona yer birakir.
+  barSlot: { height: 52, justifyContent: "center" },
+  barGlassBig: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  barGlassSmall: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  barSendBtnAbs: { position: "absolute", right: 15, bottom: 20, width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET, marginVertical: 2, marginLeft: 7 },
   chatInputMirror: { position: "absolute", left: 0, right: 0, top: CHAT_CLIP_INSET, opacity: 0, paddingLeft: 3, paddingRight: 10, fontSize: 14, lineHeight: CHAT_LINE_HEIGHT },
   inputPillWithReply: { flexDirection: "column", alignItems: "stretch", paddingLeft: 0, paddingRight: 0, paddingBottom: 0 },
-  recordingPill: { flexDirection: "row", alignItems: "center", gap: 10 },
+  recordingPill: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 14 },
   recordingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D4F" },
   recordingTime: { color: TEXT, fontSize: 15, fontWeight: "600" },
   recordingTimeLocked: { color: TEXT, fontSize: 20, fontWeight: "600" },
@@ -2922,7 +2932,7 @@ const styles = StyleSheet.create({
   },
   recordPausePillText: { color: TEXT, fontSize: 14, fontWeight: "600" },
   // flex:1 + minWidth:0 - satir kutudan tasip atac/kamerayi mikrofonun ustune itmesin.
-  inputIconsRow: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: "row", alignItems: "flex-end", gap: 10, paddingLeft: 14, paddingRight: 10, marginLeft: -15 },
+  inputIconsRow: { flex: 1, minWidth: 0, minHeight: 52, flexDirection: "row", alignItems: "flex-end", gap: 7, paddingLeft: 5, paddingRight: 54 },
   input: { color: TEXT, fontSize: 14, lineHeight: CHAT_LINE_HEIGHT, paddingLeft: 3, paddingRight: 10, paddingTop: CHAT_INPUT_PAD - CHAT_CLIP_INSET, paddingBottom: CHAT_INPUT_PAD - CHAT_CLIP_INSET, textAlignVertical: "top", transform: [{ translateY: 5 / 3 }], outlineWidth: 0, outlineStyle: "none" } as any,
   inputRoundBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   replyPreviewCard: {
