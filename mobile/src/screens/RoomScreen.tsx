@@ -4904,7 +4904,7 @@ const styles = StyleSheet.create({
   showVideoHandleWrap: { height: 26, alignItems: "center", justifyContent: "center" },
   // Hapin dokunma alani: hapin kendisinden biraz genis (parmakla tutulabilsin),
   // ama ekran genisliginde bir serit DEGIL. Yerlesimde yer kaplamaz.
-  videoPillTouch: { position: "absolute", top: 0, alignSelf: "center", width: 76, height: 22, alignItems: "center", justifyContent: "center", zIndex: 5 },
+  videoPillTouch: { position: "absolute", top: -5, alignSelf: "center", width: 76, height: 22, alignItems: "center", justifyContent: "center", zIndex: 5 },
   showVideoHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.45)" },
   // Tam ekran yatay modda bu View (video + kontroller) flex:1 ile roomBody'nin
   // (ust bar gizliyken TUM ekranin) kalan butun yuksekligini kaplar.
