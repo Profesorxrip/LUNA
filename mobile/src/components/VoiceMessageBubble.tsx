@@ -124,7 +124,7 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
         </View>
       ) : (
         <View style={styles.playBtn}>
-          {status.playing ? <Pause size={13} color="#0F172A" /> : <Play size={13} color="#0F172A" fill="#0F172A" />}
+          {status.playing ? <Pause size={13} color="#0F172A" fill="#0F172A" /> : <Play size={13} color="#0F172A" fill="#0F172A" />}
         </View>
       )}
       <View style={styles.wave} onLayout={(e) => setWaveWidth(e.nativeEvent.layout.width)}>
