@@ -34,6 +34,7 @@ export default function VerticalVolumeBar({ value, onValueChange, icon, muted, h
   onChangeRef.current = onValueChange;
   const lastSentAtRef = useRef(0);
   const latestRef = useRef(value);
+  const startYRef = useRef(0);
 
   function updateFromY(y: number) {
     const clamped = Math.max(0, Math.min(heightRef.current, y));
@@ -58,8 +59,16 @@ export default function VerticalVolumeBar({ value, onValueChange, icon, muted, h
       // Icinde durdugu kaydirilabilir liste parmagi CALMASIN (yoksa cubuk
       // suruklenirken yarida kesiliyordu).
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (evt) => updateFromY(evt.nativeEvent.locationY),
-      onPanResponderMove: (evt) => updateFromY(evt.nativeEvent.locationY),
+      // Dokunulan nokta bir kez (basista) cubugun icindeki konumdan alinir;
+      // suruklerken parmagin NE KADAR oynadigi (dy) eklenir. Eskiden her
+      // harekette "locationY" okunuyordu: bu deger telefonda parmak cubugun
+      // disina cikinca / baska bir ogenin ustunden gecince ziplar, cubuk
+      // parmagi takip etmez, yalnizca dokunulan yere atlardi.
+      onPanResponderGrant: (evt) => {
+        startYRef.current = evt.nativeEvent.locationY;
+        updateFromY(startYRef.current);
+      },
+      onPanResponderMove: (_evt, g) => updateFromY(startYRef.current + g.dy),
       onPanResponderRelease: endDrag,
       onPanResponderTerminate: endDrag,
     })

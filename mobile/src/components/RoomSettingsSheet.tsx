@@ -218,7 +218,7 @@ export function RoomSettingsBody({
             icon={voiceVolume <= VOLUME_MUTE_THRESHOLD ? "phoneOff" : "phoneDevice"}
             muted={voiceVolume <= VOLUME_MUTE_THRESHOLD}
           />
-          <Text style={styles.volumeLabel}>{t("roomSettings.voiceVolumeLabel")}</Text>
+          <Text style={styles.volumeLabel} numberOfLines={2}>{t("roomSettings.voiceVolumeLabel")}</Text>
         </View>
         <View style={styles.verticalVolumeItem}>
           <VerticalVolumeBar
@@ -228,7 +228,7 @@ export function RoomSettingsBody({
             icon={videoVolume <= VOLUME_MUTE_THRESHOLD ? "sesKapali1" : "sesAcik1"}
             muted={videoVolume <= VOLUME_MUTE_THRESHOLD}
           />
-          <Text style={styles.volumeLabel}>{t("roomSettings.videoVolumeLabel")}</Text>
+          <Text style={styles.volumeLabel} numberOfLines={2}>{t("roomSettings.videoVolumeLabel")}</Text>
         </View>
         {/* Deneme: iki toggle küçültülüp ses çubuklarının yanına sıkıştırıldı. */}
         <View style={[styles.compactToggles, { marginTop: 70 }]}>
@@ -547,12 +547,17 @@ const styles = StyleSheet.create({
   volumeRowNoTopBorder: { paddingTop: 0 },
   volumeLabel: {
     color: theme.textMuted,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "700",
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
     textAlign: "center",
-    paddingHorizontal: 20,
-    paddingTop: 1,
+    // Yazi cubugun altinda ORTALI durur. Eskiden iki yandan 20 px dolgu
+    // vardi; 70 px'lik kutuda yaziya 30 px kaliyor, yazi harf harf
+    // kiriliyor ve iki yazi farkli satir sayisina dustugu icin cubuklar
+    // da birbirine gore kayiyordu. Yukseklik sabit (2 satir).
+    lineHeight: 14,
+    height: 28,
+    width: 88,
   },
   volumeSlider: { flex: 1 },
   verticalVolumeRow: {
