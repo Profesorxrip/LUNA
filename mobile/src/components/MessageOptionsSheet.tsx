@@ -2,6 +2,7 @@ import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose
 import { useMemo, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { useTranslation } from "react-i18next";
+import { Copy, Search, TriangleAlert, X } from "lucide-react-native";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
 import { getAllEmojis } from "../data/emojiCategories";
@@ -64,7 +65,7 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
           </View>
 
           <View style={styles.previewRow}>
-            <Avatar name={message.from || "?"} avatarUrl={message.fromAvatarUrl} size={34} />
+            <Avatar name={message.from || "?"} avatarUrl={message.fromAvatarUrl} size={36} />
             <View style={styles.previewTextCol}>
               <Text style={styles.previewText} numberOfLines={4}>
                 <Text style={styles.previewFrom}>{message.from}: </Text>
@@ -74,15 +75,13 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
             </View>
           </View>
 
-          <View style={styles.divider} />
-
           {expanded ? (
             <>
               <View style={styles.searchBar}>
                 <TouchableOpacity onPress={collapse} hitSlop={10} accessibilityLabel={t("messageOptions.backToQuickReactions")}>
-                  <Icon name="close" size={16} color="rgba(255,255,255,0.7)" />
+                  <X size={18} color="#E5E7EB" strokeWidth={2.2} />
                 </TouchableOpacity>
-                <Icon name="search" size={14} color="rgba(255,255,255,0.6)" />
+                <Search size={16} color="rgba(255,255,255,0.6)" strokeWidth={2.2} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
@@ -121,31 +120,31 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
                     <Text style={styles.quickEmojiText}>{emoji}</Text>
                   </TouchableOpacity>
                 ))}
-                <View style={styles.quickDivider} />
                 <TouchableOpacity
                   style={styles.expandButton}
                   onPress={() => setExpanded(true)}
                   hitSlop={6}
                   accessibilityLabel={t("messageOptions.searchAllEmojis")}
                 >
-                  <Icon name="search" size={16} color="rgba(255,255,255,0.7)" />
+                  <Search size={18} color="#E5E7EB" strokeWidth={2.1} />
                 </TouchableOpacity>
               </View>
 
-              <View style={styles.divider} />
-
+              {/* Ikonlar grup / ozel mesajdaki basili tutma menusuyle AYNI. */}
               <View style={styles.actionsList}>
-                <TouchableOpacity style={styles.actionRow} onPress={onCopy}>
-                  <Icon name="clipboard" size={18} color="#FFFFFF" />
-                  <Text style={styles.actionLabel}>{t("messageOptions.copy")}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.actionRow} onPress={onReply}>
-                  <Icon name="reply" size={18} color="#FFFFFF" />
+                <TouchableOpacity style={styles.actionRow} onPress={onReply} activeOpacity={0.7}>
+                  <View style={{ transform: [{ scaleX: -1 }] }}>
+                    <Icon name="undoArrow" size={21} color="#FFFFFF" />
+                  </View>
                   <Text style={styles.actionLabel}>{t("messageOptions.reply")}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.actionRow, styles.actionRowLast]} onPress={onReport}>
-                  <Icon name="warning" size={18} color="#FFFFFF" />
-                  <Text style={styles.actionLabel}>{t("profileOptions.report")}</Text>
+                <TouchableOpacity style={styles.actionRow} onPress={onCopy} activeOpacity={0.7}>
+                  <Copy size={21} color="#FFFFFF" />
+                  <Text style={styles.actionLabel}>{t("messageOptions.copy")}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.actionRow, styles.actionRowLast]} onPress={onReport} activeOpacity={0.7}>
+                  <TriangleAlert size={21} color="#FF4D4F" />
+                  <Text style={[styles.actionLabel, { color: "#FF4D4F" }]}>{t("profileOptions.report")}</Text>
                 </TouchableOpacity>
               </View>
             </>
@@ -156,47 +155,53 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
   );
 }
 
+// Renkler ve bicim uygulamanin geri kalaniyla AYNI: oda ayarlari kutusunun
+// laciverti (#122238), mesaj barindaki cam dugmeler, yuvarlak kartlar.
+const GLASS = "rgba(255,255,255,0.07)";
+const GLASS_BORDER = "rgba(255,255,255,0.09)";
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end" },
+  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: {
-    backgroundColor: "#1C1C1E",
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    backgroundColor: "#122238",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    borderColor: GLASS_BORDER,
     paddingBottom: 26,
     maxHeight: "72%",
   },
-  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.25)", alignSelf: "center", marginTop: 10, marginBottom: 6 },
-  previewRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
-  previewTextCol: { flex: 1, gap: 2 },
-  previewText: { color: "#FFFFFF", fontSize: 13, lineHeight: 17 },
+  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.3)", alignSelf: "center", marginTop: 10, marginBottom: 8 },
+  previewRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginHorizontal: 14, marginTop: 4, padding: 12, borderRadius: 16, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_BORDER },
+  previewTextCol: { flex: 1, gap: 3 },
+  previewText: { color: "#FFFFFF", fontSize: 14, lineHeight: 19 },
   previewFrom: { fontWeight: "700" },
-  previewTime: { color: "rgba(255,255,255,0.5)", fontSize: 10 },
-  divider: { height: 1, backgroundColor: "rgba(255,255,255,0.08)", marginHorizontal: 16 },
-  quickRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },
-  quickEmoji: { width: 32, height: 32, justifyContent: "center", alignItems: "center" },
+  previewTime: { color: "rgba(255,255,255,0.5)", fontSize: 11 },
+  quickRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
+  quickEmoji: { width: 42, height: 42, borderRadius: 21, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_BORDER, justifyContent: "center", alignItems: "center" },
   quickEmojiText: { fontSize: 22 },
-  quickDivider: { width: 1, height: 20, backgroundColor: "rgba(255,255,255,0.14)" },
-  expandButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.08)", justifyContent: "center", alignItems: "center" },
-  actionsList: { paddingHorizontal: 16 },
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderColor: "rgba(255,255,255,0.07)" },
+  expandButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: GLASS_BORDER, justifyContent: "center", alignItems: "center" },
+  actionsList: { marginHorizontal: 14, borderRadius: 16, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_BORDER, overflow: "hidden" },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderColor: "rgba(255,255,255,0.07)" },
   actionRowLast: { borderBottomWidth: 0 },
-  actionLabel: { color: "#FFFFFF", fontSize: 14, fontWeight: "500" },
+  actionLabel: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 8,
-    marginHorizontal: 16,
-    marginTop: 4,
+    backgroundColor: GLASS,
+    borderWidth: 1,
+    borderColor: GLASS_BORDER,
+    borderRadius: 21,
+    height: 42,
+    paddingHorizontal: 14,
+    gap: 10,
+    marginHorizontal: 14,
+    marginTop: 12,
     marginBottom: 8,
   },
   searchInput: {
     flex: 1,
     color: "#FFFFFF",
-    fontSize: 13,
+    fontSize: 14,
     paddingVertical: 0,
     includeFontPadding: false,
     outlineWidth: 0,
