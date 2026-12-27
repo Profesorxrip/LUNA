@@ -667,10 +667,17 @@ ${VIDEO_BRIDGE_JS}
             (document.head || document.documentElement).appendChild(mm);
             metas = [mm];
           }
-          if (vpOriginal === null) vpOriginal = { content: metas[0].getAttribute("content") || "width=device-width, initial-scale=1", base: window.innerWidth };
+          // Kutunun genisligi = ekranin KISA kenari, hedef = UZUN kenari.
+          // Sayfanin o anki genisligi (innerWidth) KULLANILMAZ: tam ekrandan
+          // cikarken ekran henuz donmemisken olculunce yanlis deger hafizada
+          // kaliyor ve kucultme bir daha uygulanmiyordu.
           var wide = Math.max(screen.width, screen.height);
-          var base = vpOriginal.base || screen.width;
-          if (!(wide > base * 1.2)) return;
+          var base = Math.min(screen.width, screen.height);
+          if (!(base > 0 && wide > base * 1.2)) return;
+          if (vpOriginal === null) {
+            var cur = metas[0].getAttribute("content") || "";
+            vpOriginal = { content: cur && cur.indexOf("user-scalable=no") === -1 ? cur : "width=device-width, initial-scale=1" };
+          }
           var sc = Math.round((base / wide) * 1000) / 1000;
           var content = "width=" + wide + ", initial-scale=" + sc + ", minimum-scale=" + sc + ", maximum-scale=" + sc + ", user-scalable=no";
           for (var i = 0; i < metas.length; i++) if (metas[i].getAttribute("content") !== content) metas[i].setAttribute("content", content);
