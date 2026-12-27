@@ -34,6 +34,24 @@ Kullanıcıyı tutmak için:
 - [ ] İlk açılış tanıtımı (3-4 ekran)
 - [ ] Arkadaş davet etme / uygulamayı paylaşma bağlantısı
 
+Güvenlik ve kötüye kullanım:
+- [ ] Mesaj ve oda açma sınırlarını gözden geçirmek
+- [ ] Şikâyetleri görüp işlem yapabileceğin bir ekran
+- [ ] Kuralı çiğneyeni uygulamadan yasaklama
+
+Para ve maliyet:
+- [ ] Fotoğraf ve video depolama sınırı / eski dosyaları silme
+- [ ] Reklamsız Premium seçeneği
+
+Mağaza ve görünüm:
+- [ ] Mağaza sayfası hazırlığı (simge, tanıtım görselleri, açıklama)
+- [ ] Boş ekranlar (hiç arkadaşı, mesajı, odası olmayan kullanıcı)
+- [ ] Küçük ve büyük ekran kontrolü
+- [ ] 10 dilde eksik / çevrilmemiş yazı kontrolü
+
+Destek:
+- [ ] Bize ulaşın / geri bildirim
+
 ## B. Mesajlar – WhatsApp karşılaştırmasından kalanlar
 
 Bitenler:
