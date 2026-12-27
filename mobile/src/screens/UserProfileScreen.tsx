@@ -5,7 +5,7 @@ import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { readMyPrivateColumn } from "../utils/privateSettings";
 import { randomFileToken } from "../utils/randomFileToken";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -372,6 +372,12 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   // banner olussun" - sekme satirinin icerikteki yeri (topBlock'un icinde,
   // topBlock da icerigin en basinda oldugu icin dogrudan kaydirma konumu).
   const [tabsBottom, setTabsBottom] = useState<number | null>(null);
+  // Gercek sekme satirinin olculen yuksekligi (kucuk bardaki kopyasi tam
+  // ayni boyda olsun diye) ve kaydirmanin ARAYUZ IS PARCACIGINDA izlenen
+  // degeri: bar animasyonu React'in yeniden cizimini beklemeden, kaydirmayla
+  // birebir ayni karede ilerler (takilma olmaz).
+  const [tabsRowH, setTabsRowH] = useState(STICKY_TABS_ROW);
+  const scrollAnim = useRef(new Animated.Value(0)).current;
   // Kapak esnemesi - en usttayken asagi cekince kapak buyuyup esner,
   // birakinca yaylanarak geri oturur. iOS'ta bunu ScrollView'in kendi
   // "bounce"u (negatif kaydirma) saglar; Android/web'de bounce olmadigi
@@ -1566,16 +1572,44 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const initial = upper(name.charAt(0));
   // Kapak esnemesi: iOS'ta bounce (negatif kaydirma), digerlerinde cekme.
   const bannerStretch = Math.max(0, -scrollY) + pull;
-  // Kucuk profil bari: gercek sekme satirinin ALT kenari barin alt kenarina
-  // geldiginde tamamen oturur; ondan 60px once belirmeye baslar.
-  // Ustte kamera/bildirim cubugu icin bosluk - BARIN parcasi (ayni bulanik
-  // kapak arkaplani), bar sadece o kadar uzar; bildirim cubugu isim/sekmelerin
-  // ustune binmez. Banner'daki butonlarla ayni kural (bkz. bannerActionsRow
-  // top: 44): cihazin guvenli alani, en az 44.
+  // Kucuk profil bari - OPAK, kaydirmaya birebir bagli:
+  //  - Kimlik satiri (pp + isim) ekranin ustunden asagi iner; gercek sekme
+  //    satiri da asagidan yukari gelir. Opak zemin kimlik satiriyla birlikte
+  //    iner (altinda bos serit birakmaz).
+  //  - Sekme satiri yaklasirken zemin onun ustune dogru uzar; kimlik
+  //    satirinin alt kenari sekmelerin ustune DEGDIGI anda sekme satiri bara
+  //    yapisir ve onunla kalir ("sekme cubugunu alip devam eder").
+  //  - Geri kaydirinca ayni hareket tersinden: bar sekmeleri ayni noktada
+  //    birakir ve yukari cekilir.
+  // Sekme ikonlari hic kaybolmaz: bardaki kopyasi, gercek satirin tam
+  // ustunde onunla birlikte hareket eder, sonra sabitlenir.
+  // Ustte kamera/bildirim cubugu icin bosluk - BARIN parcasi; cihazin
+  // guvenli alani, en az 44 (bkz. bannerActionsRow top: 44).
   const stickyTopInset = Math.max(insets.top, 44);
-  const stickyBarHeight = stickyTopInset + STICKY_HEADER_ROW + STICKY_TABS_ROW + 1;
+  const stickyHeadHeight = stickyTopInset + STICKY_HEADER_ROW;
+  const stickyBarHeight = stickyHeadHeight + tabsRowH + 1;
+  // Sekmelerin bara yapistigi kaydirma noktasi.
   const stickyEnd = tabsBottom != null ? tabsBottom - stickyBarHeight : Infinity;
-  const stickyProgress = Math.min(1, Math.max(0, (scrollY - (stickyEnd - 60)) / 60));
+  const stickyReady = tabsBottom != null && stickyEnd > 0;
+  const stickyFrom = stickyEnd - stickyHeadHeight;
+  const stickyVisible = stickyReady && scrollY > stickyFrom;
+  const stickyPinned = stickyReady && scrollY >= stickyEnd - 0.5;
+  const stickyAnims = useMemo(() => {
+    if (!stickyReady) return null;
+    const range = [stickyFrom, stickyEnd];
+    return {
+      // Zemin: once kimlik satiriyla ayni hizda iner, son "sekme satiri
+      // boyu" kadar yolda hizlanip sekmelerin arkasina uzar.
+      sheet: scrollAnim.interpolate({
+        inputRange: [stickyFrom, stickyEnd - tabsRowH, stickyEnd],
+        outputRange: [-stickyBarHeight, -(2 * tabsRowH + 1), 0],
+        extrapolate: "clamp",
+      }),
+      head: scrollAnim.interpolate({ inputRange: range, outputRange: [-stickyHeadHeight, 0], extrapolate: "clamp" }),
+      tabs: scrollAnim.interpolate({ inputRange: range, outputRange: [stickyHeadHeight, 0], extrapolate: "clamp" }),
+      tabsOpacity: scrollAnim.interpolate({ inputRange: [stickyFrom - 1, stickyFrom], outputRange: [0, 1], extrapolate: "clamp" }),
+    };
+  }, [scrollAnim, stickyReady, stickyFrom, stickyEnd, stickyBarHeight, stickyHeadHeight, tabsRowH]);
   function selectTabFromStickyBar(key: "posts" | "tagged" | "history" | "liked") {
     setTopTab(key);
     setSectionVisibilityMenuOpen(null);
@@ -1597,14 +1631,17 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
   return (
     <View style={styles.screen} {...pullResponder.panHandlers}>
-      <ScrollView
-        ref={scrollRef}
+      <Animated.ScrollView
+        ref={scrollRef as any}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        onScroll={(e) => {
-          scrollYRef.current = e.nativeEvent.contentOffset.y;
-          setScrollY(e.nativeEvent.contentOffset.y);
-        }}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollAnim } } }], {
+          useNativeDriver: true,
+          listener: (e: any) => {
+            scrollYRef.current = e.nativeEvent.contentOffset.y;
+            setScrollY(e.nativeEvent.contentOffset.y);
+          },
+        })}
         scrollEventThrottle={16}
       >
         <View style={pull > 0 ? { transform: [{ translateY: pull }] } : undefined}>
@@ -1939,7 +1976,13 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           </View>
         )}
 
-        <View style={[styles.topTabsRow, sectionVisibilityMenuOpen && { zIndex: 20 }]}>
+        <View
+          style={[styles.topTabsRow, sectionVisibilityMenuOpen && { zIndex: 20 }]}
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            if (h > 0 && Math.abs(h - tabsRowH) > 0.5) setTabsRowH(h);
+          }}
+        >
           {(
             [
               { key: "posts", icon: PostFrameIcon, size: 20, visibility: postsVisibility, menuAlign: "start" },
@@ -2215,64 +2258,68 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
         </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
-      {/* Kucuk profil bari - sekme satiri ekranin ustunden cikarken
-          kaydirmaya BAGLI olarak yavasca belirir (yukari kayarak + saydamliktan),
-          geri kaydirinca ayni sekilde kaybolur. */}
-      {stickyProgress > 0 && (
-        <View
-          style={[
-            styles.stickyBar,
-            // Opak - saydamlasarak degil, tamamen dolu halde yukaridan kayarak gelir.
-            { paddingTop: stickyTopInset, transform: [{ translateY: -(1 - stickyProgress) * stickyBarHeight }] },
-          ]}
-          pointerEvents={stickyProgress > 0.6 ? "auto" : "none"}
-        >
-          {/* Kullanici: "barin rengi kapak fotografinin renklerinin blurlu
-              hali olsa" - kapak varsa onun cok bulanik hali (yazilar okunsun
-              diye hafif karartmayla); yoksa koyu, bulanik cam. */}
-          {bannerUrl ? (
-            <>
-              <View style={[StyleSheet.absoluteFill, styles.stickyBarBase]} />
-              <Image source={{ uri: bannerUrl }} style={[StyleSheet.absoluteFill, styles.stickyBarBannerImage]} resizeMode="cover" blurRadius={28} />
-              <View style={[StyleSheet.absoluteFill, styles.stickyBarBannerTint]} />
-            </>
-          ) : (
-            <>
-              <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-              <View style={[StyleSheet.absoluteFill, styles.stickyBarTint]} />
-            </>
-          )}
-          <View style={styles.stickyHeaderRow}>
-            <TouchableOpacity activeOpacity={0.8} style={styles.stickyIdentity} onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}>
-              <View style={[styles.stickyAvatar, !avatarUrl && { backgroundColor: colorForName(name) }]}>
-                {avatarUrl ? <Image source={{ uri: avatarUrl }} style={styles.stickyAvatarImage} /> : <Text style={styles.stickyAvatarInitial}>{initial}</Text>}
-              </View>
-              <View style={styles.stickyNameCol}>
-                <FitText style={styles.stickyName} gap={4} trailing={isPremium ? <PremiumBadge size={13} /> : null}>
-                  {upper(name)}
-                </FitText>
-                {!!handle && <FitText style={styles.stickyHandle}>{`@${handle.toUpperCase()}`}</FitText>}
-              </View>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.stickyTabsRow}>
-            {(
-              [
-                { key: "posts", icon: PostFrameIcon, size: 20 },
-                { key: "tagged", icon: Tag, size: 18 },
-                { key: "history", icon: HistoryIcon, size: 20 },
-                { key: "liked", icon: Heart, size: 21 },
-              ] as const
-            ).map((tab) => (
-              <TouchableOpacity key={tab.key} style={styles.stickyTabTouch} onPress={() => selectTabFromStickyBar(tab.key)}>
-                <tab.icon size={tab.size} color={topTab === tab.key ? TEXT : MUTED} />
+      {/* Kucuk profil bari (bkz. yukarida stickyAnims). */}
+      {stickyAnims && (
+        <>
+          <Animated.View
+            style={[styles.stickyBar, { height: stickyBarHeight, transform: [{ translateY: stickyAnims.sheet }] }]}
+            pointerEvents="none"
+          >
+            {/* OPAK zemin: kapak varsa onun cok bulanik hali (yazilar okunsun
+                diye hafif karartmayla), yoksa duz koyu renk. Arkadaki icerik
+                hicbir durumda gorunmez. */}
+            <View style={[StyleSheet.absoluteFill, styles.stickyBarBase]} pointerEvents="none" />
+            {!!bannerUrl && (
+              <>
+                <Image source={{ uri: bannerUrl }} style={[StyleSheet.absoluteFill, styles.stickyBarBannerImage]} resizeMode="cover" blurRadius={28} />
+                <View style={[StyleSheet.absoluteFill, styles.stickyBarBannerTint]} pointerEvents="none" />
+              </>
+            )}
+          </Animated.View>
+          <Animated.View
+            style={[styles.stickyHead, { paddingTop: stickyTopInset, transform: [{ translateY: stickyAnims.head }] }]}
+            pointerEvents={stickyVisible ? "box-none" : "none"}
+          >
+            <View style={styles.stickyHeaderRow}>
+              <TouchableOpacity activeOpacity={0.8} style={styles.stickyIdentity} onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}>
+                <View style={[styles.stickyAvatar, !avatarUrl && { backgroundColor: colorForName(name) }]}>
+                  {avatarUrl ? <Image source={{ uri: avatarUrl }} style={styles.stickyAvatarImage} /> : <Text style={styles.stickyAvatarInitial}>{initial}</Text>}
+                </View>
+                <View style={styles.stickyNameCol}>
+                  <FitText style={styles.stickyName} gap={4} trailing={isPremium ? <PremiumBadge size={13} /> : null}>
+                    {upper(name)}
+                  </FitText>
+                  {!!handle && <FitText style={styles.stickyHandle}>{`@${handle.toUpperCase()}`}</FitText>}
+                </View>
               </TouchableOpacity>
-            ))}
-          </View>
-          <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 1 }} />
-        </View>
+            </View>
+          </Animated.View>
+          {/* Sekmelerin kopyasi: gercek satirin TAM ustunde onunla birlikte
+              gelir, bara degdigi noktada sabitlenir. Sabitlenene kadar
+              dokunuslar alttaki gercek satira gecer. */}
+          <Animated.View
+            style={[styles.stickyTabs, { top: stickyHeadHeight, opacity: stickyAnims.tabsOpacity, transform: [{ translateY: stickyAnims.tabs }] }]}
+            pointerEvents={stickyPinned ? "auto" : "none"}
+          >
+            <View style={[styles.topTabsRow, styles.stickyTabsRow]}>
+              {(
+                [
+                  { key: "posts", icon: PostFrameIcon, size: 20 },
+                  { key: "tagged", icon: Tag, size: 18 },
+                  { key: "history", icon: HistoryIcon, size: 20 },
+                  { key: "liked", icon: Heart, size: 21 },
+                ] as const
+              ).map((tab) => (
+                <TouchableOpacity key={tab.key} style={styles.topTabTouch} onPress={() => selectTabFromStickyBar(tab.key)}>
+                  <tab.icon size={tab.size} color={topTab === tab.key ? TEXT : MUTED} />
+                </TouchableOpacity>
+              ))}
+            </View>
+            <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 1 }} />
+          </Animated.View>
+        </>
       )}
 
       <Modal
@@ -3269,8 +3316,11 @@ const styles = StyleSheet.create({
   stickyHandle: { color: "rgba(255,255,255,0.72)", fontSize: 12, lineHeight: 16, fontWeight: "600" },
   stickyAvatarInitial: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   stickyName: { color: TEXT, fontSize: 14, lineHeight: 18, fontWeight: "800", letterSpacing: 0.3 },
-  stickyTabsRow: { height: STICKY_TABS_ROW, flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
-  stickyTabTouch: { flex: 1, alignItems: "center", justifyContent: "center", height: STICKY_TABS_ROW },
+  // Gercek sekme satiriyla AYNI stil (topTabsRow/topTabTouch); yalnizca
+  // onun ust blok dolgusunu geri alan eksi kenar boslugu yok.
+  stickyHead: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 31 },
+  stickyTabs: { position: "absolute", left: 0, right: 0, zIndex: 31 },
+  stickyTabsRow: { marginHorizontal: 0 },
   sectionHeaderActions: { flexDirection: "row", alignItems: "center", gap: 14 },
   // "height" SABIT verilmezse bu yatay ScrollView, DIKEY ScrollView'in
   // (sayfanin kendisi) icine ic ice girince native'de SIFIRA YAKIN
