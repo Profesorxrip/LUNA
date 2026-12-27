@@ -39,8 +39,8 @@ Kullanıcıyı tutmak için:
 
 Güvenlik ve kötüye kullanım:
 - [x] Mesaj ve oda açma sınırlarını gözden geçirmek – 157 olayın 83'ünde sınır yoktu; hepsini kapsayan genel sınır eklendi (10 saniyede 400 istek)
-- [ ] Şikâyetleri görüp işlem yapabileceğin bir ekran
-- [ ] Kuralı çiğneyeni uygulamadan yasaklama
+- [ ] Şikâyetleri görüp işlem yapabileceğin bir ekran – İNCELENDİ: zaten var (yönetici şikâyet ekranı). Veritabanı adımı (0072) uygulanınca telefonda denenecek.
+- [ ] Kuralı çiğneyeni uygulamadan yasaklama – İNCELENDİ: zaten var (şikâyet ekranındaki uzaklaştır tuşu; uzaklaştırılan hesap sunucuya alınmıyor). 0072'den sonra denenecek.
 
 Para ve maliyet:
 - [ ] Fotoğraf ve video depolama sınırı / eski dosyaları silme
@@ -48,8 +48,8 @@ Para ve maliyet:
 
 Mağaza ve görünüm:
 - [ ] Mağaza sayfası hazırlığı (simge, tanıtım görselleri, açıklama)
-- [ ] Boş ekranlar (hiç arkadaşı, mesajı, odası olmayan kullanıcı)
-- [ ] Küçük ve büyük ekran kontrolü
+- [x] Boş ekranlar (hiç arkadaşı, mesajı, odası olmayan kullanıcı) – kodda bakıldı: bütün listelerde boş durum yazısı var (yeni hesapla telefonda görülecek)
+- [x] Küçük ve büyük ekran kontrolü – 360x640 ve 430x932 boyutunda keşfet, mesaj listesi, sohbet, arkadaşlar ve profil düzgün (oda ve arama ekranlarına bakılmadı)
 - [x] 10 dilde eksik / çevrilmemiş yazı kontrolü – 1036 yazının hepsi 10 dilde var, Türkçe kalmış yok; kodun içine gömülü 10 yazı da çeviriye bağlandı
 
 Destek:
