@@ -795,7 +795,10 @@ export default function MediaPickerSheet({
 
   useEffect(() => {
     if (visible && relatedVideosFor !== undefined) {
-      setMode("youtube");
+      // Oylama acikken de buyutec PLATFORM SECME ekranini acar (kullanici
+      // istegi) - eskiden dogrudan YouTube aciliyordu. Platformlardan
+      // YouTube secilirse biten videonun ilgili videolari yine oradan acilir
+      // (bkz. asagida WebView adresi).
       // WebView ilk acilista biten videonun izleme sayfasina gidiyor - bu
       // ilk navigasyonu "secim" sanip hemen ayni videoyu tekrar
       // oylamasin diye zaten "gorulmus" sayiyoruz, sadece GERCEKTEN
