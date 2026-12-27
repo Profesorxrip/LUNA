@@ -19,6 +19,8 @@ Bitenler:
 - [x] Odada tıklanabilir bağlantı
 - [x] Okunmamış mesaj çizgisi (özel mesaj, grup)
 - [x] Yanıtlarken medya gönderme – kod hazır, veritabanı adımı (0076) bekliyor
+- [x] Gruba iletilen mesajda "İletildi" yazısı – kod hazır, veritabanı adımı (0077) bekliyor
+- [x] Odadan anket ve kişi kartı iletme
 
 Kalanlar:
 - [x] Çoklu seçim (birkaç mesajı birden kopyalama / iletme / silme) – özel mesaj ve grup
@@ -26,7 +28,6 @@ Kalanlar:
 - [ ] Yıldızlı mesajlar (veritabanı gerekir)
 - [ ] Mesaj bilgisi: grupta kim, ne zaman okudu (veritabanı gerekir)
 - [x] Oda sohbeti: sesli mesaj, mesaj iletme, @ ile etiketleme
-- [ ] Oda sohbeti: mesajlarda kelime arama, mesaj sabitleme (istersen)
 - [ ] Grupta süreli mesaj
 - [ ] Sohbet duvar kâğıdı (tasarım kararı senin)
 - [ ] Canlı konum (tasarım kararı senin)
@@ -46,7 +47,7 @@ Kalanlar:
 - [ ] Odada mesaj çubuğunun altına reklam alanı
 - [ ] Netflix / Prime tuşlarını kapatma konusunda karar
 - [ ] YouTube kurallarına uyum kontrolü (arka planda oynatma yok, reklam engelleme yok)
-- [ ] Veritabanı adımları 0056–0076 (+ sunucu anahtarı)
+- [ ] Veritabanı adımları 0056–0077 (+ sunucu anahtarı)
 - [ ] Sunucunun güvenli (https) adrese kurulması
 - [ ] Google ile giriş / Drive ayarları, Apple ile giriş
 - [ ] Bildirimler

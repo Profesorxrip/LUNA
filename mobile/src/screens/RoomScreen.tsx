@@ -3499,15 +3499,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
   // Odadaki bir mesaji kisilere / gruplara iletme. Oda mesaji, ozel mesaj
   // iletmesinin bekledigi bicime cevrilir (bkz. server "dm:forwardMessage").
-  // Tek seferlik, anket ve kisi karti iletilmez.
+  // Tek seferlik mesajlar iletilmez. Anket oylari tasinmaz (0 oyla baslar).
   const [forwardRoomMessage, setForwardRoomMessage] = useState<ChatMessage | null>(null);
   const optionsMessageForwardable =
     !!optionsMessage &&
     !optionsMessage.system &&
     !optionsMessage.viewOnce &&
-    !optionsMessage.uploadState &&
-    optionsMessage.kind !== "poll" &&
-    optionsMessage.kind !== "contact";
+    !optionsMessage.uploadState;
   function forwardOptionsMessage() {
     if (optionsMessage) setForwardRoomMessage(optionsMessage);
     closeMessageOptions();
@@ -3530,6 +3528,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       mimeType: m.mimeType ?? null,
       isAdult: m.isAdult === true,
       stickerId: m.stickerId ?? null,
+      sharedUserId: m.sharedUserId ?? null,
+      sharedUserName: m.sharedUserName ?? null,
+      sharedUserHandle: m.sharedUserHandle ?? null,
+      sharedUserAvatarUrl: m.sharedUserAvatarUrl ?? null,
+      pollQuestion: m.pollQuestion ?? null,
+      pollOptions: m.pollOptions ?? null,
+      pollOptionImages: m.pollOptionImages ?? null,
     };
     socket.emit("dm:forwardMessage", { toUserIds: userIds, toGroupIds: groupIds, message }, (res: any) => {
       if (!res?.ok) showAlert(t("dm.sendFailedTitle"), t("dm.genericSendErrorBody"));

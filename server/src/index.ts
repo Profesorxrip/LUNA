@@ -1744,6 +1744,9 @@ io.on("connection", (socket: Socket) => {
       else if ((!m.kind || m.kind === "text") && isNonEmptyString(text, 1000)) result = await sendGroupMessage(myDb!, groupId, text, null);
       out.push({ groupId, ok: result.ok });
       if (result.ok && result.message) {
+        // "Iletildi" isareti (migration 0077 uygulanmadiysa sessizce atlanir).
+        const marked = await myDb!.rpc("mark_group_forwarded", { message_id: result.message.id });
+        if (!marked.error && marked.data === true) result.message.isForwarded = true;
         socket.emit("group:message", { groupId, message: result.message });
         await broadcastGroupMessage(groupId, result.message, (text || "Mesaj").trim().slice(0, 120));
       }

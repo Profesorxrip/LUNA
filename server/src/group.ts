@@ -27,6 +27,8 @@ export interface GroupReply {
 }
 
 export interface GroupMessage {
+  // Baska bir sohbetten iletildi (bkz. migration 0077).
+  isForwarded?: boolean;
   id: string;
   groupId: string;
   fromUserId: string;
@@ -149,6 +151,7 @@ function mapMessageRow(row: any): GroupMessage {
       : null,
     deletedForEveryone: row.deleted_for_everyone === true,
     viewOnce: row.view_once === true,
+    isForwarded: row.is_forwarded === true,
     viewOnceConsumed: row.view_once_consumed_at != null,
   };
 }
