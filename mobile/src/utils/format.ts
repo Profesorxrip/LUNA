@@ -1,4 +1,4 @@
-import { FileText, Image as ImageIcon, FileArchive, File as FileIcon, Music } from "lucide-react-native";
+import { FileText, Image as ImageIcon, FileArchive, File as FileIcon, Music } from "../scaled/lucide";
 
 const AUDIO_EXTS = ["mp3", "wav", "m4a", "aac", "flac", "ogg", "wma"];
 

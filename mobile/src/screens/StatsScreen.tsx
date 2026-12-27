@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
-import { Clock, Timer, DoorOpen, Users } from "lucide-react-native";
+import { Clock, Timer, DoorOpen, Users } from "../scaled/lucide";
 import Svg, { Circle, G } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import { supabase } from "../services/supabase";

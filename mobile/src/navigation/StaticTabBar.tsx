@@ -3,7 +3,7 @@ import React from "react";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Plus } from "lucide-react-native";
+import { Plus } from "../scaled/lucide";
 import { theme } from "../theme";
 import TabGlowIcon, { TabGlowIconName } from "./TabGlowIcon";
 

@@ -5,7 +5,7 @@ import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import * as MediaLibrary from "expo-media-library/legacy";
-import { CircleArrowDown, ChevronDown, Play } from "lucide-react-native";
+import { CircleArrowDown, ChevronDown, Play } from "../scaled/lucide";
 import { formatDuration } from "../utils/format";
 import { theme } from "../theme";
 import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";

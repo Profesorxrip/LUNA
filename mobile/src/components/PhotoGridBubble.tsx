@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { s } from "../utils/screenScale";
 import { View, Image, Text, TouchableOpacity, StyleSheet } from "react-native";
 import PhotoViewerModal from "./PhotoViewerModal";
 
@@ -25,7 +26,9 @@ const MAX_VISIBLE = 4;
  * balonda 2x2'ye kadar izgara seklinde gosterir. 4'ten fazlaysa son goze
  * karartilip "+N" yazisi biner - kalan fotograflar o goze dokununca ACILAN
  * tam ekran goruntuyeciden (PhotoViewerModal, >> ile) sirayla gezilebilir. */
-export default function PhotoGridBubble({ photos, size = 280, senderName, sentAt, onReply, onReport }: Props) {
+export default function PhotoGridBubble({ photos, size: rawSize = 280, senderName, sentAt, onReply, onReport }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const visible = photos.slice(0, MAX_VISIBLE);
   // 4'e kadar hepsi acik acik gorunur (overlay YOK). 4'ten fazlaysa son

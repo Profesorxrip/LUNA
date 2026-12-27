@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { Phone } from "lucide-react-native";
+import { Phone } from "../scaled/lucide";
 import Icon from "./Icon";
 import { formatDuration } from "../utils/format";
 

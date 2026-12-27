@@ -24,7 +24,7 @@ import {
   Keyboard,
 } from "react-native";
 import Spinner from "../components/Spinner";
-import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, ListVideo, EllipsisVertical, X } from "lucide-react-native";
+import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, ListVideo, EllipsisVertical, X } from "../scaled/lucide";
 import PostFrameIcon from "../components/PostFrameIcon";
 import PlatformBadge from "../components/PlatformBadge";
 import { badgeInfoForSource, coverUrlForMedia } from "../utils/media";
@@ -32,7 +32,7 @@ import { getPinnedEventIds, togglePinnedEvent } from "../utils/pinnedHistory";
 import { addToBlankPlaylist } from "../utils/blankPlaylist";
 import { getPinnedPostIds, togglePinnedPost } from "../utils/pinnedPosts";
 import { formatDate, formatDateTime, timeAgo } from "../utils/timeAgo";
-import { LockClosedIcon } from "react-native-heroicons/outline";
+import { LockClosedIcon } from "../scaled/heroOutline";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";

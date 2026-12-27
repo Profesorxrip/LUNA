@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { s } from "../utils/screenScale";
 import { Animated, Easing, Platform, StyleProp, View, ViewStyle } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import { SPINNER_PLACES, SpinnerPlace, SpinnerVariant } from "./spinnerPlaces";
@@ -24,7 +25,7 @@ interface Props {
  * kullanir. Uc gorunumu var (A Yorunge, B Hilal, C Yildizlar); hangi yerde
  * hangisinin cikacagi spinnerPlaces.ts'ten ayarlanir. */
 export default function Spinner({ place, size = "small", color, style }: Props) {
-  const px = size === "small" ? 20 : size === "large" ? 36 : size;
+  const px = s(size === "small" ? 20 : size === "large" ? 36 : size);
   const variant = SPINNER_PLACES[place] as SpinnerVariant;
   return (
     <View style={[{ alignItems: "center", justifyContent: "center" }, style]} accessibilityRole="progressbar">

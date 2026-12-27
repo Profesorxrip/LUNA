@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path } from "../scaled/svg";
 import Avatar from "./Avatar";
 
 /** "Yaziyor..." balonu - oda sohbetindeki TypingBubble (RoomScreen.tsx) ile

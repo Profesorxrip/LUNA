@@ -3,7 +3,7 @@ import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, Animated, PanResponder } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { ChevronLeft, CircleArrowDown, Users, UserGroup, Clock, Bell } from "lucide-react-native";
+import { ChevronLeft, CircleArrowDown, Users, UserGroup, Clock, Bell } from "../scaled/lucide";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

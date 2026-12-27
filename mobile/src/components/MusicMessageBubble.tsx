@@ -1,7 +1,7 @@
 import React from "react";
 import UploadIndicator from "./UploadIndicator";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { Music, Play, Pause } from "lucide-react-native";
+import { Music, Play, Pause } from "../scaled/lucide";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { formatDuration } from "../utils/format";
 

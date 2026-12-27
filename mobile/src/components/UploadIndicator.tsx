@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { s } from "../utils/screenScale";
 import { Animated, Easing, Platform, View, StyleSheet, TouchableOpacity } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { X } from "lucide-react-native";
@@ -22,7 +23,9 @@ interface Props {
  * ilerledikce dolar (donmez). Ortasinda IPTAL carpisi var (WhatsApp'taki
  * gibi): dokununca yukleme kesilir ve mesaj sohbetten kalkar. Yalnizca
  * yukleme HENUZ baslamadiysa (hazirlaniyor) kisa bir yay doner. */
-export default function UploadIndicator({ id, size = 30, color = "#FFFFFF", backdrop }: Props) {
+export default function UploadIndicator({ id, size: rawSize = 30, color = "#FFFFFF", backdrop }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const progress = useUploadProgress(id);
   const spin = useRef(new Animated.Value(0)).current;
   const waiting = progress === null;

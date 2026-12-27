@@ -1,4 +1,5 @@
 import React from "react";
+import { s } from "../utils/screenScale";
 import { Image } from "react-native";
 import type { PlatformKey } from "./PlatformLogo";
 
@@ -50,7 +51,9 @@ interface Props {
 
 /** PlatformLogo'daki gibi ALAN bazli olceklendirme - kare bir ikon da,
  * genis bir wordmark da goze ayni buyuklukte gorunur. */
-export default function PlatformBadge({ platform, faviconUrl, size = 16 }: Props) {
+export default function PlatformBadge({ platform, faviconUrl, size: rawSize = 16 }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const badge = platform ? BADGES[platform] : undefined;
   if (badge) {
     const { source, ratio } = badge;

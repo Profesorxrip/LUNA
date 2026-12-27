@@ -1,4 +1,5 @@
 import React from "react";
+import { s } from "../utils/screenScale";
 import { View, Text, StyleSheet } from "react-native";
 
 interface Props {
@@ -10,7 +11,9 @@ interface Props {
 
 // PlatformBadge'deki gibi yari-seffaf beyaz "hayalet" rozet - dolu renk/arka
 // plan yok, sadece ince bir cember + "18+" yazisi (bkz. PlatformBadge.tsx).
-export default function AdultBadge({ size = 26, color = "rgba(255,255,255,0.65)" }: Props) {
+export default function AdultBadge({ size: rawSize = 26, color = "rgba(255,255,255,0.65)" }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   // Kesirli piksel degerleri (orn. 2.08px kenarlik) baz cihazlarda/
   // tarayicilarda pruzlu/bulanik kenara yol aciyor - tam sayiya yuvarliyoruz.
   const borderWidth = Math.round(size * 0.08);

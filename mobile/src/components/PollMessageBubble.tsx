@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
-import { BarChart2, Check } from "lucide-react-native";
+import { BarChart2, Check } from "../scaled/lucide";
 import { useTranslation } from "react-i18next";
 
 interface Props {

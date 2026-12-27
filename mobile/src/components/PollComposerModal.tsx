@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Modal, View, Text, TextInput, Image, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, Plus, Camera } from "lucide-react-native";
+import { CircleArrowDown, Plus, Camera } from "../scaled/lucide";
 import * as ImagePicker from "expo-image-picker";
 import { showAlert } from "./CustomAlert";
 import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";

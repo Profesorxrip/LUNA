@@ -1,4 +1,5 @@
 import { Image, StyleSheet, Text, View } from "react-native";
+import { s } from "../utils/screenScale";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFonts, Inter_700Bold } from "@expo-google-fonts/inter";
 import { upper } from "../utils/upper";
@@ -28,7 +29,9 @@ interface Props {
 
 /** Gercek bir profil fotografi (avatarUrl) varsa onu gosterir - yoksa isme
  * gore sabit bir renk + bas harf iceren eski yedek goruntuye duser. */
-export default function Avatar({ name, size = 28, avatarUrl, isFriend = false, ring = true }: Props) {
+export default function Avatar({ name, size: rawSize = 28, avatarUrl, isFriend = false, ring = true }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   // Sistem fontunun sentetik kalin hali (fontWeight 700) harf harf esit
   // olmayan cizgi kalinligi veriyordu (bkz. kullanicinin "PP'lerin icindeki
   // harflerin cizgi kalinliklari esit degil" geri bildirimi) - gercekten

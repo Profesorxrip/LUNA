@@ -4,7 +4,7 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import { Animated, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder } from "react-native";
 import Spinner from "./Spinner";
 import type { ImageSourcePropType } from "react-native";
-import { Search, X, Smile, Plus, Hand, PawPrint, Utensils, Plane, Volleyball, Lightbulb, Heart, Flag } from "lucide-react-native";
+import { Search, X, Smile, Plus, Hand, PawPrint, Utensils, Plane, Volleyball, Lightbulb, Heart, Flag } from "../scaled/lucide";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { getEmojiCategories } from "../data/emojiCategories";

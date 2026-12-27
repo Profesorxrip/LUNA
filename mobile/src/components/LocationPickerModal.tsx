@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { WebView } from "react-native-webview";
 import * as Location from "expo-location";
-import { CircleArrowDown, MapPin, Search, X, LocateFixed } from "lucide-react-native";
+import { CircleArrowDown, MapPin, Search, X, LocateFixed } from "../scaled/lucide";
 import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";
 
 export interface PickedLocation {

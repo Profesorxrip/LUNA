@@ -21,7 +21,7 @@ import {
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert } from "lucide-react-native";
+import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert } from "../scaled/lucide";
 import { useViewerReply, VIEWER_EMOJI_PANEL_HEIGHT as EMOJI_PANEL_HEIGHT } from "./ViewerReplyBox";
 import { File, Paths } from "expo-file-system";
 import Icon from "./Icon";
@@ -32,7 +32,7 @@ import FriendsScreen from "../screens/FriendsScreen";
 import FitText from "./FitText";
 import { theme } from "../theme";
 import { onceSecondsOf, stripOnceSeconds } from "../utils/viewOnce";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle } from "../scaled/svg";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const ONCE_PIE_LEN = 2 * Math.PI * 5.5;

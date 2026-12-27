@@ -23,7 +23,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { captureRef } from "react-native-view-shot";
 import * as ImageManipulator from "expo-image-manipulator";
 import Svg, { Path } from "react-native-svg";
-import { RotateCw, Crop, PenLine, Type, Plus, X, Check, FaceGrinning, Smile, Trash2, Send, CircleArrowDown } from "lucide-react-native";
+import { RotateCw, Crop, PenLine, Type, Plus, X, Check, FaceGrinning, Smile, Trash2, Send, CircleArrowDown } from "../scaled/lucide";
 import { theme } from "../theme";
 import { ONCE_SECONDS_OPTIONS } from "../utils/viewOnce";
 import { VoiceOnceRingIcon, VoiceOnceFilledIcon } from "./CustomIcons";

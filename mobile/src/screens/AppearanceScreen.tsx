@@ -3,7 +3,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
-import { Sparkles } from "lucide-react-native";
+import { Sparkles } from "../scaled/lucide";
 import Icon from "../components/Icon";
 import { triggerHaptic } from "../utils/haptics";
 import { upper } from "../utils/upper";

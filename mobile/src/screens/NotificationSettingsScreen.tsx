@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
-import { UserPlus, MessageCircle, Phone, DoorOpen, Heart, Megaphone, Moon } from "lucide-react-native";
+import { UserPlus, MessageCircle, Phone, DoorOpen, Heart, Megaphone, Moon } from "../scaled/lucide";
 import Icon from "../components/Icon";
 import { triggerHaptic } from "../utils/haptics";
 import { upper } from "../utils/upper";

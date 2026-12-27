@@ -8,7 +8,7 @@ import * as StoreReview from "expo-store-review";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { Inter_700Bold } from "@expo-google-fonts/inter";
 import { Rubik_700Bold } from "@expo-google-fonts/rubik";
-import { LockClosedIcon } from "react-native-heroicons/outline";
+import { LockClosedIcon } from "../scaled/heroOutline";
 import { useTranslation } from "react-i18next";
 import {
   Link as LinkIcon,
@@ -33,7 +33,7 @@ import {
   RadioTower,
   Trash,
   TriangleAlert,
-} from "lucide-react-native";
+} from "../scaled/lucide";
 import { supabase } from "../services/supabase";
 import { unregisterPushTokenForSignOut } from "../services/notifications";
 import { getSocket, SERVER_URL } from "../services/socket";

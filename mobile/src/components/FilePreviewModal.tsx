@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, HardDrive, FaceGrinning, Smile, Send } from "lucide-react-native";
+import { CircleArrowDown, HardDrive, FaceGrinning, Smile, Send } from "../scaled/lucide";
 import { fileIconFor, formatFileSize } from "../utils/format";
 import type { PickedFileAsset, RecentFileEntry } from "../utils/recentFiles";
 import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";

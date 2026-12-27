@@ -4,7 +4,7 @@ import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown } from "lucide-react-native";
+import { CircleArrowDown } from "../scaled/lucide";
 import Icon from "./Icon";
 
 export interface MapMarker {

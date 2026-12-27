@@ -1,4 +1,4 @@
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path } from "../scaled/svg";
 
 /** Google'in resmi 4 renkli "G" rozeti - Google'in kendi marka kurallarinda
  * istenen TEK dogru hali bu, tek renge indirgenemez (bkz. Sign in with

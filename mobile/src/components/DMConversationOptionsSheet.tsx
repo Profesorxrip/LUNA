@@ -1,6 +1,6 @@
 import { Image, Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pin, PinOff, Bell, BellOff, Archive, ArchiveRestore, Circle, Check, Trash } from "lucide-react-native";
+import { Pin, PinOff, Bell, BellOff, Archive, ArchiveRestore, Circle, Check, Trash } from "../scaled/lucide";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
 import { upper } from "../utils/upper";

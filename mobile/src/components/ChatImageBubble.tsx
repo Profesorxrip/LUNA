@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { s } from "../utils/screenScale";
 import React, { useState } from "react";
 import { View, Image, TouchableOpacity, Text, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
@@ -36,7 +37,9 @@ interface Props {
  * yok, her acilista yeniden karar verilir). Bulanik degilken (ya da bir kez
  * acildiktan sonra) dokununca PhotoViewerModal ile tam ekran acilir - profil
  * galerisi/avatar ile AYNI bilesen. */
-export default function ChatImageBubble({ uri, isAdult, size = 200, borderRadius = 12, senderName, sentAt, onReply, onShowInChat, onReport, onOpen }: Props) {
+export default function ChatImageBubble({ uri, isAdult, size: rawSize = 200, borderRadius = 12, senderName, sentAt, onReply, onShowInChat, onReport, onOpen }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);

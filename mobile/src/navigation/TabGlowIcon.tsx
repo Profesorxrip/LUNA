@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import { s } from "../utils/screenScale";
 import { View } from "react-native";
 import Svg, { Defs, Filter, FeGaussianBlur, Path, Circle, G } from "react-native-svg";
 
@@ -78,7 +79,9 @@ interface Props {
  * bir SVG Gaussian blur ile (bkz. yukaridaki yorum), bu yuzden native'de de
  * web'deki gibi yumusak gorunuyor. `glow` false/undefined iken SADECE normal
  * ikon ciziliyor (TabBar.tsx'teki pasif durum). */
-export default function TabGlowIcon({ name, size = 22, color, glow = false, strokeWidth = 1.8 }: Props) {
+export default function TabGlowIcon({ name, size: rawSize = 22, color, glow = false, strokeWidth = 1.8 }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const filterId = useRef(`tgi-${name}-${idSeq++}`).current;
   const nodes = ICON_NODES[name] ?? ICON_NODES.Discover;
   // 24 birimlik lucide viewBox'inin etrafinda, blur tasmasina yer birak -

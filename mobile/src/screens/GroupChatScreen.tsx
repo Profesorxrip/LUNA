@@ -23,14 +23,14 @@ import {
   Linking,
 } from "react-native";
 import Spinner from "../components/Spinner";
-import { RotateCw } from "lucide-react-native";
+import { RotateCw } from "../scaled/lucide";
 import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
 import { withOnceSeconds } from "../utils/viewOnce";
 import QuickReactionBar from "../components/QuickReactionBar";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path } from "../scaled/svg";
 import { useTranslation } from "react-i18next";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -63,10 +63,10 @@ import {
   Smile,
   Camera,
   Send,
-} from "lucide-react-native";
+} from "../scaled/lucide";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SimpleLineIcons, MaterialCommunityIcons, Ionicons, FontAwesome6 } from "@expo/vector-icons";
-import { LockClosedIcon } from "react-native-heroicons/outline";
+import { LockClosedIcon } from "../scaled/heroOutline";
 import Icon from "../components/Icon";
 import { VoiceOnceRingIcon, VoiceOnceFilledIcon } from "../components/CustomIcons";
 import AppBackground from "../components/AppBackground";
@@ -116,7 +116,7 @@ import ChatJumpButton from "../components/ChatJumpButton";
 import GroupSeenSheet from "../components/GroupSeenSheet";
 import MentionSuggestions, { type MentionCandidate } from "../components/MentionSuggestions";
 import { MaterialIcons } from "@expo/vector-icons";
-import { Pencil, Eye } from "lucide-react-native";
+import { Pencil, Eye } from "../scaled/lucide";
 import ReactionDetailsSheet from "../components/ReactionDetailsSheet";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { uploadWithProgress } from "../utils/uploadWithProgress";

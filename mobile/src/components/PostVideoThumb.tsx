@@ -1,7 +1,7 @@
 import React from "react";
 import { View, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Play } from "lucide-react-native";
+import { Play } from "../scaled/lucide";
 
 interface Props {
   uri: string;

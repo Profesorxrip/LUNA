@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown } from "../scaled/lucide";
 
 interface Props {
   visible: boolean;

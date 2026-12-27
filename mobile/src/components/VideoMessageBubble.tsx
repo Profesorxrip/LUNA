@@ -1,8 +1,9 @@
 import { a11y } from "../utils/a11y";
+import { s } from "../utils/screenScale";
 import React, { useState } from "react";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Play } from "lucide-react-native";
+import { Play } from "../scaled/lucide";
 import VideoViewerModal from "./VideoViewerModal";
 
 interface Props {
@@ -28,7 +29,9 @@ interface Props {
  * dugmesi var (kullanicinin istegi). Kucuk resim kendisi, videonun ILK
  * karesinde DURDURULMUS expo-video oynaticisi - ayri bir thumbnail
  * uretmeye gerek yok. Dokununca VideoViewerModal ile tam ekran acilir. */
-export default function VideoMessageBubble({ uri, size = 280, borderRadius = 8, senderName, sentAt, onReply, caption, onShowInChat, onReport, onOpen, uploadId }: Props) {
+export default function VideoMessageBubble({ uri, size: rawSize = 280, borderRadius = 8, senderName, sentAt, onReply, caption, onShowInChat, onReport, onOpen, uploadId }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const [viewerOpen, setViewerOpen] = useState(false);
   const player = useVideoPlayer(uri, (p) => {
     p.muted = true;

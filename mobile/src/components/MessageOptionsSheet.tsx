@@ -2,7 +2,7 @@ import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose
 import { useMemo, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Copy, Search, TriangleAlert, X, Pencil, Trash2 } from "lucide-react-native";
+import { Copy, Search, TriangleAlert, X, Pencil, Trash2 } from "../scaled/lucide";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
 import { getAllEmojis } from "../data/emojiCategories";

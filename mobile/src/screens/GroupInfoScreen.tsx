@@ -18,7 +18,7 @@ import {
   User,
   MessageCircle,
   Crown,
-} from "lucide-react-native";
+} from "../scaled/lucide";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import AppBackground from "../components/AppBackground";

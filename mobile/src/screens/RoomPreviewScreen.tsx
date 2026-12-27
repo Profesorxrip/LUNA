@@ -4,7 +4,7 @@ import { openReport } from "../components/ReportSheet";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
-import { TriangleAlert, Trash, CircleArrowDown } from "lucide-react-native";
+import { TriangleAlert, Trash, CircleArrowDown } from "../scaled/lucide";
 import { useFonts, Inter_700Bold } from "@expo-google-fonts/inter";
 import { useTranslation } from "react-i18next";
 import { getSocket, PublicRoomSummary, RoomParticipantDetail } from "../services/socket";

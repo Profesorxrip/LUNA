@@ -18,8 +18,8 @@ import {
   BarChart2,
   Sticker as StickerIcon,
   Phone,
-} from "lucide-react-native";
-import { MicrophoneIcon } from "react-native-heroicons/outline";
+} from "../scaled/lucide";
+import { MicrophoneIcon } from "../scaled/heroOutline";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
 import { loadAllDrafts, dmDraftKey, groupDraftKey } from "../utils/draft";

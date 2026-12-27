@@ -1,4 +1,5 @@
 import React from "react";
+import { s } from "../utils/screenScale";
 import { View, StyleSheet } from "react-native";
 import Svg, { Path as SvgPath } from "react-native-svg";
 import { Check } from "lucide-react-native";
@@ -38,7 +39,9 @@ const PREMIUM_BADGE_ACTIVE = PREMIUM_BADGE_D2;
 /** UserProfileScreen.tsx'teki isim satirinda kullanicinin premium oldugunu
  * gosteren AYNI dolu-beyaz, disli yildiz + ic tik rozeti - PremiumScreen.tsx
  * gibi baska ekranlarda da AYNI gorsel kimlik icin paylasiliyor. */
-export default function PremiumBadge({ size }: { size: number }) {
+export default function PremiumBadge({ size: rawSize }: { size: number }) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const d = roundedStarPath(size, PREMIUM_BADGE_ACTIVE.points, PREMIUM_BADGE_ACTIVE.innerRatio, PREMIUM_BADGE_ACTIVE.roundAmt);
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>

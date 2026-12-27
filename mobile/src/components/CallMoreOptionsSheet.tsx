@@ -2,7 +2,7 @@ import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose
 import React from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react-native";
+import { Plus } from "../scaled/lucide";
 import Toggle from "./Toggle";
 import type { ConnectionQuality } from "../hooks/useConnectionQuality";
 

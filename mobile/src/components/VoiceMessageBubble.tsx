@@ -2,7 +2,7 @@ import { a11y } from "../utils/a11y";
 import UploadIndicator from "./UploadIndicator";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Image, Animated, Easing } from "react-native";
-import { Play, Pause } from "lucide-react-native";
+import { Play, Pause } from "../scaled/lucide";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { formatDuration } from "../utils/format";
 

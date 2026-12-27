@@ -8,7 +8,7 @@ import {
   Cog6ToothIcon as Cog6ToothIconOutline,
   ExclamationTriangleIcon as ExclamationTriangleIconOutline,
   MicrophoneIcon as MicrophoneIconOutline,
-} from "react-native-heroicons/outline";
+} from "../scaled/heroOutline";
 import {
   PlusIcon,
   PencilIcon,
@@ -35,8 +35,8 @@ import {
   ArrowDownTrayIcon,
   GlobeEuropeAfricaIcon,
   LanguageIcon,
-} from "react-native-heroicons/solid";
-import { Hourglass, Crown, RotateCcw, RotateCw, Heart, Maximize, Minimize, Radar, CirclePlay, ListVideo, Vote, User, UserPlus, UserX, UserMinus, UserCheck, Users, DoorClosed, Award, MessageCircle, MessageCircleOff, LocateFixed } from "lucide-react-native";
+} from "../scaled/heroSolid";
+import { Hourglass, Crown, RotateCcw, RotateCw, Heart, Maximize, Minimize, Radar, CirclePlay, ListVideo, Vote, User, UserPlus, UserX, UserMinus, UserCheck, Users, DoorClosed, Award, MessageCircle, MessageCircleOff, LocateFixed } from "../scaled/lucide";
 import { PaperPlaneIcon, ParticipantsIcon, PersonBlockIcon, PersonBanIcon, MicIcon, MicOffIcon, VideoIcon, VideoOffIcon, SquarePhotoIcon, InvitePersonIcon, CompassBadgeIcon, ClockIcon, ShareBoxIcon, FilledCrownIcon, PhoneDeviceIcon, PhoneDeviceOffIcon, VolumeOnIcon, VolumeOffIcon, UndoArrowIcon } from "./CustomIcons";
 import AdultBadge from "./AdultBadge";
 import { SkipForwardIcon, SkipBackIcon } from "./SkipIcons";

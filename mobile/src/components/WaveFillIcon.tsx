@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { s } from "../utils/screenScale";
 import { ImageSourcePropType, View } from "react-native";
 import Svg, { Defs, G, Image as SvgImage, Mask, Path, Rect } from "react-native-svg";
 
@@ -37,7 +38,7 @@ function wavePath(size: number, t: number): string {
  * boylece hicbir kenar uyusmazligi/hale OLUSMAZ (daha once bu yuzden
  * "beyaz ikonun cevresinde gri bir isaret" hatasi vardi). */
 export default function WaveFillIcon({
-  size,
+  size: rawSize,
   source,
   filledSource,
 }: {
@@ -45,6 +46,8 @@ export default function WaveFillIcon({
   source: ImageSourcePropType;
   filledSource: ImageSourcePropType;
 }) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const outlineMaskId = useRef(`waveOutlineMask${nextMaskId++}`).current;
   const filledMaskId = useRef(`waveFilledMask${nextMaskId++}`).current;
   const [d, setD] = useState(() => wavePath(size, 0));

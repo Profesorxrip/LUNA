@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from "react-native";
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo-camera";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image as ImageIcon } from "lucide-react-native";
+import { Image as ImageIcon } from "../scaled/lucide";
 import { useTranslation } from "react-i18next";
 import Icon from "./Icon";
 import CameraFilmstrip, { type FilmstripPickedAsset } from "./CameraFilmstrip";

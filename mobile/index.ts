@@ -1,5 +1,8 @@
 import { registerRootComponent } from 'expo';
 
+// Ekran olcegi (bkz. src/utils/screenScale.ts) - stiller olusmadan ONCE.
+import './src/utils/screenScale';
+
 // Yazi buyuklugu / hareketi azalt (bkz. src/utils/appearance.ts) - ilk
 // ekran cizilmeden ONCE kurulmali, o yuzden App'ten once.
 import { installAppearance } from './src/utils/appearance';

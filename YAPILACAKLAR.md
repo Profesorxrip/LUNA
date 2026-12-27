@@ -50,6 +50,7 @@ Mağaza ve görünüm:
 - [ ] Mağaza sayfası hazırlığı (simge, tanıtım görselleri, açıklama)
 - [x] Boş ekranlar (hiç arkadaşı, mesajı, odası olmayan kullanıcı) – kodda bakıldı: bütün listelerde boş durum yazısı var (yeni hesapla telefonda görülecek)
 - [x] Küçük ve büyük ekran kontrolü – 360x640 ve 430x932 boyutunda keşfet, mesaj listesi, sohbet, arkadaşlar ve profil düzgün (oda ve arama ekranlarına bakılmadı)
+- [x] Her telefonda ekran normal ekrandaki gibi görünsün (orantılı büyüme/küçülme) – yazılar, kutular, boşluklar, ikonlar, profil fotoğrafları ve medya balonları orana bağlandı; 320, 390 ve 430 genişlikte 9 ekranda karşılaştırıldı (telefonda ve tablette denenecek; nadir ekranlarda kalan küçük farklar telefon testinde toplanacak)
 - [x] 10 dilde eksik / çevrilmemiş yazı kontrolü – 1036 yazının hepsi 10 dilde var, Türkçe kalmış yok; kodun içine gömülü 10 yazı da çeviriye bağlandı
 
 Destek:

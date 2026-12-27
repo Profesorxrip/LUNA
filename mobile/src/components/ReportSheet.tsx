@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
-import { Check } from "lucide-react-native";
+import { Check } from "../scaled/lucide";
 import { getSocket } from "../services/socket";
 import { showAlert } from "./CustomAlert";
 import { upper } from "../utils/upper";

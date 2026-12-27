@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
-import { CircleArrowDown, Play, Send, RotateCw, Crop, PenLine, Type, X, Check, FaceGrinning, Smile } from "lucide-react-native";
+import { CircleArrowDown, Play, Send, RotateCw, Crop, PenLine, Type, X, Check, FaceGrinning, Smile } from "../scaled/lucide";
 import Icon from "./Icon";
 import { VoiceOnceRingIcon, VoiceOnceFilledIcon } from "./CustomIcons";
 import { theme } from "../theme";

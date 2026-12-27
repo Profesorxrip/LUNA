@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { s } from "../utils/screenScale";
 import { Animated, Easing, View, StyleSheet } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { ArrowDown, Check, Download } from "lucide-react-native";
@@ -16,7 +17,9 @@ interface Props {
 /** Dosya indirme gostergesi: beklerken "indir" ikonu; indirirken dolan bir
  * halka + asagi dogru akan ok; bitince "tamam" isareti hafifce buyuyerek
  * belirir. FileMessageBubble ve DmInfoScreen'deki dosya satiri kullanir. */
-export default function DownloadIndicator({ state, progress, color, size = 26 }: Props) {
+export default function DownloadIndicator({ state, progress, color, size: rawSize = 26 }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const arrow = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(0)).current;

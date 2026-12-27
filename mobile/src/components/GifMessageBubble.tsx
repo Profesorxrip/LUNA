@@ -1,4 +1,5 @@
 import React from "react";
+import { s } from "../utils/screenScale";
 import { View, Text, StyleSheet } from "react-native";
 import GifMedia from "./GifMedia";
 import { findSticker } from "../data/stickerPacks";
@@ -20,7 +21,9 @@ interface Props {
  * kosede kucuk bir "GIF" rozeti - aksi halde video mesajindan ayirt
  * edilemezdi.
  */
-export default function GifMessageBubble({ stickerId, mediaUrl, size = 280, borderRadius = 8 }: Props) {
+export default function GifMessageBubble({ stickerId, mediaUrl, size: rawSize = 280, borderRadius = 8 }: Props) {
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const size = s(rawSize);
   const bundled = findSticker(stickerId);
   const source = bundled ? bundled.source : mediaUrl ? { uri: mediaUrl } : null;
   if (!source) return null;

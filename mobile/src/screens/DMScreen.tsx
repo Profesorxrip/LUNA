@@ -23,22 +23,22 @@ import {
   Linking,
 } from "react-native";
 import Spinner from "../components/Spinner";
-import { RotateCw } from "lucide-react-native";
+import { RotateCw } from "../scaled/lucide";
 import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
 import { withOnceSeconds } from "../utils/viewOnce";
 import QuickReactionBar from "../components/QuickReactionBar";
 import { LinearGradient } from "expo-linear-gradient";
 import ChatWallpaper from "../components/ChatWallpaper";
 import { useOlderMessages } from "../utils/olderMessages";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path } from "../scaled/svg";
 import { MaterialCommunityIcons, MaterialIcons, Ionicons, SimpleLineIcons, FontAwesome6 } from "@expo/vector-icons";
-import { LockClosedIcon } from "react-native-heroicons/outline";
+import { LockClosedIcon } from "../scaled/heroOutline";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Image as ImageIcon, CircleArrowDown, MoreVertical, Phone, Laugh, Paperclip, Smile, Camera, Send, MapPin, FileText as FileTextIcon, Trash2, Search, Clock, Bell, BellOff, TriangleAlert, X, Copy, Pin, PinOff, ChevronUp, Pause, Play, BarChart2, Music, User as UserIcon, Pencil } from "lucide-react-native";
+import { Image as ImageIcon, CircleArrowDown, MoreVertical, Phone, Laugh, Paperclip, Smile, Camera, Send, MapPin, FileText as FileTextIcon, Trash2, Search, Clock, Bell, BellOff, TriangleAlert, X, Copy, Pin, PinOff, ChevronUp, Pause, Play, BarChart2, Music, User as UserIcon, Pencil } from "../scaled/lucide";
 import { useJumpToBottom } from "../utils/jumpToBottom";
 import { useDraft, dmDraftKey } from "../utils/draft";
 import LinkPreviewCard from "../components/LinkPreviewCard";

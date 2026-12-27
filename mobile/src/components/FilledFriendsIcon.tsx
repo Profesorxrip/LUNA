@@ -1,5 +1,5 @@
 import React from "react";
-import Svg, { Path, Circle } from "react-native-svg";
+import Svg, { Path, Circle } from "../scaled/svg";
 
 interface Props {
   size: number;

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { FlatList, Modal, PanResponder, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { MoreVertical } from "lucide-react-native";
+import { MoreVertical } from "../scaled/lucide";
 import type { Participant } from "../services/socket";
 import Avatar from "./Avatar";
 import Icon from "./Icon";

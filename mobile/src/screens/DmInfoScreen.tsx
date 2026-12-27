@@ -6,7 +6,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Linkin
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { LinearGradient } from "expo-linear-gradient";
-import { Search, PhoneCall, BellOff, Bell, Ban, Image as ImageIcon, Paperclip, CircleArrowDown, X, MapPin, Play, Pause, ExternalLink, MessageSquare } from "lucide-react-native";
+import { Search, PhoneCall, BellOff, Bell, Ban, Image as ImageIcon, Paperclip, CircleArrowDown, X, MapPin, Play, Pause, ExternalLink, MessageSquare } from "../scaled/lucide";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { getSocket, DMMessage } from "../services/socket";
 import { theme } from "../theme";

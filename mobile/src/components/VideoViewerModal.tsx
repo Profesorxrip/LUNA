@@ -5,7 +5,7 @@ import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated, KeyboardAvoi
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert, Play, Pause } from "lucide-react-native";
+import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert, Play, Pause } from "../scaled/lucide";
 import { useVideoPlayer, VideoView } from "expo-video";
 import Icon from "./Icon";
 import SimpleSlider from "./SimpleSlider";

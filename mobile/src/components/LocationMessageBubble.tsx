@@ -2,7 +2,7 @@ import React from "react";
 import i18n from "../i18n";
 import { View, Text, TouchableOpacity, StyleSheet, Linking } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { MapPin, ChevronRight } from "lucide-react-native";
+import { MapPin, ChevronRight } from "../scaled/lucide";
 
 interface Props {
   latitude: number;

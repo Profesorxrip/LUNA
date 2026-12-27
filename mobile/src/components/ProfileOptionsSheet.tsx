@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Image, Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown } from "lucide-react-native";
+import { CircleArrowDown } from "../scaled/lucide";
 import Icon from "./Icon";
 import type { IconName } from "./Icon";
 import { upper } from "../utils/upper";

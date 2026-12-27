@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Image, ScrollView } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
-import { Check, Copy, Send } from "lucide-react-native";
+import { Check, Copy, Send } from "../scaled/lucide";
 import { useTranslation } from "react-i18next";
 import FitText from "./FitText";
 import ShareAppsRow from "./ShareAppsRow";

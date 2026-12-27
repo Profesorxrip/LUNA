@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, TextInput, TouchableOpacity, Keyboard, Platform, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Send, Smile, Check } from "lucide-react-native";
+import { Send, Smile, Check } from "../scaled/lucide";
 import EmojiKeyboardPanel, { PANEL_HEIGHT } from "./EmojiKeyboardPanel";
 import { theme } from "../theme";
 import { upper } from "../utils/upper";

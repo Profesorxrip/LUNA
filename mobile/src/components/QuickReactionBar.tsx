@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
-import { Plus } from "lucide-react-native";
+import { Plus } from "../scaled/lucide";
 import EmojiPickerSheet from "./EmojiPickerSheet";
 import { a11y } from "../utils/a11y";
 import { useQuickReactions } from "../utils/quickReactions";

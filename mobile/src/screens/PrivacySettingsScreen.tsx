@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
-import { MapPin, MailPlus, MessageCircle, Phone, CheckCheck, CircleDot, Ban, Download, FileText, ShieldCheck } from "lucide-react-native";
+import { MapPin, MailPlus, MessageCircle, Phone, CheckCheck, CircleDot, Ban, Download, FileText, ShieldCheck } from "../scaled/lucide";
 import Icon from "../components/Icon";
 import Spinner from "../components/Spinner";
 import { showAlert } from "../components/CustomAlert";
