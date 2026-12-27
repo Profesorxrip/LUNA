@@ -11,7 +11,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] İkonları eşitlemek
 - [ ] Profil fotoğrafı çerçevelerini kaldırmak
 - [ ] Bütün modlara oylama ekranı eklemek
-- [ ] Misafir girişi varsa kapatmak – İNCELENDİ: telefonda giriş zorunlu; ama sunucu girişsiz bağlantıyı odaya alıyor ve tarayıcı eklentisi ile web sayfası bunu kullanıyor. Kapatma kararı Profesör'de.
+- [ ] Misafir girişi varsa kapatmak – İNCELENDİ: telefonda giriş zorunlu; ama sunucu girişsiz bağlantıyı odaya alıyor ve tarayıcı eklentisi ile web sayfası bunu kullanıyor. KARAR: şimdilik kalsın, tarayıcı işinde giriş eklenip kapatılacak.
 - [ ] Uygulamayı, arayüzünü ve işlevlerini bozmadan tarayıcıya çevirmek
 - [ ] Oda içine profil kartı eklemek
 - [ ] Ayarlar kısmında eklemeler ve çıkarmalar
@@ -37,7 +37,7 @@ Kullanıcıyı tutmak için:
 - [ ] Arkadaş davet etme / uygulamayı paylaşma bağlantısı
 
 Güvenlik ve kötüye kullanım:
-- [ ] Mesaj ve oda açma sınırlarını gözden geçirmek
+- [x] Mesaj ve oda açma sınırlarını gözden geçirmek – 157 olayın 83'ünde sınır yoktu; hepsini kapsayan genel sınır eklendi (10 saniyede 400 istek)
 - [ ] Şikâyetleri görüp işlem yapabileceğin bir ekran
 - [ ] Kuralı çiğneyeni uygulamadan yasaklama
 
@@ -49,7 +49,7 @@ Mağaza ve görünüm:
 - [ ] Mağaza sayfası hazırlığı (simge, tanıtım görselleri, açıklama)
 - [ ] Boş ekranlar (hiç arkadaşı, mesajı, odası olmayan kullanıcı)
 - [ ] Küçük ve büyük ekran kontrolü
-- [ ] 10 dilde eksik / çevrilmemiş yazı kontrolü
+- [x] 10 dilde eksik / çevrilmemiş yazı kontrolü – 1036 yazının hepsi 10 dilde var, Türkçe kalmış yok (kodun içine gömülü yazılar ayrıca taranacak)
 
 Destek:
 - [ ] Bize ulaşın / geri bildirim

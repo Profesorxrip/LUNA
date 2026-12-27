@@ -786,6 +786,9 @@ async function advancePastCurrentVideo(room: Room, roomCode: string): Promise<vo
   }
 }
 
+// Genel istek sinirindan muaf, dogasi geregi cok sik gelen olaylar.
+const GENERAL_LIMIT_EXEMPT = new Set(["voice:signal", "voice:level", "ping:rtt", "disconnect", "chat:typing", "dm:typing", "group:typing"]);
+
 /** Basit sabit-pencereli rate limit: ayni socket'in ayni event'i pencere
  * basina belirli sayidan fazla gondermesini engeller (spam/abuse koruma -
  * roadmap AŞAMA 10 Socket.io guvenlik checklist). */
@@ -856,6 +859,13 @@ io.on("connection", (socket: Socket) => {
           // istemci cevabi alamadi - yapacak bir sey yok
         }
       };
+      // 3) GENEL SINIR: kendi siniri olmayan olaylar dahil, bir baglanti 10
+      //    saniyede en fazla 400 istek atabilir (normal kullanimin cok
+      //    ustunde). Canli ses / esitleme olaylari (cok sik gelir) haric.
+      if (!GENERAL_LIMIT_EXEMPT.has(event) && !event.startsWith("playback:") && !allow("*genel", 400, 10_000)) {
+        fail();
+        return;
+      }
       try {
         if (currentRoomCode && !getRoom(currentRoomCode)?.participants.has(socket.id)) {
           socket.leave(currentRoomCode);
