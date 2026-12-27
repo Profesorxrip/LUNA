@@ -1,4 +1,5 @@
 import { refreshIceServers } from "../utils/webrtc";
+import { translateAckArgs } from "../utils/serverErrors";
 import { io, Socket } from "socket.io-client";
 import { currentDevServerUrl, pickServerUrl } from "../utils/devServerUrl";
 
@@ -19,6 +20,20 @@ let socket: Socket | null = null;
 export function getSocket(): Socket {
   if (!socket) {
     socket = io(SERVER_URL, { transports: ["websocket"] });
+    // Sunucu cevaplarindaki hata yazilari kullanicinin diline cevrilir
+    // (bkz. utils/serverErrors.ts). Tek yerden: her emit'in cevabi buradan gecer.
+    const created = socket;
+    const rawEmit = created.emit.bind(created);
+    (created as any).emit = (event: string, ...args: any[]) => {
+      const last = args[args.length - 1];
+      if (typeof last === "function") {
+        args[args.length - 1] = (...res: unknown[]) => {
+          translateAckArgs(res);
+          return last(...res);
+        };
+      }
+      return rawEmit(event, ...args);
+    };
     // Her baglantida aramalar icin guncel aktarma sunucusu listesini al.
     const connected = socket;
     connected.on("connect", () => refreshIceServers(connected));

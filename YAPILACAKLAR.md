@@ -56,7 +56,7 @@ Destek:
 - [ ] Bize ulaşın / geri bildirim
 
 İnceleme sırasında bulunanlar:
-- [ ] Sunucunun gönderdiği hata yazıları (173 adet) Türkçe harfsiz ve yalnızca Türkçe; 10 dile çevrilmeli
+- [x] Sunucunun gönderdiği hata yazıları Türkçe harfsiz ve yalnızca Türkçeydi; 75 yazı 10 dile çevrildi (telefonda bir hata yazısı görülerek denenecek)
 
 ## B. Mesajlar – WhatsApp karşılaştırmasından kalanlar
 
