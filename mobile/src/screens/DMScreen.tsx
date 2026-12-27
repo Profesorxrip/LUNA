@@ -1054,6 +1054,11 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   // 0037_dm_message_actions.sql. "Sabitleme" burada BIRDEN FAZLA mesaj
   // ayni anda sabit olabilir (headerdaki "sohbeti sabitle" ile KARISTIRMAYIN).
   const [actionMenuMessage, setActionMenuMessage] = useState<DMMessage | null>(null);
+  // Coklu secim: bir mesaj basili tutulup secildikten sonra (ust cubuk secim
+  // haline gecer) baska mesajlara DOKUNMAK onlari da secime ekler/cikarir.
+  const [extraSelected, setExtraSelected] = useState<DMMessage[]>([]);
+  // Ilet ile birden fazla mesaj secildiyse ilkinden sonrakiler.
+  const [forwardMore, setForwardMore] = useState<DMMessage[]>([]);
   const [pinnedMessages, setPinnedMessages] = useState<DMPinnedMessage[]>([]);
   // Banner her zaman AYNI mesaji degil, sohbetteki konumuna gore SIRAYLA
   // farkli bir sabitlenmis mesaji gosterir (WhatsApp'daki gibi): bu index
@@ -2241,6 +2246,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
 
   function closeActionMenu() {
     setActionMenuMessage(null);
+    setExtraSelected([]);
   }
   async function handleCopy(message: DMMessage) {
     closeActionMenu();
@@ -2296,9 +2302,17 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   }
   function forwardToUsers(userIds: string[]) {
     if (!forwardTarget || userIds.length === 0) return;
-    socket.emit("dm:forwardMessage", { toUserIds: userIds, message: forwardTarget }, () => {
-      setForwardTarget(null);
-    });
+    // Coklu secimde mesajlar sirayla iletilir.
+    const list = [forwardTarget, ...forwardMore];
+    const sendNext = (i: number) => {
+      if (i >= list.length) {
+        setForwardTarget(null);
+        setForwardMore([]);
+        return;
+      }
+      socket.emit("dm:forwardMessage", { toUserIds: userIds, message: list[i] }, () => sendNext(i + 1));
+    };
+    sendNext(0);
   }
 
   // "Kişi" ek menusu - aramaya kisi eklerken kullanilan AYNI FriendsScreen
@@ -2397,6 +2411,19 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   // Bir mesaja CIFT TIKLAYINCA Ayarlar'da secilen hizli tepki emojisini
   // gonderir/geri alir (ayni emojiye ikinci cift-tik tepkiyi kaldirir).
   function handleMessageTap(message: DMMessage) {
+    if (actionMenuMessage) {
+      // Secim modu: dokunmak mesaji secime ekler / secimden cikarir.
+      if (message.deletedForEveryone) return;
+      if (message.id === actionMenuMessage.id) {
+        if (extraSelected.length > 0) {
+          setActionMenuMessage(extraSelected[0]);
+          setExtraSelected(extraSelected.slice(1));
+        } else closeActionMenu();
+      } else {
+        setExtraSelected((prev) => (prev.some((m) => m.id === message.id) ? prev.filter((m) => m.id !== message.id) : [...prev, message]));
+      }
+      return;
+    }
     const now = Date.now();
     const last = lastTapRef.current[message.id] || 0;
     lastTapRef.current[message.id] = now;
@@ -2490,6 +2517,55 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const actionMenuItems: { label: string; icon: React.ReactNode; danger?: boolean; onPress: () => void }[] = (() => {
     const m = actionMenuMessage;
     if (!m) return [];
+    if (extraSelected.length > 0) {
+      // Birden fazla mesaj secili: yalnizca hepsine uygulanabilen islemler.
+      const all = [m, ...extraSelected].sort((a, b) => a.createdAt - b.createdAt);
+      return [
+        {
+          label: t("dm.actionCopy"),
+          icon: <Copy size={21} color={TEXT} />,
+          onPress: () => {
+            closeActionMenu();
+            Clipboard.setStringAsync(all.map((x) => x.text || "").filter(Boolean).join("\n")).catch(() => {});
+          },
+        },
+        {
+          label: t("dm.actionForward"),
+          icon: <Icon name="undoArrow" size={21} color={TEXT} />,
+          onPress: () => {
+            const list = all.filter((x) => (x.kind as string) !== "call" && (x.kind as string) !== "system");
+            closeActionMenu();
+            if (list.length === 0) return;
+            setForwardMore(list.slice(1));
+            setForwardTarget(list[0]);
+          },
+        },
+        {
+          label: t("dm.actionDeleteForMe"),
+          icon: <Trash2 size={21} color="#FF4D4F" />,
+          danger: true,
+          onPress: () => {
+            closeActionMenu();
+            showAlert(t("dm.deleteForMeConfirmTitle"), t("dm.deleteForMeConfirmBody"), [
+              { text: t("common.cancel"), style: "cancel" },
+              {
+                text: t("dm.actionDeleteForMe"),
+                style: "destructive",
+                onPress: () =>
+                  all.forEach((x) =>
+                    socket.emit("dm:deleteMessage", { withUserId: peer.userId, messageId: x.id, forEveryone: false }, (res: any) => {
+                      if (res?.ok) {
+                        setMessages((prev) => prev.filter((y) => y.id !== x.id));
+                        setPinnedMessages((prev) => prev.filter((pm) => pm.message.id !== x.id));
+                      }
+                    })
+                  ),
+              },
+            ]);
+          },
+        },
+      ];
+    }
     const isPinned = pinnedMessages.some((p) => p.message.id === m.id);
     // Ikon boyutu ust bardaki sesli arama (Phone) ikonuyla AYNI (25) olsun
     // diye. Yanitla/Ilet, foto izleyicideki (PhotoViewerModal) ile AYNI ikon:
@@ -2553,7 +2629,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               </View>
             </TouchableOpacity>
             <View style={styles.headerSelectionCount}>
-              <Text style={styles.headerSelectionCountText}>1</Text>
+              <Text style={styles.headerSelectionCountText}>{1 + extraSelected.length}</Text>
             </View>
             {actionMenuItems.map((item) => (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={item.label} key={item.label} onPress={item.onPress} hitSlop={10}>
@@ -2868,7 +2944,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           );
           })();
           // Basili tutulan mesajin HEMEN USTUNDE hizli tepki kutusu.
-          const pressed = displayItem.type === "single" && actionMenuMessage?.id === displayItem.message.id ? displayItem.message : null;
+          const pressed = displayItem.type === "single" && extraSelected.length === 0 && actionMenuMessage?.id === displayItem.message.id ? displayItem.message : null;
           const reactionBar = pressed ? (
             <QuickReactionBar
               mine={pressed.fromUserId === myUserId}
@@ -2881,13 +2957,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           ) : null;
           const rowIds = displayItem.type === "single" ? [displayItem.message.id] : displayItem.photos.map((ph) => ph.id);
           const unreadPill = unreadDivider && rowIds.includes(unreadDivider.id) ? <ChatInfoPill label={t("viewer.unreadDivider", { n: unreadDivider.count })} /> : null;
-          if (!newDay && !reactionBar && !unreadPill) return row;
+          const shownRow = !!actionMenuMessage && extraSelected.length > 0 && (rowIds.includes(actionMenuMessage.id) || extraSelected.some((m) => rowIds.includes(m.id))) ? <View style={styles.rowSelected}>{row}</View> : row;
+          if (!newDay && !reactionBar && !unreadPill) return shownRow;
           return (
             <>
               {newDay && <ChatInfoPill label={formatDayLabel(rowTs, i18n.language, t)} />}
               {unreadPill}
               {reactionBar}
-              {row}
+              {shownRow}
             </>
           );
         }}
@@ -3461,6 +3538,8 @@ const CHAT_CLIP_INSET = 8;
 const CHAT_MAX_LINES = 10;
 
 const styles = StyleSheet.create({
+  // Coklu secimde secili mesajin satiri.
+  rowSelected: { backgroundColor: "rgba(125,211,252,0.16)" },
   screen: { flex: 1, backgroundColor: BG },
   header: {
     flexDirection: "row",

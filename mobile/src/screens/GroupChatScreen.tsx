@@ -705,6 +705,11 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     });
   }
   const [actionMenuMessage, setActionMenuMessage] = useState<GroupMessage | null>(null);
+  // Coklu secim: bir mesaj basili tutulup secildikten sonra (ust cubuk secim
+  // haline gecer) baska mesajlara DOKUNMAK onlari da secime ekler/cikarir.
+  const [extraSelected, setExtraSelected] = useState<GroupMessage[]>([]);
+  // Ilet ile birden fazla mesaj secildiyse ilkinden sonrakiler.
+  const [forwardMore, setForwardMore] = useState<GroupMessage[]>([]);
   // Duzenlenmekte olan (kendi) mesajim - yazma kutusu "duzenleme" moduna gecer.
   const [editingMessage, setEditingMessage] = useState<GroupMessage | null>(null);
   // Grupta "goruldu": { uyeId: enSonOkumaZamani } (bkz. 0068 group_read_state).
@@ -1081,6 +1086,19 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   }
 
   function handleMessageTap(message: GroupMessage) {
+    if (actionMenuMessage) {
+      // Secim modu: dokunmak mesaji secime ekler / secimden cikarir.
+      if (message.deletedForEveryone) return;
+      if (message.id === actionMenuMessage.id) {
+        if (extraSelected.length > 0) {
+          setActionMenuMessage(extraSelected[0]);
+          setExtraSelected(extraSelected.slice(1));
+        } else closeActionMenu();
+      } else {
+        setExtraSelected((prev) => (prev.some((m) => m.id === message.id) ? prev.filter((m) => m.id !== message.id) : [...prev, message]));
+      }
+      return;
+    }
     const now = Date.now();
     const last = lastTapRef.current[message.id] || 0;
     lastTapRef.current[message.id] = now;
@@ -1203,6 +1221,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
 
   function closeActionMenu() {
     setActionMenuMessage(null);
+    setExtraSelected([]);
   }
   async function handleCopy(message: GroupMessage) {
     closeActionMenu();
@@ -1262,7 +1281,17 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   }
   function forwardToUsers(userIds: string[]) {
     if (!forwardTarget || userIds.length === 0) return;
-    socket.emit("group:forwardToDm", { toUserIds: userIds, message: forwardTarget }, () => setForwardTarget(null));
+    // Coklu secimde mesajlar sirayla iletilir.
+    const list = [forwardTarget, ...forwardMore];
+    const sendNext = (i: number) => {
+      if (i >= list.length) {
+        setForwardTarget(null);
+        setForwardMore([]);
+        return;
+      }
+      socket.emit("group:forwardToDm", { toUserIds: userIds, message: list[i] }, () => sendNext(i + 1));
+    };
+    sendNext(0);
   }
 
   function openContactPicker() {
@@ -2046,6 +2075,55 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   const actionMenuItems: { label: string; icon: React.ReactNode; danger?: boolean; onPress: () => void }[] = (() => {
     const m = actionMenuMessage;
     if (!m) return [];
+    if (extraSelected.length > 0) {
+      // Birden fazla mesaj secili: yalnizca hepsine uygulanabilen islemler.
+      const all = [m, ...extraSelected].sort((a, b) => a.createdAt - b.createdAt);
+      return [
+        {
+          label: t("dm.actionCopy"),
+          icon: <Copy size={21} color={TEXT} />,
+          onPress: () => {
+            closeActionMenu();
+            Clipboard.setStringAsync(all.map((x) => x.text || "").filter(Boolean).join("\n")).catch(() => {});
+          },
+        },
+        {
+          label: t("dm.actionForward"),
+          icon: <Icon name="undoArrow" size={21} color={TEXT} />,
+          onPress: () => {
+            const list = all.filter((x) => (x.kind as string) !== "call" && (x.kind as string) !== "system");
+            closeActionMenu();
+            if (list.length === 0) return;
+            setForwardMore(list.slice(1));
+            setForwardTarget(list[0]);
+          },
+        },
+        {
+          label: t("dm.actionDeleteForMe"),
+          icon: <Trash2 size={21} color="#FF4D4F" />,
+          danger: true,
+          onPress: () => {
+            closeActionMenu();
+            showAlert(t("dm.deleteForMeConfirmTitle"), t("dm.deleteForMeConfirmBody"), [
+              { text: t("common.cancel"), style: "cancel" },
+              {
+                text: t("dm.actionDeleteForMe"),
+                style: "destructive",
+                onPress: () =>
+                  all.forEach((x) =>
+                    socket.emit("group:deleteMessage", { groupId: group.id, messageId: x.id, forEveryone: false }, (res: any) => {
+                      if (res?.ok) {
+                        setMessages((prev) => prev.filter((y) => y.id !== x.id));
+                        setPinnedMessages((prev) => prev.filter((pm) => pm.message.id !== x.id));
+                      }
+                    })
+                  ),
+              },
+            ]);
+          },
+        },
+      ];
+    }
     const isPinned = pinnedMessages.some((p) => p.message.id === m.id);
     const items: { label: string; icon: React.ReactNode; danger?: boolean; onPress: () => void }[] = [
       {
@@ -2140,7 +2218,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               </View>
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
-              <Text style={styles.headerSelectionCountText}>1</Text>
+              <Text style={styles.headerSelectionCountText}>{1 + extraSelected.length}</Text>
             </View>
             {actionMenuItems.map((item) => (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={item.label} key={item.label} onPress={item.onPress} hitSlop={10}>
@@ -2347,7 +2425,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           })();
           // Basili tutulan mesajin HEMEN USTUNDE hizli tepki kutusu.
           const reactionBar =
-            actionMenuMessage?.id === item.id ? (
+            actionMenuMessage?.id === item.id && extraSelected.length === 0 ? (
               <QuickReactionBar
                 mine={isMine}
                 current={myUserId ? reactionsByMessage[item.id]?.[myUserId] : null}
@@ -2358,13 +2436,14 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               />
             ) : null;
           const unreadPill = unreadDivider?.id === item.id ? <ChatInfoPill label={t("viewer.unreadDivider", { n: unreadDivider.count })} /> : null;
-          if (!dayPill && !reactionBar && !unreadPill) return row;
+          const shownRow = !!actionMenuMessage && extraSelected.length > 0 && (actionMenuMessage.id === item.id || extraSelected.some((m) => m.id === item.id)) ? <View style={styles.rowSelected}>{row}</View> : row;
+          if (!dayPill && !reactionBar && !unreadPill) return shownRow;
           return (
             <>
               {dayPill}
               {unreadPill}
               {reactionBar}
-              {row}
+              {shownRow}
             </>
           );
         }}
@@ -2820,6 +2899,8 @@ const CHAT_CLIP_INSET = 8;
 const CHAT_MAX_LINES = 10;
 
 const styles = StyleSheet.create({
+  // Coklu secimde secili mesajin satiri.
+  rowSelected: { backgroundColor: "rgba(125,211,252,0.16)" },
   screen: { flex: 1, backgroundColor: "transparent" },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: st(44), paddingBottom: 10, height: st(92) },
   headerDivider: { height: 1, width: "100%" },

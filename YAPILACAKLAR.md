@@ -21,7 +21,7 @@ Bitenler:
 - [x] Yanıtlarken medya gönderme – kod hazır, veritabanı adımı (0076) bekliyor
 
 Kalanlar:
-- [ ] Çoklu seçim (birkaç mesajı birden silme / iletme)
+- [x] Çoklu seçim (birkaç mesajı birden kopyalama / iletme / silme) – özel mesaj ve grup
 - [ ] İletirken gruplara da gönderebilme (şu an yalnızca kişilere)
 - [ ] Yıldızlı mesajlar (veritabanı gerekir)
 - [ ] Mesaj bilgisi: grupta kim, ne zaman okudu (veritabanı gerekir)
