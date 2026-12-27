@@ -153,6 +153,8 @@ export interface DMPeer {
   userId: string;
   name: string;
   handle?: string;
+  // Sohbet listesinden acilirken o andaki okunmamis mesaj sayisi.
+  unreadCount?: number;
 }
 
 export interface DmInfoOpenParams {
@@ -772,6 +774,26 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const socket = getSocket();
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [messages, setMessages] = useState<DMMessage[]>([]);
+  // Okunmamis mesaj cizgisi: sohbet listesinden gelen okunmamis sayisi kadar
+  // GELEN mesaj sondan geriye sayilir; cizgi ilkinin ustune konur ve ekrandan
+  // cikana kadar durur.
+  const [unreadDivider, setUnreadDivider] = useState<{ id: string; count: number } | null>(null);
+  const unreadDividerDoneRef = useRef(false);
+  useEffect(() => {
+    if (unreadDividerDoneRef.current || !myUserId || messages.length === 0) return;
+    unreadDividerDoneRef.current = true;
+    const want = peer.unreadCount || 0;
+    if (want <= 0) return;
+    let seen = 0;
+    let firstId: string | null = null;
+    for (let i = messages.length - 1; i >= 0 && seen < want; i--) {
+      const m = messages[i];
+      if (m.fromUserId === myUserId) break;
+      seen++;
+      firstId = m.id;
+    }
+    if (firstId) setUnreadDivider({ id: firstId, count: seen });
+  }, [messages, myUserId]);
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState("");
   // Mesaj kutusu yazdikca buyur (oda ekraniyla AYNI): 10 satira kadar, sonrasi kutunun icinde kaydirilir.
@@ -2824,10 +2846,13 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               }}
             />
           ) : null;
-          if (!newDay && !reactionBar) return row;
+          const rowIds = displayItem.type === "single" ? [displayItem.message.id] : displayItem.photos.map((ph) => ph.id);
+          const unreadPill = unreadDivider && rowIds.includes(unreadDivider.id) ? <ChatInfoPill label={t("viewer.unreadDivider", { n: unreadDivider.count })} /> : null;
+          if (!newDay && !reactionBar && !unreadPill) return row;
           return (
             <>
               {newDay && <ChatInfoPill label={formatDayLabel(rowTs, i18n.language, t)} />}
+              {unreadPill}
               {reactionBar}
               {row}
             </>

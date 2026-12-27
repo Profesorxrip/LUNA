@@ -671,8 +671,8 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
               style={styles.row}
               onPress={() =>
                 (item as any).isGroup
-                  ? onOpenGroup({ id: item.peerId, name: item.peerName, avatarUrl: item.peerAvatarUrl })
-                  : onOpenDM({ userId: item.peerId, name: item.peerName, handle: item.peerHandle ?? undefined })
+                  ? onOpenGroup({ id: item.peerId, name: item.peerName, avatarUrl: item.peerAvatarUrl, unreadCount: item.unreadCount })
+                  : onOpenDM({ userId: item.peerId, name: item.peerName, handle: item.peerHandle ?? undefined, unreadCount: item.unreadCount })
               }
               onLongPress={() => openOptionsFor(item)}
               delayLongPress={350}

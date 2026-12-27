@@ -1084,6 +1084,7 @@
     "retry": "DÎSA BICERIBÎNE"
   },
   "viewer": {
+    "unreadDivider": "{{n}} peyamên nexwendî",
     "download": "Daxîne",
     "showInChat": "Di sohbetê de nîşan bide",
     "forwardedTitle": "Hat şandin",

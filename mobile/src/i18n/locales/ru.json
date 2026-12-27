@@ -1084,6 +1084,7 @@
     "retry": "ПОВТОРИТЬ"
   },
   "viewer": {
+    "unreadDivider": "Непрочитанных сообщений: {{n}}",
     "download": "Скачать",
     "showInChat": "Показать в чате",
     "forwardedTitle": "Переслано",

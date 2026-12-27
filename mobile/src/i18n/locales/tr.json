@@ -1084,6 +1084,7 @@
     "retry": "YENİDEN DENE"
   },
   "viewer": {
+    "unreadDivider": "{{n}} okunmamış mesaj",
     "download": "İndir",
     "showInChat": "Sohbette Göster",
     "forwardedTitle": "İletildi",

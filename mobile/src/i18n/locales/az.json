@@ -1084,6 +1084,7 @@
     "retry": "YENİDƏN CƏHD ET"
   },
   "viewer": {
+    "unreadDivider": "{{n}} oxunmamış mesaj",
     "download": "Yüklə",
     "showInChat": "Söhbətdə göstər",
     "forwardedTitle": "Yönləndirildi",

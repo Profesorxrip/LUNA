@@ -1084,6 +1084,7 @@
     "retry": "TRY AGAIN"
   },
   "viewer": {
+    "unreadDivider": "{{n}} unread messages",
     "download": "Download",
     "showInChat": "Show in Chat",
     "forwardedTitle": "Forwarded",

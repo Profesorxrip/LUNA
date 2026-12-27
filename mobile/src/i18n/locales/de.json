@@ -1084,6 +1084,7 @@
     "retry": "ERNEUT VERSUCHEN"
   },
   "viewer": {
+    "unreadDivider": "{{n}} ungelesene Nachrichten",
     "download": "Herunterladen",
     "showInChat": "Im Chat anzeigen",
     "forwardedTitle": "Weitergeleitet",

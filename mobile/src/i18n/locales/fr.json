@@ -1084,6 +1084,7 @@
     "retry": "RÉESSAYER"
   },
   "viewer": {
+    "unreadDivider": "{{n}} messages non lus",
     "download": "Télécharger",
     "showInChat": "Afficher dans la discussion",
     "forwardedTitle": "Transféré",

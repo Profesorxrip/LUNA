@@ -176,6 +176,8 @@ export interface GroupPeer {
   id: string;
   name: string;
   avatarUrl: string | null;
+  // Sohbet listesinden acilirken o andaki okunmamis mesaj sayisi.
+  unreadCount?: number;
 }
 
 interface Props {
@@ -656,6 +658,26 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / CHAT_LINE_HEIGHT))) * CHAT_LINE_HEIGHT + CHAT_INPUT_PAD * 2 - CHAT_CLIP_INSET * 2;
   const chatHasText = input.length > 0;
   const [myUserId, setMyUserId] = useState<string | null>(null);
+  // Okunmamis mesaj cizgisi: sohbet listesinden gelen okunmamis sayisi kadar
+  // GELEN mesaj sondan geriye sayilir; cizgi ilkinin ustune konur ve ekrandan
+  // cikana kadar durur.
+  const [unreadDivider, setUnreadDivider] = useState<{ id: string; count: number } | null>(null);
+  const unreadDividerDoneRef = useRef(false);
+  useEffect(() => {
+    if (unreadDividerDoneRef.current || !myUserId || messages.length === 0) return;
+    unreadDividerDoneRef.current = true;
+    const want = group.unreadCount || 0;
+    if (want <= 0) return;
+    let seen = 0;
+    let firstId: string | null = null;
+    for (let i = messages.length - 1; i >= 0 && seen < want; i--) {
+      const m = messages[i];
+      if (m.fromUserId === myUserId || m.kind === "system") break;
+      seen++;
+      firstId = m.id;
+    }
+    if (firstId) setUnreadDivider({ id: firstId, count: seen });
+  }, [messages, myUserId]);
   const listRef = useRef<FlatList<GroupMessage>>(null);
   const pendingScrollMessageId = useRef<string | null>(null);
   const socket = getSocket();
@@ -2302,10 +2324,12 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                 }}
               />
             ) : null;
-          if (!dayPill && !reactionBar) return row;
+          const unreadPill = unreadDivider?.id === item.id ? <ChatInfoPill label={t("viewer.unreadDivider", { n: unreadDivider.count })} /> : null;
+          if (!dayPill && !reactionBar && !unreadPill) return row;
           return (
             <>
               {dayPill}
+              {unreadPill}
               {reactionBar}
               {row}
             </>

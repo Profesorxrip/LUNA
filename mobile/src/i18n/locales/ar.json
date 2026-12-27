@@ -1084,6 +1084,7 @@
     "retry": "إعادة المحاولة"
   },
   "viewer": {
+    "unreadDivider": "{{n}} رسائل غير مقروءة",
     "download": "تنزيل",
     "showInChat": "عرض في المحادثة",
     "forwardedTitle": "تمت إعادة التوجيه",

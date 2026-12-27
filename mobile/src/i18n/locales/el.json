@@ -1084,6 +1084,7 @@
     "retry": "ΔΟΚΙΜΑΣΕ ΞΑΝΑ"
   },
   "viewer": {
+    "unreadDivider": "{{n}} μη αναγνωσμένα μηνύματα",
     "download": "Λήψη",
     "showInChat": "Εμφάνιση στη συνομιλία",
     "forwardedTitle": "Προωθήθηκε",

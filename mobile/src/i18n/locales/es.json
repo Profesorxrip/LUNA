@@ -1084,6 +1084,7 @@
     "retry": "REINTENTAR"
   },
   "viewer": {
+    "unreadDivider": "{{n}} mensajes no leídos",
     "download": "Descargar",
     "showInChat": "Mostrar en el chat",
     "forwardedTitle": "Reenviado",
