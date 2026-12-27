@@ -1082,5 +1082,25 @@
     "title": "Xəta baş verdi",
     "body": "Gözlənilməz xəta oldu. Yenidən cəhd etmək çox vaxt düzəldir.",
     "retry": "YENİDƏN CƏHD ET"
+  },
+  "viewer": {
+    "download": "Yüklə",
+    "showInChat": "Söhbətdə göstər",
+    "forwardedTitle": "Yönləndirildi",
+    "partlyForwardedTitle": "Qismən yönləndirildi",
+    "photoForwarded": "Şəkil {{n}} nəfərə yönləndirildi.",
+    "photoPartlyForwarded": "Şəkil {{sent}}/{{total}} nəfərə yönləndirildi.",
+    "videoForwarded": "Video {{n}} nəfərə yönləndirildi.",
+    "videoPartlyForwarded": "Video {{sent}}/{{total}} nəfərə yönləndirildi.",
+    "permissionTitle": "İcazə lazımdır",
+    "permissionBody": "Şəkli qalereyana saxlamaq üçün şəkil icazəsinə ehtiyacımız var.",
+    "savedTitle": "Saxlanıldı",
+    "savedBody": "Şəkil qalereyana saxlanıldı.",
+    "saveFailedTitle": "Saxlanılmadı",
+    "photoSaveFailedBody": "Şəkil saxlanılarkən xəta baş verdi, yenidən cəhd et.",
+    "downloadFailedTitle": "Yüklənmədi",
+    "videoDownloadFailedBody": "Video yüklənərkən xəta baş verdi, yenidən cəhd et.",
+    "forwardCount": "Yönləndir ({{n}})",
+    "adultReveal": "+18 məzmun\ngöstərmək üçün toxun"
   }
 }

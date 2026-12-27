@@ -1082,5 +1082,25 @@
     "title": "Pirsgirêkek çêbû",
     "body": "Çewtiyeke nediyar çêbû. Dîsa ceribandin bi piranî çareser dike.",
     "retry": "DÎSA BICERIBÎNE"
+  },
+  "viewer": {
+    "download": "Daxîne",
+    "showInChat": "Di sohbetê de nîşan bide",
+    "forwardedTitle": "Hat şandin",
+    "partlyForwardedTitle": "Bi qismî hat şandin",
+    "photoForwarded": "Wêne ji {{n}} kesan re hat şandin.",
+    "photoPartlyForwarded": "Wêne ji {{sent}}/{{total}} kesan re hat şandin.",
+    "videoForwarded": "Vîdyo ji {{n}} kesan re hat şandin.",
+    "videoPartlyForwarded": "Vîdyo ji {{sent}}/{{total}} kesan re hat şandin.",
+    "permissionTitle": "Destûr pêwîst e",
+    "permissionBody": "Ji bo tomarkirina wêneyê di galeriya te de destûra wêneyan pêwîst e.",
+    "savedTitle": "Hat tomarkirin",
+    "savedBody": "Wêne di galeriya te de hat tomarkirin.",
+    "saveFailedTitle": "Nehat tomarkirin",
+    "photoSaveFailedBody": "Di tomarkirina wêneyê de çewtiyek çêbû, dîsa biceribîne.",
+    "downloadFailedTitle": "Nehat daxistin",
+    "videoDownloadFailedBody": "Di daxistina vîdyoyê de çewtiyek çêbû, dîsa biceribîne.",
+    "forwardCount": "Bişîne ({{n}})",
+    "adultReveal": "Naveroka +18\nji bo nîşandanê bitikîne"
   }
 }

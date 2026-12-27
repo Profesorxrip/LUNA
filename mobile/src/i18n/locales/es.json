@@ -1082,5 +1082,25 @@
     "title": "Algo salió mal",
     "body": "Ocurrió un error inesperado. Volver a intentarlo suele solucionarlo.",
     "retry": "REINTENTAR"
+  },
+  "viewer": {
+    "download": "Descargar",
+    "showInChat": "Mostrar en el chat",
+    "forwardedTitle": "Reenviado",
+    "partlyForwardedTitle": "Reenviado parcialmente",
+    "photoForwarded": "Foto reenviada a {{n}} personas.",
+    "photoPartlyForwarded": "Foto reenviada a {{sent}}/{{total}} personas.",
+    "videoForwarded": "Vídeo reenviado a {{n}} personas.",
+    "videoPartlyForwarded": "Vídeo reenviado a {{sent}}/{{total}} personas.",
+    "permissionTitle": "Permiso necesario",
+    "permissionBody": "Necesitamos permiso de fotos para guardar la foto en tu galería.",
+    "savedTitle": "Guardado",
+    "savedBody": "Foto guardada en tu galería.",
+    "saveFailedTitle": "No se pudo guardar",
+    "photoSaveFailedBody": "Ocurrió un error al guardar la foto, inténtalo de nuevo.",
+    "downloadFailedTitle": "No se pudo descargar",
+    "videoDownloadFailedBody": "Ocurrió un error al descargar el vídeo, inténtalo de nuevo.",
+    "forwardCount": "Reenviar ({{n}})",
+    "adultReveal": "Contenido +18\ntoca para mostrar"
   }
 }

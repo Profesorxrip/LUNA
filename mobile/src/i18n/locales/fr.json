@@ -1082,5 +1082,25 @@
     "title": "Un problème est survenu",
     "body": "Une erreur inattendue s'est produite. Réessayer règle souvent le problème.",
     "retry": "RÉESSAYER"
+  },
+  "viewer": {
+    "download": "Télécharger",
+    "showInChat": "Afficher dans la discussion",
+    "forwardedTitle": "Transféré",
+    "partlyForwardedTitle": "Partiellement transféré",
+    "photoForwarded": "Photo transférée à {{n}} personnes.",
+    "photoPartlyForwarded": "Photo transférée à {{sent}}/{{total}} personnes.",
+    "videoForwarded": "Vidéo transférée à {{n}} personnes.",
+    "videoPartlyForwarded": "Vidéo transférée à {{sent}}/{{total}} personnes.",
+    "permissionTitle": "Autorisation requise",
+    "permissionBody": "Nous avons besoin de l'autorisation photos pour enregistrer la photo dans ta galerie.",
+    "savedTitle": "Enregistré",
+    "savedBody": "Photo enregistrée dans ta galerie.",
+    "saveFailedTitle": "Échec de l'enregistrement",
+    "photoSaveFailedBody": "Une erreur s'est produite lors de l'enregistrement de la photo, réessaie.",
+    "downloadFailedTitle": "Échec du téléchargement",
+    "videoDownloadFailedBody": "Une erreur s'est produite lors du téléchargement de la vidéo, réessaie.",
+    "forwardCount": "Transférer ({{n}})",
+    "adultReveal": "Contenu +18\nappuie pour afficher"
   }
 }

@@ -119,7 +119,7 @@ function touchDistance(touches: GestureResponderEvent["nativeEvent"]["touches"])
  * icinde bir secenek. */
 export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onReply, onShowInChat, onReport, photos, initialIndex, hideForward, hideDownload, caption }: Props) {
   const insets = useSafeAreaInsets();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const [downloading, setDownloading] = useState(false);
   // Alt paneldeki yanit kutusu (video izleme ekraniyla ortak).
   const reply = useViewerReply(onReply, uri);
@@ -404,10 +404,10 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
         if (remaining === 0) {
           setForwardVisible(false);
           showAlert(
-            failed === 0 ? "İletildi" : "Kısmen iletildi",
+            failed === 0 ? t("viewer.forwardedTitle") : t("viewer.partlyForwardedTitle"),
             failed === 0
-              ? `Fotoğraf ${userIds.length} kişiye iletildi.`
-              : `Fotoğraf ${userIds.length - failed}/${userIds.length} kişiye iletildi.`
+              ? t("viewer.photoForwarded", { n: userIds.length })
+              : t("viewer.photoPartlyForwarded", { sent: userIds.length - failed, total: userIds.length })
           );
         }
       });
@@ -428,14 +428,14 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
       const MediaLibrary = await import("expo-media-library");
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== "granted") {
-        showAlert("İzin gerekli", "Fotoğrafı galerine kaydetmek için fotoğraf iznine ihtiyacımız var.");
+        showAlert(t("viewer.permissionTitle"), t("viewer.permissionBody"));
         return;
       }
       const downloaded = await File.downloadFileAsync(url, Paths.cache);
       await MediaLibrary.Asset.create(downloaded.uri);
-      showAlert("Kaydedildi", "Fotoğraf galerine kaydedildi.");
+      showAlert(t("viewer.savedTitle"), t("viewer.savedBody"));
     } catch (err: any) {
-      showAlert("Kaydedilemedi", err?.message || "Fotoğraf kaydedilirken bir hata oluştu, tekrar dene.");
+      showAlert(t("viewer.saveFailedTitle"), err?.message || t("viewer.photoSaveFailedBody"));
     } finally {
       setDownloading(false);
     }
@@ -592,7 +592,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                   ) : (
                     <CircleArrowDown size={16} color="#FFFFFF" />
                   )}
-                  <Text style={styles.menuRowText}>İndir</Text>
+                  <Text style={styles.menuRowText}>{t("viewer.download")}</Text>
                 </TouchableOpacity>
               )}
               {!!onShowInChat && (
@@ -605,7 +605,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                   }}
                 >
                   <MessageSquare size={16} color="#FFFFFF" />
-                  <Text style={styles.menuRowText}>Sohbette Göster</Text>
+                  <Text style={styles.menuRowText}>{t("viewer.showInChat")}</Text>
                 </TouchableOpacity>
               )}
               {!!onReport && (
@@ -636,8 +636,8 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
             onOpenParticipant={() => {}}
             inviteMode
             hideInviteExtras
-            headerTitle="İlet"
-            confirmButtonLabel={(count) => `İlet (${count})`}
+            headerTitle={t("dm.forwardTitle")}
+            confirmButtonLabel={(count) => t("viewer.forwardCount", { n: count })}
             onSendInvites={forwardToUsers}
           />
         </Modal>

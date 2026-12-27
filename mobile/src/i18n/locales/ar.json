@@ -1082,5 +1082,25 @@
     "title": "حدث خطأ ما",
     "body": "حدث خطأ غير متوقع. المحاولة مرة أخرى تحل المشكلة غالبًا.",
     "retry": "إعادة المحاولة"
+  },
+  "viewer": {
+    "download": "تنزيل",
+    "showInChat": "عرض في المحادثة",
+    "forwardedTitle": "تمت إعادة التوجيه",
+    "partlyForwardedTitle": "تمت إعادة التوجيه جزئيًا",
+    "photoForwarded": "تمت إعادة توجيه الصورة إلى {{n}} أشخاص.",
+    "photoPartlyForwarded": "تمت إعادة توجيه الصورة إلى {{sent}}/{{total}} أشخاص.",
+    "videoForwarded": "تمت إعادة توجيه الفيديو إلى {{n}} أشخاص.",
+    "videoPartlyForwarded": "تمت إعادة توجيه الفيديو إلى {{sent}}/{{total}} أشخاص.",
+    "permissionTitle": "الإذن مطلوب",
+    "permissionBody": "نحتاج إلى إذن الصور لحفظ الصورة في معرضك.",
+    "savedTitle": "تم الحفظ",
+    "savedBody": "تم حفظ الصورة في معرضك.",
+    "saveFailedTitle": "تعذر الحفظ",
+    "photoSaveFailedBody": "حدث خطأ أثناء حفظ الصورة، حاول مرة أخرى.",
+    "downloadFailedTitle": "تعذر التنزيل",
+    "videoDownloadFailedBody": "حدث خطأ أثناء تنزيل الفيديو، حاول مرة أخرى.",
+    "forwardCount": "إعادة توجيه ({{n}})",
+    "adultReveal": "محتوى +18\nاضغط للعرض"
   }
 }

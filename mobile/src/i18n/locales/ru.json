@@ -1082,5 +1082,25 @@
     "title": "Что-то пошло не так",
     "body": "Произошла непредвиденная ошибка. Обычно помогает повторная попытка.",
     "retry": "ПОВТОРИТЬ"
+  },
+  "viewer": {
+    "download": "Скачать",
+    "showInChat": "Показать в чате",
+    "forwardedTitle": "Переслано",
+    "partlyForwardedTitle": "Переслано частично",
+    "photoForwarded": "Фото переслано {{n}} людям.",
+    "photoPartlyForwarded": "Фото переслано {{sent}}/{{total}} людям.",
+    "videoForwarded": "Видео переслано {{n}} людям.",
+    "videoPartlyForwarded": "Видео переслано {{sent}}/{{total}} людям.",
+    "permissionTitle": "Нужно разрешение",
+    "permissionBody": "Чтобы сохранить фото в галерею, нужно разрешение на доступ к фото.",
+    "savedTitle": "Сохранено",
+    "savedBody": "Фото сохранено в галерею.",
+    "saveFailedTitle": "Не удалось сохранить",
+    "photoSaveFailedBody": "При сохранении фото произошла ошибка, попробуй ещё раз.",
+    "downloadFailedTitle": "Не удалось скачать",
+    "videoDownloadFailedBody": "При скачивании видео произошла ошибка, попробуй ещё раз.",
+    "forwardCount": "Переслать ({{n}})",
+    "adultReveal": "Контент 18+\nнажми, чтобы показать"
   }
 }

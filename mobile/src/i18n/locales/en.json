@@ -1082,5 +1082,25 @@
     "title": "Something went wrong",
     "body": "An unexpected error occurred. Trying again usually fixes it.",
     "retry": "TRY AGAIN"
+  },
+  "viewer": {
+    "download": "Download",
+    "showInChat": "Show in Chat",
+    "forwardedTitle": "Forwarded",
+    "partlyForwardedTitle": "Partly forwarded",
+    "photoForwarded": "Photo forwarded to {{n}} people.",
+    "photoPartlyForwarded": "Photo forwarded to {{sent}}/{{total}} people.",
+    "videoForwarded": "Video forwarded to {{n}} people.",
+    "videoPartlyForwarded": "Video forwarded to {{sent}}/{{total}} people.",
+    "permissionTitle": "Permission needed",
+    "permissionBody": "We need photo permission to save the photo to your gallery.",
+    "savedTitle": "Saved",
+    "savedBody": "Photo saved to your gallery.",
+    "saveFailedTitle": "Couldn't save",
+    "photoSaveFailedBody": "Something went wrong while saving the photo, try again.",
+    "downloadFailedTitle": "Couldn't download",
+    "videoDownloadFailedBody": "Something went wrong while downloading the video, try again.",
+    "forwardCount": "Forward ({{n}})",
+    "adultReveal": "18+ content\ntap to show"
   }
 }

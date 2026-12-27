@@ -1082,5 +1082,25 @@
     "title": "Etwas ist schiefgelaufen",
     "body": "Ein unerwarteter Fehler ist aufgetreten. Ein neuer Versuch hilft meistens.",
     "retry": "ERNEUT VERSUCHEN"
+  },
+  "viewer": {
+    "download": "Herunterladen",
+    "showInChat": "Im Chat anzeigen",
+    "forwardedTitle": "Weitergeleitet",
+    "partlyForwardedTitle": "Teilweise weitergeleitet",
+    "photoForwarded": "Foto an {{n}} Personen weitergeleitet.",
+    "photoPartlyForwarded": "Foto an {{sent}}/{{total}} Personen weitergeleitet.",
+    "videoForwarded": "Video an {{n}} Personen weitergeleitet.",
+    "videoPartlyForwarded": "Video an {{sent}}/{{total}} Personen weitergeleitet.",
+    "permissionTitle": "Berechtigung erforderlich",
+    "permissionBody": "Wir benötigen die Fotoberechtigung, um das Foto in deiner Galerie zu speichern.",
+    "savedTitle": "Gespeichert",
+    "savedBody": "Foto in deiner Galerie gespeichert.",
+    "saveFailedTitle": "Speichern fehlgeschlagen",
+    "photoSaveFailedBody": "Beim Speichern des Fotos ist ein Fehler aufgetreten, versuche es erneut.",
+    "downloadFailedTitle": "Download fehlgeschlagen",
+    "videoDownloadFailedBody": "Beim Herunterladen des Videos ist ein Fehler aufgetreten, versuche es erneut.",
+    "forwardCount": "Weiterleiten ({{n}})",
+    "adultReveal": "18+ Inhalt\nzum Anzeigen tippen"
   }
 }

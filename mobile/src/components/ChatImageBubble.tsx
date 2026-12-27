@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useState } from "react";
 import { View, Image, TouchableOpacity, Text, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
@@ -36,6 +37,7 @@ interface Props {
  * acildiktan sonra) dokununca PhotoViewerModal ile tam ekran acilir - profil
  * galerisi/avatar ile AYNI bilesen. */
 export default function ChatImageBubble({ uri, isAdult, size = 200, borderRadius = 12, senderName, sentAt, onReply, onShowInChat, onReport, onOpen }: Props) {
+  const { t } = useTranslation();
   const [revealed, setRevealed] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const blurred = isAdult && !revealed;
@@ -60,7 +62,7 @@ export default function ChatImageBubble({ uri, isAdult, size = 200, borderRadius
           <BlurView intensity={90} tint="dark" style={StyleSheet.absoluteFill}>
             <View style={styles.revealHint}>
               <Icon name="eyeOff" size={small ? 16 : 22} color="#FFFFFF" />
-              {!small && <Text style={styles.revealText}>+18 içerik{"\n"}göstermek için dokun</Text>}
+              {!small && <Text style={styles.revealText}>{t("viewer.adultReveal")}</Text>}
             </View>
           </BlurView>
         )}

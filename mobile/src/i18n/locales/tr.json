@@ -1082,5 +1082,25 @@
     "title": "Bir sorun oluştu",
     "body": "Beklenmedik bir hata oldu. Yeniden denemek çoğu zaman düzeltir.",
     "retry": "YENİDEN DENE"
+  },
+  "viewer": {
+    "download": "İndir",
+    "showInChat": "Sohbette Göster",
+    "forwardedTitle": "İletildi",
+    "partlyForwardedTitle": "Kısmen iletildi",
+    "photoForwarded": "Fotoğraf {{n}} kişiye iletildi.",
+    "photoPartlyForwarded": "Fotoğraf {{sent}}/{{total}} kişiye iletildi.",
+    "videoForwarded": "Video {{n}} kişiye iletildi.",
+    "videoPartlyForwarded": "Video {{sent}}/{{total}} kişiye iletildi.",
+    "permissionTitle": "İzin gerekli",
+    "permissionBody": "Fotoğrafı galerine kaydetmek için fotoğraf iznine ihtiyacımız var.",
+    "savedTitle": "Kaydedildi",
+    "savedBody": "Fotoğraf galerine kaydedildi.",
+    "saveFailedTitle": "Kaydedilemedi",
+    "photoSaveFailedBody": "Fotoğraf kaydedilirken bir hata oluştu, tekrar dene.",
+    "downloadFailedTitle": "İndirilemedi",
+    "videoDownloadFailedBody": "Video indirilirken bir hata oluştu, tekrar dene.",
+    "forwardCount": "İlet ({{n}})",
+    "adultReveal": "+18 içerik\ngöstermek için dokun"
   }
 }
