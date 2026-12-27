@@ -24,6 +24,7 @@ import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
 import { loadAllDrafts, dmDraftKey, groupDraftKey } from "../utils/draft";
 import { useFocusEffect } from "@react-navigation/native";
+import { onReconnected } from "../services/connection";
 import { getSocket, GroupConversationSummary } from "../services/socket";
 import { supabase } from "../services/supabase";
 import Avatar from "../components/Avatar";
@@ -335,6 +336,8 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
   }, []);
 
   useEffect(refresh, [refresh]);
+  // Baglanti geri gelince liste tazelenir (kopukken gelen mesajlar).
+  useEffect(() => onReconnected(refresh), [refresh]);
   // Sekmeye her donuste (yeni mesaj gelmis olabilir) liste tazelenir.
   useFocusEffect(refresh);
 

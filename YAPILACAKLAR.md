@@ -29,7 +29,7 @@ Yayın için gerekli olabilecekler:
 Yayından sonra dokunmamak için:
 - [ ] Hata kaydı (uygulama çökünce bize haber gelsin)
 - [ ] Zorunlu güncelleme uyarısı
-- [ ] Bağlantı kopunca uyarı ve yeniden bağlanma kontrolü
+- [x] Bağlantı kopunca uyarı ve yeniden bağlanma kontrolü – uyarı yazısı ve odaya geri girme zaten vardı; özel mesaj, grup ve mesaj listesinin bağlantı gelince kendini yenilemesi eklendi (telefonda denenecek)
 - [ ] Veritabanı yedeği
 
 Kullanıcıyı tutmak için:

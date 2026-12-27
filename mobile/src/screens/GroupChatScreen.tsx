@@ -100,6 +100,7 @@ import { videoToGif } from "../utils/videoToGif";
 import { getRecentFiles, addRecentFile, type PickedFileAsset, type RecentFileEntry } from "../utils/recentFiles";
 import { getRecentMusic, addRecentMusic } from "../utils/recentMusic";
 import FriendsScreen, { splitForwardTargets } from "./FriendsScreen";
+import { onReconnected } from "../services/connection";
 import { getSocket, GroupMessage, GroupReply, GroupPinnedMessage, GroupDetail, GroupMember } from "../services/socket";
 import { dayKey, formatDayLabel, formatMessageTime } from "../utils/time";
 import ChatInfoPill from "../components/ChatInfoPill";
@@ -658,6 +659,30 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / CHAT_LINE_HEIGHT))) * CHAT_LINE_HEIGHT + CHAT_INPUT_PAD * 2 - CHAT_CLIP_INSET * 2;
   const chatHasText = input.length > 0;
   const [myUserId, setMyUserId] = useState<string | null>(null);
+  // Baglanti kopup geri gelince: kopukken gelen mesajlar kacmasin diye son
+  // mesajlar yeniden alinir ve listeyle birlestirilir (daha eski sayfalar ve
+  // gonderilmekte olanlar korunur).
+  useEffect(
+    () =>
+      onReconnected(() => {
+        socket.emit("group:open", { groupId: group.id }, (res: any) => {
+          if (!res?.ok || !Array.isArray(res.messages)) return;
+          const fresh: any[] = res.messages;
+          const freshIds = new Set(fresh.map((m) => m.id));
+          const oldest = fresh.length ? fresh[0].createdAt : Infinity;
+          setMessages((prev) => [
+            ...prev.filter((m) => !freshIds.has(m.id) && m.createdAt < oldest && !String(m.id).startsWith("local-")),
+            ...fresh,
+            ...prev.filter((m) => !freshIds.has(m.id) && String(m.id).startsWith("local-")),
+          ]);
+          setGroupDetail(res.group);
+          setPinnedMessages(res.pinned || []);
+          setReadState(res.readState || {});
+          socket.emit("group:markRead", { groupId: group.id });
+        });
+      }),
+    []
+  );
   // Okunmamis mesaj cizgisi: sohbet listesinden gelen okunmamis sayisi kadar
   // GELEN mesaj sondan geriye sayilir; cizgi ilkinin ustune konur ve ekrandan
   // cikana kadar durur.

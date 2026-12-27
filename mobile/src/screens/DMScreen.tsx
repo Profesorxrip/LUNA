@@ -46,6 +46,7 @@ import ChatJumpButton from "../components/ChatJumpButton";
 import * as Clipboard from "expo-clipboard";
 import { theme } from "../theme";
 import { useTranslation } from "react-i18next";
+import { onReconnected } from "../services/connection";
 import { getSocket, DMMessage, DMReply, DMPinnedMessage } from "../services/socket";
 import { supabase } from "../services/supabase";
 import Icon from "../components/Icon";
@@ -774,6 +775,27 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const socket = getSocket();
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [messages, setMessages] = useState<DMMessage[]>([]);
+  // Baglanti kopup geri gelince: kopukken gelen mesajlar kacmasin diye son
+  // mesajlar yeniden alinir ve listeyle birlestirilir (daha eski sayfalar ve
+  // gonderilmekte olanlar korunur).
+  useEffect(
+    () =>
+      onReconnected(() => {
+        socket.emit("dm:open", { withUserId: peer.userId }, (res: any) => {
+          if (!res?.ok || !Array.isArray(res.messages)) return;
+          const fresh: any[] = res.messages;
+          const freshIds = new Set(fresh.map((m) => m.id));
+          const oldest = fresh.length ? fresh[0].createdAt : Infinity;
+          setMessages((prev) => [
+            ...prev.filter((m) => !freshIds.has(m.id) && m.createdAt < oldest && !String(m.id).startsWith("local-")),
+            ...fresh,
+            ...prev.filter((m) => !freshIds.has(m.id) && String(m.id).startsWith("local-")),
+          ]);
+          setPinnedMessages(res.pinned || []);
+        });
+      }),
+    []
+  );
   // Okunmamis mesaj cizgisi: sohbet listesinden gelen okunmamis sayisi kadar
   // GELEN mesaj sondan geriye sayilir; cizgi ilkinin ustune konur ve ekrandan
   // cikana kadar durur.
