@@ -83,7 +83,12 @@ import MusicMessageBubble from "../components/MusicMessageBubble";
 import StickerMessageBubble from "../components/StickerMessageBubble";
 import GifMessageBubble from "../components/GifMessageBubble";
 import SendVideoSheet from "../components/SendVideoSheet";
-import { isEmojiRun, splitLinks } from "../utils/messageText";
+import { isEmojiRun, splitLinks, splitMentions, mentionQuery, applyMention } from "../utils/messageText";
+import MentionSuggestions, { type MentionCandidate } from "../components/MentionSuggestions";
+
+// Odadaki katilimcilarin "@kullaniciadi" -> socketId eslesmesi. RoomScreen
+// her cizimde gunceller; mesaj balonu etiketleri renklendirmek icin okur.
+const roomMention: { handles: Map<string, string>; mySocketId: string | null } = { handles: new Map(), mySocketId: null };
 import { richNodes } from "../components/RichText";
 import { toInAppLink } from "../utils/profileLink";
 import PhotoViewerModal from "../components/PhotoViewerModal";
@@ -721,7 +726,15 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
                     {part.text}
                   </Text>
                 ) : (
-                  richNodes(part.text, i)
+                  splitMentions(part.text, roomMention.handles).map((piece, j) =>
+                    piece.mentionUserId ? (
+                      <Text key={`${i}-${j}`} style={[styles.mentionText, piece.mentionUserId === roomMention.mySocketId && styles.mentionTextMe]}>
+                        {piece.text}
+                      </Text>
+                    ) : (
+                      richNodes(piece.text, `${i}-${j}`)
+                    )
+                  )
                 )
               )}
               {inlineTime && !translation && <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>}
@@ -1266,6 +1279,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
 
   const me = room.participants.find((p) => p.socketId === socket.id);
+  // "@" ile etiketleme: kullanici adi olan katilimcilar onerilir.
+  roomMention.handles = new Map();
+  for (const p of room.participants) if (p.handle) roomMention.handles.set(p.handle.toLowerCase(), p.socketId);
+  roomMention.mySocketId = socket.id ?? null;
   const isHost = me?.isHost ?? false;
   // Lider beni moderator yaptiysa - Odadan at/Mikrofonu Devre Disi Birak
   // yetkilerini kullanabilirim, ama SADECE baska bir moderator/lider
@@ -2791,6 +2808,25 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     const uri = voiceRecorder.uri;
     if (!uri || durationMs < 500) return;
     void sendLocal({ kind: "voice", text: "🎤 Sesli mesaj", durationMs }, uri, "m4a", "audio/m4a", "chat:sendVoice", { durationMs });
+  }
+
+  const activeMentionQuery = voiceRecording ? null : mentionQuery(chatInput);
+  const mentionCandidates: MentionCandidate[] =
+    activeMentionQuery === null
+      ? []
+      : room.participants
+          .filter((p) => p.socketId !== socket.id && !!p.handle)
+          .filter((p) => {
+            const q = activeMentionQuery.toLowerCase();
+            return !q || p.handle!.toLowerCase().startsWith(q) || p.name.toLowerCase().includes(q);
+          })
+          .slice(0, 20)
+          .map((p) => ({ userId: p.socketId, name: p.name, handle: p.handle ?? null, avatarUrl: p.avatarUrl ?? null }));
+  function pickMention(candidate: MentionCandidate) {
+    if (!candidate.handle) return;
+    const next = applyMention(chatInput, candidate.handle);
+    setChatInput(next);
+    notifyTyping(next);
   }
 
   function sendChat() {
@@ -4409,7 +4445,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           tasindi, ama sag taraftaki yuvarlak buton ORADA oldugu gibi
           bos yazarken mikrofona (sesli mesaj kaydi) DONUSMUYOR - HER
           ZAMAN gonder oku olarak kalıyor (bos/yaziyorken aynı buton,
-          disabled degil - bos basinca sendChat zaten no-op). */}
+          disabled degil - bos basinca sendChat zaten no-op).
+          GUNCEL: kullanici sonradan "Odaya ... sesli mesajı ekleyebiliriz"
+          dedi - yazi yokken buton artik mikrofon (bkz. startVoiceRecording). */}
+      <View style={styles.mentionAnchor}>
+        <MentionSuggestions candidates={mentionCandidates} onPick={pickMention} />
+      </View>
       <View style={styles.bottomBar}>
         {/* Kullanici: "en sol alttaki sesli görüşme tuşunu şimdilik kaldır
             ben ona yeni yer yapıcam" - CANLI sesli sohbet mikrofon butonu
@@ -5795,6 +5836,9 @@ const styles = StyleSheet.create({
   barSlot: { height: 52, justifyContent: "center" },
   barGlassBig: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
   barGlassSmall: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  mentionAnchor: { height: 0, zIndex: 20 },
+  mentionText: { color: "#7DD3FC", fontWeight: "700" },
+  mentionTextMe: { color: "#FDE68A" },
   voiceRecRow: { alignItems: "center" },
   voiceRecInfo: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 8 },
   voiceRecDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D4F" },
