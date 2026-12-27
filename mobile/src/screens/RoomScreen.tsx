@@ -2228,32 +2228,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (!pickerVisible) setPickerYouTubeUrl(null);
   }, [pickerVisible]);
   function handleOpenYouTubeUrl(url: string) {
-    const isChannel = /youtube\.com\/(channel\/|c\/|user\/|@)/.test(url);
-    // Video ADI yalnizca YouTube'un kendi "baslik" isaretiyle taninir.
-    // Eskiden "time_continue" varsa baslik saniliyordu; ama video oynamaya
-    // basladiktan sonra LOGONUN adresi de bunu tasiyor - bu yuzden logoya
-    // basinca (lider modunda) hicbir sey olmuyordu. Belirsiz her adres
-    // logo sayilir: uygulama ici YouTube acilir.
-    const isTitle = !isChannel && /[?&]feature=emb_title|[?&]source_ve_path=MjM4NTE/.test(url);
-    if (isTitle) {
-      const src = room.playback.source;
-      // Oy/oneri mekanizmasi olan durumlarda oynayan video yeniden onerilir.
-      // Lider kendi videosunu "secerse" video bastan baslardi - o durumda bir sey yapilmaz.
-      if (src && !(room.playbackMode === "leader" && isHost)) {
-        selectSource(src);
-        if (!fullscreenVideo) setPollPanelOpen(true);
-      }
-      return;
-    }
-    // YouTube LOGOSU: YouTube'un kurali oynaticidaki baglantilarin
-    // degistirilmesini/kapatilmasini yasakliyor - logo YouTube'un kendi
-    // davrandigi gibi YouTube'da (uygulama/tarayici) acilir.
-    if (!isChannel) {
-      Linking.openURL(url).catch(() => {});
-      return;
-    }
+    // Oynaticidaki baglantilar (logo, video adi, kanal) DEGISTIRILMEDEN,
+    // kendi adresleriyle LUNA'nin icindeki tarayicida acilir - bir
+    // tarayicida gomulu videonun baglantisina basinca YouTube sayfasinin
+    // ayni tarayicida acilmasi gibi. Baglanti baska bir yere cevrilmez,
+    // kapatilmaz (YouTube'un kurali bunu yasakliyor).
     if (fullscreenVideo) toggleFullscreenVideo();
-    setPickerYouTubeUrl(url.split("?")[0]);
+    setPickerYouTubeUrl(url);
     setPickerVisible(true);
   }
 
