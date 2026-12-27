@@ -92,6 +92,9 @@ interface Props {
   // suruklenirse UCUNCU bir seviyeye (video'yu da gorup gormemesi FARK
   // ETMEKSIZIN ustbarin hemen altina kadar) daha genisleyebilsin diye.
   fullTopOffset?: number;
+  // Yalnizca emoji: GIF/cikartma sekmeleri gizlenir (fotograf izleme
+  // ekranindaki yanit kutusu yalnizca yazi gonderir).
+  emojiOnly?: boolean;
 }
 
 /** Gulen yuz ikonuna basinca ataç paneliyle AYNI yerde (klavyenin yerini
@@ -132,6 +135,7 @@ export default function EmojiKeyboardPanel({
   creatingGif,
   topOffset,
   fullTopOffset,
+  emojiOnly,
 }: Props) {
   const { t, i18n } = useTranslation();
   const windowHeight = useRoomHeight();
@@ -294,6 +298,7 @@ export default function EmojiKeyboardPanel({
       <View style={styles.dragHandleWrap} hitSlop={{ bottom: 12 }} {...panResponder.panHandlers}>
         <View style={styles.dragHandle} />
       </View>
+      {!emojiOnly && (
       <View style={styles.mainTabsRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emojiTab")}
           style={[styles.mainTabButton, tab === "emoji" && styles.mainTabButtonActive]}
@@ -314,6 +319,7 @@ export default function EmojiKeyboardPanel({
           <MaterialCommunityIcons name="sticker-emoji" size={20} color={tab === "sticker" ? "#FFFFFF" : "rgba(255,255,255,0.55)"} />
         </TouchableOpacity>
       </View>
+      )}
 
       {tab === "sticker" ? (
         <PackSwitcherAndGrid

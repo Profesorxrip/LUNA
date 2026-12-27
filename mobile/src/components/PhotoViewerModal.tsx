@@ -20,7 +20,8 @@ import {
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert, Send } from "lucide-react-native";
+import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert, Send, Smile, Check } from "lucide-react-native";
+import EmojiKeyboardPanel, { PANEL_HEIGHT as EMOJI_PANEL_HEIGHT } from "./EmojiKeyboardPanel";
 import { File, Paths } from "expo-file-system";
 import Icon from "./Icon";
 import { showAlert } from "./CustomAlert";
@@ -123,15 +124,43 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
   const [downloading, setDownloading] = useState(false);
   // Alt paneldeki yanit kutusu.
   const [replyText, setReplyText] = useState("");
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  // Gonderince tus kisa sure onay isaretine doner ("gitti" geri bildirimi).
+  const [justSent, setJustSent] = useState(false);
+  const sentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const emojiNoop = useRef(() => {}).current;
+  const emojiNone = useRef<never[]>([]).current;
   useEffect(() => {
-    if (!uri) setReplyText("");
+    if (!uri) {
+      setReplyText("");
+      setEmojiOpen(false);
+      setJustSent(false);
+    }
   }, [uri]);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+      if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
+    };
+  }, []);
+  // Klavye ya da emoji paneli acikken fotografa dokunmak once onlari
+  // kapatir (yazarken panellerin kaybolup yazinin gozden kaybolmamasi icin).
+  const typingRef = useRef(false);
+  typingRef.current = emojiOpen || keyboardOpen;
   function sendReply() {
     const text = replyText.trim();
     if (!text || !onReply) return;
     setReplyText("");
+    setEmojiOpen(false);
     Keyboard.dismiss();
     onReply(text);
+    setJustSent(true);
+    if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
+    sentTimerRef.current = setTimeout(() => setJustSent(false), 1400);
   }
   // Yuklenme durumu fotografin ADRESINE bagli: o adres yuklenene kadar
   // spinner. Eskiden ayri bir "loading" bayragi vardi; tarayicida daha once
@@ -371,7 +400,12 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
           } else {
             // Hemen hemen hic hareket etmemis (surukleme DEGIL, duz bir
             // dokunus) - bos alana dokununca ust bar gizlenir/geri gelir.
-            if (Math.abs(g.dx) < 10 && Math.abs(g.dy) < 10) toggleBars();
+            if (Math.abs(g.dx) < 10 && Math.abs(g.dy) < 10) {
+              if (typingRef.current) {
+                Keyboard.dismiss();
+                setEmojiOpen(false);
+              } else toggleBars();
+            }
             Animated.spring(dismissY, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
             Animated.spring(pageDragX, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
           }
@@ -573,7 +607,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
             (onReply verilmisse) cikar. */}
         {(!!caption || !!onReply) && (
           <Animated.View
-            style={[styles.captionBar, { paddingBottom: insets.bottom + (onReply ? 15 : 16), opacity: barsOpacity }]}
+            style={[styles.captionBar, { paddingBottom: (emojiOpen ? 0 : insets.bottom) + (onReply ? 15 : 16), opacity: barsOpacity }]}
             pointerEvents={barsVisible ? "auto" : "none"}
           >
             {!!caption && <Text style={[styles.captionText, !!onReply && styles.captionTextAboveReply]}>{caption}</Text>}
@@ -581,6 +615,18 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
               // Sohbetteki mesaj cubuguyla AYNI gorunum: koyu lacivert hap
               // kutu, icinde yazi alani, sag altinda beyaz gonder tusu.
               <View style={styles.replyPill}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t("a11y.emoji")}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setEmojiOpen((v) => !v);
+                  }}
+                  hitSlop={6}
+                  style={styles.replyEmojiBtn}
+                >
+                  <Smile size={24} color="#E5E7EB" strokeWidth={1.9} />
+                </TouchableOpacity>
                 <TextInput
                   style={styles.replyInput}
                   value={replyText}
@@ -589,24 +635,52 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                   placeholderTextColor={theme.textMuted}
                   multiline
                   maxLength={2000}
+                  onFocus={() => setEmojiOpen(false)}
+                  // Tarayicida Enter gonderir, Shift+Enter alt satira gecer.
+                  onKeyPress={(e) => {
+                    const ev = e.nativeEvent as unknown as { key: string; shiftKey?: boolean };
+                    if (Platform.OS === "web" && ev.key === "Enter" && !ev.shiftKey) {
+                      (e as unknown as { preventDefault?: () => void }).preventDefault?.();
+                      sendReply();
+                    }
+                  }}
                   // Web'de cok satirli kutu varsayilan olarak 2 satir acilir.
                   {...(Platform.OS === "web" ? { rows: 1 } : null)}
                 />
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={t("a11y.send")}
-                  style={[styles.replySendBtn, !replyText.trim() && styles.replySendBtnOff]}
+                  style={[styles.replySendBtn, !replyText.trim() && !justSent && styles.replySendBtnOff]}
                   onPress={sendReply}
                   disabled={!replyText.trim()}
                   hitSlop={8}
                 >
                   <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
-                    <Send size={22} color="#141210" strokeWidth={2.1} />
+                    {justSent && !replyText.trim() ? (
+                      <Check size={22} color="#141210" strokeWidth={2.6} />
+                    ) : (
+                      <Send size={22} color="#141210" strokeWidth={2.1} />
+                    )}
                   </View>
                 </TouchableOpacity>
               </View>
             )}
           </Animated.View>
+        )}
+        {/* Emoji paneli: sohbetteki gibi klavyenin yerine acilir; yanit kutusu
+            panelin yuksekligi kadar yukari cikar. */}
+        {!!onReply && emojiOpen && <View style={{ height: EMOJI_PANEL_HEIGHT }} />}
+        {!!onReply && emojiOpen && (
+          <EmojiKeyboardPanel
+            emojiOnly
+            onClose={() => setEmojiOpen(false)}
+            onSelect={(emoji) => setReplyText((v) => v + emoji)}
+            onSendSticker={emojiNoop}
+            customStickers={emojiNone}
+            onCreateSticker={emojiNoop}
+            customGifs={emojiNone}
+            onCreateGif={emojiNoop}
+          />
         )}
 
         <Modal visible={menuVisible} transparent animationType="fade" onRequestClose={() => setMenuVisible(false)}>
@@ -695,7 +769,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#15202B",
     borderRadius: 26,
     minHeight: 52,
-    paddingLeft: 18,
+    paddingLeft: 5,
     paddingRight: 54,
   },
   replyInput: {
@@ -710,6 +784,7 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
     outlineStyle: "none",
   } as any,
+  replyEmojiBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center", alignSelf: "flex-end", marginBottom: 5, marginRight: 10 },
   replySendBtn: { position: "absolute", right: 5, bottom: 5, width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   replySendBtnOff: { opacity: 0.45 },
   topBar: {
