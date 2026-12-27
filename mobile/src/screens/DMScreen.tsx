@@ -2733,7 +2733,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                       size={280}
                       senderName={displayItem.photos[0].fromName}
                       sentAt={displayItem.createdAt}
-                      onReply={(text?: string) => startReply(displayItem.photos[displayItem.photos.length - 1], text)}
+                      onReply={(text?: string, index?: number) => startReply(displayItem.photos[index ?? -1] ?? displayItem.photos[displayItem.photos.length - 1], text)}
                       onReport={openPeerReport}
                     />
                     {/* Birlikte gonderilen fotograflar: herhangi biri hala

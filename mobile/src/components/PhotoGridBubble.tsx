@@ -13,7 +13,7 @@ interface Props {
   sentAt?: number;
   // PhotoViewerModal.tsx'teki "Yanıtla"/"Bildir" icin - bkz. oradaki Props
   // aciklamalari (sadece verilirse ilgili buton gosterilir).
-  onReply?: () => void;
+  onReply?: (text?: string, index?: number) => void;
   onReport?: () => void;
 }
 

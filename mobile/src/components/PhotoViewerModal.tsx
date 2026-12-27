@@ -60,7 +60,8 @@ interface Props {
   // Metin verilirse (alt paneldeki yanit kutusundan) o metin DOGRUDAN bu
   // fotografa yanit olarak gonderilir; verilmezse sohbetin mesaj cubugunda
   // yanit baslatilir.
-  onReply?: (text?: string) => void;
+  // index: albumde o an BAKILAN fotografin sirasi (yanit ona baglanir).
+  onReply?: (text?: string, index?: number) => void;
   // "Sohbette Göster" - medya IZGARASI gibi sohbetin KENDISI olmayan bir
   // yerden acildiginda (bkz. DMScreen.tsx mediaVisible sheet'i) o mesaja
   // kaydirmak icin; verilmezse (orn. zaten sohbetin icinden acilmissa, ya
@@ -122,7 +123,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
   const { i18n, t } = useTranslation();
   const [downloading, setDownloading] = useState(false);
   // Alt paneldeki yanit kutusu (video izleme ekraniyla ortak).
-  const reply = useViewerReply(onReply, uri);
+  const reply = useViewerReply(onReply ? (text) => onReply(text, currentIndexRef.current) : undefined, uri);
   const emojiOpen = reply.emojiOpen;
   const typingRef = reply.typingRef;
   // Yuklenme durumu fotografin ADRESINE bagli: o adres yuklenene kadar
@@ -510,7 +511,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("reply")}
                 style={styles.iconBtn}
                 onPress={() => {
-                  onReply();
+                  onReply(undefined, currentIndexRef.current);
                   onClose();
                 }}
                 hitSlop={10}
