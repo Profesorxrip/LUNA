@@ -11,7 +11,9 @@ interface Props {
   borderRadius?: number;
   senderName?: string;
   sentAt?: number;
-  onReply?: () => void;
+  onReply?: (text?: string) => void;
+  // Videoyla birlikte gonderilen yazi - izleme ekraninin alt panelinde gosterilir.
+  caption?: string;
   onShowInChat?: () => void;
   onReport?: () => void;
   // Tek-gorunumluk video ilk kez TAM EKRAN acildiginda cagrilir - bkz.
@@ -26,7 +28,7 @@ interface Props {
  * dugmesi var (kullanicinin istegi). Kucuk resim kendisi, videonun ILK
  * karesinde DURDURULMUS expo-video oynaticisi - ayri bir thumbnail
  * uretmeye gerek yok. Dokununca VideoViewerModal ile tam ekran acilir. */
-export default function VideoMessageBubble({ uri, size = 280, borderRadius = 8, senderName, sentAt, onReply, onShowInChat, onReport, onOpen, uploadId }: Props) {
+export default function VideoMessageBubble({ uri, size = 280, borderRadius = 8, senderName, sentAt, onReply, caption, onShowInChat, onReport, onOpen, uploadId }: Props) {
   const [viewerOpen, setViewerOpen] = useState(false);
   const player = useVideoPlayer(uri, (p) => {
     p.muted = true;
@@ -57,6 +59,7 @@ export default function VideoMessageBubble({ uri, size = 280, borderRadius = 8, 
         senderName={senderName}
         sentAt={sentAt}
         onReply={onReply}
+        caption={caption}
         onShowInChat={onShowInChat}
         onReport={onReport}
       />

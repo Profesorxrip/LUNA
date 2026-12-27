@@ -343,7 +343,9 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
     // Henuz gonderilmedi: acilmaz (yuklenemediyse dokunmak yeniden dener).
     if (item.uploadState) return;
     if (!item.mediaUrl) return;
-    const caption = hasMediaCaption ? item.text : undefined;
+    // Videonun yazisi hasMediaCaption'a girmez (sohbet balonunda gosterilmez)
+    // ama izleme ekraninda gosterilir.
+    const caption = item.kind === "video" ? (item.text && item.text !== "🎥 Video" && item.text !== "🎬 Video" ? item.text : undefined) : hasMediaCaption ? item.text : undefined;
     if (item.kind === "video") {
       setViewOnceViewerUri({ uri: item.mediaUrl, kind: "video", caption });
     } else if (item.kind === "photo" || isGifSticker) {
@@ -558,7 +560,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 </View>
               </TouchableOpacity>
             ) : item.kind === "video" && item.mediaUrl ? (
-              <VideoMessageBubble uploadId={item.uploadState === "uploading" ? item.id : undefined}
+              <VideoMessageBubble caption={item.text && item.text !== "🎥 Video" && item.text !== "🎬 Video" ? item.text : undefined} uploadId={item.uploadState === "uploading" ? item.id : undefined}
                 uri={item.mediaUrl}
                 size={280}
                 borderRadius={5}

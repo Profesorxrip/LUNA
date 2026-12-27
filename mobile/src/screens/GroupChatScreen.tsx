@@ -307,7 +307,9 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
     // Henuz gonderilmedi: acilmaz (yuklenemediyse dokunmak yeniden dener).
     if (item.uploadState) return;
     if (!item.mediaUrl) return;
-    const caption = hasMediaCaption ? item.text : undefined;
+    // Videonun yazisi hasMediaCaption'a girmez (sohbet balonunda gosterilmez)
+    // ama izleme ekraninda gosterilir.
+    const caption = item.kind === "video" ? (item.text && item.text !== "🎥 Video" && item.text !== "🎬 Video" ? item.text : undefined) : hasMediaCaption ? item.text : undefined;
     if (item.kind === "video") {
       setViewOnceViewerUri({ uri: item.mediaUrl, kind: "video", caption });
     } else if (item.kind === "photo" || isGifSticker) {
@@ -465,7 +467,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
                 <Text style={[styles.metaTime, styles.viewOnceUnopenedTime]}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
               </TouchableOpacity>
             ) : item.kind === "video" && item.mediaUrl ? (
-              <VideoMessageBubble uploadId={item.uploadState === "uploading" ? item.id : undefined} uri={item.mediaUrl} size={280} borderRadius={5} senderName={item.fromName} sentAt={item.createdAt} onReply={onReply} />
+              <VideoMessageBubble caption={item.text && item.text !== "🎥 Video" && item.text !== "🎬 Video" ? item.text : undefined} uploadId={item.uploadState === "uploading" ? item.id : undefined} uri={item.mediaUrl} size={280} borderRadius={5} senderName={item.fromName} sentAt={item.createdAt} onReply={onReply} />
             ) : item.kind === "photo" && item.viewOnce && item.viewOnceConsumed ? (
               <View style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>

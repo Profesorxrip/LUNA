@@ -283,7 +283,7 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
     return <StickerMessageBubble stickerId={item.stickerId ?? null} mediaUrl={item.mediaUrl ?? null} />;
   }
   if (item.kind === "video" && item.mediaUrl) {
-    return <VideoMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} size={280} borderRadius={5} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
+    return <VideoMessageBubble caption={item.text && item.text !== "🎥 Video" && item.text !== "🎬 Video" ? item.text : undefined} uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} size={280} borderRadius={5} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
   }
   if (item.mediaUrl) {
     return <ChatImageBubble uri={item.mediaUrl} isAdult={item.isAdult} size={280} borderRadius={5} senderName={item.from} sentAt={item.ts} onReply={onReply} />;
