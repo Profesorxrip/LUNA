@@ -801,6 +801,25 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / CHAT_LINE_HEIGHT))) * CHAT_LINE_HEIGHT + CHAT_INPUT_PAD * 2 - CHAT_CLIP_INSET * 2;
   const chatHasText = input.length > 0;
   const [replyingTo, setReplyingTo] = useState<DMReply | null>(null);
+  // Yanitlarken medya gonderme: medya gonderilirken o anki yanit alinir
+  // (mesaj cubugundaki yanit seridi kapanir) ve mesaj gittikten hemen sonra
+  // sunucuda mesaja baglanir (bkz. dm:attachReply).
+  const replyingToRef = useRef<DMReply | null>(null);
+  replyingToRef.current = replyingTo;
+  function takeReply(): DMReply | null {
+    const reply = replyingToRef.current;
+    if (reply) {
+      replyingToRef.current = null;
+      setReplyingTo(null);
+    }
+    return reply;
+  }
+  function attachReply(message: { id: string } | null | undefined, reply: DMReply | null | undefined) {
+    if (!message?.id || !reply) return;
+    socket.emit("dm:attachReply", { withUserId: peer.userId, messageId: message.id, replyTo: reply }, (res: any) => {
+      if (res?.ok) setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, replyTo: res.replyTo ?? reply } : m)));
+    });
+  }
   const [seenUpTo, setSeenUpTo] = useState(0);
   const [menuVisible, setMenuVisible] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
@@ -1164,6 +1183,9 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       setMessages((prev) => prev.filter((m) => m.id !== messageId));
       setPinnedMessages((prev) => prev.filter((p) => p.message.id !== messageId));
     }
+    function handleReplyAttached({ messageId, replyTo }: { messageId: string; replyTo: DMReply }) {
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, replyTo } : m)));
+    }
     function handleDeletedForEveryone({ messageId }: { messageId: string }) {
       setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, deletedForEveryone: true } : m)));
     }
@@ -1199,6 +1221,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     socket.on("dm:expiry", handleExpiry);
     socket.on("dm:reaction", handleReaction);
     socket.on("dm:message:deletedForEveryone", handleDeletedForEveryone);
+    socket.on("dm:message:replyAttached", handleReplyAttached);
     socket.on("dm:message:deletedForMe", handleDeletedForMe);
     socket.on("dm:message:pinned", handlePinned);
     socket.on("dm:message:unpinned", handleUnpinned);
@@ -1217,6 +1240,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       socket.off("dm:expiry", handleExpiry);
       socket.off("dm:reaction", handleReaction);
       socket.off("dm:message:deletedForEveryone", handleDeletedForEveryone);
+      socket.off("dm:message:replyAttached", handleReplyAttached);
       socket.off("dm:message:deletedForMe", handleDeletedForMe);
       socket.off("dm:message:pinned", handlePinned);
       socket.off("dm:message:unpinned", handleUnpinned);
@@ -1546,7 +1570,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   // sunucudan gelen gercek mesaj ayni yerde yerini alir. Yuklenemezse
   // fotograf KAYBOLMAZ: kendiliginden 3 kez denenir, yine olmazsa balonda
   // "yeniden dene" isareti kalir, dokununca tekrar dener.
-  const localImagesRef = useRef(new Map<string, { uri: string; caption?: string; viewOnce: boolean; onceSeconds?: number }>());
+  const localImagesRef = useRef(new Map<string, { uri: string; caption?: string; viewOnce: boolean; onceSeconds?: number; reply?: DMReply | null }>());
 
   async function finishLocalImage(localId: string, upload: Promise<string>) {
     try {
@@ -1557,6 +1581,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         socket.emit("dm:sendImage", { toUserId: peer.userId, mediaUrl: withOnceSeconds(mediaUrl, job.onceSeconds), caption: job.caption, viewOnce: job.viewOnce }, resolve)
       );
       if (!res?.ok || !res.message) throw new Error(res?.error || "send-failed");
+      attachReply(res.message, job.reply);
       localImagesRef.current.delete(localId);
       setMessages((prev) => prev.filter((m) => m.id !== res.message.id).map((m) => (m.id === localId ? res.message : m)));
     } catch {
@@ -1600,6 +1625,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     }
   }
   function sendLocal(fields: Record<string, unknown>, uri: string, ext: string, contentType: string, event: string, payload: Record<string, unknown>) {
+    const reply = takeReply();
     const localId = `local-${Date.now()}-${randomFileToken()}`;
     let mediaUrl: string | null = null;
     localJobsRef.current.set(localId, async () => {
@@ -1607,9 +1633,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       if (isUploadCancelled(localId)) throw new Error("upload_cancelled");
       const res: any = await new Promise((resolve) => socket.emit(event, { toUserId: peer.userId, mediaUrl, ...payload }, resolve));
       if (!res?.ok) throw new Error(res?.error || "send-failed");
+      attachReply(res.message, reply);
       return res.message;
     });
-    setMessages((prev) => [...prev, { id: localId, uploadState: "uploading", fromUserId: myUserId, fromName: "", text: "", replyTo: null, createdAt: Date.now(), expiresAt: null, mediaUrl: uri, ...fields } as (typeof prev)[number]]);
+    setMessages((prev) => [...prev, { id: localId, uploadState: "uploading", fromUserId: myUserId, fromName: "", text: "", replyTo: reply, createdAt: Date.now(), expiresAt: null, mediaUrl: uri, ...fields } as (typeof prev)[number]]);
     setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 60);
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 350);
     return runLocalJob(localId);
@@ -1629,8 +1656,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     setPendingImages([]);
     const now = Date.now();
     const ids = uris.map((_, i) => `local-${now}-${i}-${randomFileToken()}`);
+    // Yanit, gonderilen ilk fotografa baglanir.
+    const imageReply = takeReply();
     uris.forEach((uri, i) =>
-      localImagesRef.current.set(ids[i], { uri, caption: i === uris.length - 1 ? caption || undefined : undefined, viewOnce, onceSeconds })
+      localImagesRef.current.set(ids[i], { uri, caption: i === uris.length - 1 ? caption || undefined : undefined, viewOnce, onceSeconds, reply: i === 0 ? imageReply : null })
     );
     setMessages((prev) => [
       ...prev,
@@ -2040,8 +2069,12 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   function sendSticker(stickerId: string | null, mediaUrl: string | null) {
     if (!myUserId) return;
     setEmojiPanelVisible(false);
+    const reply = takeReply();
     socket.emit("dm:sendSticker", { toUserId: peer.userId, stickerId: stickerId ?? undefined, mediaUrl: mediaUrl ?? undefined }, (res: any) => {
-      if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
+      if (res?.ok && res.message) {
+        setMessages((prev) => [...prev, res.message]);
+        attachReply(res.message, reply);
+      }
       else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), sendErrorText(res?.error, t("dm.genericSendErrorBody")));
     });
   }

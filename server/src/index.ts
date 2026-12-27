@@ -2253,6 +2253,61 @@ io.on("connection", (socket: Socket) => {
     }
   );
 
+  // Yanitlarken medya gonderme: medya mesajlari kendi RPC'leriyle eklenir ve
+  // yanit bilgisi almaz; istemci mesaj gonderildikten hemen sonra yaniti
+  // bununla baglar (bkz. migration 0076 attach_dm_reply / attach_group_reply).
+  // Veritabani adimi uygulanmadiysa ok:false doner, mesaj yanitsiz kalir.
+  function cleanReply(replyTo: any): DMReply | null {
+    if (!replyTo || !isNonEmptyString(replyTo.text, 1000) || !isNonEmptyString(replyTo.fromName, 200)) return null;
+    if (!isOptionalString(replyTo.kind ?? undefined, 30) || !isOptionalString(replyTo.mediaUrl ?? undefined, 2000)) return null;
+    if (!isOptionalString(replyTo.stickerId ?? undefined, 100)) return null;
+    return {
+      text: replyTo.text,
+      fromName: replyTo.fromName,
+      kind: replyTo.kind ?? null,
+      mediaUrl: replyTo.viewOnce ? null : replyTo.mediaUrl ?? null,
+      viewOnce: replyTo.viewOnce === true,
+      stickerId: replyTo.stickerId ?? null,
+    } as DMReply;
+  }
+  async function attachReplyRpc(fn: "attach_dm_reply" | "attach_group_reply", messageId: string, reply: DMReply): Promise<boolean> {
+    const r = reply as any;
+    const { data, error } = await myDb!.rpc(fn, {
+      message_id: messageId,
+      reply_text: r.text,
+      reply_from_name: r.fromName,
+      reply_kind: r.kind ?? null,
+      reply_media_url: r.mediaUrl ?? null,
+      reply_view_once: r.viewOnce === true,
+      reply_sticker_id: r.stickerId ?? null,
+    });
+    return !error && data === true;
+  }
+  socket.on("dm:attachReply", async ({ withUserId, messageId, replyTo }: { withUserId: string; messageId: string; replyTo: DMReply }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(withUserId, 200) || !isNonEmptyString(messageId, 100)) return ack?.({ ok: false });
+    const reply = cleanReply(replyTo);
+    if (!reply || !allow("dm:send", 30, 10_000)) return ack?.({ ok: false });
+    if (!(await attachReplyRpc("attach_dm_reply", messageId, reply))) return ack?.({ ok: false });
+    ack?.({ ok: true, replyTo: reply });
+    const peerSocketId = getSocketIdForUser(withUserId);
+    if (peerSocketId) io.to(peerSocketId).emit("dm:message:replyAttached", { messageId, replyTo: reply });
+    socket.to(userRoom(myUserId!)).emit("dm:message:replyAttached", { messageId, replyTo: reply });
+  });
+  socket.on("group:attachReply", async ({ groupId, messageId, replyTo }: { groupId: string; messageId: string; replyTo: DMReply }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(groupId, 100) || !isNonEmptyString(messageId, 100)) return ack?.({ ok: false });
+    const reply = cleanReply(replyTo);
+    if (!reply || !allow("dm:send", 30, 10_000)) return ack?.({ ok: false });
+    if (!(await attachReplyRpc("attach_group_reply", messageId, reply))) return ack?.({ ok: false });
+    ack?.({ ok: true, replyTo: reply });
+    const memberIds = await groupMemberUserIds(myDb!, groupId);
+    for (const memberId of memberIds) {
+      if (memberId === myUserId) continue;
+      const memberSocketId = getSocketIdForUser(memberId);
+      if (memberSocketId) io.to(memberSocketId).emit("group:message:replyAttached", { groupId, messageId, replyTo: reply });
+    }
+    socket.to(userRoom(myUserId!)).emit("group:message:replyAttached", { groupId, messageId, replyTo: reply });
+  });
+
   socket.on("dm:pinMessage", async ({ withUserId, messageId }: { withUserId: string; messageId: string }, ack) => {
     if (!requireAuth(ack) || !isNonEmptyString(withUserId, 200) || !isNonEmptyString(messageId, 200)) {
       return ack?.({ ok: false });

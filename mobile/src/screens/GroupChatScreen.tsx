@@ -685,6 +685,25 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   const [attachSheetVisible, setAttachSheetVisible] = useState(false);
   const [emojiPanelVisible, setEmojiPanelVisible] = useState(false);
   const [replyingTo, setReplyingTo] = useState<GroupReply | null>(null);
+  // Yanitlarken medya gonderme: medya gonderilirken o anki yanit alinir
+  // (mesaj cubugundaki yanit seridi kapanir) ve mesaj gittikten hemen sonra
+  // sunucuda mesaja baglanir (bkz. group:attachReply).
+  const replyingToRef = useRef<GroupReply | null>(null);
+  replyingToRef.current = replyingTo;
+  function takeReply(): GroupReply | null {
+    const reply = replyingToRef.current;
+    if (reply) {
+      replyingToRef.current = null;
+      setReplyingTo(null);
+    }
+    return reply;
+  }
+  function attachReply(message: { id: string } | null | undefined, reply: GroupReply | null | undefined) {
+    if (!message?.id || !reply) return;
+    socket.emit("group:attachReply", { groupId: group.id, messageId: message.id, replyTo: reply }, (res: any) => {
+      if (res?.ok) setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, replyTo: res.replyTo ?? reply } : m)));
+    });
+  }
   const [actionMenuMessage, setActionMenuMessage] = useState<GroupMessage | null>(null);
   // Duzenlenmekte olan (kendi) mesajim - yazma kutusu "duzenleme" moduna gecer.
   const [editingMessage, setEditingMessage] = useState<GroupMessage | null>(null);
@@ -947,11 +966,15 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       setPinnedMessages((prev) => prev.filter((p) => p.message.id !== messageId));
     }
     socket.on("group:message:deletedForMe", handleDeletedForMe);
+    function handleReplyAttached({ messageId, replyTo }: { messageId: string; replyTo: GroupReply }) {
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, replyTo } : m)));
+    }
     function handleDeletedForEveryone({ groupId, messageId }: { groupId: string; messageId: string }) {
       if (groupId !== group.id) return;
       setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, deletedForEveryone: true } : m)));
     }
     socket.on("group:message:deletedForEveryone", handleDeletedForEveryone);
+    socket.on("group:message:replyAttached", handleReplyAttached);
 
     function handlePinned({ groupId, messageId, pinnedBy, pinnedAt }: { groupId: string; messageId: string; pinnedBy: string; pinnedAt: number }) {
       if (groupId !== group.id) return;
@@ -990,6 +1013,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       socket.off("group:reaction", handleReaction);
       socket.off("group:message:deletedForMe", handleDeletedForMe);
       socket.off("group:message:deletedForEveryone", handleDeletedForEveryone);
+      socket.off("group:message:replyAttached", handleReplyAttached);
       socket.off("group:message:pinned", handlePinned);
       socket.off("group:message:unpinned", handleUnpinned);
     };
@@ -1461,8 +1485,12 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   function sendSticker(stickerId: string | null, mediaUrl: string | null) {
     if (!myUserId) return;
     setEmojiPanelVisible(false);
+    const reply = takeReply();
     socket.emit("group:sendSticker", { groupId: group.id, stickerId: stickerId ?? undefined, mediaUrl: mediaUrl ?? undefined }, (res: any) => {
-      if (res?.ok && res.message) setMessages((prev) => [...prev, res.message]);
+      if (res?.ok && res.message) {
+        setMessages((prev) => [...prev, res.message]);
+        attachReply(res.message, reply);
+      }
       else if (!res?.ok) showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
     });
   }
@@ -1654,7 +1682,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   // sunucudan gelen gercek mesaj ayni yerde yerini alir. Yuklenemezse
   // fotograf KAYBOLMAZ: kendiliginden 3 kez denenir, yine olmazsa balonda
   // "yeniden dene" isareti kalir, dokununca tekrar dener.
-  const localImagesRef = useRef(new Map<string, { uri: string; caption?: string; viewOnce: boolean; onceSeconds?: number }>());
+  const localImagesRef = useRef(new Map<string, { uri: string; caption?: string; viewOnce: boolean; onceSeconds?: number; reply?: GroupReply | null }>());
 
   async function finishLocalImage(localId: string, upload: Promise<string>) {
     try {
@@ -1665,6 +1693,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         socket.emit("group:sendImage", { groupId: group.id, mediaUrl: withOnceSeconds(mediaUrl, job.onceSeconds), caption: job.caption, viewOnce: job.viewOnce }, resolve)
       );
       if (!res?.ok || !res.message) throw new Error(res?.error || "send-failed");
+      attachReply(res.message, job.reply);
       localImagesRef.current.delete(localId);
       setMessages((prev) => prev.filter((m) => m.id !== res.message.id).map((m) => (m.id === localId ? res.message : m)));
     } catch {
@@ -1708,6 +1737,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     }
   }
   function sendLocal(fields: Record<string, unknown>, uri: string, ext: string, contentType: string, event: string, payload: Record<string, unknown>) {
+    const reply = takeReply();
     const localId = `local-${Date.now()}-${randomFileToken()}`;
     let mediaUrl: string | null = null;
     localJobsRef.current.set(localId, async () => {
@@ -1715,9 +1745,10 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       if (isUploadCancelled(localId)) throw new Error("upload_cancelled");
       const res: any = await new Promise((resolve) => socket.emit(event, { groupId: group.id, mediaUrl, ...payload }, resolve));
       if (!res?.ok) throw new Error(res?.error || "send-failed");
+      attachReply(res.message, reply);
       return res.message;
     });
-    setMessages((prev) => [...prev, { id: localId, uploadState: "uploading", groupId: group.id, fromUserId: myUserId, fromName: "", text: "", replyTo: null, createdAt: Date.now(), mediaUrl: uri, ...fields } as (typeof prev)[number]]);
+    setMessages((prev) => [...prev, { id: localId, uploadState: "uploading", groupId: group.id, fromUserId: myUserId, fromName: "", text: "", replyTo: reply, createdAt: Date.now(), mediaUrl: uri, ...fields } as (typeof prev)[number]]);
     setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 60);
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 350);
     return runLocalJob(localId);
@@ -1737,8 +1768,10 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     setPendingImages([]);
     const now = Date.now();
     const ids = uris.map((_, i) => `local-${now}-${i}-${randomFileToken()}`);
+    // Yanit, gonderilen ilk fotografa baglanir.
+    const imageReply = takeReply();
     uris.forEach((uri, i) =>
-      localImagesRef.current.set(ids[i], { uri, caption: i === uris.length - 1 ? caption || undefined : undefined, viewOnce, onceSeconds })
+      localImagesRef.current.set(ids[i], { uri, caption: i === uris.length - 1 ? caption || undefined : undefined, viewOnce, onceSeconds, reply: i === 0 ? imageReply : null })
     );
     setMessages((prev) => [
       ...prev,

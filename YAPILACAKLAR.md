@@ -1,0 +1,70 @@
+# LUNA – Yapılacaklar
+
+Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `[x]` konur.
+
+## A. Senin aklındakiler (sen söyledikçe eklenecek)
+
+- [ ] Videonun adına basınca "tekrar öner" özelliği (senin aklında bir yol var, onu bekliyorum)
+- [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması
+- [ ] LUNA için tanıtım sitesi
+
+## B. Mesajlar – WhatsApp karşılaştırmasından kalanlar
+
+Bitenler:
+- [x] Odada mesaj düzenleme ve silme
+- [x] İzleme ekranındaki çevrilmemiş yazılar (10 dil)
+- [x] Albümde yanıtın bakılan fotoğrafa bağlanması
+- [x] Sesli mesaj hızı (1x / 1,5x / 2x)
+- [x] Yazı biçimlendirme (*kalın*, _italik_, ~üstü çizili~) – üç sohbette
+- [x] Odada tıklanabilir bağlantı
+- [x] Okunmamış mesaj çizgisi (özel mesaj, grup)
+- [x] Yanıtlarken medya gönderme – kod hazır, veritabanı adımı (0076) bekliyor
+
+Kalanlar:
+- [ ] Çoklu seçim (birkaç mesajı birden silme / iletme)
+- [ ] İletirken gruplara da gönderebilme (şu an yalnızca kişilere)
+- [ ] Yıldızlı mesajlar (veritabanı gerekir)
+- [ ] Mesaj bilgisi: grupta kim, ne zaman okudu (veritabanı gerekir)
+- [ ] Oda sohbeti: arama, mesaj sabitleme, iletme, etiketleme (@), sesli mesaj, tarih ayracı
+- [ ] Grupta süreli mesaj
+- [ ] Sohbet duvar kâğıdı (tasarım kararı senin)
+- [ ] Canlı konum (tasarım kararı senin)
+- [ ] Sohbeti dışa aktarma (tasarım kararı senin)
+
+## C. Daha önce konuşulup yanıtı bekleyenler
+
+- [ ] Emoji seçme penceresinin başlığı "Hızlı Tepki" olarak kalsın mı?
+- [ ] Tek gönderimlik ses çalarken "1" işareti görünsün mü?
+- [ ] Odada fotoğrafın yazısı fotoğrafla tek balonda olsun mu?
+
+## D. Yayın öncesi
+
+- [ ] Kullanıcı sözleşmesi
+- [ ] Gizlilik / aydınlatma metni (reklam maddesi dahil)
+- [ ] Sohbette şikâyet ve engelleme kontrolü
+- [ ] Odada mesaj çubuğunun altına reklam alanı
+- [ ] Netflix / Prime tuşlarını kapatma konusunda karar
+- [ ] YouTube kurallarına uyum kontrolü (arka planda oynatma yok, reklam engelleme yok)
+- [ ] Veritabanı adımları 0056–0076 (+ sunucu anahtarı)
+- [ ] Sunucunun güvenli (https) adrese kurulması
+- [ ] Google ile giriş / Drive ayarları, Apple ile giriş
+- [ ] Bildirimler
+- [ ] Premium ekranı
+- [ ] Uygulama kimliği, mağaza için yeni sürüm (build)
+- [ ] Arama (sesli/görüntülü) için aktarma sunucusu (TURN)
+- [ ] Önce Google Play'de yayın
+
+## E. Telefonda denenmesi gerekenler
+
+- [ ] Fotoğraf / video izleme ekranı: yanıt kutusu, emoji paneli, klavye açılınca kutunun yeri
+- [ ] Yarı şeffaf üst ve alt panel
+- [ ] Tek gönderimlik yazının yalnızca izleme ekranında görünmesi
+- [ ] Videonun yazısının balonun altında görünmesi
+- [ ] Odada mesaj düzenleme ve silme (iki telefonla)
+- [ ] Sesli mesaj hızı
+- [ ] Yazı biçimlendirme ve odada bağlantı
+- [ ] Okunmamış mesaj çizgisi
+- [ ] Profilde yukarı kayınca çıkan başlık çubuğu
+- [ ] YouTube logo / video adı / kanal bağlantıları
+- [ ] Prime'da X ve "Sahnede" tuşlarının kapalı olması, tam ekrandan çıkınca küçülme
+- [ ] Yüklemeler ve iptal, hızlı tepkilerin kalıcılığı, alt gezinme çubuğunun gizlenmesi
