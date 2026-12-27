@@ -1,5 +1,7 @@
 # LUNA – Yapılacaklar
 
+**Kural (Profesör):** A ve A2 bölümlerindeki maddeler bitmeden başka işe geçilmez.
+
 Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `[x]` konur.
 
 ## A. Senin aklındakiler (sen söyledikçe eklenecek)
@@ -9,7 +11,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] İkonları eşitlemek
 - [ ] Profil fotoğrafı çerçevelerini kaldırmak
 - [ ] Bütün modlara oylama ekranı eklemek
-- [ ] Misafir girişi varsa kapatmak
+- [ ] Misafir girişi varsa kapatmak – İNCELENDİ: telefonda giriş zorunlu; ama sunucu girişsiz bağlantıyı odaya alıyor ve tarayıcı eklentisi ile web sayfası bunu kullanıyor. Kapatma kararı Profesör'de.
 - [ ] Uygulamayı, arayüzünü ve işlevlerini bozmadan tarayıcıya çevirmek
 - [ ] Oda içine profil kartı eklemek
 - [ ] Ayarlar kısmında eklemeler ve çıkarmalar
@@ -20,7 +22,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 ## A2. Ajan'ın önerileri (Profesör onayladı)
 
 Yayın için gerekli olabilecekler:
-- [ ] Hesap silme: uygulamanın içinden hesabını silebilme (Google Play şartı) – çalışıyor mu kontrol
+- [ ] Hesap silme (Google Play şartı) – İNCELENDİ: Ayarlar'da "Hesabı Sil" var, dosyaları da siliyor. Veritabanı adımı (0061) uygulanınca telefonda denenecek.
 - [ ] Reklam izni ekranı (ilk açılışta, kişisel veri kuralları)
 - [ ] Yaş onayı (kayıtta)
 
