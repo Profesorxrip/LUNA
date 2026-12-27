@@ -2962,7 +2962,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         onRequestClose={() => setShareSheetVisible(false)}
         statusBarTranslucent
       >
-        <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setShareSheetVisible(false)}>
+        <TouchableOpacity style={[styles.sheetOverlay, { backgroundColor: "transparent" }]} activeOpacity={1} onPress={() => setShareSheetVisible(false)}>
           <DragToCloseSheet capture onClose={() => setShareSheetVisible(false)}>
             <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, { paddingBottom: 28 + insets.bottom }]}>
               <View style={styles.sheetHandle} />
