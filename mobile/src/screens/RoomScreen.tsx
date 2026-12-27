@@ -46,7 +46,9 @@ import { setStatusBarHidden } from "expo-status-bar";
 import { NavigationBar } from "expo-navigation-bar";
 import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert } from "lucide-react-native";
+import VoiceMessageBubble from "../components/VoiceMessageBubble";
+import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
+import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2 } from "lucide-react-native";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
@@ -274,6 +276,9 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
         onVote={(optionIndex) => onVotePoll(item.id!, optionIndex)}
       />
     );
+  }
+  if (item.kind === "voice" && item.mediaUrl) {
+    return <VoiceMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} durationMs={item.durationMs} />;
   }
   if (item.kind === "music" && item.mediaUrl) {
     return <MusicMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} title={item.fileName || item.text} />;
@@ -2748,6 +2753,46 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     setMapVisible(true);
   }
 
+  // Sesli mesaj: mikrofon tusuna DOKUNUNCA kayit baslar; cubukta sure,
+  // cop (iptal) ve gonder tusu gorunur. Kayit bitince ses modu geri alinir
+  // (video/arama sesi etkilenmesin).
+  const voiceRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const voiceRecorderState = useAudioRecorderState(voiceRecorder, 200);
+  const [voiceRecording, setVoiceRecording] = useState(false);
+  async function startVoiceRecording() {
+    if (me?.chatBanned || voiceRecording) return;
+    try {
+      const perm = await requestRecordingPermissionsAsync();
+      if (!perm.granted) {
+        showAlert(t("dm.permissionRequiredTitle"), t("dm.micPermissionRequiredBody"));
+        return;
+      }
+      Keyboard.dismiss();
+      setAttachSheetVisible(false);
+      setEmojiPanelVisible(false);
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await voiceRecorder.prepareToRecordAsync();
+      voiceRecorder.record();
+      setVoiceRecording(true);
+    } catch {
+      setVoiceRecording(false);
+    }
+  }
+  async function stopVoiceRecorder() {
+    try {
+      if (voiceRecorder.isRecording) await voiceRecorder.stop();
+    } catch {}
+    setVoiceRecording(false);
+    setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  }
+  async function sendVoiceRecording() {
+    const durationMs = voiceRecorderState.durationMillis;
+    await stopVoiceRecorder();
+    const uri = voiceRecorder.uri;
+    if (!uri || durationMs < 500) return;
+    void sendLocal({ kind: "voice", text: "🎤 Sesli mesaj", durationMs }, uri, "m4a", "audio/m4a", "chat:sendVoice", { durationMs });
+  }
+
   function sendChat() {
     if (!chatInput.trim()) return;
     if (editingMessage) {
@@ -4412,7 +4457,27 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </TouchableOpacity>
             </View>
           )}
-          <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal]}>
+          {voiceRecording && (
+            <View style={[styles.inputIconsRow, styles.inputIconsRowNormal, styles.voiceRecRow]}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("common.cancel")} onPress={stopVoiceRecorder} hitSlop={8} style={styles.barSlot}>
+                <View style={styles.barGlassBig}>
+                  <Trash2 size={22} color="#FF4D4F" strokeWidth={1.9} />
+                </View>
+              </TouchableOpacity>
+              <View style={styles.voiceRecInfo}>
+                <View style={styles.voiceRecDot} />
+                <Text style={styles.voiceRecTime}>
+                  {Math.floor(voiceRecorderState.durationMillis / 60000)}:{String(Math.floor((voiceRecorderState.durationMillis % 60000) / 1000)).padStart(2, "0")}
+                </Text>
+              </View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.barSendBtn} onPress={sendVoiceRecording} hitSlop={8}>
+                <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
+                  <Send size={22} color="#141210" strokeWidth={2.1} />
+                </View>
+              </TouchableOpacity>
+            </View>
+          )}
+          <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal, voiceRecording && { display: "none" }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")}
             onPress={() => {
               Keyboard.dismiss();
@@ -4487,6 +4552,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </TouchableOpacity>
             )}
             {/* Gonder tusu artik kutunun ICINDE (tek parca bar); tek beyaz tus. */}
+            {chatHasText || editingMessage ? (
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.barSendBtn} onPress={sendChat} hitSlop={8}>
               {/* Fotograf yuklenirken de KULLANILIR: yukleme arka planda
                   surer, tus kilitlenmez ve donen halka gostermez. */}
@@ -4494,6 +4560,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 <Send size={22} color="#141210" strokeWidth={2.1} />
               </View>
             </TouchableOpacity>
+            ) : (
+              // Yazi yokken ozel mesajdaki AYNI ses cubuklari ikonu: sesli mesaj.
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("voiceMessage")} style={styles.barSendBtn} onPress={startVoiceRecording} hitSlop={8}>
+                <Svg width={22} height={22} viewBox="0 0 24 24">
+                  <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke="#141210" strokeWidth={(2.3 * 24) / 22} fill="none" />
+                </Svg>
+              </TouchableOpacity>
+            )}
           </View>
           </View>
         </View>
@@ -5721,6 +5795,10 @@ const styles = StyleSheet.create({
   barSlot: { height: 52, justifyContent: "center" },
   barGlassBig: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
   barGlassSmall: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  voiceRecRow: { alignItems: "center" },
+  voiceRecInfo: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 8 },
+  voiceRecDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D4F" },
+  voiceRecTime: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
   barSendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   // Ust/alt bosluk: kaydirilan yazi kutunun kenarina yapismadan kesilsin diye.
   chatInputWrap: { flex: 1, minWidth: 0, paddingVertical: CHAT_CLIP_INSET, marginVertical: 2, marginLeft: 7 },

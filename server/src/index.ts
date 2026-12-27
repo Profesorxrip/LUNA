@@ -4076,6 +4076,28 @@ io.on("connection", (socket: Socket) => {
     }
   );
 
+  // Oda sohbetinde sesli mesaj - video ile AYNI desen (kalici degil).
+  socket.on("chat:sendVoice", ({ mediaUrl, durationMs }: { mediaUrl: string; durationMs?: number }, ack) => {
+    if (!currentRoomCode || !isNonEmptyString(mediaUrl, 2000)) return ack?.({ ok: false });
+    if (durationMs !== undefined && !isFiniteNumber(durationMs, 0, 60 * 60 * 1000)) return ack?.({ ok: false });
+    const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
+    if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
+    if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
+    emitRoomUserChat(currentRoomCode, {
+      id: randomUUID(),
+      system: false,
+      from: participant?.name || "?",
+      fromSocketId: socket.id,
+      fromAvatarUrl: participant?.avatarUrl ?? null,
+      text: "🎤 Sesli mesaj",
+      kind: "voice",
+      mediaUrl,
+      durationMs,
+      ts: Date.now(),
+    });
+    ack?.({ ok: true });
+  });
+
   // Oda sohbetinde konum paylasimi - dosya yok, sadece iki koordinat.
   socket.on(
     "chat:sendLocation",

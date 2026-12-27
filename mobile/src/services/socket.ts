@@ -200,8 +200,8 @@ export interface ChatMessage {
   // sticker) buraya da eklendi (bkz. server/src/index.ts yeni chat:send*
   // olaylari) - SADECE "voice" (sesli mesaj) KASITLI OLARAK YOK, kullanici
   // odada bu ozellik istemedi.
-  kind?: "nowPlaying" | "kicked" | "settings" | "joined" | "left" | "video" | "location" | "file" | "contact" | "poll" | "music" | "sticker";
-  durationMs?: number; // video
+  kind?: "nowPlaying" | "kicked" | "settings" | "joined" | "left" | "video" | "voice" | "location" | "file" | "contact" | "poll" | "music" | "sticker";
+  durationMs?: number; // video / sesli mesaj
   latitude?: number; // location
   longitude?: number; // location
   fileName?: string; // file, music
