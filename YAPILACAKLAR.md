@@ -17,6 +17,23 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması
 - [ ] LUNA için tanıtım sitesi
 
+## A2. Ajan'ın önerileri (Profesör onayladı)
+
+Yayın için gerekli olabilecekler:
+- [ ] Hesap silme: uygulamanın içinden hesabını silebilme (Google Play şartı) – çalışıyor mu kontrol
+- [ ] Reklam izni ekranı (ilk açılışta, kişisel veri kuralları)
+- [ ] Yaş onayı (kayıtta)
+
+Yayından sonra dokunmamak için:
+- [ ] Hata kaydı (uygulama çökünce bize haber gelsin)
+- [ ] Zorunlu güncelleme uyarısı
+- [ ] Bağlantı kopunca uyarı ve yeniden bağlanma kontrolü
+- [ ] Veritabanı yedeği
+
+Kullanıcıyı tutmak için:
+- [ ] İlk açılış tanıtımı (3-4 ekran)
+- [ ] Arkadaş davet etme / uygulamayı paylaşma bağlantısı
+
 ## B. Mesajlar – WhatsApp karşılaştırmasından kalanlar
 
 Bitenler:
