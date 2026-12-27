@@ -659,7 +659,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   const isPlainText = !mediaContent || isViewOnce;
   const inlineTime = isPlainText;
   const inlineCaptionTime = hasMediaCaption;
-  const metaSpacer = "\u00A0\u00A0\u00A0" + formatMessageTime(item.ts, i18n.language);
+  const metaSpacer = "\u00A0\u00A0\u00A0" + (item.editedAt ? t("chat.edited") + "\u00A0" : "") + formatMessageTime(item.ts, i18n.language);
 
   const bubbleInner = (
     <View
@@ -737,6 +737,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
               gonderiliyor = saat simgesi, gonderilemedi = unlem (dokununca
               yeniden dener). Fotograf/videoda kosedeki isaret gorunur. */}
           {!!item.uploadState && !isWideMedia && (item.uploadState === "failed" ? <CircleAlert size={12} color="#F87171" strokeWidth={2.4} /> : <Clock size={12} color="rgba(255,255,255,0.65)" strokeWidth={2.4} />)}
+          {!!item.editedAt && <Text style={styles.metaTime}>{t("chat.edited")}</Text>}
           <Text style={styles.metaTime}>{formatMessageTime(item.ts, i18n.language)}</Text>
         </View>
       </View>
@@ -1012,6 +1013,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     return () => sub.remove();
   }, []);
   const [replyingTo, setReplyingTo] = useState<DMReply | null>(null);
+  // Duzenlenen kendi mesajim (bkz. chat:edit) - ozel mesaj/gruptaki ile ayni akis.
+  const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [pickerVisible, setPickerVisible] = useState(false);
   // Gonderilmeyi bekleyen fotograflar - birden fazla secilebilir, her biri
   // kendi "id"siyle tutulur ki ayni dosya iki kere secilse bile BIRBIRINDEN
@@ -1379,6 +1382,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     function handleChatTranslation({ messageId, translations }: { messageId: string; translations: Record<string, string> }) {
       setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, translations } : m)));
     }
+    function handleChatEdited({ messageId, text, editedAt }: { messageId: string; text: string; editedAt: number }) {
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, text, editedAt, translations: undefined } : m)));
+    }
+    function handleChatDeleted({ messageId }: { messageId: string }) {
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      setEditingMessage((cur) => (cur?.id === messageId ? null : cur));
+    }
     function handleKicked() {
       showAlert(t("room.kickedTitle"), t("room.kickedBody"));
       onLeave();
@@ -1418,6 +1428,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     socket.on("room:state", handleRoomState);
     socket.on("room:chat", handleChat);
     socket.on("room:chatTranslation", handleChatTranslation);
+    socket.on("room:chatEdited", handleChatEdited);
+    socket.on("room:chatDeleted", handleChatDeleted);
     socket.on("room:messageReaction", handleMessageReaction);
     socket.on("room:pollVote", handlePollVote);
     socket.on("room:kicked", handleKicked);
@@ -1427,6 +1439,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       socket.off("room:state", handleRoomState);
       socket.off("room:chat", handleChat);
       socket.off("room:chatTranslation", handleChatTranslation);
+      socket.off("room:chatEdited", handleChatEdited);
+      socket.off("room:chatDeleted", handleChatDeleted);
       socket.off("room:messageReaction", handleMessageReaction);
       socket.off("room:pollVote", handlePollVote);
       socket.off("room:kicked", handleKicked);
@@ -2724,6 +2738,18 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
 
   function sendChat() {
     if (!chatInput.trim()) return;
+    if (editingMessage) {
+      const target = editingMessage;
+      const text = chatInput.trim();
+      setEditingMessage(null);
+      setChatInput("");
+      stopTyping();
+      if (text === target.text || !target.id) return;
+      socket.emit("chat:edit", { messageId: target.id, text }, (res: any) => {
+        if (!res?.ok) showAlert(t("chat.editFailedTitle"), res?.error === "too_late" ? t("chat.editTooLate") : t("room.chatSendFailedBody"));
+      });
+      return;
+    }
     socket.emit("chat:send", { text: chatInput, replyTo: replyingTo }, (res: any) => {
       if (res && !res.ok) showAlert(t("dm.sendFailedTitle"), res.error || t("room.chatSendFailedBody"));
     });
@@ -3221,6 +3247,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
 
   function startReply(item: ChatMessage, quickText?: string) {
+    if (typeof quickText !== "string" && editingMessage) {
+      setEditingMessage(null);
+      setChatInput("");
+    }
     // Kullanici: "grupta üstte isim altta emojisiz mesaj çıkıyordu bazılarında
     // ikon oluyordu" - ReplyPreviewContent (GroupChatScreen.tsx'teki AYNI
     // bilesen) kind/mediaUrl/stickerId olmadan sadece duz metne doner, bu
@@ -3297,6 +3327,23 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   function replyToOptionsMessage() {
     if (optionsMessage) startReply(optionsMessage);
     closeMessageOptions();
+  }
+  // Yalnizca kendi mesajim: duz yazi ise ilk 15 dakika duzenlenebilir.
+  const optionsMessageIsMine = !!optionsMessage?.id && optionsMessage.fromSocketId === socket.id;
+  const optionsMessageEditable =
+    optionsMessageIsMine && !optionsMessage!.kind && !optionsMessage!.mediaUrl && !!optionsMessage!.text && Date.now() - optionsMessage!.ts < 15 * 60 * 1000;
+  function editOptionsMessage() {
+    if (optionsMessage) {
+      setReplyingTo(null);
+      setEditingMessage(optionsMessage);
+      setChatInput(optionsMessage.text);
+    }
+    closeMessageOptions();
+  }
+  function deleteOptionsMessage() {
+    const id = optionsMessage?.id;
+    closeMessageOptions();
+    if (id) socket.emit("chat:delete", { messageId: id }, () => {});
   }
   function reportOptionsMessage() {
     if (optionsMessage?.id) {
@@ -4313,8 +4360,28 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             KARISTIRILMASIN) alt composer bar'dan GECICI olarak kaldirildi.
             Fonksiyonlar hala burada duruyor - baska bir yere (kullanicinin
             kendi sececegi) baglanmayi bekliyor. */}
-        <View style={[styles.inputPill, replyingTo && styles.inputPillWithReply]}>
-          {replyingTo && (
+        <View style={[styles.inputPill, (replyingTo || editingMessage) && styles.inputPillWithReply]}>
+          {editingMessage && (
+            <View style={styles.replyPreviewCard}>
+              <View style={styles.replyBarAccent} />
+              <View style={styles.replyBarText}>
+                <ReplyPreviewContent fromName={t("chat.editingTitle")} text={editingMessage.text} variant="composer" />
+              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={a11y("cancelReply")}
+                onPress={() => {
+                  setEditingMessage(null);
+                  setChatInput("");
+                }}
+                hitSlop={8}
+                style={styles.replyBarClose}
+              >
+                <Icon name="close" size={16} color={theme.textMuted} />
+              </TouchableOpacity>
+            </View>
+          )}
+          {replyingTo && !editingMessage && (
             <View style={styles.replyPreviewCard}>
               <View style={styles.replyBarAccent} />
               <View style={styles.replyBarText}>
@@ -4333,7 +4400,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </TouchableOpacity>
             </View>
           )}
-          <View style={[styles.inputIconsRow, !replyingTo && styles.inputIconsRowNormal]}>
+          <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")}
             onPress={() => {
               Keyboard.dismiss();
@@ -4801,6 +4868,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         onCopy={copyOptionsMessage}
         onReply={replyToOptionsMessage}
         onReport={reportOptionsMessage}
+        onEdit={optionsMessageEditable ? editOptionsMessage : undefined}
+        onDelete={optionsMessageIsMine ? deleteOptionsMessage : undefined}
         onSelectEmoji={reactToOptionsMessageWithEmoji}
       />
 

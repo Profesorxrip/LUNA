@@ -161,6 +161,8 @@ export interface RoomState {
 }
 
 export interface ChatMessage {
+  // Mesaj sonradan duzenlendiyse (bkz. chat:edit) duzenlenme zamani.
+  editedAt?: number;
   // Sadece "chat:send" ile gonderilen gercek kullanici mesajlarinda var -
   // sistem mesajlarinin (kicked/joined/vb.) id'si yok, cift-tik tepki
   // alamazlar. Mesaj kalici degil ama id oda hafizadayken tepkileri

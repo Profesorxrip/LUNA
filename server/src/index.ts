@@ -200,6 +200,11 @@ const MAX_CHAT_IMAGE_BYTES = 15_000_000;
 // kopyasi bellekte tutulur (oda kapaninca silinir) ve sikayete kanit olarak
 // eklenir.
 interface RoomMessageRecord {
+  // Mesaji yazan baglanti - duzenleme/silme yetkisi icin (misafirlerin userId'si yok).
+  socketId: string | null;
+  // Yalnizca duz yazi mesajlari duzenlenebilir.
+  editable: boolean;
+  deleted?: boolean;
   id: string;
   userId: string | null;
   fromName: string;
@@ -225,6 +230,8 @@ function rememberRoomMessage(code: string, userId: string | null, payload: Recor
   bucket.set(payload.id, {
     id: payload.id,
     userId,
+    socketId: typeof payload.fromSocketId === "string" ? payload.fromSocketId : null,
+    editable: !payload.kind && !payload.mediaUrl && typeof payload.text === "string",
     fromName: typeof payload.from === "string" ? payload.from : "?",
     text: typeof payload.text === "string" ? payload.text.slice(0, 1000) : null,
     mediaUrl: typeof payload.mediaUrl === "string" ? payload.mediaUrl.slice(0, 2000) : null,
@@ -3860,6 +3867,38 @@ io.on("connection", (socket: Socket) => {
         })
         .catch(() => {});
     }
+    ack?.({ ok: true });
+  });
+
+  // Oda sohbetinde kendi mesajini duzenleme / silme. Oda mesajlari kalici
+  // olmadigi icin yetki, sikayet kaniti icin tutulan kayittan (bkz.
+  // rememberRoomMessage) kontrol edilir: yalnizca mesaji yazan kisi.
+  // Duzenleme ozel mesaj ve gruptaki gibi ilk 15 dakikayla sinirlidir.
+  function ownRoomMessage(messageId: unknown): RoomMessageRecord | null {
+    if (!currentRoomCode || !isNonEmptyString(messageId, 100)) return null;
+    const record = recentRoomMessages.get(currentRoomCode)?.get(messageId as string);
+    if (!record || record.deleted) return null;
+    const mine = record.socketId === socket.id || (!!myUserId && record.userId === myUserId);
+    return mine ? record : null;
+  }
+  socket.on("chat:edit", ({ messageId, text }: { messageId: string; text: string }, ack) => {
+    const record = ownRoomMessage(messageId);
+    if (!record || !record.editable || !isNonEmptyString(text, 1000)) return ack?.({ ok: false });
+    if (Date.now() - record.ts > 15 * 60 * 1000) return ack?.({ ok: false, error: "too_late" });
+    if (!allow("chat:send", 20, 10_000)) return ack?.({ ok: false });
+    const trimmed = text.trim().slice(0, 1000);
+    if (!trimmed) return ack?.({ ok: false });
+    record.text = trimmed;
+    io.to(currentRoomCode!).emit("room:chatEdited", { messageId, text: trimmed, editedAt: Date.now() });
+    ack?.({ ok: true });
+  });
+  socket.on("chat:delete", ({ messageId }: { messageId: string }, ack) => {
+    const record = ownRoomMessage(messageId);
+    if (!record) return ack?.({ ok: false });
+    // Kayit silinmez (sikayet kaniti), yalnizca silindi diye isaretlenir.
+    record.deleted = true;
+    getRoom(currentRoomCode!)?.messageReactions.delete(messageId);
+    io.to(currentRoomCode!).emit("room:chatDeleted", { messageId });
     ack?.({ ok: true });
   });
 
