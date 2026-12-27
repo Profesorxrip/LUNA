@@ -1632,6 +1632,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const handleDrmUrlChange = useCallback(
     (url: string, title?: string, cover?: string) => {
       if (!isHost || !room.playback.source) return;
+      // AYNI icerik: Prime Video'da oynat'a basinca sayfanin adresi degisir
+      // ama icerik aynidir (ayni kimlik). Bunu yeni video diye bildirmek
+      // sohbete ikinci bir "secti" satiri dusuruyor ve oynatmayi basa
+      // aliyordu - hicbir sey gonderilmez.
+      const prevId = primeDetailId(room.playback.source.url);
+      if (url === room.playback.source.url || (prevId && prevId === primeDetailId(url))) return;
       // Yeni sayfanin KENDI basligi video adidir; alinamazsa site adi yazilir
       // (onceki videonun adi yeni videoya kalmasin).
       const site = platformForUrl(url)?.label || bareDomain(url);
