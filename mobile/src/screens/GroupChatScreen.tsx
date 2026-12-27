@@ -527,7 +527,9 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
               </Text>
               </>
             )}
-            {hasMediaCaption && (
+            {/* Tek gonderimlik medyanin yazisi balonda GORUNMEZ; yalnizca
+                acilinca izleme ekraninda gorunur. */}
+            {hasMediaCaption && !item.viewOnce && (
               <Text style={styles.mediaCaption}>
                 {item.text}
                 <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>

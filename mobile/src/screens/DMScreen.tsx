@@ -652,6 +652,9 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
               item.kind !== "music" &&
               item.kind !== "video" &&
               item.kind !== "sticker" &&
+              // Tek gonderimlik medyanin yazisi balonda GORUNMEZ; yalnizca
+              // acilinca izleme ekraninda gorunur.
+              !item.viewOnce &&
               item.mediaUrl &&
               item.text &&
               item.text !== "📷 Fotoğraf" &&
