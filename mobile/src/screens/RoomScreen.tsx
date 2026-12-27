@@ -48,7 +48,8 @@ import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import VoiceMessageBubble from "../components/VoiceMessageBubble";
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
-import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2 } from "lucide-react-native";
+import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp } from "lucide-react-native";
+import { LockClosedIcon } from "react-native-heroicons/outline";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
@@ -2776,6 +2777,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const voiceRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const voiceRecorderState = useAudioRecorderState(voiceRecorder, 200);
   const [voiceRecording, setVoiceRecording] = useState(false);
+  // Ozel mesajdaki AYNI davranis: mikrofona BASILI TUTUNCA kayit baslar,
+  // birakinca gonderilir; YUKARI kaydirinca kayit kilitlenir (parmak
+  // kalksa da surer), SOLA kaydirinca iptal olur.
+  const [recordingLocked, setRecordingLocked] = useState(false);
+  const recordLockedRef = useRef(false);
+  const micHeldRef = useRef(false);
+  const recordDragX = useRef(new Animated.Value(0)).current;
+  const recordDragY = useRef(new Animated.Value(0)).current;
   async function startVoiceRecording() {
     if (me?.chatBanned || voiceRecording) return;
     try {
@@ -2789,6 +2798,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       setEmojiPanelVisible(false);
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await voiceRecorder.prepareToRecordAsync();
+      // Hazirlik surerken parmak kalktiysa (kisa dokunus) kayda baslama.
+      if (!micHeldRef.current && !recordLockedRef.current) {
+        setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+        return;
+      }
       voiceRecorder.record();
       setVoiceRecording(true);
     } catch {
@@ -2799,6 +2813,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     try {
       if (voiceRecorder.isRecording) await voiceRecorder.stop();
     } catch {}
+    recordLockedRef.current = false;
+    setRecordingLocked(false);
     setVoiceRecording(false);
     setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
   }
@@ -2809,6 +2825,54 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (!uri || durationMs < 500) return;
     void sendLocal({ kind: "voice", text: "🎤 Sesli mesaj", durationMs }, uri, "m4a", "audio/m4a", "chat:sendVoice", { durationMs });
   }
+  // PanResponder ilk cizimdeki fonksiyonlari gorur; guncellerini ref'ten cagirir.
+  const voiceFnsRef = useRef({ start: startVoiceRecording, send: sendVoiceRecording, cancel: stopVoiceRecorder });
+  voiceFnsRef.current = { start: startVoiceRecording, send: sendVoiceRecording, cancel: stopVoiceRecorder };
+  const VOICE_LOCK_DRAG = 70;
+  const VOICE_CANCEL_DRAG = 90;
+  const micPan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        if (Platform.OS === "web" && typeof document !== "undefined") (document.body.style as any).userSelect = "none";
+        micHeldRef.current = true;
+        recordLockedRef.current = false;
+        recordDragX.setValue(0);
+        recordDragY.setValue(0);
+        voiceFnsRef.current.start();
+      },
+      onPanResponderMove: (_evt, g) => {
+        if (recordLockedRef.current) return;
+        recordDragX.setValue(Math.min(0, g.dx));
+        recordDragY.setValue(Math.min(0, g.dy));
+        if (-g.dy > VOICE_LOCK_DRAG) {
+          recordLockedRef.current = true;
+          setRecordingLocked(true);
+          Animated.spring(recordDragX, { toValue: 0, useNativeDriver: true }).start();
+          Animated.spring(recordDragY, { toValue: 0, useNativeDriver: true }).start();
+        }
+      },
+      onPanResponderRelease: (_evt, g) => {
+        if (Platform.OS === "web" && typeof document !== "undefined") (document.body.style as any).userSelect = "";
+        micHeldRef.current = false;
+        if (recordLockedRef.current) return;
+        Animated.spring(recordDragX, { toValue: 0, useNativeDriver: true }).start();
+        Animated.spring(recordDragY, { toValue: 0, useNativeDriver: true }).start();
+        if (-g.dx > VOICE_CANCEL_DRAG) voiceFnsRef.current.cancel();
+        else voiceFnsRef.current.send();
+      },
+      onPanResponderTerminate: () => {
+        if (Platform.OS === "web" && typeof document !== "undefined") (document.body.style as any).userSelect = "";
+        micHeldRef.current = false;
+        Animated.spring(recordDragX, { toValue: 0, useNativeDriver: true }).start();
+        Animated.spring(recordDragY, { toValue: 0, useNativeDriver: true }).start();
+        if (!recordLockedRef.current) voiceFnsRef.current.cancel();
+      },
+    })
+  ).current;
+  const recordCancelHintOpacity = recordDragX.interpolate({ inputRange: [-VOICE_CANCEL_DRAG, -10, 0], outputRange: [0, 1, 1], extrapolate: "clamp" });
+  const voiceTimeLabel = `${Math.floor(voiceRecorderState.durationMillis / 60000)}:${String(Math.floor((voiceRecorderState.durationMillis % 60000) / 1000)).padStart(2, "0")}`;
+  const voiceHolding = voiceRecording && !recordingLocked;
 
   const activeMentionQuery = voiceRecording ? null : mentionQuery(chatInput);
   const mentionCandidates: MentionCandidate[] =
@@ -4486,6 +4550,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           disabled degil - bos basinca sendChat zaten no-op).
           GUNCEL: kullanici sonradan "Odaya ... sesli mesajı ekleyebiliriz"
           dedi - yazi yokken buton artik mikrofon (bkz. startVoiceRecording). */}
+      {voiceHolding && (
+        <View style={styles.mentionAnchor} pointerEvents="none">
+          <Animated.View style={[styles.voiceLockHint, { transform: [{ translateY: recordDragY }] }]}>
+            <LockClosedIcon size={17} color="#FFFFFF" strokeWidth={2} />
+            <ChevronUp size={15} color="#FFFFFF" style={{ marginTop: -2 }} />
+          </Animated.View>
+        </View>
+      )}
       <View style={styles.mentionAnchor}>
         <MentionSuggestions candidates={mentionCandidates} onPick={pickMention} />
       </View>
@@ -4536,7 +4608,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </TouchableOpacity>
             </View>
           )}
-          {voiceRecording && (
+          {voiceRecording && recordingLocked && (
             <View style={[styles.inputIconsRow, styles.inputIconsRowNormal, styles.voiceRecRow]}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("common.cancel")} onPress={stopVoiceRecorder} hitSlop={8} style={styles.barSlot}>
                 <View style={styles.barGlassBig}>
@@ -4545,9 +4617,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </TouchableOpacity>
               <View style={styles.voiceRecInfo}>
                 <View style={styles.voiceRecDot} />
-                <Text style={styles.voiceRecTime}>
-                  {Math.floor(voiceRecorderState.durationMillis / 60000)}:{String(Math.floor((voiceRecorderState.durationMillis % 60000) / 1000)).padStart(2, "0")}
-                </Text>
+                <Text style={styles.voiceRecTime}>{voiceTimeLabel}</Text>
               </View>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.barSendBtn} onPress={sendVoiceRecording} hitSlop={8}>
                 <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
@@ -4556,7 +4626,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </TouchableOpacity>
             </View>
           )}
-          <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal, voiceRecording && { display: "none" }]}>
+          <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal, voiceRecording && recordingLocked && { display: "none" }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")}
             onPress={() => {
               Keyboard.dismiss();
@@ -4564,13 +4634,22 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               setEmojiPanelVisible((v) => !v);
             }}
             hitSlop={6}
-            style={styles.barSlot}
+            style={[styles.barSlot, voiceHolding && { display: "none" }]}
           >
             <View style={styles.barGlassBig}>
               <Smile size={24} color="#E5E7EB" strokeWidth={1.9} />
             </View>
           </TouchableOpacity>
-          <View style={styles.chatInputWrap}>
+          {voiceHolding && (
+            <View style={styles.voiceHoldInfo}>
+              <View style={styles.voiceRecDot} />
+              <Text style={styles.voiceRecTime}>{voiceTimeLabel}</Text>
+              <Animated.Text style={[styles.voiceCancelHint, { opacity: recordCancelHintOpacity, transform: [{ translateX: recordDragX }] }]} numberOfLines={1}>
+                {"‹ " + t("dm.recordSlideToCancel")}
+              </Animated.Text>
+            </View>
+          )}
+          <View style={[styles.chatInputWrap, voiceHolding && { display: "none" }]}>
           {/* Yuksekligi olcmek icin yazinin gorunmez kopyasi (sondaki bos satir
               da sayilsin diye sonuna gorunmez bir karakter eklenir). */}
           <Text style={styles.chatInputMirror} pointerEvents="none" onLayout={(e) => setChatTextHeight(e.nativeEvent.layout.height)}>
@@ -4617,13 +4696,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 setAttachSheetVisible((v) => !v);
               }}
               hitSlop={6}
+              style={voiceHolding && { display: "none" }}
             >
               {/* Yazi yazilinca kamera kalkar, yazi alani genisler. */}
               <View style={styles.barGlassSmall}>
                 <Paperclip size={20} color="#D1D5DB" strokeWidth={1.9} />
               </View>
             </TouchableOpacity>
-            {!chatHasText && (
+            {!chatHasText && !voiceHolding && (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("camera")} onPress={startQuickCapture} hitSlop={6}>
                 <View style={styles.barGlassSmall}>
                   <Camera size={22} color="#D1D5DB" strokeWidth={1.9} />
@@ -4641,11 +4721,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             </TouchableOpacity>
             ) : (
               // Yazi yokken ozel mesajdaki AYNI ses cubuklari ikonu: sesli mesaj.
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("voiceMessage")} style={styles.barSendBtn} onPress={startVoiceRecording} hitSlop={8}>
+              <View accessibilityRole="button" accessibilityLabel={a11y("voiceMessage")} style={styles.barSendBtn} {...micPan.panHandlers}>
                 <Svg width={22} height={22} viewBox="0 0 24 24">
                   <Path d="M4 10v4M8 6v12M12 2v20M16 6v12M20 10v4" stroke="#141210" strokeWidth={(2.3 * 24) / 22} fill="none" />
                 </Svg>
-              </TouchableOpacity>
+              </View>
             )}
           </View>
           </View>
@@ -5897,6 +5977,9 @@ const styles = StyleSheet.create({
   mentionText: { color: "#7DD3FC", fontWeight: "700" },
   mentionTextMe: { color: "#FDE68A" },
   voiceRecRow: { alignItems: "center" },
+  voiceHoldInfo: { flex: 1, height: 42, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 16, overflow: "hidden" },
+  voiceCancelHint: { flex: 1, color: "#9CA3AF", fontSize: 14, textAlign: "center" },
+  voiceLockHint: { position: "absolute", right: 14, bottom: 8, width: 48, height: 48, borderRadius: 24, backgroundColor: "#1E293B", alignItems: "center", justifyContent: "center" },
   voiceRecInfo: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 8 },
   voiceRecDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D4F" },
   voiceRecTime: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
