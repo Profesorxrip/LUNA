@@ -2,7 +2,7 @@ import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose
 import { useMemo, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Copy, Search, TriangleAlert, X, Pencil, Trash2 } from "lucide-react-native";
+import { Copy, Search, TriangleAlert, X, Pencil, Trash2, Forward } from "lucide-react-native";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
 import { getAllEmojis } from "../data/emojiCategories";
@@ -26,6 +26,7 @@ interface Props {
   onReport: () => void;
   // Yalnizca KENDI mesajinda verilir.
   onEdit?: () => void;
+  onForward?: () => void;
   onDelete?: () => void;
   onSelectEmoji: (emoji: string) => void;
 }
@@ -36,7 +37,7 @@ interface Props {
  * ongorulebilir. Varsayilan halde sadece 6 hizli tepki emojisi gosterilir -
  * arama butonuna basilinca TAM emoji klavyesi (ayni veri kaynagi,
  * EmojiPickerSheet'teki gibi) bu panelin icinde acilir. */
-export default function MessageOptionsSheet({ visible, message, onClose, onCopy, onReply, onReport, onEdit, onDelete, onSelectEmoji }: Props) {
+export default function MessageOptionsSheet({ visible, message, onClose, onCopy, onReply, onReport, onEdit, onForward, onDelete, onSelectEmoji }: Props) {
   const { t, i18n } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
@@ -151,6 +152,12 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
                   <TouchableOpacity style={styles.actionRow} onPress={onEdit} activeOpacity={0.7}>
                     <Pencil size={21} color="#FFFFFF" />
                     <Text style={styles.actionLabel}>{t("chat.actionEdit")}</Text>
+                  </TouchableOpacity>
+                )}
+                {!!onForward && (
+                  <TouchableOpacity style={styles.actionRow} onPress={onForward} activeOpacity={0.7}>
+                    <Forward size={21} color="#FFFFFF" />
+                    <Text style={styles.actionLabel}>{t("dm.actionForward")}</Text>
                   </TouchableOpacity>
                 )}
                 {!!onDelete && (

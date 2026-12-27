@@ -61,7 +61,7 @@ import ReactionsOverlay, { ReactionsOverlayHandle } from "../components/Reaction
 import VideoControlsOverlay from "../components/VideoControlsOverlay";
 import NowPlayingBar from "../components/NowPlayingBar";
 import ParticipantsModal from "../components/ParticipantsModal";
-import FriendsScreen from "./FriendsScreen";
+import FriendsScreen, { splitForwardTargets } from "./FriendsScreen";
 import LunaLogo from "../components/LunaLogo";
 import KickIcon from "../components/KickIcon";
 import RoomCover from "../components/RoomCover";
@@ -3433,6 +3433,44 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     }
     closeMessageOptions();
   }
+  // Odadaki bir mesaji kisilere / gruplara iletme. Oda mesaji, ozel mesaj
+  // iletmesinin bekledigi bicime cevrilir (bkz. server "dm:forwardMessage").
+  // Tek seferlik, anket ve kisi karti iletilmez.
+  const [forwardRoomMessage, setForwardRoomMessage] = useState<ChatMessage | null>(null);
+  const optionsMessageForwardable =
+    !!optionsMessage &&
+    !optionsMessage.system &&
+    !optionsMessage.viewOnce &&
+    !optionsMessage.uploadState &&
+    optionsMessage.kind !== "poll" &&
+    optionsMessage.kind !== "contact";
+  function forwardOptionsMessage() {
+    if (optionsMessage) setForwardRoomMessage(optionsMessage);
+    closeMessageOptions();
+  }
+  function sendRoomForward(ids: string[]) {
+    const m = forwardRoomMessage;
+    setForwardRoomMessage(null);
+    if (!m || ids.length === 0) return;
+    const { userIds, groupIds } = splitForwardTargets(ids);
+    const kind = m.kind ? m.kind : m.mediaUrl ? "photo" : "text";
+    const message = {
+      kind,
+      text: m.text,
+      mediaUrl: m.mediaUrl ?? null,
+      durationMs: m.durationMs ?? null,
+      latitude: m.latitude ?? null,
+      longitude: m.longitude ?? null,
+      fileName: m.fileName ?? null,
+      fileSize: m.fileSize ?? null,
+      mimeType: m.mimeType ?? null,
+      isAdult: m.isAdult === true,
+      stickerId: m.stickerId ?? null,
+    };
+    socket.emit("dm:forwardMessage", { toUserIds: userIds, toGroupIds: groupIds, message }, (res: any) => {
+      if (!res?.ok) showAlert(t("dm.sendFailedTitle"), t("dm.genericSendErrorBody"));
+    });
+  }
   function deleteOptionsMessage() {
     const id = optionsMessage?.id;
     closeMessageOptions();
@@ -4865,6 +4903,24 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           );
         })()}
 
+      {!!forwardRoomMessage && (
+        <RoomAnchoredSheet visible onClose={() => setForwardRoomMessage(null)} {...roomAnchor}>
+          <FriendsScreen
+            onBack={() => setForwardRoomMessage(null)}
+            onOpenDM={() => {}}
+            onOpenParticipant={() => {}}
+            inviteMode
+            hideInviteExtras
+            excludeUserIds={[]}
+            headerTitle={t("dm.forwardTitle")}
+            confirmButtonLabel={(count) => t("dm.forwardSendCount", { count })}
+            compactTop
+            includeGroups
+            onSendInvites={sendRoomForward}
+          />
+        </RoomAnchoredSheet>
+      )}
+
       {voice.error && <Text style={styles.errorText}>{voice.error}</Text>}
         </View>
         )}
@@ -4996,6 +5052,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         onReply={replyToOptionsMessage}
         onReport={reportOptionsMessage}
         onEdit={optionsMessageEditable ? editOptionsMessage : undefined}
+        onForward={optionsMessageForwardable ? forwardOptionsMessage : undefined}
         onDelete={optionsMessageIsMine ? deleteOptionsMessage : undefined}
         onSelectEmoji={reactToOptionsMessageWithEmoji}
       />

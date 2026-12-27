@@ -25,7 +25,8 @@ Kalanlar:
 - [x] İletirken gruplara da gönderebilme (mesaj ve izleme ekranından)
 - [ ] Yıldızlı mesajlar (veritabanı gerekir)
 - [ ] Mesaj bilgisi: grupta kim, ne zaman okudu (veritabanı gerekir)
-- [ ] Oda sohbeti: mesajlarda kelime arama, mesaj sabitleme, iletme, etiketleme (@), sesli mesaj, tarih ayracı
+- [x] Oda sohbeti: sesli mesaj, mesaj iletme, @ ile etiketleme
+- [ ] Oda sohbeti: mesajlarda kelime arama, mesaj sabitleme (istersen)
 - [ ] Grupta süreli mesaj
 - [ ] Sohbet duvar kâğıdı (tasarım kararı senin)
 - [ ] Canlı konum (tasarım kararı senin)
