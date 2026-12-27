@@ -2,7 +2,7 @@ import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose
 import { useMemo, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Copy, Search, TriangleAlert, X, Pencil, Trash2, Forward } from "lucide-react-native";
+import { Copy, Search, TriangleAlert, X, Pencil, Trash2 } from "lucide-react-native";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
 import { getAllEmojis } from "../data/emojiCategories";
@@ -156,7 +156,7 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
                 )}
                 {!!onForward && (
                   <TouchableOpacity style={styles.actionRow} onPress={onForward} activeOpacity={0.7}>
-                    <Forward size={21} color="#FFFFFF" />
+                    <Icon name="undoArrow" size={21} color="#FFFFFF" />
                     <Text style={styles.actionLabel}>{t("dm.actionForward")}</Text>
                   </TouchableOpacity>
                 )}

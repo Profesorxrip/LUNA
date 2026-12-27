@@ -92,17 +92,28 @@ interface Props {
 // AŞAĞI SÜRÜKLEYEREK kapatilabilmesi icin - PanResponder (ek bir kutuphane
 // gerekmiyor, react-native'in kendi API'si) ile dy>80 aninda onClose
 // cagiriyor, aksi halde yayla eski yerine (0) geri donuyor.
-function DragToCloseSheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+// "capture": icindeki dugmeler dokunusu once kapip suruklemeyi engelliyorsa
+// (orn. Paylas kutusu) asagi surukleme ONCE bu kutuya verilir.
+function DragToCloseSheet({ onClose, children, capture }: { onClose: () => void; children: React.ReactNode; capture?: boolean }) {
   const translateY = useRef(new Animated.Value(0)).current;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_evt, gesture) => Math.abs(gesture.dy) > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onMoveShouldSetPanResponderCapture: (_evt, gesture) => !!capture && gesture.dy > 8 && gesture.dy > Math.abs(gesture.dx) * 1.5,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_evt, gesture) => {
         if (gesture.dy > 0) translateY.setValue(gesture.dy);
       },
+      onPanResponderTerminate: () => {
+        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
+      },
       onPanResponderRelease: (_evt, gesture) => {
         if (gesture.dy > 80) {
-          onClose();
+          onCloseRef.current();
+          // Kutu tekrar acildiginda kaymis halde kalmasin.
+          setTimeout(() => translateY.setValue(0), 350);
         } else {
           Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
         }
@@ -2952,7 +2963,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         statusBarTranslucent
       >
         <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setShareSheetVisible(false)}>
-          <DragToCloseSheet onClose={() => setShareSheetVisible(false)}>
+          <DragToCloseSheet capture onClose={() => setShareSheetVisible(false)}>
             <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, { paddingBottom: 28 + insets.bottom }]}>
               <View style={styles.sheetHandle} />
               <ShareProfileContent
