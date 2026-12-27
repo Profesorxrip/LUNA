@@ -1089,9 +1089,9 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     setInput("");
   }
 
-  function startReply(message: GroupMessage) {
-    setEditingMessage(null);
-    setReplyingTo({
+  function startReply(message: GroupMessage, quickText?: string) {
+    if (typeof quickText !== "string") setEditingMessage(null);
+    const reply = {
       text: message.text,
       fromName: message.fromUserId === myUserId ? t("dm.you") : message.fromName,
       kind: message.kind === "system" ? undefined : message.kind,
@@ -1101,7 +1101,17 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       mediaUrl: message.viewOnce ? undefined : message.mediaUrl,
       viewOnce: message.viewOnce,
       stickerId: message.stickerId,
-    });
+    };
+    // Fotograf izleme ekranindaki yanit kutusundan gelen metin: mesaj
+    // cubuguna ugramadan DOGRUDAN bu mesaja yanit olarak gonderilir.
+    if (typeof quickText === "string" && quickText.trim()) {
+      socket.emit("group:send", { groupId: group.id, text: quickText.trim(), replyTo: reply }, (res: any) => {
+        if (res?.ok) setMessages((prev) => [...prev, res.message]);
+        else showAlert(t("dm.sendFailedTitle"), res?.error || t("dm.genericSendErrorBody"));
+      });
+      return;
+    }
+    setReplyingTo(reply);
   }
 
   function openActionMenu(message: GroupMessage) {
@@ -2267,7 +2277,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               onReactWithEmoji={(emoji) => reactWithEmoji(item, emoji)}
               onTap={() => handleMessageTap(item)}
               onLongPress={() => openActionMenu(item)}
-              onReply={() => startReply(item)}
+              onReply={(text?: string) => startReply(item, text)}
               onConsumeMediaOnce={handleConsumeMediaOnce}
               onVotePoll={votePoll}
               onReportUser={openReportSheet}

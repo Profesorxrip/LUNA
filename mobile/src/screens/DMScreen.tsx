@@ -2114,9 +2114,9 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     uploadCustomGif(uri, isVideo);
   }
 
-  function startReply(message: DMMessage) {
-    setEditingMessage(null);
-    setReplyingTo({
+  function startReply(message: DMMessage, quickText?: string) {
+    if (typeof quickText !== "string") setEditingMessage(null);
+    const reply = {
       text: message.text,
       fromName: message.fromUserId === myUserId ? t("dm.you") : message.fromName,
       kind: message.kind,
@@ -2126,7 +2126,17 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       mediaUrl: message.viewOnce ? undefined : message.mediaUrl,
       viewOnce: message.viewOnce,
       stickerId: message.stickerId,
-    });
+    };
+    // Fotograf izleme ekranindaki yanit kutusundan gelen metin: mesaj
+    // cubuguna ugramadan DOGRUDAN bu mesaja yanit olarak gonderilir.
+    if (typeof quickText === "string" && quickText.trim()) {
+      socket.emit("dm:send", { toUserId: peer.userId, text: quickText.trim(), replyTo: reply }, (res: any) => {
+        if (res?.ok) setMessages((prev) => [...prev, res.message]);
+        else showAlert(t("dm.cannotMessageTitle"), res?.error === "blocked" ? t("dm.cannotMessageBody") : t("dm.genericSendErrorBody"));
+      });
+      return;
+    }
+    setReplyingTo(reply);
   }
 
   // Basili tutma menusu (Yanitla/Kopyala/Sabitle/Ilet/Sil) - bkz.
@@ -2717,7 +2727,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                       size={280}
                       senderName={displayItem.photos[0].fromName}
                       sentAt={displayItem.createdAt}
-                      onReply={() => startReply(displayItem.photos[displayItem.photos.length - 1])}
+                      onReply={(text?: string) => startReply(displayItem.photos[displayItem.photos.length - 1], text)}
                       onReport={openPeerReport}
                     />
                     {/* Birlikte gonderilen fotograflar: herhangi biri hala
@@ -2785,7 +2795,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               groupedWithPrev={groupedWithPrevSingle}
               seen={seen}
               onTap={() => handleMessageTap(item)}
-              onReply={() => startReply(item)}
+              onReply={(text?: string) => startReply(item, text)}
               onReport={openPeerReport}
               onShowInChat={() => scrollToMessage(item.id)}
               onLongPress={() => openActionMenu(item)}

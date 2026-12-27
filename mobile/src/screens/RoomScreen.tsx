@@ -3220,7 +3220,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     }
   }
 
-  function startReply(item: ChatMessage) {
+  function startReply(item: ChatMessage, quickText?: string) {
     // Kullanici: "grupta üstte isim altta emojisiz mesaj çıkıyordu bazılarında
     // ikon oluyordu" - ReplyPreviewContent (GroupChatScreen.tsx'teki AYNI
     // bilesen) kind/mediaUrl/stickerId olmadan sadece duz metne doner, bu
@@ -3240,7 +3240,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         : item.mediaUrl
           ? "photo"
           : undefined;
-    setReplyingTo({
+    const reply = {
       text: item.text,
       fromName: item.fromSocketId === socket.id ? t("dm.you") : item.from || "?",
       kind,
@@ -3248,7 +3248,16 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       mediaUrl: item.viewOnce ? null : item.mediaUrl ?? null,
       viewOnce: item.viewOnce || undefined,
       stickerId: item.stickerId ?? null,
-    });
+    };
+    // Fotograf izleme ekranindaki yanit kutusundan gelen metin: mesaj
+    // cubuguna ugramadan DOGRUDAN bu mesaja yanit olarak gonderilir.
+    if (typeof quickText === "string" && quickText.trim()) {
+      socket.emit("chat:send", { text: quickText.trim(), replyTo: reply }, (res: any) => {
+        if (res && !res.ok) showAlert(t("dm.sendFailedTitle"), res.error || t("room.chatSendFailedBody"));
+      });
+      return;
+    }
+    setReplyingTo(reply);
   }
 
   function sendReaction(emoji: string) {
@@ -4170,7 +4179,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               item={item}
               isOwn={item.fromSocketId === socket.id}
               groupedWithPrev={groupedWithPrev}
-              onReply={() => startReply(item)}
+              onReply={(text?: string) => startReply(item, text)}
               onDoubleTap={() => reactToMessage(item)}
               onLongPressMessage={() => openMessageOptions(item)}
               isFriend={Boolean(sender?.userId && friendIds.has(sender.userId))}

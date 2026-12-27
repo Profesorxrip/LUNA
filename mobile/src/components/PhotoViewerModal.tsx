@@ -8,6 +8,9 @@ import {
   Easing,
   PanResponder,
   TouchableOpacity,
+  TextInput,
+  Keyboard,
+  KeyboardAvoidingView,
   StyleSheet,
   Platform,
   Dimensions,
@@ -17,7 +20,7 @@ import {
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert } from "lucide-react-native";
+import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert, Send } from "lucide-react-native";
 import { File, Paths } from "expo-file-system";
 import Icon from "./Icon";
 import { showAlert } from "./CustomAlert";
@@ -53,7 +56,10 @@ interface Props {
   // Verilmezse (DmInfoScreen.tsx medya izgarasi, UserProfileScreen.tsx
   // galerisi gibi yanitlanacak bir composer OLMAYAN yerlerde) buton hic
   // gosterilmez.
-  onReply?: () => void;
+  // Metin verilirse (alt paneldeki yanit kutusundan) o metin DOGRUDAN bu
+  // fotografa yanit olarak gonderilir; verilmezse sohbetin mesaj cubugunda
+  // yanit baslatilir.
+  onReply?: (text?: string) => void;
   // "Sohbette Göster" - medya IZGARASI gibi sohbetin KENDISI olmayan bir
   // yerden acildiginda (bkz. DMScreen.tsx mediaVisible sheet'i) o mesaja
   // kaydirmak icin; verilmezse (orn. zaten sohbetin icinden acilmissa, ya
@@ -112,8 +118,20 @@ function touchDistance(touches: GestureResponderEvent["nativeEvent"]["touches"])
  * icinde bir secenek. */
 export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onReply, onShowInChat, onReport, photos, initialIndex, hideForward, hideDownload, caption }: Props) {
   const insets = useSafeAreaInsets();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const [downloading, setDownloading] = useState(false);
+  // Alt paneldeki yanit kutusu.
+  const [replyText, setReplyText] = useState("");
+  useEffect(() => {
+    if (!uri) setReplyText("");
+  }, [uri]);
+  function sendReply() {
+    const text = replyText.trim();
+    if (!text || !onReply) return;
+    setReplyText("");
+    Keyboard.dismiss();
+    onReply(text);
+  }
   // Yuklenme durumu fotografin ADRESINE bagli: o adres yuklenene kadar
   // spinner. Eskiden ayri bir "loading" bayragi vardi; tarayicida daha once
   // yuklenmis (onbellekteki) bir fotografin onLoadEnd'i, [uri] effect'indeki
@@ -429,7 +447,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
 
   return (
     <Modal visible={!!uri} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.screen}>
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {/* Artik fotografin USTUNE binen seffaf bir overlay degil, kendi
             KATI arka planiyla, normal akista (fotografi ASAGI iten) AYRI
             bir cerceve - "Profili Duzenle" ekranindaki editHeader ile
@@ -548,12 +566,43 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
           )}
         </Animated.View>
 
-        {!!caption && (
+        {/* Alt panel: fotografin yazisi (varsa) + yanit yazma kutusu. Tek
+            gonderimlik fotograflarda yazi sohbette gorunmedigi icin burada
+            gosterilir. Yanit kutusu yalnizca yanitlanabilen fotograflarda
+            (onReply verilmisse) cikar. */}
+        {(!!caption || !!onReply) && (
           <Animated.View
             style={[styles.captionBar, { paddingBottom: insets.bottom + 16, opacity: barsOpacity }]}
             pointerEvents={barsVisible ? "auto" : "none"}
           >
-            <Text style={styles.captionText}>{caption}</Text>
+            {!!caption && <Text style={[styles.captionText, !!onReply && styles.captionTextAboveReply]}>{caption}</Text>}
+            {!!onReply && (
+              <View style={styles.replyRow}>
+                <TextInput
+                  style={styles.replyInput}
+                  value={replyText}
+                  onChangeText={setReplyText}
+                  placeholder={`${t("a11y.reply")}...`}
+                  placeholderTextColor="rgba(255,255,255,0.45)"
+                  multiline
+                  maxLength={2000}
+                  // Web'de cok satirli kutu varsayilan olarak 2 satir acilir.
+                  {...(Platform.OS === "web" ? { rows: 1 } : null)}
+                />
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t("a11y.send")}
+                  style={[styles.replySendBtn, !replyText.trim() && styles.replySendBtnOff]}
+                  onPress={sendReply}
+                  disabled={!replyText.trim()}
+                  hitSlop={8}
+                >
+                  <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
+                    <Send size={22} color="#141210" strokeWidth={2.1} />
+                  </View>
+                </TouchableOpacity>
+              </View>
+            )}
           </Animated.View>
         )}
 
@@ -623,7 +672,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
             onSendInvites={forwardToUsers}
           />
         </Modal>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -635,6 +684,23 @@ const styles = StyleSheet.create({
   loadingOverlay: { alignItems: "center", justifyContent: "center" },
   captionBar: { backgroundColor: "#121212", paddingHorizontal: 16, paddingTop: 14 },
   captionText: { color: "#FFFFFF", fontSize: 14, lineHeight: 20 },
+  captionTextAboveReply: { marginBottom: 12 },
+  replyRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  replyInput: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 110,
+    borderRadius: 22,
+    backgroundColor: "#242424",
+    color: "#FFFFFF",
+    fontSize: 15,
+    lineHeight: 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
+  replySendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  replySendBtnOff: { opacity: 0.35 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
