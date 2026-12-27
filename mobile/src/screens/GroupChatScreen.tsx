@@ -2437,7 +2437,12 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               />
             ) : null;
           const unreadPill = unreadDivider?.id === item.id ? <ChatInfoPill label={t("viewer.unreadDivider", { n: unreadDivider.count })} /> : null;
-          const shownRow = !!actionMenuMessage && extraSelected.length > 0 && (actionMenuMessage.id === item.id || extraSelected.some((m) => m.id === item.id)) ? <View style={styles.rowSelected}>{row}</View> : row;
+          const shownRow = !!actionMenuMessage && extraSelected.length > 0 && (actionMenuMessage.id === item.id || extraSelected.some((m) => m.id === item.id)) ? (
+            <View>
+              <View pointerEvents="none" style={[styles.rowSelected, { top: (groupedWithPrev ? 0 : 8) - 2 }]} />
+              {row}
+            </View>
+          ) : row;
           if (!dayPill && !reactionBar && !unreadPill) return shownRow;
           return (
             <>
@@ -2902,7 +2907,7 @@ const CHAT_MAX_LINES = 10;
 
 const styles = StyleSheet.create({
   // Coklu secimde secili mesajin satiri.
-  rowSelected: { backgroundColor: "rgba(125,211,252,0.16)" },
+  rowSelected: { position: "absolute", left: -16, right: -16, bottom: -2, backgroundColor: "rgba(125,211,252,0.16)" },
   screen: { flex: 1, backgroundColor: "transparent" },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: st(44), paddingBottom: 10, height: st(92) },
   headerDivider: { height: 1, width: "100%" },

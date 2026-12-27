@@ -2958,7 +2958,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           ) : null;
           const rowIds = displayItem.type === "single" ? [displayItem.message.id] : displayItem.photos.map((ph) => ph.id);
           const unreadPill = unreadDivider && rowIds.includes(unreadDivider.id) ? <ChatInfoPill label={t("viewer.unreadDivider", { n: unreadDivider.count })} /> : null;
-          const shownRow = !!actionMenuMessage && extraSelected.length > 0 && (rowIds.includes(actionMenuMessage.id) || extraSelected.some((m) => rowIds.includes(m.id))) ? <View style={styles.rowSelected}>{row}</View> : row;
+          const selPrevSender = prevDisplay ? (prevDisplay.type === "single" ? prevDisplay.message.fromUserId : prevDisplay.fromUserId) : undefined;
+          const selGrouped = !!selPrevSender && selPrevSender === (displayItem.type === "single" ? displayItem.message.fromUserId : displayItem.fromUserId);
+          const shownRow = !!actionMenuMessage && extraSelected.length > 0 && (rowIds.includes(actionMenuMessage.id) || extraSelected.some((m) => rowIds.includes(m.id))) ? (
+            <View>
+              <View pointerEvents="none" style={[styles.rowSelected, { top: (selGrouped ? 0 : 8) - 2 }]} />
+              {row}
+            </View>
+          ) : row;
           if (!newDay && !reactionBar && !unreadPill) return shownRow;
           return (
             <>
@@ -3541,7 +3548,7 @@ const CHAT_MAX_LINES = 10;
 
 const styles = StyleSheet.create({
   // Coklu secimde secili mesajin satiri.
-  rowSelected: { backgroundColor: "rgba(125,211,252,0.16)" },
+  rowSelected: { position: "absolute", left: -16, right: -16, bottom: -2, backgroundColor: "rgba(125,211,252,0.16)" },
   screen: { flex: 1, backgroundColor: BG },
   header: {
     flexDirection: "row",
