@@ -4,7 +4,16 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 
 ## A. Senin aklındakiler (sen söyledikçe eklenecek)
 
-- [ ] Videonun adına basınca "tekrar öner" özelliği (senin aklında bir yol var, onu bekliyorum)
+- [ ] YouTube'da videonun adına basınca videoyu oylama (nasıl olacağını sen anlatacaksın)
+- [ ] Mesajların arka planı için yeni çizgiler denemek
+- [ ] İkonları eşitlemek
+- [ ] Profil fotoğrafı çerçevelerini kaldırmak
+- [ ] Bütün modlara oylama ekranı eklemek
+- [ ] Misafir girişi varsa kapatmak
+- [ ] Uygulamayı, arayüzünü ve işlevlerini bozmadan tarayıcıya çevirmek
+- [ ] Oda içine profil kartı eklemek
+- [ ] Ayarlar kısmında eklemeler ve çıkarmalar
+- [ ] Sesli ve görüntülü aramaları elden geçirmek
 - [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması
 - [ ] LUNA için tanıtım sitesi
 
