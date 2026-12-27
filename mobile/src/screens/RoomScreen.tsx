@@ -2229,7 +2229,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }, [pickerVisible]);
   function handleOpenYouTubeUrl(url: string) {
     const isChannel = /youtube\.com\/(channel\/|c\/|user\/|@)/.test(url);
-    const isTitle = !isChannel && /[?&]time_continue=/.test(url);
+    // Video ADI yalnizca YouTube'un kendi "baslik" isaretiyle taninir.
+    // Eskiden "time_continue" varsa baslik saniliyordu; ama video oynamaya
+    // basladiktan sonra LOGONUN adresi de bunu tasiyor - bu yuzden logoya
+    // basinca (lider modunda) hicbir sey olmuyordu. Belirsiz her adres
+    // logo sayilir: uygulama ici YouTube acilir.
+    const isTitle = !isChannel && /[?&]feature=emb_title|[?&]source_ve_path=MjM4NTE/.test(url);
     if (isTitle) {
       const src = room.playback.source;
       // Oy/oneri mekanizmasi olan durumlarda oynayan video yeniden onerilir.
