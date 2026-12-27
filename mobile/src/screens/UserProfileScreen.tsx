@@ -1600,16 +1600,29 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     return {
       // Zemin: once kimlik satiriyla ayni hizda iner, son "sekme satiri
       // boyu" kadar yolda hizlanip sekmelerin arkasina uzar.
+      // Once yalnizca bildirim cubugunun arkasini kaplar, sonra kimlik
+      // satiriyla ayni hizda iner, en sonda sekmelerin arkasina uzar.
       sheet: scrollAnim.interpolate({
-        inputRange: [stickyFrom, stickyEnd - tabsRowH, stickyEnd],
-        outputRange: [-stickyBarHeight, -(2 * tabsRowH + 1), 0],
+        inputRange: [stickyFrom, stickyEnd - STICKY_HEADER_ROW, stickyEnd - Math.min(tabsRowH, STICKY_HEADER_ROW - 1), stickyEnd],
+        outputRange: [
+          -stickyBarHeight,
+          stickyTopInset - stickyBarHeight,
+          stickyHeadHeight - Math.min(tabsRowH, STICKY_HEADER_ROW - 1) - stickyBarHeight,
+          0,
+        ],
         extrapolate: "clamp",
       }),
-      head: scrollAnim.interpolate({ inputRange: range, outputRange: [-stickyHeadHeight, 0], extrapolate: "clamp" }),
+      // Kimlik satiri bildirim cubugunun ALTINDAN cikar - saat/bildirim
+      // simgelerinin oldugu seride HIC girmez (o seritte kirpilir).
+      head: scrollAnim.interpolate({
+        inputRange: [stickyEnd - STICKY_HEADER_ROW, stickyEnd],
+        outputRange: [-STICKY_HEADER_ROW, 0],
+        extrapolate: "clamp",
+      }),
       tabs: scrollAnim.interpolate({ inputRange: range, outputRange: [stickyHeadHeight, 0], extrapolate: "clamp" }),
       tabsOpacity: scrollAnim.interpolate({ inputRange: [stickyFrom - 1, stickyFrom], outputRange: [0, 1], extrapolate: "clamp" }),
     };
-  }, [scrollAnim, stickyReady, stickyFrom, stickyEnd, stickyBarHeight, stickyHeadHeight, tabsRowH]);
+  }, [scrollAnim, stickyReady, stickyFrom, stickyEnd, stickyBarHeight, stickyHeadHeight, stickyTopInset, tabsRowH]);
   function selectTabFromStickyBar(key: "posts" | "tagged" | "history" | "liked") {
     setTopTab(key);
     setSectionVisibilityMenuOpen(null);
@@ -2278,10 +2291,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               </>
             )}
           </Animated.View>
-          <Animated.View
-            style={[styles.stickyHead, { paddingTop: stickyTopInset, transform: [{ translateY: stickyAnims.head }] }]}
-            pointerEvents={stickyVisible ? "box-none" : "none"}
-          >
+          <View style={[styles.stickyHead, { top: stickyTopInset }]} pointerEvents={stickyVisible ? "box-none" : "none"}>
+          <Animated.View style={{ transform: [{ translateY: stickyAnims.head }] }} pointerEvents="box-none">
             <View style={styles.stickyHeaderRow}>
               <TouchableOpacity activeOpacity={0.8} style={styles.stickyIdentity} onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}>
                 <View style={[styles.stickyAvatar, !avatarUrl && { backgroundColor: colorForName(name) }]}>
@@ -2296,6 +2307,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               </TouchableOpacity>
             </View>
           </Animated.View>
+          </View>
           {/* Sekmelerin kopyasi: gercek satirin TAM ustunde onunla birlikte
               gelir, bara degdigi noktada sabitlenir. Sabitlenene kadar
               dokunuslar alttaki gercek satira gecer. */}
@@ -3318,7 +3330,7 @@ const styles = StyleSheet.create({
   stickyName: { color: TEXT, fontSize: 14, lineHeight: 18, fontWeight: "800", letterSpacing: 0.3 },
   // Gercek sekme satiriyla AYNI stil (topTabsRow/topTabTouch); yalnizca
   // onun ust blok dolgusunu geri alan eksi kenar boslugu yok.
-  stickyHead: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 31 },
+  stickyHead: { position: "absolute", left: 0, right: 0, height: STICKY_HEADER_ROW, overflow: "hidden", zIndex: 31 },
   stickyTabs: { position: "absolute", left: 0, right: 0, zIndex: 31 },
   stickyTabsRow: { marginHorizontal: 0 },
   sectionHeaderActions: { flexDirection: "row", alignItems: "center", gap: 14 },
