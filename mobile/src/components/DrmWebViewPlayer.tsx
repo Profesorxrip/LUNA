@@ -690,20 +690,66 @@ ${VIDEO_BRIDGE_JS}
   // (X-Ray: oyuncu kartlari) ise videonun ustunu kaplayan paneller aciyor.
   // Ikisi de GORUNUR kalir ama dokunuslari sayfaya ULASMAZ (yakalama
   // asamasinda durdurulur). Oynat/duraklat, sarma, altyazi, ses ve ilerleme
-  // cubuguna dokunulmaz.
+  // cubuguna dokunulmaz. Prime'in sinif adlari tahmin edilemedigi icin
+  // dugmeler ADLA degil, YAZILARINA ve EKRANDAKI YERLERINE gore taninir;
+  // yalnizca video acikken uygulanir (gezinme sayfalari etkilenmez).
   if (/(^|\\.)(primevideo|amazon)\\./i.test(location.hostname)) {
-    var CLOSE_RE = /closebutton|playerclose|close-button/i;
+    var CLOSE_RE = /close|kapat|schlie|cerrar|fermer|chiudi|fechar|закры/i;
+    var XRAY_RE = /x-?ray/i;
+    var SCENE_RE = /^(sahnede|in scene|in der szene|en escena|dans la sc[eè]ne|in scena|em cena|в сцене|x-?ray)$/i;
+    function attrText(n) {
+      var out = "";
+      try {
+        out += " " + (typeof n.className === "string" ? n.className : n.getAttribute("class") || "");
+        out += " " + (n.id || "") + " " + (n.getAttribute("aria-label") || "") + " " + (n.getAttribute("title") || "") + " " + (n.getAttribute("data-testid") || "");
+      } catch (e) {}
+      return out;
+    }
+    // "Sahnede" yazisini tasiyan en kucuk oge (yoksa null).
+    function sceneLabel() {
+      try {
+        var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+        var t;
+        while ((t = w.nextNode())) {
+          var v = (t.nodeValue || "").trim();
+          if (v.length < 2 || v.length > 20 || !SCENE_RE.test(v)) continue;
+          var el = t.parentElement;
+          var r = el && el.getBoundingClientRect();
+          if (!(r && r.width > 0 && r.height > 0)) continue;
+          // Yazinin icinde durdugu DUGMEYE cik (kucuk kutu oldugu surece).
+          var vw0 = window.innerWidth, vh0 = window.innerHeight;
+          while (el.parentElement && el.parentElement !== document.body) {
+            var pr = el.parentElement.getBoundingClientRect();
+            if (pr.width > vw0 * 0.35 || pr.height > vh0 * 0.3) break;
+            el = el.parentElement;
+          }
+          return el;
+        }
+      } catch (e) {}
+      return null;
+    }
     var deadTap = function (e) {
       try {
+        // Yalnizca oynatici acikken.
+        if (!(video && video.isConnected)) return;
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var label = sceneLabel();
+        var lr = label ? label.getBoundingClientRect() : null;
+        var lineY = lr ? lr.top + lr.height / 2 : -1;
         var first = true;
-        for (var n = e.target; n && n !== document && n.nodeType === 1; n = n.parentElement) {
-          var cls = typeof n.className === "string" ? n.className : (n.getAttribute && n.getAttribute("class")) || "";
-          var isClose = CLOSE_RE.test(cls);
-          var isXray = /xray/i.test(cls) || /xray/i.test(n.id || "");
-          if (isClose || isXray) {
-            // X-Ray'in bos KAPSAYICISINA (videonun ustundeki seffaf alan)
-            // dokunmak serbest: oynatici dugmeleri oradan acilip kapanir.
-            if (first && !isClose && n.children && n.children.length > 0) return;
+        for (var n = e.target; n && n !== document && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+          var r = n.getBoundingClientRect();
+          var a = attrText(n);
+          var small = r.width <= vw * 0.2 && r.height <= vh * 0.4;
+          // 1) X: adinda/etiketinde "kapat" gecen kucuk dugme, ya da sol ust
+          //    kosedeki kucuk dugme.
+          var isClose = small && (CLOSE_RE.test(a) || (r.right <= vw * 0.16 && r.bottom <= vh * 0.32 && r.width >= 12 && r.height >= 12));
+          // 2) Sahnede / X-Ray: adinda x-ray gecen oge, ya da "Sahnede"
+          //    yazisiyla AYNI satirda duran oge (yazinin kendisi, yanindaki
+          //    oyuncu karti ve ok).
+          var isXray = XRAY_RE.test(a) && !(first && n.children && n.children.length > 0 && r.height > vh * 0.5);
+          var inRow = lr && r.top <= lineY && r.bottom >= lineY && r.height <= lr.height * 2.2 && r.width < vw * 0.98;
+          if (isClose || isXray || inRow) {
             e.stopImmediatePropagation();
             e.preventDefault();
             return;
