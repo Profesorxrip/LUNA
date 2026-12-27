@@ -1,4 +1,5 @@
 import { readMyPrivateColumn } from "../utils/privateSettings";
+import i18n from "../i18n";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Linking, Modal } from "react-native";
 import {
@@ -209,14 +210,14 @@ function DiscoverRoute() {
           const parent = navigation.getParent<Nav>();
           if (parent) enterRoom(parent, res.room);
         } else {
-          showAlert("Odaya katılınamadı", res?.error || "Bu link artık geçerli değil.");
+          showAlert(i18n.t("viewer.joinFailedTitle"), res?.error || i18n.t("viewer.linkInvalid"));
         }
       });
     }
     async function openProfileByHandle(rawHandle: string) {
       const { data } = await supabase.from("profiles").select("id,name,handle").eq("handle", rawHandle.toLowerCase()).maybeSingle();
       if (!data) {
-        showAlert("Profil bulunamadı", "Bu link artık geçerli değil.");
+        showAlert(i18n.t("viewer.profileNotFoundTitle"), i18n.t("viewer.linkInvalid"));
         return;
       }
       const { data: auth } = await supabase.auth.getUser();

@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "Yüklənmədi",
     "videoDownloadFailedBody": "Video yüklənərkən xəta baş verdi, yenidən cəhd et.",
     "forwardCount": "Yönləndir ({{n}})",
-    "adultReveal": "+18 məzmun\ngöstərmək üçün toxun"
+    "adultReveal": "+18 məzmun\ngöstərmək üçün toxun",
+    "fileDownloadFailedBody": "Fayl endirilərkən xəta baş verdi, yenidən cəhd et.",
+    "noMediaSelected": "Hələ media seçilməyib",
+    "linkInvalid": "Bu link artıq etibarlı deyil.",
+    "joinFailedTitle": "Otağa qoşulmaq alınmadı",
+    "profileNotFoundTitle": "Profil tapılmadı",
+    "privacyHeader": "MƏXFİLİK"
   }
 }

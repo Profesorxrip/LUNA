@@ -16,6 +16,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Oda içine profil kartı eklemek
 - [ ] Ayarlar kısmında eklemeler ve çıkarmalar
 - [ ] Sesli ve görüntülü aramaları elden geçirmek
+- [ ] Grup bilgilendirme mesajları ve oda ekranı bilgilendirme mesajları (ne yapılacağını sen anlatacaksın)
 - [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması
 - [ ] LUNA için tanıtım sitesi
 
@@ -49,10 +50,13 @@ Mağaza ve görünüm:
 - [ ] Mağaza sayfası hazırlığı (simge, tanıtım görselleri, açıklama)
 - [ ] Boş ekranlar (hiç arkadaşı, mesajı, odası olmayan kullanıcı)
 - [ ] Küçük ve büyük ekran kontrolü
-- [x] 10 dilde eksik / çevrilmemiş yazı kontrolü – 1036 yazının hepsi 10 dilde var, Türkçe kalmış yok (kodun içine gömülü yazılar ayrıca taranacak)
+- [x] 10 dilde eksik / çevrilmemiş yazı kontrolü – 1036 yazının hepsi 10 dilde var, Türkçe kalmış yok; kodun içine gömülü 10 yazı da çeviriye bağlandı
 
 Destek:
 - [ ] Bize ulaşın / geri bildirim
+
+İnceleme sırasında bulunanlar:
+- [ ] Sunucunun gönderdiği hata yazıları (173 adet) Türkçe harfsiz ve yalnızca Türkçe; 10 dile çevrilmeli
 
 ## B. Mesajlar – WhatsApp karşılaştırmasından kalanlar
 

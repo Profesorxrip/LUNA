@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "Не удалось скачать",
     "videoDownloadFailedBody": "При скачивании видео произошла ошибка, попробуй ещё раз.",
     "forwardCount": "Переслать ({{n}})",
-    "adultReveal": "Контент 18+\nнажми, чтобы показать"
+    "adultReveal": "Контент 18+\nнажми, чтобы показать",
+    "fileDownloadFailedBody": "При скачивании файла произошла ошибка. Попробуй ещё раз.",
+    "noMediaSelected": "Медиа ещё не выбрано",
+    "linkInvalid": "Эта ссылка больше не действительна.",
+    "joinFailedTitle": "Не удалось войти в комнату",
+    "profileNotFoundTitle": "Профиль не найден",
+    "privacyHeader": "КОНФИДЕНЦИАЛЬНОСТЬ"
   }
 }

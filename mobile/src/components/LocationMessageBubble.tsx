@@ -1,4 +1,5 @@
 import React from "react";
+import i18n from "../i18n";
 import { View, Text, TouchableOpacity, StyleSheet, Linking } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { MapPin, ChevronRight } from "lucide-react-native";
@@ -34,7 +35,7 @@ export default function LocationMessageBubble({ latitude, longitude }: Props) {
       </LinearGradient>
       <View style={styles.infoRow}>
         <View>
-          <Text style={styles.title}>Konum</Text>
+          <Text style={styles.title}>{i18n.t("dm.attachLocation")}</Text>
           <Text style={styles.coords}>
             {latitude.toFixed(5)}, {longitude.toFixed(5)}
           </Text>

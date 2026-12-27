@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "Échec du téléchargement",
     "videoDownloadFailedBody": "Une erreur s'est produite lors du téléchargement de la vidéo, réessaie.",
     "forwardCount": "Transférer ({{n}})",
-    "adultReveal": "Contenu +18\nappuie pour afficher"
+    "adultReveal": "Contenu +18\nappuie pour afficher",
+    "fileDownloadFailedBody": "Une erreur s'est produite lors du téléchargement du fichier. Réessaie.",
+    "noMediaSelected": "Aucun média sélectionné pour l'instant",
+    "linkInvalid": "Ce lien n'est plus valide.",
+    "joinFailedTitle": "Impossible de rejoindre la salle",
+    "profileNotFoundTitle": "Profil introuvable",
+    "privacyHeader": "CONFIDENTIALITÉ"
   }
 }

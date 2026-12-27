@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import i18n from "../i18n";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Modal,
@@ -622,7 +623,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                   }}
                 >
                   <TriangleAlert size={16} color={theme.danger} />
-                  <Text style={[styles.menuRowText, { color: theme.danger }]}>Bildir</Text>
+                  <Text style={[styles.menuRowText, { color: theme.danger }]}>{i18n.t("profileOptions.report")}</Text>
                 </TouchableOpacity>
               )}
             </View>

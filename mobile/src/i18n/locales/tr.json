@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "İndirilemedi",
     "videoDownloadFailedBody": "Video indirilirken bir hata oluştu, tekrar dene.",
     "forwardCount": "İlet ({{n}})",
-    "adultReveal": "+18 içerik\ngöstermek için dokun"
+    "adultReveal": "+18 içerik\ngöstermek için dokun",
+    "fileDownloadFailedBody": "Dosya indirilirken bir hata oluştu, tekrar dene.",
+    "noMediaSelected": "Henüz bir medya seçilmedi",
+    "linkInvalid": "Bu link artık geçerli değil.",
+    "joinFailedTitle": "Odaya katılınamadı",
+    "profileNotFoundTitle": "Profil bulunamadı",
+    "privacyHeader": "GİZLİLİK"
   }
 }

@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "Αποτυχία λήψης",
     "videoDownloadFailedBody": "Παρουσιάστηκε σφάλμα κατά τη λήψη του βίντεο, δοκίμασε ξανά.",
     "forwardCount": "Προώθηση ({{n}})",
-    "adultReveal": "Περιεχόμενο 18+\nπάτησε για εμφάνιση"
+    "adultReveal": "Περιεχόμενο 18+\nπάτησε για εμφάνιση",
+    "fileDownloadFailedBody": "Παρουσιάστηκε σφάλμα κατά τη λήψη του αρχείου. Δοκίμασε ξανά.",
+    "noMediaSelected": "Δεν έχει επιλεγεί ακόμη περιεχόμενο",
+    "linkInvalid": "Αυτός ο σύνδεσμος δεν ισχύει πλέον.",
+    "joinFailedTitle": "Δεν ήταν δυνατή η είσοδος στο δωμάτιο",
+    "profileNotFoundTitle": "Το προφίλ δεν βρέθηκε",
+    "privacyHeader": "ΑΠΟΡΡΗΤΟ"
   }
 }

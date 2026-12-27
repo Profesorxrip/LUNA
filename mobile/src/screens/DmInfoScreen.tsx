@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import i18n from "../i18n";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Linking, useWindowDimensions } from "react-native";
@@ -187,7 +188,7 @@ function GenericFileRow({
       await openDownloadedFile(local, message.mimeType);
     } catch (err: any) {
       setLocalUri(null);
-      showAlert("İndirilemedi", err?.message || "Dosya indirilirken bir hata oluştu, tekrar dene.");
+      showAlert(i18n.t("viewer.downloadFailedTitle"), err?.message || i18n.t("viewer.fileDownloadFailedBody"));
     } finally {
       setDownloading(false);
     }

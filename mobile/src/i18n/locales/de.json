@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "Download fehlgeschlagen",
     "videoDownloadFailedBody": "Beim Herunterladen des Videos ist ein Fehler aufgetreten, versuche es erneut.",
     "forwardCount": "Weiterleiten ({{n}})",
-    "adultReveal": "18+ Inhalt\nzum Anzeigen tippen"
+    "adultReveal": "18+ Inhalt\nzum Anzeigen tippen",
+    "fileDownloadFailedBody": "Beim Herunterladen der Datei ist ein Fehler aufgetreten. Versuch es erneut.",
+    "noMediaSelected": "Noch kein Medium ausgewählt",
+    "linkInvalid": "Dieser Link ist nicht mehr gültig.",
+    "joinFailedTitle": "Beitritt zum Raum fehlgeschlagen",
+    "profileNotFoundTitle": "Profil nicht gefunden",
+    "privacyHeader": "PRIVATSPHÄRE"
   }
 }

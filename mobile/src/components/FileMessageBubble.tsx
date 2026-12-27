@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import i18n from "../i18n";
 import UploadIndicator from "./UploadIndicator";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import DownloadIndicator from "./DownloadIndicator";
@@ -49,7 +50,7 @@ export default function FileMessageBubble({ uri, fileName, fileSize, mimeType, u
     } catch (err: any) {
       localUriRef.current = null;
       setDownloaded(false);
-      showAlert("İndirilemedi", err?.message || "Dosya indirilirken bir hata oluştu, tekrar dene.");
+      showAlert(i18n.t("viewer.downloadFailedTitle"), err?.message || i18n.t("viewer.fileDownloadFailedBody"));
     } finally {
       setDownloading(false);
     }

@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef } from "react";
+import i18n from "../i18n";
 import { StyleSheet, Text, View } from "react-native";
 import type { MediaSource } from "../services/socket";
 import { theme } from "../theme";
@@ -149,7 +150,7 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
   if (!source) {
     return (
       <View style={[styles.placeholder, fullscreen && styles.placeholderFullscreen]}>
-        <Text style={styles.placeholderText}>Henuz bir medya secilmedi</Text>
+        <Text style={styles.placeholderText}>{i18n.t("viewer.noMediaSelected")}</Text>
       </View>
     );
   }

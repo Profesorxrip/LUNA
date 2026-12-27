@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "Couldn't download",
     "videoDownloadFailedBody": "Something went wrong while downloading the video, try again.",
     "forwardCount": "Forward ({{n}})",
-    "adultReveal": "18+ content\ntap to show"
+    "adultReveal": "18+ content\ntap to show",
+    "fileDownloadFailedBody": "Something went wrong while downloading the file. Try again.",
+    "noMediaSelected": "No media selected yet",
+    "linkInvalid": "This link is no longer valid.",
+    "joinFailedTitle": "Couldn't join the room",
+    "profileNotFoundTitle": "Profile not found",
+    "privacyHeader": "PRIVACY"
   }
 }

@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "No se pudo descargar",
     "videoDownloadFailedBody": "Ocurrió un error al descargar el vídeo, inténtalo de nuevo.",
     "forwardCount": "Reenviar ({{n}})",
-    "adultReveal": "Contenido +18\ntoca para mostrar"
+    "adultReveal": "Contenido +18\ntoca para mostrar",
+    "fileDownloadFailedBody": "Se produjo un error al descargar el archivo. Inténtalo de nuevo.",
+    "noMediaSelected": "Aún no se ha seleccionado ningún contenido",
+    "linkInvalid": "Este enlace ya no es válido.",
+    "joinFailedTitle": "No se pudo entrar en la sala",
+    "profileNotFoundTitle": "Perfil no encontrado",
+    "privacyHeader": "PRIVACIDAD"
   }
 }

@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
+import i18n from "../i18n";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView, useWindowDimensions, PanResponder } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -142,7 +143,7 @@ export function RoomSettingsBody({
   const micOpen = micOpenToAll;
   return (
     <>
-      <Text style={styles.header}>GİZLİLİK</Text>
+      <Text style={styles.header}>{i18n.t("viewer.privacyHeader")}</Text>
 
       {/* Deneme: Erişim kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
       {true && (

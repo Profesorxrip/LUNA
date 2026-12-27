@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "Nehat daxistin",
     "videoDownloadFailedBody": "Di daxistina vîdyoyê de çewtiyek çêbû, dîsa biceribîne.",
     "forwardCount": "Bişîne ({{n}})",
-    "adultReveal": "Naveroka +18\nji bo nîşandanê bitikîne"
+    "adultReveal": "Naveroka +18\nji bo nîşandanê bitikîne",
+    "fileDownloadFailedBody": "Di daxistina pelê de çewtiyek çêbû, dîsa biceribîne.",
+    "noMediaSelected": "Hê medya nehatiye hilbijartin",
+    "linkInvalid": "Ev lînk êdî ne derbasdar e.",
+    "joinFailedTitle": "Tevlîbûna odeyê nebû",
+    "profileNotFoundTitle": "Profîl nehat dîtin",
+    "privacyHeader": "NEPENÎTÎ"
   }
 }

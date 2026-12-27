@@ -1103,6 +1103,12 @@
     "downloadFailedTitle": "تعذر التنزيل",
     "videoDownloadFailedBody": "حدث خطأ أثناء تنزيل الفيديو، حاول مرة أخرى.",
     "forwardCount": "إعادة توجيه ({{n}})",
-    "adultReveal": "محتوى +18\nاضغط للعرض"
+    "adultReveal": "محتوى +18\nاضغط للعرض",
+    "fileDownloadFailedBody": "حدث خطأ أثناء تنزيل الملف. حاول مرة أخرى.",
+    "noMediaSelected": "لم يتم اختيار وسائط بعد",
+    "linkInvalid": "هذا الرابط لم يعد صالحًا.",
+    "joinFailedTitle": "تعذّر الانضمام إلى الغرفة",
+    "profileNotFoundTitle": "لم يتم العثور على الملف الشخصي",
+    "privacyHeader": "الخصوصية"
   }
 }
