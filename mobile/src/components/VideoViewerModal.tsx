@@ -1,6 +1,6 @@
 import { a11y } from "../utils/a11y";
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
+import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated, KeyboardAvoidingView, Platform } from "react-native";
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -16,6 +16,7 @@ import { getSocket } from "../services/socket";
 import FriendsScreen from "../screens/FriendsScreen";
 import FitText from "./FitText";
 import { theme } from "../theme";
+import { useViewerReply, VIEWER_EMOJI_PANEL_HEIGHT } from "./ViewerReplyBox";
 
 interface Props {
   uri: string | null;
@@ -23,7 +24,7 @@ interface Props {
   // PhotoViewerModal.tsx'teki AYNI prop'lar/aciklamalar - bkz. orada.
   senderName?: string;
   sentAt?: number;
-  onReply?: () => void;
+  onReply?: (text?: string) => void;
   onShowInChat?: () => void;
   onReport?: () => void;
   // PhotoViewerModal.tsx'teki AYNI prop'lar - bkz. orada.
@@ -44,6 +45,8 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
   const insets = useSafeAreaInsets();
   const { i18n } = useTranslation();
   const [downloading, setDownloading] = useState(false);
+  // Alt paneldeki yanit kutusu (fotograf izleme ekraniyla ortak).
+  const reply = useViewerReply(onReply, uri);
   const [menuVisible, setMenuVisible] = useState(false);
   const [forwardVisible, setForwardVisible] = useState(false);
   const [barHeight, setBarHeight] = useState(0);
@@ -131,7 +134,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
 
   return (
     <Modal visible={!!uri} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.screen}>
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Animated.View
           style={[styles.topBar, { paddingTop: insets.top + 44, opacity: barsOpacity }]}
           pointerEvents={barsVisible ? "auto" : "none"}
@@ -177,12 +180,12 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
           </View>
         </Animated.View>
 
-        <TouchableOpacity style={styles.videoWrap} activeOpacity={1} onPress={toggleBars}>
+        <TouchableOpacity style={styles.videoWrap} activeOpacity={1} onPress={() => (reply.typingRef.current ? reply.dismiss() : toggleBars())}>
           {!!uri && <VideoView style={styles.video} player={player} nativeControls={false} contentFit="contain" pointerEvents="none" />}
         </TouchableOpacity>
 
         <Animated.View
-          style={[styles.bottomBarWrap, { paddingBottom: insets.bottom + 16, opacity: barsOpacity }]}
+          style={[styles.bottomBarWrap, { bottom: reply.emojiOpen ? VIEWER_EMOJI_PANEL_HEIGHT : 0, paddingBottom: (reply.emojiOpen ? 0 : insets.bottom) + (onReply ? 15 : 16), opacity: barsOpacity }]}
           pointerEvents={barsVisible ? "auto" : "none"}
         >
           {!!caption && <Text style={styles.captionText}>{caption}</Text>}
@@ -212,7 +215,9 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
               {muted ? <Icon name="sesKapali1" size={18} color="#FFFFFF" /> : <Icon name="sesAcik1" size={18} color="#FFFFFF" />}
             </TouchableOpacity>
           </View>
+          {!!reply.box && <View style={styles.replyBoxWrap}>{reply.box}</View>}
         </Animated.View>
+        {reply.panel}
 
         <Modal visible={menuVisible} transparent animationType="fade" onRequestClose={() => setMenuVisible(false)}>
           <TouchableOpacity style={styles.menuOverlay} activeOpacity={1} onPress={() => setMenuVisible(false)}>
@@ -272,7 +277,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
             onSendInvites={forwardToUsers}
           />
         </Modal>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -309,6 +314,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
   },
+  replyBoxWrap: { marginTop: 10, marginHorizontal: -6 },
   bottomBar: { flexDirection: "row", alignItems: "center", gap: 8 },
   bottomTime: { color: "#FFFFFF", fontSize: 12, fontVariant: ["tabular-nums"] },
   bottomSliderWrap: { flex: 1 },
