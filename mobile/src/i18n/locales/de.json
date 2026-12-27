@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "Anfrage an {{name}} wurde zurückgezogen.",
     "unblockConfirmTitle": "Blockierung aufheben",
     "unblockConfirmBody": "Möchtest du die Blockierung dieser Person wirklich aufheben?",
-    "noSearchResults": "Keine Ergebnisse gefunden."
+    "noSearchResults": "Keine Ergebnisse gefunden.",
+    "groupLabel": "Gruppe"
   },
   "dmList": {
     "title": "Nachrichten",

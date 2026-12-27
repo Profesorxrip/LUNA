@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "Το αίτημα προς τον/την {{name}} ακυρώθηκε.",
     "unblockConfirmTitle": "Άρση αποκλεισμού",
     "unblockConfirmBody": "Είσαι σίγουρος/η ότι θέλεις να άρεις τον αποκλεισμό αυτού του ατόμου;",
-    "noSearchResults": "Δεν βρέθηκαν αποτελέσματα."
+    "noSearchResults": "Δεν βρέθηκαν αποτελέσματα.",
+    "groupLabel": "Ομάδα"
   },
   "dmList": {
     "title": "Μηνύματα",

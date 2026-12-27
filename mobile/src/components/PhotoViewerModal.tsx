@@ -399,7 +399,10 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
     let remaining = userIds.length;
     let failed = 0;
     userIds.forEach((toUserId) => {
-      getSocket().emit("dm:sendImage", { toUserId, mediaUrl: displayUri }, (res: any) => {
+      // "group:<id>" secimi gruba, digerleri kisiye gider.
+      const isGroup = toUserId.startsWith("group:");
+      const payload = isGroup ? { groupId: toUserId.slice(6), mediaUrl: displayUri } : { toUserId, mediaUrl: displayUri };
+      getSocket().emit(isGroup ? "group:sendImage" : "dm:sendImage", payload, (res: any) => {
         if (!res?.ok) failed++;
         remaining--;
         if (remaining === 0) {
@@ -639,6 +642,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
             hideInviteExtras
             headerTitle={t("dm.forwardTitle")}
             confirmButtonLabel={(count) => t("viewer.forwardCount", { n: count })}
+            includeGroups
             onSendInvites={forwardToUsers}
           />
         </Modal>

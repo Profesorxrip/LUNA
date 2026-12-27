@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "Se canceló la solicitud enviada a {{name}}.",
     "unblockConfirmTitle": "Desbloquear",
     "unblockConfirmBody": "¿Seguro que quieres desbloquear a esta persona?",
-    "noSearchResults": "No se encontraron resultados."
+    "noSearchResults": "No se encontraron resultados.",
+    "groupLabel": "Grupo"
   },
   "dmList": {
     "title": "Mensajes",

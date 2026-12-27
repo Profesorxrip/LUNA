@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "تم إلغاء الطلب المرسل إلى {{name}}.",
     "unblockConfirmTitle": "إلغاء الحظر",
     "unblockConfirmBody": "هل أنت متأكد أنك تريد إلغاء حظر هذا الشخص؟",
-    "noSearchResults": "لا توجد نتائج."
+    "noSearchResults": "لا توجد نتائج.",
+    "groupLabel": "مجموعة"
   },
   "dmList": {
     "title": "الرسائل",

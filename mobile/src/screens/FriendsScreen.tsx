@@ -35,6 +35,9 @@ interface Props {
   inviteMode?: boolean;
   excludeUserIds?: string[];
   onSendInvites?: (userIds: string[]) => void;
+  // Iletme ekraninda arkadaslarin ustunde GRUPLAR da secilebilir. Secilen
+  // grup, onSendInvites'e "group:<id>" olarak gelir (bkz. splitForwardTargets).
+  includeGroups?: boolean;
   // inviteMode BAŞKA bir seçim akışı icin (orn. PhotoViewerModal.tsx'teki
   // "İlet") yeniden kullanıldığında alt butonun metni - verilmezse varsayılan
   // "Davet At (N)" (t("friends.sendInvites")) kalir.
@@ -110,6 +113,7 @@ export default function FriendsScreen({
   inviteMode = false,
   excludeUserIds = [],
   onSendInvites,
+  includeGroups = false,
   confirmButtonLabel,
   hideInviteExtras = false,
   headerTitle,
@@ -131,6 +135,13 @@ export default function FriendsScreen({
   const [tab, setTab] = useState<Tab>("friends");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
+  const [pickGroups, setPickGroups] = useState<{ groupId: string; name: string; avatarUrl: string | null }[]>([]);
+  useEffect(() => {
+    if (!includeGroups) return;
+    getSocket().emit("group:list", {}, (res: any) => {
+      if (res?.ok) setPickGroups(res.groups || []);
+    });
+  }, [includeGroups]);
   // Kullanici: "basınca bu buton kaybolsa ... bir daire olsa ... altta bir
   // buton belirse ... grup bilgisi ekranı açılsa" - "Yeni Grup Oluştur"
   // satirina basilinca bu true olur, geri kalan TUM secim mantigi
@@ -820,7 +831,28 @@ export default function FriendsScreen({
           keyExtractor={(f) => f.userId}
           contentContainerStyle={[styles.listContent, headerSendButton && { paddingBottom: insets.bottom }]}
           ListHeaderComponent={
-            allowCreateGroup && !groupPickerActive ? (
+            includeGroups ? (
+              <>
+                {pickGroups
+                  .filter((g) => !query || g.name.toLowerCase().includes(query))
+                  .map((g) => {
+                    const id = `group:${g.groupId}`;
+                    const isSelected = selected.has(id);
+                    return (
+                      <TouchableOpacity key={id} style={styles.row} onPress={() => toggleSelect(id)}>
+                        <Avatar name={g.name} avatarUrl={g.avatarUrl} size={48} />
+                        <View style={styles.rowText}>
+                          <Text style={styles.rowName} numberOfLines={1}>{g.name}</Text>
+                          <Text style={styles.rowHandle} numberOfLines={1}>{t("friends.groupLabel")}</Text>
+                        </View>
+                        <View style={[styles.checkbox, isSelected && (hideInviteExtras ? styles.checkboxCheckedWhite : styles.checkboxChecked)]}>
+                          {isSelected && !hideInviteExtras && <Icon name="check" size={20} color="#04140D" />}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+              </>
+            ) : allowCreateGroup && !groupPickerActive ? (
               <TouchableOpacity style={styles.row} onPress={() => setGroupPickerActive(true)}>
                 <View style={styles.createGroupIconWrap}>
                   <UserGroup size={24} color="#FFFFFF" strokeWidth={1.8} />
@@ -831,7 +863,7 @@ export default function FriendsScreen({
               </TouchableOpacity>
             ) : undefined
           }
-          ListEmptyComponent={loading ? <LoadingView /> : globalTerm.length >= 2 ? undefined : <Text style={styles.emptyText}>{t("friends.noFriendsYet")}</Text>}
+          ListEmptyComponent={loading ? <LoadingView /> : globalTerm.length >= 2 || (includeGroups && pickGroups.length > 0) ? undefined : <Text style={styles.emptyText}>{t("friends.noFriendsYet")}</Text>}
           ListFooterComponent={renderGlobalResults(visibleFriends.map((f) => f.userId)) ?? undefined}
           renderItem={({ item }) => {
             const isSelected = selected.has(item.userId);
@@ -1400,3 +1432,11 @@ const styles = StyleSheet.create({
   undoBannerText: { flex: 1, color: TEXT, fontSize: 13, fontWeight: "600" },
   undoBannerAction: { color: ACCENT, fontSize: 13, fontWeight: "800", marginTop: 1 },
 });
+
+// Iletme ekranindan gelen secimi kisilere ve gruplara ayirir.
+export function splitForwardTargets(ids: string[]): { userIds: string[]; groupIds: string[] } {
+  return {
+    userIds: ids.filter((id) => !id.startsWith("group:")),
+    groupIds: ids.filter((id) => id.startsWith("group:")).map((id) => id.slice(6)),
+  };
+}

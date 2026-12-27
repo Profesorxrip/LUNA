@@ -91,7 +91,7 @@ import StickerMessageBubble from "../components/StickerMessageBubble";
 import ReactionDetailsSheet from "../components/ReactionDetailsSheet";
 import GifMessageBubble from "../components/GifMessageBubble";
 import CallMessageBubble from "../components/CallMessageBubble";
-import FriendsScreen from "./FriendsScreen";
+import FriendsScreen, { splitForwardTargets } from "./FriendsScreen";
 import { toInAppLink } from "../utils/profileLink";
 import { richNodes } from "../components/RichText";
 import Avatar from "../components/Avatar";
@@ -2300,8 +2300,9 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
     closeActionMenu();
     setForwardTarget(message);
   }
-  function forwardToUsers(userIds: string[]) {
-    if (!forwardTarget || userIds.length === 0) return;
+  function forwardToUsers(ids: string[]) {
+    const { userIds, groupIds } = splitForwardTargets(ids);
+    if (!forwardTarget || ids.length === 0) return;
     // Coklu secimde mesajlar sirayla iletilir.
     const list = [forwardTarget, ...forwardMore];
     const sendNext = (i: number) => {
@@ -2310,7 +2311,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
         setForwardMore([]);
         return;
       }
-      socket.emit("dm:forwardMessage", { toUserIds: userIds, message: list[i] }, () => sendNext(i + 1));
+      socket.emit("dm:forwardMessage", { toUserIds: userIds, toGroupIds: groupIds, message: list[i] }, () => sendNext(i + 1));
     };
     sendNext(0);
   }
@@ -3301,6 +3302,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           hideInviteExtras
           headerTitle={t("dm.forwardTitle")}
           confirmButtonLabel={(count) => t("dm.forwardSendCount", { count })}
+          includeGroups
           onSendInvites={forwardToUsers}
         />
       </Modal>

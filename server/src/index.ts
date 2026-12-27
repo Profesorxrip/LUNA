@@ -1720,6 +1720,37 @@ io.on("connection", (socket: Socket) => {
   // Grubun tum CEVRIMICI uyelerine (ben haric) "group:message" yayinlar,
   // cevrimdisi olanlara push bildirimi dener - text/foto/ses gonderiminin
   // UCU AYNI, bu yuzden ortak bir yardimci.
+  // Bir mesaji GRUBA iletme: grup tablosunda ayri bir "iletildi" alani
+  // olmadigi icin mesaj, turune gore grubun kendi gonderme fonksiyonuyla
+  // yeni bir mesaj olarak eklenir. Tek gonderimlik ve arama kayitlari
+  // iletilmez.
+  async function forwardToGroups(toGroupIds: unknown, m: any): Promise<{ groupId: string; ok: boolean }[]> {
+    const out: { groupId: string; ok: boolean }[] = [];
+    if (!Array.isArray(toGroupIds) || !m || m.viewOnce || m.kind === "call" || m.kind === "system") return out;
+    for (const groupId of toGroupIds.slice(0, 20)) {
+      if (!isNonEmptyString(groupId, 200)) continue;
+      const text = typeof m.text === "string" ? m.text : "";
+      let result: { ok: boolean; message?: any } = { ok: false };
+      const media = isNonEmptyString(m.mediaUrl, 2000) ? (m.mediaUrl as string) : null;
+      if (m.kind === "photo" && media) result = await sendGroupImage(myDb!, groupId, media, m.isAdult === true, text || undefined, false);
+      else if (m.kind === "video" && media) result = await sendGroupVideo(myDb!, groupId, media, m.durationMs ?? undefined, text || undefined, false);
+      else if (m.kind === "voice" && media) result = await sendGroupVoice(myDb!, groupId, media, m.durationMs ?? undefined, false);
+      else if (m.kind === "file" && media) result = await sendGroupFile(myDb!, groupId, media, m.fileName || "dosya", m.fileSize ?? undefined, m.mimeType ?? undefined, text || undefined);
+      else if (m.kind === "music" && media) result = await sendGroupMusic(myDb!, groupId, media, m.fileName || "muzik", m.fileSize ?? undefined, m.mimeType ?? undefined, text || undefined);
+      else if (m.kind === "location" && typeof m.latitude === "number" && typeof m.longitude === "number") result = await sendGroupLocation(myDb!, groupId, m.latitude, m.longitude);
+      else if (m.kind === "contact" && isNonEmptyString(m.sharedUserId, 200)) result = await sendGroupContact(myDb!, groupId, m.sharedUserId);
+      else if (m.kind === "sticker") result = await sendGroupSticker(myDb!, groupId, m.stickerId ?? undefined, media ?? undefined);
+      else if (m.kind === "poll" && isNonEmptyString(m.pollQuestion, 300) && Array.isArray(m.pollOptions)) result = await sendGroupPoll(myDb!, groupId, m.pollQuestion, m.pollOptions, m.pollOptionImages ?? undefined);
+      else if ((!m.kind || m.kind === "text") && isNonEmptyString(text, 1000)) result = await sendGroupMessage(myDb!, groupId, text, null);
+      out.push({ groupId, ok: result.ok });
+      if (result.ok && result.message) {
+        socket.emit("group:message", { groupId, message: result.message });
+        await broadcastGroupMessage(groupId, result.message, (text || "Mesaj").trim().slice(0, 120));
+      }
+    }
+    return out;
+  }
+
   async function broadcastGroupMessage(groupId: string, message: any, notifyBody: string, mentionedUserIds?: Set<string>) {
     const memberIds = await groupMemberUserIds(myDb!, groupId);
     // Grubu sessize alanlara bildirim gitmez (mesaj yine ulasir).
@@ -2151,8 +2182,9 @@ io.on("connection", (socket: Socket) => {
   // icin dogrudan eslesir, grup tarafinda ayri bir RPC/kayit GEREKMEZ.
   socket.on(
     "group:forwardToDm",
-    async ({ toUserIds, message }: { toUserIds: string[]; message: DMMessage }, ack) => {
-      if (!requireAuth(ack) || !Array.isArray(toUserIds) || toUserIds.length === 0 || toUserIds.length > 20 || !message) {
+    async ({ toUserIds, toGroupIds, message }: { toUserIds: string[]; toGroupIds?: string[]; message: DMMessage }, ack) => {
+      const hasGroups = Array.isArray(toGroupIds) && toGroupIds.length > 0;
+      if (!requireAuth(ack) || !Array.isArray(toUserIds) || (toUserIds.length === 0 && !hasGroups) || toUserIds.length > 20 || !message) {
         return ack?.({ ok: false });
       }
       if (!allow("dm:send", 30, 10_000)) return ack?.({ ok: false, error: "Cok hizli mesaj gonderiyorsun." });
@@ -2171,7 +2203,8 @@ io.on("connection", (socket: Socket) => {
           socket.emit("dm:message:self", { toUserId, message: result.message });
         }
       }
-      ack?.({ ok: true, results });
+      const groupResults = hasGroups ? await forwardToGroups(toGroupIds, message) : [];
+      ack?.({ ok: true, results, groupResults });
     }
   );
 
@@ -2337,8 +2370,9 @@ io.on("connection", (socket: Socket) => {
   // hedef icin ayri sonuc dondurur, biri basarisiz olsa da digerleri denenir.
   socket.on(
     "dm:forwardMessage",
-    async ({ toUserIds, message }: { toUserIds: string[]; message: DMMessage }, ack) => {
-      if (!requireAuth(ack) || !Array.isArray(toUserIds) || toUserIds.length === 0 || toUserIds.length > 20 || !message) {
+    async ({ toUserIds, toGroupIds, message }: { toUserIds: string[]; toGroupIds?: string[]; message: DMMessage }, ack) => {
+      const hasGroups = Array.isArray(toGroupIds) && toGroupIds.length > 0;
+      if (!requireAuth(ack) || !Array.isArray(toUserIds) || (toUserIds.length === 0 && !hasGroups) || toUserIds.length > 20 || !message) {
         return ack?.({ ok: false });
       }
       if (!allow("dm:send", 30, 10_000)) return ack?.({ ok: false, error: "Cok hizli mesaj gonderiyorsun." });
@@ -2357,7 +2391,8 @@ io.on("connection", (socket: Socket) => {
           socket.emit("dm:message:self", { toUserId, message: result.message });
         }
       }
-      ack?.({ ok: true, results });
+      const groupResults = hasGroups ? await forwardToGroups(toGroupIds, message) : [];
+      ack?.({ ok: true, results, groupResults });
     }
   );
 

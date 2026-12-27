@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "Request to {{name}} was cancelled.",
     "unblockConfirmTitle": "Unblock",
     "unblockConfirmBody": "Are you sure you want to unblock this person?",
-    "noSearchResults": "No results found."
+    "noSearchResults": "No results found.",
+    "groupLabel": "Group"
   },
   "dmList": {
     "title": "Messages",

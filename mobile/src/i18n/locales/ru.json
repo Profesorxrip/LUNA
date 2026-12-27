@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "Запрос для {{name}} отменён.",
     "unblockConfirmTitle": "Разблокировать",
     "unblockConfirmBody": "Ты уверен(а), что хочешь разблокировать этого человека?",
-    "noSearchResults": "Ничего не найдено."
+    "noSearchResults": "Ничего не найдено.",
+    "groupLabel": "Группа"
   },
   "dmList": {
     "title": "Сообщения",

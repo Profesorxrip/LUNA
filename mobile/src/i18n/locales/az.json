@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "{{name}} istifadəçisinə göndərilən sorğu ləğv edildi.",
     "unblockConfirmTitle": "Blokdan Çıxar",
     "unblockConfirmBody": "Bu şəxsin blokunu götürmək istədiyinə əminsən?",
-    "noSearchResults": "Nəticə tapılmadı."
+    "noSearchResults": "Nəticə tapılmadı.",
+    "groupLabel": "Qrup"
   },
   "dmList": {
     "title": "Mesajlar",

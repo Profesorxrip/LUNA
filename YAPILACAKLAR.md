@@ -22,7 +22,7 @@ Bitenler:
 
 Kalanlar:
 - [x] Çoklu seçim (birkaç mesajı birden kopyalama / iletme / silme) – özel mesaj ve grup
-- [ ] İletirken gruplara da gönderebilme (şu an yalnızca kişilere)
+- [x] İletirken gruplara da gönderebilme (mesaj ve izleme ekranından)
 - [ ] Yıldızlı mesajlar (veritabanı gerekir)
 - [ ] Mesaj bilgisi: grupta kim, ne zaman okudu (veritabanı gerekir)
 - [ ] Oda sohbeti: arama, mesaj sabitleme, iletme, etiketleme (@), sesli mesaj, tarih ayracı

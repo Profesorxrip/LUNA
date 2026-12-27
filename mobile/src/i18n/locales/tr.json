@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "{{name}} kullanıcısına gönderilen istek iptal edildi.",
     "unblockConfirmTitle": "Engeli Kaldır",
     "unblockConfirmBody": "Bu kişinin engelini kaldırmak istediğinize emin misiniz?",
-    "noSearchResults": "Sonuç bulunamadı."
+    "noSearchResults": "Sonuç bulunamadı.",
+    "groupLabel": "Grup"
   },
   "dmList": {
     "title": "Mesajlar",

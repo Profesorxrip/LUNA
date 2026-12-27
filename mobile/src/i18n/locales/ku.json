@@ -195,7 +195,8 @@
     "requestCancelledUndoMessage": "Daxwaza ji {{name}} re hat betal kirin.",
     "unblockConfirmTitle": "Astengê Rake",
     "unblockConfirmBody": "Tu bawer î ku dixwazî astengê vî kesî rakî?",
-    "noSearchResults": "Encam nehat dîtin."
+    "noSearchResults": "Encam nehat dîtin.",
+    "groupLabel": "Kom"
   },
   "dmList": {
     "title": "Peyam",

@@ -99,7 +99,7 @@ import { getCustomGifs, addCustomGif, CustomGif, gifUploadInfo, GIF_MAX_VIDEO_SE
 import { videoToGif } from "../utils/videoToGif";
 import { getRecentFiles, addRecentFile, type PickedFileAsset, type RecentFileEntry } from "../utils/recentFiles";
 import { getRecentMusic, addRecentMusic } from "../utils/recentMusic";
-import FriendsScreen from "./FriendsScreen";
+import FriendsScreen, { splitForwardTargets } from "./FriendsScreen";
 import { getSocket, GroupMessage, GroupReply, GroupPinnedMessage, GroupDetail, GroupMember } from "../services/socket";
 import { dayKey, formatDayLabel, formatMessageTime } from "../utils/time";
 import ChatInfoPill from "../components/ChatInfoPill";
@@ -1279,8 +1279,9 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     closeActionMenu();
     setForwardTarget(message);
   }
-  function forwardToUsers(userIds: string[]) {
-    if (!forwardTarget || userIds.length === 0) return;
+  function forwardToUsers(ids: string[]) {
+    const { userIds, groupIds } = splitForwardTargets(ids);
+    if (!forwardTarget || ids.length === 0) return;
     // Coklu secimde mesajlar sirayla iletilir.
     const list = [forwardTarget, ...forwardMore];
     const sendNext = (i: number) => {
@@ -1289,7 +1290,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         setForwardMore([]);
         return;
       }
-      socket.emit("group:forwardToDm", { toUserIds: userIds, message: list[i] }, () => sendNext(i + 1));
+      socket.emit("group:forwardToDm", { toUserIds: userIds, toGroupIds: groupIds, message: list[i] }, () => sendNext(i + 1));
     };
     sendNext(0);
   }
@@ -2872,6 +2873,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           hideInviteExtras
           headerTitle={t("dm.forwardTitle")}
           confirmButtonLabel={(count) => t("dm.forwardSendCount", { count })}
+          includeGroups
           onSendInvites={forwardToUsers}
         />
       </Modal>
