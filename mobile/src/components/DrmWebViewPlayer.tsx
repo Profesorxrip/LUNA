@@ -685,6 +685,38 @@ ${VIDEO_BRIDGE_JS}
     setInterval(window.__lunaViewport, 1000);
   }
 
+  // --- Prime Video: odayi bozan dugmeler ISLEVSIZ ------------------------
+  // Soldaki "X" oynaticiyi kapatip odadaki videoyu sonlandiriyor; "Sahnede"
+  // (X-Ray: oyuncu kartlari) ise videonun ustunu kaplayan paneller aciyor.
+  // Ikisi de GORUNUR kalir ama dokunuslari sayfaya ULASMAZ (yakalama
+  // asamasinda durdurulur). Oynat/duraklat, sarma, altyazi, ses ve ilerleme
+  // cubuguna dokunulmaz.
+  if (/(^|\\.)(primevideo|amazon)\\./i.test(location.hostname)) {
+    var CLOSE_RE = /closebutton|playerclose|close-button/i;
+    var deadTap = function (e) {
+      try {
+        var first = true;
+        for (var n = e.target; n && n !== document && n.nodeType === 1; n = n.parentElement) {
+          var cls = typeof n.className === "string" ? n.className : (n.getAttribute && n.getAttribute("class")) || "";
+          var isClose = CLOSE_RE.test(cls);
+          var isXray = /xray/i.test(cls) || /xray/i.test(n.id || "");
+          if (isClose || isXray) {
+            // X-Ray'in bos KAPSAYICISINA (videonun ustundeki seffaf alan)
+            // dokunmak serbest: oynatici dugmeleri oradan acilip kapanir.
+            if (first && !isClose && n.children && n.children.length > 0) return;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            return;
+          }
+          first = false;
+        }
+      } catch (err) {}
+    };
+    ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"].forEach(function (ev) {
+      window.addEventListener(ev, deadTap, { capture: true, passive: false });
+    });
+  }
+
   // RN tarafindan "window.postMessage" ile gonderilen uzaktan komutlari
   // uygula (play/pause/seek) - bkz. asagidaki injectJavaScript cagrilari.
   document.addEventListener("message", onRNMessage); // Android
