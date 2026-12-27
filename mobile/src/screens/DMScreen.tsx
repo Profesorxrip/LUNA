@@ -93,6 +93,7 @@ import GifMessageBubble from "../components/GifMessageBubble";
 import CallMessageBubble from "../components/CallMessageBubble";
 import FriendsScreen from "./FriendsScreen";
 import { toInAppLink } from "../utils/profileLink";
+import { richNodes } from "../components/RichText";
 import Avatar from "../components/Avatar";
 
 function formatRecordingTime(ms: number): string {
@@ -632,7 +633,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                         {part.text}
                       </Text>
                     ) : (
-                      part.text
+                      richNodes(part.text, i)
                     )
                   )}
                   {/* WhatsApp duzeni: saat ayri bir satirda degil, yazinin SON

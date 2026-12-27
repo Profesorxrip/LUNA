@@ -106,6 +106,7 @@ import ChatInfoPill from "../components/ChatInfoPill";
 import ChatTypingBubble from "../components/ChatTypingBubble";
 import { useTypingEmitter, useTypingUsers } from "../utils/typing";
 
+import { richNodes } from "../components/RichText";
 import { splitLinks, isEmojiOnly, isEmojiRun, splitMentions, mentionQuery, applyMention } from "../utils/messageText";
 import { useJumpToBottom } from "../utils/jumpToBottom";
 import { useDraft, groupDraftKey } from "../utils/draft";
@@ -515,7 +516,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
                           {piece.text}
                         </Text>
                       ) : (
-                        piece.text
+                        richNodes(piece.text, `${i}-${j}`)
                       )
                     )
                   )

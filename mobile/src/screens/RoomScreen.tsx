@@ -81,7 +81,9 @@ import MusicMessageBubble from "../components/MusicMessageBubble";
 import StickerMessageBubble from "../components/StickerMessageBubble";
 import GifMessageBubble from "../components/GifMessageBubble";
 import SendVideoSheet from "../components/SendVideoSheet";
-import { isEmojiRun } from "../utils/messageText";
+import { isEmojiRun, splitLinks } from "../utils/messageText";
+import { richNodes } from "../components/RichText";
+import { toInAppLink } from "../utils/profileLink";
 import PhotoViewerModal from "../components/PhotoViewerModal";
 import VideoViewerModal from "../components/VideoViewerModal";
 import { VoiceOnceRingIcon } from "../components/CustomIcons";
@@ -706,7 +708,17 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
               </View>
             ) : (
             <Text style={styles.bubbleText} selectable={false}>
-              {displayText}
+              {/* Baglantilar tiklanabilir; *kalin* _italik_ ~cizili~ bicimlenir
+                  (ozel mesaj ve grupla ayni). */}
+              {splitLinks(displayText || "").map((part, i) =>
+                part.url ? (
+                  <Text key={i} style={styles.bubbleLink} onPress={() => Linking.openURL(toInAppLink(part.url!)).catch(() => {})}>
+                    {part.text}
+                  </Text>
+                ) : (
+                  richNodes(part.text, i)
+                )
+              )}
               {inlineTime && !translation && <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>}
             </Text>
             )}
@@ -5265,6 +5277,7 @@ const styles = StyleSheet.create({
   // tutulur ki telefonda emojinin ustu kesilmesin.
   emojiRunRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end" },
   emojiRunText: { color: "#FFFFFF", fontSize: 20, lineHeight: 28, flexShrink: 1, paddingRight: 2 },
+  bubbleLink: { color: "#7DD3FC", textDecorationLine: "underline" },
   bubbleText: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 16, lineHeight: 21 },
   // TypingBubble icindeki zipliyan 3 nokta - duz metin bubbleText yerine.
   // Kullanici: "yazıyor balonunun yüksekliği pp ile aynı olmalıydı" -
