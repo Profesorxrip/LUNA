@@ -2960,9 +2960,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           const unreadPill = unreadDivider && rowIds.includes(unreadDivider.id) ? <ChatInfoPill label={t("viewer.unreadDivider", { n: unreadDivider.count })} /> : null;
           const selPrevSender = prevDisplay ? (prevDisplay.type === "single" ? prevDisplay.message.fromUserId : prevDisplay.fromUserId) : undefined;
           const selGrouped = !!selPrevSender && selPrevSender === (displayItem.type === "single" ? displayItem.message.fromUserId : displayItem.fromUserId);
+          // Onceki satir da seciliyse (araya tarih/okunmamis ayraci girmediyse)
+          // vurgu aradaki boslugu da kaplar: secili mesajlar tek parca gorunur.
+          const selIds = actionMenuMessage ? [actionMenuMessage.id, ...extraSelected.map((m) => m.id)] : [];
+          const selPrevIds = prevDisplay ? (prevDisplay.type === "single" ? [prevDisplay.message.id] : prevDisplay.photos.map((ph) => ph.id)) : [];
+          const selJoinPrev = !newDay && !unreadPill && selPrevIds.some((id) => selIds.includes(id));
           const shownRow = !!actionMenuMessage && extraSelected.length > 0 && (rowIds.includes(actionMenuMessage.id) || extraSelected.some((m) => rowIds.includes(m.id))) ? (
             <View>
-              <View pointerEvents="none" style={[styles.rowSelected, { top: (selGrouped ? 0 : 8) - 2 }]} />
+              <View pointerEvents="none" style={[styles.rowSelected, { top: selGrouped || selJoinPrev ? -2 : 6 }]} />
               {row}
             </View>
           ) : row;

@@ -2437,9 +2437,11 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
               />
             ) : null;
           const unreadPill = unreadDivider?.id === item.id ? <ChatInfoPill label={t("viewer.unreadDivider", { n: unreadDivider.count })} /> : null;
+          const selJoinPrev =
+            !dayPill && !unreadPill && !!prevRaw && !!actionMenuMessage && (actionMenuMessage.id === prevRaw.id || extraSelected.some((m) => m.id === prevRaw.id));
           const shownRow = !!actionMenuMessage && extraSelected.length > 0 && (actionMenuMessage.id === item.id || extraSelected.some((m) => m.id === item.id)) ? (
             <View>
-              <View pointerEvents="none" style={[styles.rowSelected, { top: (groupedWithPrev ? 0 : 8) - 2 }]} />
+              <View pointerEvents="none" style={[styles.rowSelected, { top: groupedWithPrev || selJoinPrev ? -2 : 6 }]} />
               {row}
             </View>
           ) : row;
