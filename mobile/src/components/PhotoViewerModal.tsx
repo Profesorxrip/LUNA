@@ -29,6 +29,7 @@ import { getSocket } from "../services/socket";
 import FriendsScreen from "../screens/FriendsScreen";
 import FitText from "./FitText";
 import { theme } from "../theme";
+import { upper } from "../utils/upper";
 import { onceSecondsOf, stripOnceSeconds } from "../utils/viewOnce";
 import Svg, { Circle } from "react-native-svg";
 
@@ -572,18 +573,20 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
             (onReply verilmisse) cikar. */}
         {(!!caption || !!onReply) && (
           <Animated.View
-            style={[styles.captionBar, { paddingBottom: insets.bottom + 16, opacity: barsOpacity }]}
+            style={[styles.captionBar, { paddingBottom: insets.bottom + (onReply ? 15 : 16), opacity: barsOpacity }]}
             pointerEvents={barsVisible ? "auto" : "none"}
           >
             {!!caption && <Text style={[styles.captionText, !!onReply && styles.captionTextAboveReply]}>{caption}</Text>}
             {!!onReply && (
-              <View style={styles.replyRow}>
+              // Sohbetteki mesaj cubuguyla AYNI gorunum: koyu lacivert hap
+              // kutu, icinde yazi alani, sag altinda beyaz gonder tusu.
+              <View style={styles.replyPill}>
                 <TextInput
                   style={styles.replyInput}
                   value={replyText}
                   onChangeText={setReplyText}
-                  placeholder={`${t("a11y.reply")}...`}
-                  placeholderTextColor="rgba(255,255,255,0.45)"
+                  placeholder={`${upper(t("a11y.reply"))}...`}
+                  placeholderTextColor={theme.textMuted}
                   multiline
                   maxLength={2000}
                   // Web'de cok satirli kutu varsayilan olarak 2 satir acilir.
@@ -682,25 +685,33 @@ const styles = StyleSheet.create({
   imageWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
   image: { width: "100%", height: "100%" },
   loadingOverlay: { alignItems: "center", justifyContent: "center" },
-  captionBar: { backgroundColor: "#121212", paddingHorizontal: 16, paddingTop: 14 },
-  captionText: { color: "#FFFFFF", fontSize: 14, lineHeight: 20 },
+  captionBar: { backgroundColor: "#121212", paddingHorizontal: 10, paddingTop: 10 },
+  captionText: { color: "#FFFFFF", fontSize: 14, lineHeight: 20, paddingHorizontal: 6, paddingTop: 4 },
   captionTextAboveReply: { marginBottom: 12 },
-  replyRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  // Olculer ve renkler DMScreen.tsx inputPill / input / barSendBtnAbs ile ayni.
+  replyPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#15202B",
+    borderRadius: 26,
+    minHeight: 52,
+    paddingLeft: 18,
+    paddingRight: 54,
+  },
   replyInput: {
     flex: 1,
-    minHeight: 44,
-    maxHeight: 110,
-    borderRadius: 22,
-    backgroundColor: "#242424",
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
-  },
-  replySendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  replySendBtnOff: { opacity: 0.35 },
+    maxHeight: 120,
+    paddingTop: 16,
+    paddingBottom: 16,
+    textAlignVertical: "center",
+    outlineWidth: 0,
+    outlineStyle: "none",
+  } as any,
+  replySendBtn: { position: "absolute", right: 5, bottom: 5, width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  replySendBtnOff: { opacity: 0.45 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
