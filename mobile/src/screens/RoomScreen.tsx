@@ -12,7 +12,7 @@ import { openReport } from "../components/ReportSheet";
 import { onReconnected } from "../services/connection";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import {
+import { Linking,
   View,
   Text,
   TextInput,
@@ -2245,8 +2245,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       }
       return;
     }
+    // YouTube LOGOSU: YouTube'un kurali oynaticidaki baglantilarin
+    // degistirilmesini/kapatilmasini yasakliyor - logo YouTube'un kendi
+    // davrandigi gibi YouTube'da (uygulama/tarayici) acilir.
+    if (!isChannel) {
+      Linking.openURL(url).catch(() => {});
+      return;
+    }
     if (fullscreenVideo) toggleFullscreenVideo();
-    setPickerYouTubeUrl(isChannel ? url.split("?")[0] : "https://www.youtube.com");
+    setPickerYouTubeUrl(url.split("?")[0]);
     setPickerVisible(true);
   }
 
