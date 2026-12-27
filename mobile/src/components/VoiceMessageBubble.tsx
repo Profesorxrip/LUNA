@@ -1,7 +1,7 @@
 import { a11y } from "../utils/a11y";
 import UploadIndicator from "./UploadIndicator";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, Image, Animated, Easing } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Image, Animated, Easing } from "react-native";
 import { Play, Pause } from "lucide-react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { formatDuration } from "../utils/format";
@@ -30,6 +30,11 @@ interface Props {
 
 const BAR_COUNT = 24;
 
+// Dinleme hizi: 1x -> 1,5x -> 2x. Secilen hiz sonraki sesli mesajlarda da
+// gecerli kalsin diye bilesenin disinda tutulur (uygulama kapanana kadar).
+const RATES = [1, 1.5, 2];
+let preferredRate = 1;
+
 // uri'ye gore SABIT (her render'da ayni, mesajdan mesaja farkli) sozde-rastgele
 // cubuk yukseklikleri - gercek bir ses analizi yapmiyoruz, sadece gercekci
 // goruneb bir waveform deseni uretiyoruz.
@@ -55,6 +60,14 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
   const duration = status.duration || (durationMs ? durationMs / 1000 : 0);
   const progress = duration > 0 ? Math.min(1, status.currentTime / duration) : 0;
   const heights = useMemo(() => waveformHeights(uri), [uri]);
+  const [rate, setRate] = useState(preferredRate);
+  function applyRate(next: number) {
+    preferredRate = next;
+    setRate(next);
+    try {
+      player.setPlaybackRate(next);
+    } catch {}
+  }
   // Dolus AKICI: beyazlik cubuklarin icinden kesintisiz akar (cubuk yarim da
   // dolabilir). Soluk cubuklarin ustunde, AYNI yerde duran beyaz cubuklar
   // soldan saga genisleyen bir pencereden gorunur. Oynatici konumu seyrek
@@ -68,13 +81,13 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
     if (status.playing && duration > 0 && progress < 1) {
       Animated.timing(fillAnim, {
         toValue: 1,
-        duration: Math.max(0, (duration - status.currentTime) * 1000),
+        duration: Math.max(0, ((duration - status.currentTime) * 1000) / rate),
         easing: Easing.linear,
         useNativeDriver: false,
       }).start();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status.playing, status.currentTime, duration]);
+  }, [status.playing, status.currentTime, duration, rate]);
   const timeLabel = formatDuration(status.playing || status.currentTime > 0 ? status.currentTime : duration);
 
   useEffect(() => {
@@ -103,6 +116,11 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
           player.pause();
         } else {
           if (status.currentTime >= duration && duration > 0) player.seekTo(0);
+          // Baska bir mesajda secilen hiz burada da uygulanir.
+          if (preferredRate !== rate) setRate(preferredRate);
+          try {
+            player.setPlaybackRate(preferredRate);
+          } catch {}
           player.play();
         }
       }}
@@ -151,6 +169,18 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
           </Animated.View>
         )}
       </View>
+      {/* Hiz dugmesi yalnizca oynarken gorunur; tek gonderimlik seste yok. */}
+      {status.playing && !viewOnceUnplayed && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`${rate}x`}
+          style={styles.rateChip}
+          hitSlop={8}
+          onPress={() => applyRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])}
+        >
+          <Text style={styles.rateText}>{String(rate).replace(".", ",")}x</Text>
+        </TouchableOpacity>
+      )}
     </TouchableOpacity>
   );
 }
@@ -177,6 +207,8 @@ const styles = StyleSheet.create({
   },
   wave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 2.5, height: 18 },
   bar: { flex: 1, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.3)" },
+  rateChip: { minWidth: 34, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
+  rateText: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
   barActive: { backgroundColor: "#FFFFFF" },
   waveFillClip: { position: "absolute", left: 0, top: 0, bottom: 0, overflow: "hidden" },
   waveFillRow: { flexDirection: "row", alignItems: "center", gap: 2.5, height: 18 },
