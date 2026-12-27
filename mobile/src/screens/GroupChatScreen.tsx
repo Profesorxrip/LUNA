@@ -307,9 +307,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
     // Henuz gonderilmedi: acilmaz (yuklenemediyse dokunmak yeniden dener).
     if (item.uploadState) return;
     if (!item.mediaUrl) return;
-    // Videonun yazisi hasMediaCaption'a girmez (sohbet balonunda gosterilmez)
-    // ama izleme ekraninda gosterilir.
-    const caption = item.kind === "video" ? (item.text && item.text !== "🎥 Video" && item.text !== "🎬 Video" ? item.text : undefined) : hasMediaCaption ? item.text : undefined;
+    const caption = hasMediaCaption ? item.text : undefined;
     if (item.kind === "video") {
       setViewOnceViewerUri({ uri: item.mediaUrl, kind: "video", caption });
     } else if (item.kind === "photo" || isGifSticker) {
@@ -324,11 +322,13 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
     item.kind !== "voice" &&
     item.kind !== "location" &&
     item.kind !== "music" &&
-    item.kind !== "video" &&
     item.kind !== "sticker" &&
     !!item.mediaUrl &&
     !!item.text &&
     item.text !== "📷 Fotoğraf" &&
+    // Videonun yazisi da fotograftaki gibi balonun altinda gosterilir.
+    item.text !== "🎥 Video" &&
+    item.text !== "🎬 Video" &&
     !(item.kind === "file" && item.text === `📎 ${item.fileName}`);
 
   return (
