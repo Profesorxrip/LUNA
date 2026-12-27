@@ -287,7 +287,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingBottom: 16,
-    backgroundColor: "#121212",
+    backgroundColor: "rgba(0,0,0,0.6)",
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 5,
   },
   topBarLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1, marginRight: 10 },
   topBarRight: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -295,7 +300,12 @@ const styles = StyleSheet.create({
   // ALTTAN gelen bir cerceve, expo-video'nun KENDI native UI'i yerine kendi
   // play/duraklat/sar/ses kontrollerimizi tasiyor.
   bottomBarWrap: {
-    backgroundColor: "#121212",
+    backgroundColor: "rgba(0,0,0,0.6)",
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 5,
     paddingHorizontal: 16,
     paddingTop: 12,
   },

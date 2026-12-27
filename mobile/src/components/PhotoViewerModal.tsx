@@ -483,10 +483,8 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
   return (
     <Modal visible={!!uri} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        {/* Artik fotografin USTUNE binen seffaf bir overlay degil, kendi
-            KATI arka planiyla, normal akista (fotografi ASAGI iten) AYRI
-            bir cerceve - "Profili Duzenle" ekranindaki editHeader ile
-            AYNI yapi/bosluklar (bkz. kullanicinin istegi). */}
+        {/* Ust ve alt panel fotografin USTUNDE duran yari seffaf siyah
+            seritlerdir (kullanicinin istegi); fotograf tum ekrani kaplar. */}
         <Animated.View
           style={[styles.topBar, { paddingTop: insets.top + 44, opacity: barsOpacity }]}
           pointerEvents={barsVisible ? "auto" : "none"}
@@ -607,7 +605,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
             (onReply verilmisse) cikar. */}
         {(!!caption || !!onReply) && (
           <Animated.View
-            style={[styles.captionBar, { paddingBottom: (emojiOpen ? 0 : insets.bottom) + (onReply ? 15 : 16), opacity: barsOpacity }]}
+            style={[styles.captionBar, { bottom: emojiOpen ? EMOJI_PANEL_HEIGHT : 0, paddingBottom: (emojiOpen ? 0 : insets.bottom) + (onReply ? 15 : 16), opacity: barsOpacity }]}
             pointerEvents={barsVisible ? "auto" : "none"}
           >
             {!!caption && <Text style={[styles.captionText, !!onReply && styles.captionTextAboveReply]}>{caption}</Text>}
@@ -669,7 +667,6 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
         )}
         {/* Emoji paneli: sohbetteki gibi klavyenin yerine acilir; yanit kutusu
             panelin yuksekligi kadar yukari cikar. */}
-        {!!onReply && emojiOpen && <View style={{ height: EMOJI_PANEL_HEIGHT }} />}
         {!!onReply && emojiOpen && (
           <EmojiKeyboardPanel
             emojiOnly
@@ -759,7 +756,7 @@ const styles = StyleSheet.create({
   imageWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
   image: { width: "100%", height: "100%" },
   loadingOverlay: { alignItems: "center", justifyContent: "center" },
-  captionBar: { backgroundColor: "#121212", paddingHorizontal: 10, paddingTop: 10 },
+  captionBar: { backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 10, paddingTop: 10, position: "absolute", left: 0, right: 0, zIndex: 5 },
   captionText: { color: "#FFFFFF", fontSize: 14, lineHeight: 20, paddingHorizontal: 6, paddingTop: 4 },
   captionTextAboveReply: { marginBottom: 12 },
   // Olculer ve renkler DMScreen.tsx inputPill / input / barSendBtnAbs ile ayni.
@@ -793,7 +790,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingBottom: 16,
-    backgroundColor: "#121212",
+    backgroundColor: "rgba(0,0,0,0.6)",
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 5,
   },
   // Sureli tek seferlik geri sayimi: ust barda, sure boyunca eksilen dolu daire.
   oncePie: { width: 26, height: 26, marginRight: 10 },
