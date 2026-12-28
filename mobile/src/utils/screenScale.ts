@@ -23,6 +23,13 @@ export function s(value: number): number {
   return SCREEN_SCALE === 1 ? value : Math.round(value * SCREEN_SCALE * 100) / 100;
 }
 
+/** StyleSheet.create ICINDE, ekrandan olculmus (zaten gercek) bir deger
+ * kullanilacaksa: raw(SCREEN_WIDTH). Stil olusurken oranla carpilinca
+ * yine gercek deger cikar. */
+export function raw(value: number): number {
+  return SCREEN_SCALE === 1 ? value : value / SCREEN_SCALE;
+}
+
 const SCALED_KEYS = new Set([
   "width", "height", "minWidth", "minHeight", "maxWidth", "maxHeight",
   "padding", "paddingHorizontal", "paddingVertical", "paddingTop", "paddingBottom", "paddingLeft", "paddingRight", "paddingStart", "paddingEnd",

@@ -1,4 +1,5 @@
 import PollCountdown, { usePollActive } from "../components/PollCountdown";
+import { s as scalePx } from "../utils/screenScale";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import PollVideoOverlay, { POLL_GRID_GAP } from "../components/PollVideoOverlay";
@@ -1020,8 +1021,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Mesaj kutusu yazdikca buyur (en fazla 10 satir, sonrasi kutunun icinde
   // kaydirilir). Yukseklik, ayni yazinin gorunmez bir kopyasindan olculur
   // (hem telefonda hem tarayicida ayni sonucu verir).
-  const [chatTextHeight, setChatTextHeight] = useState(CHAT_LINE_HEIGHT);
-  const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / CHAT_LINE_HEIGHT))) * CHAT_LINE_HEIGHT + CHAT_INPUT_PAD * 2 - CHAT_CLIP_INSET * 2;
+  // Olculer stillerde ekran olcegiyle carpiliyor (bkz. utils/screenScale.ts);
+  // buradaki hesap da ayni oranla yapilmali.
+  const [chatTextHeight, setChatTextHeight] = useState(scalePx(CHAT_LINE_HEIGHT));
+  const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / scalePx(CHAT_LINE_HEIGHT)))) * scalePx(CHAT_LINE_HEIGHT) + scalePx(CHAT_INPUT_PAD) * 2 - scalePx(CHAT_CLIP_INSET) * 2;
   const chatHasText = chatInput.length > 0;
   const [chatFocused, setChatFocused] = useState(false);
   // Su an yazan katilimcilar: socketId -> isim (bkz. handleTyping/notifyTyping

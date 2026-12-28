@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Plus } from "../scaled/lucide";
 import { theme } from "../theme";
+import { s } from "../utils/screenScale";
 import TabGlowIcon, { TabGlowIconName } from "./TabGlowIcon";
 
 const INACTIVE = "#6b7690";
@@ -30,10 +31,11 @@ interface Props {
  * yerde de TEK bir gorsel kaynak var. */
 export default function StaticTabBar({ activeTab, onSelect }: Props) {
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 10);
+  // Ekran olcegi (bkz. utils/screenScale.ts)
+  const bottomPad = Math.max(insets.bottom, s(10));
 
   return (
-    <View style={[styles.bar, { paddingBottom: bottomPad, height: 58 + bottomPad }]}>
+    <View style={[styles.bar, { paddingBottom: bottomPad, height: s(58) + bottomPad }]}>
       <LinearGradient colors={["#FFFFFF", "#38BDF8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.topDivider} />
       {TAB_ORDER.map((tab) => {
         const isFocused = activeTab === tab;

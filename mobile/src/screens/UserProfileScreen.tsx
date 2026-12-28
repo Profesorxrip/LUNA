@@ -1,4 +1,5 @@
 import type { ScrollViewInstance } from "react-native";
+import { s, raw } from "../utils/screenScale";
 import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -387,7 +388,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   // ayni boyda olsun diye) ve kaydirmanin ARAYUZ IS PARCACIGINDA izlenen
   // degeri: bar animasyonu React'in yeniden cizimini beklemeden, kaydirmayla
   // birebir ayni karede ilerler (takilma olmaz).
-  const [tabsRowH, setTabsRowH] = useState(STICKY_TABS_ROW);
+  const [tabsRowH, setTabsRowH] = useState(s(STICKY_TABS_ROW));
   const scrollAnim = useRef(new Animated.Value(0)).current;
   // Kapak esnemesi - en usttayken asagi cekince kapak buyuyup esner,
   // birakinca yaylanarak geri oturur. iOS'ta bunu ScrollView'in kendi
@@ -1018,7 +1019,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
-      aspect: [SCREEN_WIDTH, BANNER_HEIGHT],
+      aspect: [SCREEN_WIDTH, s(BANNER_HEIGHT)],
       quality: 0.8,
     });
     if (result.canceled || !result.assets?.[0]) return;
@@ -1033,7 +1034,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     }
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
-      aspect: [SCREEN_WIDTH, BANNER_HEIGHT],
+      aspect: [SCREEN_WIDTH, s(BANNER_HEIGHT)],
       quality: 0.8,
     });
     if (result.canceled || !result.assets?.[0]) return;
@@ -1597,14 +1598,14 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   // Ustte kamera/bildirim cubugu icin bosluk - BARIN parcasi; cihazin
   // guvenli alani, en az 44 (bkz. bannerActionsRow top: 44).
   const stickyTopInset = Math.max(insets.top, 44);
-  const stickyHeadHeight = stickyTopInset + STICKY_HEADER_ROW;
+  const stickyHeadHeight = stickyTopInset + s(STICKY_HEADER_ROW);
   const stickyBarHeight = stickyHeadHeight + tabsRowH + 1;
   // Sekmelerin bara yapistigi kaydirma noktasi.
   const stickyEnd = tabsBottom != null ? tabsBottom - stickyBarHeight : Infinity;
   const stickyReady = tabsBottom != null && stickyEnd > 0;
   const stickyFrom = stickyEnd - stickyBarHeight;
   const stickyVisible = stickyReady && scrollY > stickyFrom;
-  const stickyHeadOn = stickyReady && scrollY > stickyEnd - tabsRowH - STICKY_HEADER_ROW / 2;
+  const stickyHeadOn = stickyReady && scrollY > stickyEnd - tabsRowH - s(STICKY_HEADER_ROW) / 2;
   const stickyPinned = stickyReady && scrollY >= stickyEnd - 0.5;
   const stickyAnims = useMemo(() => {
     if (!stickyReady) return null;
@@ -1722,8 +1723,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             pp'nin tam ortasinda. Üst yarisi banner'in icini oyuyor gibi
             gorunur, alt yarisi zaten govdeyle AYNI arkaplani gosterdigi
             icin govdeye kesintisiz karisir. */}
-        <View pointerEvents="none" style={[styles.bannerNotch, { left: NOTCH_X, top: NOTCH_Y }]}>
-          <View style={[styles.avatarBgWindow, { left: -NOTCH_X, top: -NOTCH_Y + scrollY - pull }]}>
+        <View pointerEvents="none" style={[styles.bannerNotch, { left: s(NOTCH_X), top: s(NOTCH_Y) }]}>
+          <View style={[styles.avatarBgWindow, { left: -s(NOTCH_X), top: -s(NOTCH_Y) + scrollY - pull }]}>
             <AppBackground />
           </View>
         </View>
@@ -1748,7 +1749,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             <View
               style={[
                 styles.avatarBgWindow,
-                { left: -AVATAR_SCREEN_X, top: -AVATAR_SCREEN_Y + scrollY - pull },
+                { left: -s(AVATAR_SCREEN_X), top: -s(AVATAR_SCREEN_Y) + scrollY - pull },
               ]}
             >
               <AppBackground />
@@ -3135,8 +3136,8 @@ const styles = StyleSheet.create({
   },
   avatarBgWindow: {
     position: "absolute",
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
+    width: raw(SCREEN_WIDTH),
+    height: raw(SCREEN_HEIGHT),
   },
   bannerNotch: {
     position: "absolute",

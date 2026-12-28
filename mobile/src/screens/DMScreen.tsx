@@ -1,4 +1,5 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
+import { s as scalePx } from "../utils/screenScale";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import { useAndroidBack } from "../utils/androidBack";
@@ -819,8 +820,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState("");
   // Mesaj kutusu yazdikca buyur (oda ekraniyla AYNI): 10 satira kadar, sonrasi kutunun icinde kaydirilir.
-  const [chatTextHeight, setChatTextHeight] = useState(CHAT_LINE_HEIGHT);
-  const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / CHAT_LINE_HEIGHT))) * CHAT_LINE_HEIGHT + CHAT_INPUT_PAD * 2 - CHAT_CLIP_INSET * 2;
+  // Olculer stillerde ekran olcegiyle carpiliyor (bkz. utils/screenScale.ts);
+  // buradaki hesap da ayni oranla yapilmali.
+  const [chatTextHeight, setChatTextHeight] = useState(scalePx(CHAT_LINE_HEIGHT));
+  const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / scalePx(CHAT_LINE_HEIGHT)))) * scalePx(CHAT_LINE_HEIGHT) + scalePx(CHAT_INPUT_PAD) * 2 - scalePx(CHAT_CLIP_INSET) * 2;
   const chatHasText = input.length > 0;
   const [replyingTo, setReplyingTo] = useState<DMReply | null>(null);
   // Yanitlarken medya gonderme: medya gonderilirken o anki yanit alinir
