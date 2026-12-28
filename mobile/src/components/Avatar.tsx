@@ -1,6 +1,5 @@
 import { Image, StyleSheet, Text, View } from "react-native";
 import { s } from "../utils/screenScale";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFonts, Inter_700Bold } from "@expo-google-fonts/inter";
 import { upper } from "../utils/upper";
 
@@ -52,59 +51,12 @@ export default function Avatar({ name, size: rawSize = 28, avatarUrl, isFriend =
       </Text>
     </View>
   );
-  // Arkadas halkasi eskiden ayni kutunun icine borderWidth olarak ekleniyordu -
-  // bu da RN'de kutuyu BUYUTMEK yerine icerigi (gercek pp/bas harf dairesini)
-  // halka kalinligi kadar KUCULTUYORDU (kullanicinin "pp'ler kucuk, cerceveler
-  // buyuk" geri bildirimi). Artik halka, pp'yi AYNI boyutta tutup disina
-  // eklenen ayri bir cember.
-  if (!ring) return core;
-  if (isFriend) {
-    const ringWidth = 2;
-    const outerSize = size + ringWidth * 2;
-    // Duz theme.accentBright (#5C87A8) gri-mavi/sonuk duruyordu - digerlerinde
-    // (arama cubugu cercevesi, playlist sekme ayirici cizgisi vb.) kullanilan
-    // AYNI beyazdan maviye gecen degrade "halka" burada da kullaniliyor.
-    return (
-      <LinearGradient
-        colors={["#FFFFFF", "#38BDF8"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          width: outerSize,
-          height: outerSize,
-          borderRadius: outerSize / 2,
-          padding: ringWidth,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {core}
-      </LinearGradient>
-    );
-  }
-  // Arkadas DEGILSE de RoomCard.tsx'teki oda kartlarindaki katilimci
-  // avatarlariyla AYNI mantikta ince bir cerceve - RoomCard'daki
-  // rgba(0,0,0,0.55) koyu arka planlarda (ustuste binen avatarlar) ise
-  // yariyordu ama buradaki (duz koyu lacivert) arka planda neredeyse hic
-  // secilmiyordu, bu yuzden GERCEKTEN gri bir renk kullaniliyor
-  // (kullanicinin "oda kartindaki gibi gri cerceve" istegi).
-  const ringWidth = 1;
-  const outerSize = size + ringWidth * 2;
-  return (
-    <View
-      style={{
-        width: outerSize,
-        height: outerSize,
-        borderRadius: outerSize / 2,
-        borderWidth: ringWidth,
-        borderColor: "#6B7690",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {core}
-    </View>
-  );
+  // Kullanici istegi: profil fotograflarinda CERCEVE YOK - ne ince gri
+  // cizgi ne de arkadas halkasi. (isFriend / ring artik gorunumu
+  // degistirmiyor; cagiran yerler bozulmasin diye duruyor.)
+  void isFriend;
+  void ring;
+  return core;
 }
 
 const styles = StyleSheet.create({

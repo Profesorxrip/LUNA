@@ -132,7 +132,6 @@ export default function RoomCardVariantD({
                 }}
               >
                 {room.participants.map((p, i) => {
-                  const isFriend = Boolean(p.userId && friendIds.has(p.userId));
                   const initial = (
                     <LinearGradient
                       colors={AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length]}
@@ -152,22 +151,8 @@ export default function RoomCardVariantD({
                       delayLongPress={350}
                       style={{ marginLeft: i === 0 ? 0 : 4 }}
                     >
-                      {isFriend ? (
-                        // Arkadas oldugu bilinen katilimcinin cercevesi artik
-                        // DUZ bir renk degil, beyazdan maviye gecen bir
-                        // degrade halka (TabBar/arama cubugu cercevesindeki
-                        // AYNI mavi-beyaz degrade motifi).
-                        <LinearGradient
-                          colors={["#FFFFFF", "#38BDF8"]}
-                          start={{ x: 0, y: 0 }}
-                          end={{ x: 1, y: 1 }}
-                          style={styles.avatarFriendRing}
-                        >
-                          <View style={styles.avatarFriendMask}>{initial}</View>
-                        </LinearGradient>
-                      ) : (
-                        <View style={styles.avatar}>{initial}</View>
-                      )}
+                      {/* Kullanici istegi: profil fotograflarinda cerceve yok. */}
+                      <View style={styles.avatar}>{initial}</View>
                     </TouchableOpacity>
                   );
                 })}
@@ -277,17 +262,9 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: "rgba(255,255,255,0.25)",
     overflow: "hidden",
   },
   avatarGradient: { flex: 1, alignItems: "center", justifyContent: "center" },
-  // Arkadas halkasi - disaridaki degrade (avatarFriendRing) ile icerideki
-  // gercek avatar (avatarFriendMask) arasinda "padding" kadar bosluk
-  // birakarak bir HALKA gorunumu olusturuyor (RN'de borderColor dogrudan
-  // degrade olamadigi icin).
-  avatarFriendRing: { width: 40, height: 40, borderRadius: 20, padding: 2 },
-  avatarFriendMask: { flex: 1, borderRadius: 18, overflow: "hidden" },
   // Varsayilan font satir yuksekligi harfi dikeyde hafifce kaydiriyordu -
   // lineHeight'i fontSize'a esitleyip Android'teki fazladan ic boslugu
   // (includeFontPadding) kapatarak harf tam gobege oturuyor.
