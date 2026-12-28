@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { s as scalePx } from "../utils/screenScale";
 import { coverUrlForSource } from "../utils/media";
 import { Animated, Easing, Image, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -153,12 +154,12 @@ export default function PollVideoOverlay({ poll, participants, suggestions, curr
         {voters.length > 0 && (
           <View style={styles.faces}>
             {voters.slice(0, MAX_FACES).map((v, k) => (
-              <View key={v.socketId} style={[styles.face, k > 0 && { marginLeft: -6 }]}>
+              <View key={v.socketId} style={[styles.face, k > 0 && { marginLeft: scalePx(-6) }]}>
                 <Avatar name={v.name} avatarUrl={v.avatarUrl} size={22} ring={false} />
               </View>
             ))}
             {voters.length > MAX_FACES && (
-              <View style={[styles.face, styles.more, { marginLeft: -6 }]}>
+              <View style={[styles.face, styles.more, { marginLeft: scalePx(-6) }]}>
                 <Text style={styles.moreText}>+{voters.length - MAX_FACES}</Text>
               </View>
             )}

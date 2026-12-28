@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import React, { useEffect, useState } from "react";
 import FitText from "./FitText";
 import PremiumBadge from "./PremiumBadge";
@@ -171,7 +172,7 @@ export default function PostCard({
         {menuInteractive ? (
           <View style={styles.menuAnchor}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={{ top: scalePx(10), bottom: scalePx(10), left: scalePx(10), right: scalePx(10) }}
               onPress={(e) => {
                 e.stopPropagation();
                 if (menuOpen) {

@@ -1,4 +1,5 @@
 import type { ViewInstance } from "react-native";
+import { s as scalePx } from "../utils/screenScale";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
@@ -590,8 +591,8 @@ export default function SendMediaSheet({
                   const isLeft = corner === "tl" || corner === "bl";
                   return (
                     <View key={corner} style={[styles.cropHandle, { left: cx - 16, top: cy - 16 }]} {...makeCropCornerResponder(corner).panHandlers}>
-                      <View style={[styles.cropBracketH, { top: 14 }, isLeft ? { left: 16 } : { left: 0 }]} />
-                      <View style={[styles.cropBracketV, { left: 14 }, isTop ? { top: 16 } : { top: 0 }]} />
+                      <View style={[styles.cropBracketH, { top: scalePx(14) }, isLeft ? { left: scalePx(16) } : { left: 0 }]} />
+                      <View style={[styles.cropBracketV, { left: scalePx(14) }, isTop ? { top: scalePx(16) } : { top: 0 }]} />
                     </View>
                   );
                 })}
@@ -775,7 +776,7 @@ export default function SendMediaSheet({
                 onPress={() => setOnceMenuOpen((o) => !o)}
                 disabled={uploading}
                 hitSlop={6}
-                style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
+                style={{ width: scalePx(40), height: scalePx(40), alignItems: "center", justifyContent: "center" }}
               >
                 {viewOnce ? <VoiceOnceFilledIcon size={50} color="#FFFFFF" /> : <VoiceOnceRingIcon size={50} color="#9A8F80" />}
               </TouchableOpacity>

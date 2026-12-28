@@ -1,4 +1,5 @@
 import { st } from "../utils/safeTop";
+import { s as scalePx, raw as rawPx } from "../utils/screenScale";
 import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -38,8 +39,8 @@ function formatHours(n: number): string {
   return (Math.round(n * 10) / 10).toString();
 }
 
-const CHART_HEIGHT = 150;
-const MAX_BAR_WIDTH = 16;
+const CHART_HEIGHT = scalePx(150);
+const MAX_BAR_WIDTH = scalePx(16);
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // UserProfileScreen.tsx'teki MONTHS haritasinin AYNISI (kisa ay adlari) -
@@ -378,12 +379,12 @@ const PLATFORM_BADGE_KEYS: Partial<Record<string, PlatformKey>> = {
 
 const OTHER_COLOR = "rgba(255,255,255,0.28)";
 
-const DONUT_SIZE = 168;
-const DONUT_STROKE = 24;
+const DONUT_SIZE = scalePx(168);
+const DONUT_STROKE = scalePx(24);
 const DONUT_RADIUS = (DONUT_SIZE - DONUT_STROKE) / 2;
 const DONUT_CENTER = DONUT_SIZE / 2;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
-const DONUT_GAP = 3; // bitisik dilimler arasinda ince bosluk
+const DONUT_GAP = scalePx(3); // bitisik dilimler arasinda ince bosluk
 
 interface BreakdownDatum {
   key: string;
@@ -555,12 +556,12 @@ function BreakdownDonutChart({
 
 const donutStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 18 },
-  svgWrap: { width: DONUT_SIZE, height: DONUT_SIZE, alignItems: "center", justifyContent: "center" },
+  svgWrap: { width: rawPx(DONUT_SIZE), height: rawPx(DONUT_SIZE), alignItems: "center", justifyContent: "center" },
   centerLabel: {
     position: "absolute",
     alignItems: "center",
     justifyContent: "center",
-    maxWidth: DONUT_SIZE - DONUT_STROKE * 2 - 16,
+    maxWidth: rawPx(DONUT_SIZE) - rawPx(DONUT_STROKE) * 2 - 16,
   },
   centerValue: { color: "#FFFFFF", fontSize: 19, fontWeight: "800", textAlign: "center" },
   centerUnit: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontWeight: "700", marginTop: 2, textAlign: "center" },
@@ -583,7 +584,7 @@ const chartStyles = StyleSheet.create({
   tabText: { color: "rgba(255,255,255,0.55)", fontSize: 11.5, fontWeight: "700" },
   tabTextActive: { color: "#0B1220" },
   axisLabel: { color: "rgba(255,255,255,0.45)", fontSize: 10.5, fontWeight: "600", textAlign: "right", width: 14 },
-  plotArea: { height: CHART_HEIGHT, marginTop: 14 },
+  plotArea: { height: rawPx(CHART_HEIGHT), marginTop: 14 },
   axisLabels: { position: "absolute", left: -16, top: 0, bottom: 0, justifyContent: "space-between", zIndex: 2 },
   yAxisLine: { position: "absolute", left: 0, top: -8, bottom: -8, width: 1, backgroundColor: "rgba(255,255,255,0.2)" },
   xAxisLine: { position: "absolute", left: 0, right: 0, bottom: -8, height: 1, backgroundColor: "rgba(255,255,255,0.2)" },

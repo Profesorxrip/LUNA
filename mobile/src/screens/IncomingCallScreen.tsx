@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { s as scalePx } from "../utils/screenScale";
 import { View, Text, StyleSheet, Animated, PanResponder } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Phone } from "../scaled/lucide";
@@ -17,8 +18,8 @@ interface Props {
 // Kaydirma mesafeleri - DMScreen.tsx'teki yanitlama (reply) kaydirmasiyla
 // AYNI mantik: elin ortadaki tutamaci sola/saga ittigi mesafe, tetiklenme
 // esigi ve en fazla gidebilecegi nokta.
-const SWIPE_TRIGGER = 100;
-const SWIPE_MAX = 160;
+const SWIPE_TRIGGER = scalePx(100);
+const SWIPE_MAX = scalePx(160);
 const HANDLE_SIZE = 72;
 
 /** Gelen sesli arama ekrani - VoiceCallScreen ile AYNI ust kisim (isim/

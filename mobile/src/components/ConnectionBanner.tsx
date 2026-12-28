@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { s as scalePx } from "../utils/screenScale";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,7 +13,7 @@ const SHOW_DELAY_MS = 2000;
 // Serit ekranin ALTINDA, mesaj yazma kutusunun hemen ustunde durur (ust
 // cubugun ustune binmesin diye). Sohbet olmayan ekranlarda da ayni yerde,
 // alt sekmelerin ustunde kalir.
-const BOTTOM_OFFSET = 86;
+const BOTTOM_OFFSET = scalePx(86);
 
 export default function ConnectionBanner() {
   const { t } = useTranslation();

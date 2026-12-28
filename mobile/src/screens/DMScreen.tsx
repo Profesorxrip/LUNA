@@ -391,7 +391,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
     >
       <Animated.View
         pointerEvents="none"
-        style={[styles.replyHint, isMine ? { right: -26 } : { left: -26 }, { opacity: replyHintOpacity }]}
+        style={[styles.replyHint, isMine ? { right: scalePx(-26) } : { left: scalePx(-26) }, { opacity: replyHintOpacity }]}
       >
         <Icon name="reply" size={16} color={MUTED} />
       </Animated.View>
@@ -474,7 +474,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={scalePx(16)} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
@@ -517,20 +517,20 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={scalePx(16)} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
             ) : isGifSticker && item.viewOnce && item.mediaUrl ? (
               <TouchableOpacity activeOpacity={0.7} onPress={openViewOnceMedia} style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>
-                  {item.uploadState === "uploading" ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
+                  {item.uploadState === "uploading" ? <View style={{ width: scalePx(40), height: scalePx(40), alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
                 </View>
                 <Text style={[styles.viewOnceUnopenedText, { color: isMine ? "#FFFFFF" : TEXT }]}>{t("dm.kindGif")}</Text>
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={scalePx(16)} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </TouchableOpacity>
@@ -547,20 +547,20 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={scalePx(16)} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
             ) : item.kind === "video" && item.viewOnce && item.mediaUrl ? (
               <TouchableOpacity activeOpacity={0.7} onPress={openViewOnceMedia} style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>
-                  {item.uploadState === "uploading" ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
+                  {item.uploadState === "uploading" ? <View style={{ width: scalePx(40), height: scalePx(40), alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
                 </View>
                 <Text style={[styles.viewOnceUnopenedText, { color: isMine ? "#FFFFFF" : TEXT }]}>{t("dm.kindVideo")}</Text>
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={scalePx(16)} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </TouchableOpacity>
@@ -586,20 +586,20 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={scalePx(16)} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </View>
             ) : item.kind === "photo" && item.viewOnce && item.mediaUrl ? (
               <TouchableOpacity activeOpacity={0.7} onPress={openViewOnceMedia} style={[styles.viewOnceUnopenedRow, isMine && styles.viewOnceUnopenedRowMineShift]}>
                 <View style={styles.viewOnceUnopenedIconWrap}>
-                  {item.uploadState === "uploading" ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
+                  {item.uploadState === "uploading" ? <View style={{ width: scalePx(40), height: scalePx(40), alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.id} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={isMine ? "#FFFFFF" : TEXT} />}
                 </View>
                 <Text style={[styles.viewOnceUnopenedText, { color: isMine ? "#FFFFFF" : TEXT }]}>{t("dm.kindPhoto")}</Text>
                 <View style={[styles.metaRowRight, styles.viewOnceUnopenedTime]}>
                   <Text style={styles.metaTime}>{formatMessageTime(item.createdAt, i18n.language)}</Text>
                   {isMine && (
-                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={16} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
+                    <MaterialIcons name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"} size={scalePx(16)} color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"} />
                   )}
                 </View>
               </TouchableOpacity>
@@ -700,7 +700,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
                     <MaterialIcons
                       // Henuz gonderilmedi: tik yerine saat.
                       name={item.uploadState === "failed" ? "error-outline" : item.uploadState ? "schedule" : seen ? "done-all" : "done"}
-                      size={16}
+                      size={scalePx(16)}
                       color={seen ? "#FFFFFF" : "rgba(255,255,255,0.65)"}
                     />
                   )}
@@ -2649,7 +2649,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       <View style={styles.header}>
         {actionMenuMessage ? (
           <>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={closeActionMenu} hitSlop={10} style={{ marginTop: 1 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={closeActionMenu} hitSlop={10} style={{ marginTop: scalePx(1) }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
@@ -2665,7 +2665,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           </>
         ) : (
           <>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={{ marginTop: 1 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={{ marginTop: scalePx(1) }}>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <CircleArrowDown size={20} color="#FFFFFF" />
               </View>
@@ -2678,7 +2678,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                 onOpenInfo?.({ peerAvatarUrl, muted, mediaMessages, fileMessages, onShowInChat: scrollToMessage, onToggleMute: toggleMute })
               }
             >
-              <View style={{ marginLeft: -1 }}>
+              <View style={{ marginLeft: scalePx(-1) }}>
                 <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={38} />
               </View>
               <View style={styles.headerTextBlock}>
@@ -2929,7 +2929,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                         {isMine && (
                           <MaterialIcons
                             name={displayItem.createdAt <= seenUpTo ? "done-all" : "done"}
-                            size={16}
+                            size={scalePx(16)}
                             color={displayItem.createdAt <= seenUpTo ? "#FFFFFF" : "rgba(255,255,255,0.65)"}
                           />
                         )}
@@ -3019,9 +3019,9 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
       >
         {voiceRecording && !recordingLocked && (
           <Animated.View pointerEvents="none" style={[styles.recordLockHintWrap, { transform: [{ translateY: recordDragY }] }]}>
-            <View style={{ marginTop: 5, alignItems: "center" }}>
+            <View style={{ marginTop: scalePx(5), alignItems: "center" }}>
               <LockClosedIcon size={17} color="#FFFFFF" strokeWidth={2} />
-              <ChevronUp size={15} color="#FFFFFF" style={{ marginTop: -2 }} />
+              <ChevronUp size={15} color="#FFFFFF" style={{ marginTop: scalePx(-2) }} />
             </View>
           </Animated.View>
         )}
@@ -3031,7 +3031,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
           // dugme YOK artik - WhatsApp'in kilitli kayit cubugu gibi).
           <View style={styles.recordingLockedBar}>
             <View style={[styles.recordLockedTopRow]}>
-              <View style={{ height: 46, justifyContent: "center", marginLeft: 12 }}>
+              <View style={{ height: scalePx(46), justifyContent: "center", marginLeft: scalePx(12) }}>
                 <Text style={[styles.recordingTimeLocked, { transform: [{ translateY: -1 }] }]}>
                   {formatRecordingTime(recorderState.durationMillis)}
                 </Text>
@@ -3048,7 +3048,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")}
                 onPress={() => setVoiceOnceView((v) => !v)}
                 hitSlop={8}
-                style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}
+                style={{ width: scalePx(46), height: scalePx(46), alignItems: "center", justifyContent: "center" }}
               >
                 {voiceOnceView ? (
                   <VoiceOnceFilledIcon size={52} color="#FFFFFF" />

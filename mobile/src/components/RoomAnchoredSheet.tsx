@@ -1,4 +1,5 @@
 import { useRoomHeight } from "../utils/roomFrame";
+import { s as scalePx } from "../utils/screenScale";
 import React, { useRef } from "react";
 import { Animated, View, StyleSheet, PanResponder } from "react-native";
 
@@ -116,7 +117,7 @@ export default function RoomAnchoredSheet({ visible, onClose, videoHidden, video
           layout hesabi boylece asla degismiyor, sadece disaridaki "sheet"
           kutusu (overflow:hidden ile) kirpiyor. */}
       <View style={[styles.content, { height: hiddenHeight }]}>
-        <View style={styles.dragHandleWrap} hitSlop={{ top: 12, bottom: 14, left: 0, right: 0 }} {...panResponder.panHandlers}>
+        <View style={styles.dragHandleWrap} hitSlop={{ top: scalePx(12), bottom: scalePx(14), left: 0, right: 0 }} {...panResponder.panHandlers}>
           <View style={styles.dragHandle} />
         </View>
         <View style={styles.childrenWrap}>{children}</View>

@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import React, { useState } from "react";
 import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView, StyleProp, ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -20,8 +21,8 @@ const AVATAR_GRADIENTS: [string, string][] = [
   ["#FBBF24", "#B45309"],
   ["#38BDF8", "#1D4ED8"],
 ];
-const AVATAR_W = 40;
-const AVATAR_PITCH = 44; // avatar genisligi + aralarindaki 4px bosluk
+const AVATAR_W = scalePx(40);
+const AVATAR_PITCH = scalePx(44); // avatar genisligi + aralarindaki 4px bosluk
 // Cerceve/nokta SABIT (35x20) kaldigi icin sayi haneye gore kuculuyor -
 // 1-2 hanede normal boyut, 3 hanede biraz, 4+ hanede daha da kucuk.
 function countFontSize(count: number): number {

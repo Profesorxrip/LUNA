@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { s as scalePx } from "../utils/screenScale";
 import { StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
 
 interface Props {
@@ -41,7 +42,7 @@ export default function FitText({ children, style, containerStyle, trailing, gap
       onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
     >
       {/* Olcum kopyasi - genis bir satirda, sarilmadan dogal genisligiyle. */}
-      <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: 10000, flexDirection: "row", opacity: 0 }}>
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: scalePx(10000), flexDirection: "row", opacity: 0 }}>
         {typeof children === "string" ? (
           <Text style={[style, { flexShrink: 0 }]} numberOfLines={1} onLayout={(e) => setNaturalW(e.nativeEvent.layout.width)}>
             {children}

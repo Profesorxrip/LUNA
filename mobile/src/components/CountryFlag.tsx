@@ -1,4 +1,5 @@
 import React from "react";
+import { s as scalePx } from "../utils/screenScale";
 import { Image, ImageStyle, StyleProp } from "react-native";
 import FLAG_IMAGES from "./flagImages";
 
@@ -21,5 +22,5 @@ export default function CountryFlag({ country, size = 16, style }: Props) {
   if (!source) return null;
 
   const width = Math.round(size * 1.5);
-  return <Image source={source} style={[{ width, height: size, borderRadius: 2 }, style]} />;
+  return <Image source={source} style={[{ width, height: size, borderRadius: scalePx(2) }, style]} />;
 }

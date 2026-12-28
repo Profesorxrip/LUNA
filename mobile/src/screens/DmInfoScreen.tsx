@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import i18n from "../i18n";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useState } from "react";
@@ -44,9 +45,9 @@ type Tab = "media" | "files";
 
 // Galeri karelerinin arasindaki bosluk - ekran genisligine TAM 3 tane
 // sigacak sekilde kare boyutu bundan hesaplaniyor (kenarlardan bosluksuz).
-const MEDIA_GAP = 3;
+const MEDIA_GAP = scalePx(3);
 // Ekranin en sagina ve en soluna da birer px bosluk birakiyor.
-const MEDIA_EDGE_PAD = 3;
+const MEDIA_EDGE_PAD = scalePx(3);
 
 // "Dosyalar" sekmesindeki satirlarin turune gore ikon rengi - sohbet
 // balonundaki (VoiceMessageBubble/LocationMessageBubble/FileMessageBubble,
@@ -364,7 +365,7 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
             <ImageIcon size={27.5} color={tab === "media" ? "#FFFFFF" : theme.textMuted} />
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("filesTab")} style={styles.tabIconButton} onPress={() => setTab("files")} hitSlop={6}>
-            <View style={{ marginTop: 2 }}>
+            <View style={{ marginTop: scalePx(2) }}>
               <Paperclip size={24} color={tab === "files" ? "#FFFFFF" : theme.textMuted} />
             </View>
           </TouchableOpacity>

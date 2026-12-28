@@ -1,4 +1,5 @@
 import { useAndroidBack } from "../utils/androidBack";
+import { s as scalePx } from "../utils/screenScale";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -1092,7 +1093,7 @@ export default function MediaPickerSheet({
     return (
       <View style={styles.playlistMenuAnchor}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          hitSlop={{ top: scalePx(10), bottom: scalePx(10), left: scalePx(10), right: scalePx(10) }}
           onPress={(e) => {
             e.stopPropagation();
             if (open) {
@@ -1544,7 +1545,7 @@ export default function MediaPickerSheet({
             <View
               style={[
                 styles.gridInset,
-                !embedded && { paddingTop: 5 },
+                !embedded && { paddingTop: scalePx(5) },
                 // DMListScreen/DiscoverScreen/FriendsScreen'deki arama
                 // cubuguyla (searchRow) AYNI "50" bosluğu - yukarida
                 // hideTopBarRow icin kaldirilan ustbar satirinin yerini
@@ -2042,7 +2043,7 @@ export default function MediaPickerSheet({
               <View style={styles.browserGlobeIcon}>
                 <Image
                   source={require("../../assets/logos/google-wordmark-white.png")}
-                  style={{ width: 280, height: 280 / (2796 / 916), marginTop: 146 }}
+                  style={{ width: scalePx(280), height: 280 / (2796 / 916), marginTop: scalePx(146) }}
                   resizeMode="contain"
                 />
               </View>

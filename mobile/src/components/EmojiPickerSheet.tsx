@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx, raw as rawPx } from "../utils/screenScale";
 import { st } from "../utils/safeTop";
 import React, { useMemo, useRef, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView } from "react-native";
@@ -13,8 +14,8 @@ import AppBackground from "./AppBackground";
 import { upper } from "../utils/upper";
 
 const COLS = 7;
-const HEADER_HEIGHT = 38;
-const ROW_HEIGHT = 56;
+const HEADER_HEIGHT = scalePx(38);
+const ROW_HEIGHT = scalePx(56);
 
 type ListItem = { type: "header"; title: string } | { type: "row"; emojis: string[] };
 
@@ -276,14 +277,14 @@ const styles = StyleSheet.create({
   },
   tabIcon: { fontSize: 22 },
   listContent: { paddingHorizontal: 12, paddingBottom: 40 },
-  sectionHeader: { justifyContent: "center", height: HEADER_HEIGHT },
+  sectionHeader: { justifyContent: "center", height: rawPx(HEADER_HEIGHT) },
   sectionHeaderText: {
     color: "#FFFFFF",
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1.2,
   },
-  emojiRow: { flexDirection: "row", height: ROW_HEIGHT, alignItems: "center" },
+  emojiRow: { flexDirection: "row", height: rawPx(ROW_HEIGHT), alignItems: "center" },
   emojiCell: {
     flex: 1,
     height: 48,

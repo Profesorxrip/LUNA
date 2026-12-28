@@ -185,7 +185,7 @@ function RoomViewOnceRow({ item, isOwn, timeSpacer, onReply }: { item: ChatMessa
     <>
       <TouchableOpacity activeOpacity={0.7} onPress={open} disabled={opened} style={viewOnceStyles.row}>
         <View style={viewOnceStyles.iconWrap}>
-          {item.uploadState === "uploading" ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.localId} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={color} />}
+          {item.uploadState === "uploading" ? <View style={{ width: scalePx(40), height: scalePx(40), alignItems: "center", justifyContent: "center" }}><UploadIndicator id={item.localId} size={22} color="#FFFFFF" /></View> : <VoiceOnceRingIcon size={40} color={color} />}
         </View>
         <Text style={[viewOnceStyles.text, { color }]}>
           {isVideo ? t("dm.kindVideo") : t("dm.kindPhoto")}
@@ -781,7 +781,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
     <Animated.View style={[rowStyle, { transform: [{ translateX }] }]} {...pan.panHandlers}>
       <Animated.View
         pointerEvents="none"
-        style={[styles.replyHint, isOwn ? { right: -26 } : { left: -26 }, { opacity: replyHintOpacity }]}
+        style={[styles.replyHint, isOwn ? { right: scalePx(-26) } : { left: scalePx(-26) }, { opacity: replyHintOpacity }]}
       >
         <Icon name="reply" size={16} color={theme.textMuted} />
       </Animated.View>
@@ -868,7 +868,7 @@ type LoadedStore = { value: number; subs: Set<(v: number) => void> };
 // istegi). Art arda gelen mesajlar ust uste binmesin diye sira ile girer.
 const FULLSCREEN_CHAT_STRIP_H = 34;
 const FULLSCREEN_TICKER_SPEED = 90; // px / saniye
-const FULLSCREEN_TICKER_GAP = 48; // iki mesaj arasi bosluk (px)
+const FULLSCREEN_TICKER_GAP = scalePx(48); // iki mesaj arasi bosluk (px)
 function FullscreenTickerItem({
   msg, containerW, fallbackName, photoLabel, reserveStart, onDone,
 }: {
@@ -4449,7 +4449,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 {/* Kutu (kickedBadge) boyutu SABIT kalsin diye pp buyutulunce
                     eklenen fazla alan negatif margin'le geri alindi - kullanici:
                     "kutu büyüklüğüne dokunmadan pp büyüklüğünü arttırsan". */}
-                <View style={{ marginVertical: -4, marginLeft: -8 }}>
+                <View style={{ marginVertical: scalePx(-4), marginLeft: scalePx(-8) }}>
                   <Avatar name={item.targetName || "?"} avatarUrl={item.targetAvatarUrl} size={24} ring={false} />
                 </View>
                 <Text style={styles.eventText} numberOfLines={1}>
@@ -4562,7 +4562,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         <View style={styles.mentionAnchor} pointerEvents="none">
           <Animated.View style={[styles.voiceLockHint, { transform: [{ translateY: recordDragY }] }]}>
             <LockClosedIcon size={17} color="#FFFFFF" strokeWidth={2} />
-            <ChevronUp size={15} color="#FFFFFF" style={{ marginTop: -2 }} />
+            <ChevronUp size={15} color="#FFFFFF" style={{ marginTop: scalePx(-2) }} />
           </Animated.View>
         </View>
       )}

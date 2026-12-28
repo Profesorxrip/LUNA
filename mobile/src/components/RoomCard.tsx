@@ -1,4 +1,5 @@
 import React from "react";
+import { s as scalePx } from "../utils/screenScale";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, StyleProp, ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
@@ -85,7 +86,7 @@ export default function RoomCard({ room, friendIds = new Set(), onPress, onLongP
             );
           })}
           {room.participantCount > room.participants.length && (
-            <View style={[styles.participantAvatar, styles.participantExtraCircle, { marginLeft: -10 }]}>
+            <View style={[styles.participantAvatar, styles.participantExtraCircle, { marginLeft: scalePx(-10) }]}>
               <Text style={styles.participantAvatarInitial}>+{room.participantCount - room.participants.length}</Text>
             </View>
           )}

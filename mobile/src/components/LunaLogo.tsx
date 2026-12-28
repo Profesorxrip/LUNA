@@ -1,4 +1,5 @@
 import { Image, StyleSheet, View, ViewStyle, StyleProp } from "react-native";
+import { s as scalePx } from "../utils/screenScale";
 
 const ASPECT = 131 / 280;
 // Yildizsiz kopya (assets/lavin-icon-mark-nostars.png) - ust kismi (yildizlar)
@@ -45,7 +46,7 @@ export default function LunaLogo({ width = 280, style, color, noStars }: Props) 
         <Image
           key={i}
           source={source}
-          style={[styles.logoMark, styles.logoShadow, { width, height, top: 3 + dy, left: 3 + dx }]}
+          style={[styles.logoMark, styles.logoShadow, { width, height, top: scalePx(3) + dy, left: scalePx(3) + dx }]}
           resizeMode="contain"
         />
       ))}

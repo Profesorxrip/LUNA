@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, Image, TouchableOpacity, FlatList, ScrollView, StyleSheet } from "react-native";
 import Spinner from "./Spinner";
@@ -275,7 +276,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
         <Modal visible={albumMenuOpen} transparent animationType="fade" onRequestClose={() => setAlbumMenuOpen(false)}>
           <TouchableOpacity style={styles.albumMenuOverlay} activeOpacity={1} onPress={() => setAlbumMenuOpen(false)}>
             <View style={[styles.albumMenuCard, { marginTop: (roomAnchor ? 10 : insets.top + 40) + 44 + 10 }]}>
-              <ScrollView style={{ maxHeight: 420 }}>
+              <ScrollView style={{ maxHeight: scalePx(420) }}>
                 <TouchableOpacity style={[styles.albumRow, !selectedAlbum && styles.albumRowSelected]} onPress={() => selectAlbum(null)}>
                   <Text style={styles.albumRowText}>{t("dm.galleryTitle")}</Text>
                 </TouchableOpacity>

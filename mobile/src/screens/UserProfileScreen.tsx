@@ -1,4 +1,5 @@
 import type { ScrollViewInstance } from "react-native";
+import { s as scalePx } from "../utils/screenScale";
 import { s, raw } from "../utils/screenScale";
 import { useAndroidBack } from "../utils/androidBack";
 import { a11y } from "../utils/a11y";
@@ -238,7 +239,7 @@ function PreviewFrame({ radius, style, children }: { radius: number; style?: any
       colors={[ACCENT, "#FFFFFF"]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 0 }}
-      style={[{ borderRadius: radius, padding: 1, alignSelf: "flex-start" }, style]}
+      style={[{ borderRadius: radius, padding: scalePx(1), alignSelf: "flex-start" }, style]}
     >
       <View style={{ backgroundColor: "#000000", borderRadius: radius - 1, overflow: "hidden" }}>{children}</View>
     </LinearGradient>
@@ -1427,7 +1428,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     return (
       <View style={styles.videoMenuAnchor}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          hitSlop={{ top: scalePx(10), bottom: scalePx(10), left: scalePx(10), right: scalePx(10) }}
           onPress={(e) => {
             e.stopPropagation();
             if (open) {
@@ -1927,7 +1928,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           {!!birthday && (
             <TouchableOpacity disabled={!own} onPress={() => setEditProfileVisible(true)} style={styles.metaRow}>
               <Gift size={14} color={MUTED} />
-              <Text style={[styles.metaText, { marginTop: 3 }]}>
+              <Text style={[styles.metaText, { marginTop: scalePx(3) }]}>
                 {t("userProfile.birthdayOn", { date: formatBirthday(birthday, i18n.language) })}
               </Text>
             </TouchableOpacity>
@@ -2069,7 +2070,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           <>
             {canViewSection(postsVisibility) ? (
               posts.length === 0 ? (
-                <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t(own ? "userProfile.noPosts" : "userProfile.noPostsOther")}</Text>
+                <Text style={[styles.emptyHistoryText, { marginTop: scalePx(14), textAlign: "center" }]}>{t(own ? "userProfile.noPosts" : "userProfile.noPostsOther")}</Text>
               ) : (
                 <View>
                   {postsSorted.map((post, i) => (
@@ -2107,14 +2108,14 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 </View>
               )
             ) : (
-              <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t(own ? "userProfile.noPosts" : "userProfile.noPostsOther")}</Text>
+              <Text style={[styles.emptyHistoryText, { marginTop: scalePx(14), textAlign: "center" }]}>{t(own ? "userProfile.noPosts" : "userProfile.noPostsOther")}</Text>
             )}
           </>
         )}
 
         {topTab === "tagged" && canViewSection(taggedVisibility) && (
           taggedPosts.length === 0 ? (
-            <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t("userProfile.noTaggedPosts")}</Text>
+            <Text style={[styles.emptyHistoryText, { marginTop: scalePx(14), textAlign: "center" }]}>{t("userProfile.noTaggedPosts")}</Text>
           ) : (
             <View>
               {taggedPostsSorted.map((post, i) => (
@@ -2157,7 +2158,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         {topTab === "history" && canViewSection(historyVisibility) && (
           <>
             {historyList.length === 0 ? (
-              <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t(own ? "userProfile.noJoinedRooms" : "userProfile.noJoinedRoomsOther")}</Text>
+              <Text style={[styles.emptyHistoryText, { marginTop: scalePx(14), textAlign: "center" }]}>{t(own ? "userProfile.noJoinedRooms" : "userProfile.noJoinedRoomsOther")}</Text>
             ) : (
               <View style={styles.videoGrid}>
                 {historyList.map((item, i) => {
@@ -2216,7 +2217,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
         {topTab === "liked" && canViewSection(likedVisibility) && (
           likedHistory.length === 0 ? (
-            <Text style={[styles.emptyHistoryText, { marginTop: 14, textAlign: "center" }]}>{t("userProfile.noLikedVideos")}</Text>
+            <Text style={[styles.emptyHistoryText, { marginTop: scalePx(14), textAlign: "center" }]}>{t("userProfile.noLikedVideos")}</Text>
           ) : (
             <View style={styles.videoGrid}>
               {likedHistorySorted.map((item, i) => {
@@ -2397,7 +2398,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                     : t("userProfile.visibilityFriends")
                   )}
                 </Text>
-                <View style={{ marginTop: 1 }}>
+                <View style={{ marginTop: scalePx(1) }}>
                   <ChevronDown size={14} color="#FFFFFF" />
                 </View>
               </TouchableOpacity>
@@ -2584,7 +2585,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, styles.tagPickerSheetCard]}>
             <View style={styles.sheetHandle} />
             {composerFriends.length === 0 ? (
-              <Text style={[styles.emptyHistoryText, { padding: 16 }]}>{t("userProfile.noFriendsToTag")}</Text>
+              <Text style={[styles.emptyHistoryText, { padding: scalePx(16) }]}>{t("userProfile.noFriendsToTag")}</Text>
             ) : (
               composerFriends.map((friend) => {
                 const checked = composerTaggedIds.includes(friend.userId);
@@ -2965,7 +2966,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       >
         <TouchableOpacity style={[styles.sheetOverlay, { backgroundColor: "transparent" }]} activeOpacity={1} onPress={() => setShareSheetVisible(false)}>
           <DragToCloseSheet capture onClose={() => setShareSheetVisible(false)}>
-            <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, { paddingBottom: 28 + insets.bottom }]}>
+            <TouchableOpacity activeOpacity={1} style={[styles.sheetCard, { paddingBottom: scalePx(28) + insets.bottom }]}>
               <View style={styles.sheetHandle} />
               <ShareProfileContent
                 name={name}

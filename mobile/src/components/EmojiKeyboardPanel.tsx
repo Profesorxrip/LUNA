@@ -1,4 +1,6 @@
 import { useRoomHeight } from "../utils/roomFrame";
+import { raw as rawPx } from "../utils/screenScale";
+import { s as scalePx } from "../utils/screenScale";
 import { a11y } from "../utils/a11y";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { Animated, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, FlatList, ScrollView, PanResponder } from "react-native";
@@ -16,11 +18,11 @@ import { CustomGif } from "../utils/customGifs";
 import AnimatedEmoji from "./AnimatedEmoji";
 
 const COLS = 7;
-const ROW_HEIGHT = 44;
+const ROW_HEIGHT = scalePx(44);
 // DMScreen'in composer'i KAC px yukari itecegini (bos bir "spacer" ile)
 // hesaplayabilmesi icin disari aciliyor - bkz. asagidaki "position:absolute"
 // aciklamasi.
-export const PANEL_HEIGHT = 300;
+export const PANEL_HEIGHT = scalePx(300);
 
 type ListItem = { type: "row"; emojis: string[] };
 
@@ -295,7 +297,7 @@ export default function EmojiKeyboardPanel({
         kalan alt kisim kadar bosluk birakilir - boylece yarim acikken de
         listelerin SONUNA kadar kaydirilabilir. */}
     <View style={[styles.panelContent, { height: fullHeight, paddingBottom: Math.max(0, fullHeight - panelHeight) }]}>
-      <View style={styles.dragHandleWrap} hitSlop={{ bottom: 12 }} {...panResponder.panHandlers}>
+      <View style={styles.dragHandleWrap} hitSlop={{ bottom: scalePx(12) }} {...panResponder.panHandlers}>
         <View style={styles.dragHandle} />
       </View>
       {!emojiOnly && (
@@ -565,7 +567,7 @@ function buildLayout(categories: { key: string; label: string; emojis: string[] 
 const styles = StyleSheet.create({
   // Kullanici: "Yükselttiğimiz zaman mesaj kutusu ile şey yükselmemeli" -
   // composer'in konumu artik bu panelin GERCEK (surukleyerek buyutulmus)
-  // yuksekligine BAGLI DEGIL (DMScreen sadece SABIT PANEL_HEIGHT kadar bir
+  // yuksekligine BAGLI DEGIL (DMScreen sadece SABIT rawPx(PANEL_HEIGHT) kadar bir
   // bosluk birakiyor, composer o kadar yukari kayip SABIT kalıyor). Panel
   // kendi basina mutlak konumlu, altta sabitli, buyudukce composer'in
   // UZERINE degil sohbet listesinin UZERINE (yukari dogru) biniyor.
@@ -643,7 +645,7 @@ const styles = StyleSheet.create({
   },
   tabIcon: { fontSize: 17 },
   listContent: { paddingHorizontal: 10, paddingBottom: 20 },
-  emojiRow: { flexDirection: "row", height: ROW_HEIGHT, alignItems: "center" },
+  emojiRow: { flexDirection: "row", height: rawPx(ROW_HEIGHT), alignItems: "center" },
   emojiCell: { flex: 1, height: 36, borderRadius: 10, justifyContent: "center", alignItems: "center", marginRight: 2 },
   stickerWrap: { flex: 1 },
   packTabButton: {

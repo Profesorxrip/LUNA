@@ -1,4 +1,5 @@
 import { useAndroidBack } from "../utils/androidBack";
+import { s as scalePx, raw as rawPx } from "../utils/screenScale";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
@@ -94,14 +95,14 @@ const PEER_SCREEN_SHARE_DEMO_VIDEO_VERTICAL = require("../../assets/videos/peer_
 const PEER_SHARE_HORIZONTAL_ASPECT = 640 / 360;
 const PEER_SHARE_VERTICAL_ASPECT = 390 / 844;
 
-const BOX_EDGE_MARGIN = 18;
+const BOX_EDGE_MARGIN = scalePx(18);
 // Kontroller acikken kutunun ust/alt cubuklara DEGMEMESI icin birakilan bosluk
 // (ust cubugun kendi yuksekligi + alt kontrol satirinin yuksekligi kadar) -
 // kontroller gizliyken cok daha kucuk bir guvenlik bosluguna dusuyor.
-const BOX_TOP_SAFE_EXPANDED = 112;
-const BOX_TOP_SAFE_COMPACT = 45;
-const BOX_BOTTOM_SAFE_EXPANDED = 145;
-const BOX_BOTTOM_SAFE_COMPACT = 24;
+const BOX_TOP_SAFE_EXPANDED = scalePx(112);
+const BOX_TOP_SAFE_COMPACT = scalePx(45);
+const BOX_BOTTOM_SAFE_EXPANDED = scalePx(145);
+const BOX_BOTTOM_SAFE_COMPACT = scalePx(24);
 
 /** Dort kosenin, o anki ekran boyutuna ve kontrollerin acik/kapali olusuna
  * gore GERCEK piksel konumunu hesaplar - kutu surukleyip birakildiginda
@@ -1576,8 +1577,8 @@ function GroupCallGrid({
   );
 }
 
-const SELF_CAMERA_WIDTH = 118;
-const SELF_CAMERA_HEIGHT = 166;
+const SELF_CAMERA_WIDTH = scalePx(118);
+const SELF_CAMERA_HEIGHT = scalePx(166);
 const OUTPUT_MUTED = "rgba(255,255,255,0.55)";
 
 const styles = StyleSheet.create({
@@ -1700,8 +1701,8 @@ const styles = StyleSheet.create({
   },
   peerScreenShareLabel: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
   selfCameraBoxShape: {
-    width: SELF_CAMERA_WIDTH,
-    height: SELF_CAMERA_HEIGHT,
+    width: rawPx(SELF_CAMERA_WIDTH),
+    height: rawPx(SELF_CAMERA_HEIGHT),
     borderRadius: 4,
     overflow: "hidden",
     backgroundColor: "#1E293B",

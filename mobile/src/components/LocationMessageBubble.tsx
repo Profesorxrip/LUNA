@@ -1,4 +1,5 @@
 import React from "react";
+import { s as scalePx } from "../utils/screenScale";
 import i18n from "../i18n";
 import { View, Text, TouchableOpacity, StyleSheet, Linking } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -25,9 +26,9 @@ export default function LocationMessageBubble({ latitude, longitude }: Props) {
   return (
     <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={openMaps}>
       <LinearGradient colors={MAP_COLORS} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.map}>
-        <View style={[styles.mapLine, { top: 16, left: -20, width: 180, transform: [{ rotate: "14deg" }] }]} />
-        <View style={[styles.mapLine, { top: 50, left: -30, width: 200, transform: [{ rotate: "-8deg" }] }]} />
-        <View style={[styles.mapLine, { top: 0, left: 54, width: 100, transform: [{ rotate: "90deg" }] }]} />
+        <View style={[styles.mapLine, { top: scalePx(16), left: scalePx(-20), width: scalePx(180), transform: [{ rotate: "14deg" }] }]} />
+        <View style={[styles.mapLine, { top: scalePx(50), left: scalePx(-30), width: scalePx(200), transform: [{ rotate: "-8deg" }] }]} />
+        <View style={[styles.mapLine, { top: 0, left: scalePx(54), width: scalePx(100), transform: [{ rotate: "90deg" }] }]} />
         <View style={styles.pinShadow} />
         <View style={styles.pinBadge}>
           <MapPin size={14} color={PIN_COLOR} fill={PIN_COLOR} />

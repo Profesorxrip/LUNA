@@ -1,4 +1,5 @@
 import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
+import { s as scalePx } from "../utils/screenScale";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
 import Avatar from "./Avatar";
@@ -46,7 +47,7 @@ export default function GroupSeenSheet({ visible, seen, notSeen, onClose }: Prop
             ))}
             {notSeen.length > 0 && (
               <>
-                <Text style={[styles.title, { marginTop: 14 }]}>{t("chat.notSeenYet")}</Text>
+                <Text style={[styles.title, { marginTop: scalePx(14) }]}>{t("chat.notSeenYet")}</Text>
                 {notSeen.map((p) => (
                   <View key={p.userId} style={[styles.row, { opacity: 0.6 }]}>
                     <Avatar name={p.name} avatarUrl={p.avatarUrl} size={32} ring={false} />

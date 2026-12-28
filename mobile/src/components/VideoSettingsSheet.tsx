@@ -1,4 +1,5 @@
 import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
+import { s as scalePx } from "../utils/screenScale";
 import { useState } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -133,7 +134,7 @@ export default function VideoSettingsSheet({
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
         <AnimatedSheet activeOpacity={1} style={[styles.sheet, drag.sheetStyle]} onPress={() => {}}>
           <View {...drag.handleProps}>
-            <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.25)", marginTop: 8, marginBottom: 8 }} />
+            <View style={{ width: scalePx(36), height: scalePx(4), borderRadius: scalePx(2), backgroundColor: "rgba(255,255,255,0.25)", marginTop: scalePx(8), marginBottom: scalePx(8) }} />
           </View>
           <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={styles.header}>{t("videoSettings.header")}</Text>

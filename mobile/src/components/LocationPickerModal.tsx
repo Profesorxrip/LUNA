@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Keyboard } from "react-native";
 import Spinner from "./Spinner";
@@ -262,7 +263,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
             <View style={styles.pinShadow} />
           </View>
 
-          <View style={[styles.searchBar, { top: 12 }]}>
+          <View style={[styles.searchBar, { top: scalePx(12) }]}>
             <Search size={16} color="rgba(255,255,255,0.6)" />
             <TextInput
               style={styles.searchInput}

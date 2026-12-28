@@ -12,7 +12,7 @@ export interface VoicePerson {
   micOff?: boolean;
 }
 
-const SIZE = 30;
+const SIZE = 30; // Avatar kendi icinde oranlar
 const RING = 2;
 const OUTER = SIZE + RING * 2;
 const BAR_BG = "#101C2F";

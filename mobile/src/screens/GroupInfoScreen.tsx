@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import { st } from "../utils/safeTop";
 import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
@@ -266,7 +267,7 @@ export default function GroupInfoScreen({
             <ImageIcon size={27.5} color={tab === "media" ? "#FFFFFF" : theme.textMuted} />
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("filesTab")} style={styles.tabIconButton} onPress={() => setTab("files")} hitSlop={6}>
-            <View style={{ marginTop: 2 }}>
+            <View style={{ marginTop: scalePx(2) }}>
               <Paperclip size={24} color={tab === "files" ? "#FFFFFF" : theme.textMuted} />
             </View>
           </TouchableOpacity>

@@ -1,4 +1,5 @@
 import { st } from "../utils/safeTop";
+import { s as scalePx } from "../utils/screenScale";
 import { readMyPrivateColumn } from "../utils/privateSettings";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
@@ -127,7 +128,7 @@ export default function RoomDefaultsScreen({ onBack }: Props) {
       <Text style={styles.note}>{t("roomDefaults.note")}</Text>
       {/* Renk ve ic bosluklar odadaki panelle AYNI (bkz. RoomSettingsSheet
           styles.sheet) - sadece surukleme tutamaci yok, cunku bu bir sayfa. */}
-      <View style={[styles.panel, { paddingBottom: 30 + insets.bottom }]}>
+      <View style={[styles.panel, { paddingBottom: scalePx(30) + insets.bottom }]}>
         <ScrollView showsVerticalScrollIndicator={false}>
           <RoomSettingsBody
             isHost

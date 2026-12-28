@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
+import { s as scalePx } from "../utils/screenScale";
 import i18n from "../i18n";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView, useWindowDimensions, PanResponder } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -193,7 +194,7 @@ export function RoomSettingsBody({
       {/* Deneme: Sohbet kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
       <Text style={styles.header}>GENEL</Text>
       {true && (
-        <View style={[styles.optionsRow, { marginTop: 5 }]}>
+        <View style={[styles.optionsRow, { marginTop: scalePx(5) }]}>
           <View style={styles.optionItem} />
           <View style={styles.optionItem} />
           <TouchableOpacity
@@ -244,8 +245,8 @@ export function RoomSettingsBody({
           <Text style={styles.volumeLabel} numberOfLines={2}>{twoLineLabel(t("roomSettings.videoVolumeLabel"))}</Text>
         </View>
         {/* Deneme: iki toggle küçültülüp ses çubuklarının yanına sıkıştırıldı. */}
-        <View style={[styles.compactToggles, { marginTop: 70 }]}>
-          <View style={[styles.compactToggleRow, { marginTop: 10 }, !isHost && styles.optionItemDisabled]}>
+        <View style={[styles.compactToggles, { marginTop: scalePx(70) }]}>
+          <View style={[styles.compactToggleRow, { marginTop: scalePx(10) }, !isHost && styles.optionItemDisabled]}>
             <View style={styles.compactToggleIcon}>
               <Icon name="language" size={18} color={autoTranslateChat ? theme.text : theme.textMuted} />
             </View>
@@ -259,7 +260,7 @@ export function RoomSettingsBody({
               <Toggle value={autoTranslateChat} onValueChange={onToggleAutoTranslate} disabled={!isHost} />
             </View>
           </View>
-          <View style={[styles.compactToggleRow, { marginTop: 5 }]}>
+          <View style={[styles.compactToggleRow, { marginTop: scalePx(5) }]}>
             <View style={styles.compactToggleIcon}>
               <Icon name="adultOff" size={18} color={hideAdultContent ? theme.text : theme.textMuted} />
             </View>
@@ -441,7 +442,7 @@ export default function RoomSettingsSheet({
             {
               top: effectiveTopOffset,
               height: Math.max(0, (modalHeight ?? windowHeight) - effectiveTopOffset),
-              paddingBottom: 14 + insets.bottom,
+              paddingBottom: scalePx(14) + insets.bottom,
             },
           ]}
           onPress={() => {}}
@@ -449,7 +450,7 @@ export default function RoomSettingsSheet({
           {/* Hap şeklinde sürükleme tutamacı - yukarı çekince tam ekrana
               genişler, aşağı itince yarım ekrana döner (bkz. yukarıdaki
               manuallyExpanded/dragPanResponder). */}
-          <View style={styles.dragHandleArea} hitSlop={{ bottom: 14 }} {...dragPanResponder.panHandlers}>
+          <View style={styles.dragHandleArea} hitSlop={{ bottom: scalePx(14) }} {...dragPanResponder.panHandlers}>
             <View style={styles.dragHandle} />
           </View>
           <ScrollView

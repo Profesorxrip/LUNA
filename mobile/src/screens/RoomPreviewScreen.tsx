@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import React, { useEffect, useRef, useState } from "react";
@@ -225,7 +226,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
         data={participants}
         keyExtractor={(item, i) => item.userId || `guest-${i}`}
         style={styles.participantList}
-        contentContainerStyle={[styles.listContent, { paddingBottom: 24 + insets.bottom }]}
+        contentContainerStyle={[styles.listContent, { paddingBottom: scalePx(24) + insets.bottom }]}
         ListEmptyComponent={
           loadingParticipants ? (
             <LoadingView />

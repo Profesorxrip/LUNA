@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { s as scalePx } from "../utils/screenScale";
 import { s } from "../utils/screenScale";
 import { View, Image, Text, TouchableOpacity, StyleSheet } from "react-native";
 import PhotoViewerModal from "./PhotoViewerModal";
@@ -18,7 +19,7 @@ interface Props {
   onReport?: () => void;
 }
 
-const GAP = 2;
+const GAP = scalePx(2);
 const MAX_VISIBLE = 4;
 
 /** Arka arkaya gonderilen BIRDEN FAZLA fotografi (dm:sendImage ile ayri ayri

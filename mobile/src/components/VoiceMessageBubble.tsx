@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import UploadIndicator from "./UploadIndicator";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Image, Animated, Easing } from "react-native";
@@ -143,7 +144,7 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
         <View style={styles.playBtnVoiceOnce}>
           <Image
             source={require("../../assets/icons/voice-once-filled-badge.png")}
-            style={{ width: 36, height: 36, tintColor: "#FFFFFF" }}
+            style={{ width: scalePx(36), height: scalePx(36), tintColor: "#FFFFFF" }}
             resizeMode="contain"
           />
         </View>

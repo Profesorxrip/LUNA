@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Modal, PanResponder, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -236,14 +237,14 @@ export default function ParticipantsModal({
             {
               top: effectiveTopOffset,
               height: Math.max(0, (modalHeight ?? windowHeight) - effectiveTopOffset),
-              paddingBottom: 14 + insets.bottom,
+              paddingBottom: scalePx(14) + insets.bottom,
             },
           ]}
           onPress={() => {}}
         >
           {/* Hap şeklinde sürükleme tutamacı - Ayarlar kutusuyla AYNI
               (bkz. RoomSettingsSheet.tsx dragHandle). */}
-          <View style={styles.dragHandleArea} hitSlop={{ bottom: 12 }} {...dragPanResponder.panHandlers}>
+          <View style={styles.dragHandleArea} hitSlop={{ bottom: scalePx(12) }} {...dragPanResponder.panHandlers}>
             <View style={styles.dragHandle} />
           </View>
           <View style={styles.content}>

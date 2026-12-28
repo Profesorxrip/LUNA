@@ -1,4 +1,5 @@
 import { st } from "../utils/safeTop";
+import { s as scalePx } from "../utils/screenScale";
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, FlatList, TextInput, Image } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -165,9 +166,9 @@ export default function AdminReportsScreen({ onBack }: Props) {
             {evidenceText ? `${item.evidence?.fromName ? item.evidence.fromName + ": " : ""}${evidenceText}` : t("admin.noEvidence")}
           </Text>
           {evidenceImages.length > 0 && (
-            <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
+            <View style={{ flexDirection: "row", gap: scalePx(6), marginTop: scalePx(4) }}>
               {evidenceImages.map((url) => (
-                <Image key={url} source={{ uri: url }} style={{ width: 64, height: 64, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.08)" }} />
+                <Image key={url} source={{ uri: url }} style={{ width: scalePx(64), height: scalePx(64), borderRadius: scalePx(8), backgroundColor: "rgba(255,255,255,0.08)" }} />
               ))}
             </View>
           )}

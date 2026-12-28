@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { s as scalePx } from "../utils/screenScale";
 import React, { useEffect, useRef, useState } from "react";
 import { View, FlatList, Image, TouchableOpacity, StyleSheet, PanResponder } from "react-native";
 import * as MediaLibrary from "expo-media-library/legacy";
@@ -24,7 +25,7 @@ interface Props {
 }
 
 const THUMB_SIZE = 64;
-const DRAG_THRESHOLD = 36;
+const DRAG_THRESHOLD = scalePx(36);
 
 /** Kamera ekraninda deklansorun USTUNDE, ekran genisligini kaplayan
  * kaydirmali son fotograf/video seridi (Snapchat/Instagram kamera
@@ -76,7 +77,7 @@ export default function CameraFilmstrip({ visible, onOpenGallery, onPickAsset, p
 
   return (
     <View style={styles.wrap}>
-      <View {...panResponder.panHandlers} style={styles.handleTouch} hitSlop={{ top: 10, bottom: 10, left: 60, right: 60 }}>
+      <View {...panResponder.panHandlers} style={styles.handleTouch} hitSlop={{ top: scalePx(10), bottom: scalePx(10), left: scalePx(60), right: scalePx(60) }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("toggleGalleryStrip")} onPress={() => setCollapsed((c) => !c)} hitSlop={10}>
           <View style={styles.handle} />
         </TouchableOpacity>
