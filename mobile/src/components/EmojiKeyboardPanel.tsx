@@ -383,7 +383,7 @@ export default function EmojiKeyboardPanel({
               <ScrollView contentContainerStyle={styles.searchGrid}>
                 {searchResults.map((emoji) => (
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={String(emoji)} key={emoji} style={styles.emojiCellWrap} onPress={() => onSelect(emoji)}>
-                    <AnimatedEmoji emoji={emoji} size={26} />
+                    <AnimatedEmoji emoji={emoji} size={31} />
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -398,7 +398,7 @@ export default function EmojiKeyboardPanel({
                 <View style={styles.emojiRow}>
                   {item.emojis.map((emoji) => (
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel={String(emoji)} key={emoji} style={styles.emojiCell} onPress={() => onSelect(emoji)}>
-                      <AnimatedEmoji emoji={emoji} size={24} />
+                      <AnimatedEmoji emoji={emoji} size={29} />
                     </TouchableOpacity>
                   ))}
                 </View>
