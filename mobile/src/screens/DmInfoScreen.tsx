@@ -370,12 +370,7 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
             </View>
           </TouchableOpacity>
         </View>
-        <LinearGradient
-          colors={[theme.accent, "#FFFFFF"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.tabsBottomBar}
-        />
+        {/* Kullanici: sekmelerin altindaki mavi-beyaz cizgi kaldirildi. */}
 
         {searchVisible && (
           <View style={styles.searchRow}>

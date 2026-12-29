@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
-import { Phone, Bell, BellOff,
+import { Phone, Bell, BellOff, Users,
   Search,
   PhoneCall,
   LogOut,
@@ -276,7 +276,7 @@ export default function GroupInfoScreen({
               ikonunu ataç ikonunun yerine ataç ikonunuda grup ikonunun
               yerine geçicek şekilde ayarlasan" - sira: Grup, Galeri, Ataç. */}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("membersTab")} style={styles.tabIconButton} onPress={() => setTab("members")} hitSlop={6}>
-            <UserGroup size={24} color={tab === "members" ? "#FFFFFF" : theme.textMuted} strokeWidth={1.8} />
+            <Users size={24} color={tab === "members" ? "#FFFFFF" : theme.textMuted} strokeWidth={1.8} />
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("mediaTab")} style={styles.tabIconButton} onPress={() => setTab("media")} hitSlop={6}>
             <ImageIcon size={27.5} color={tab === "media" ? "#FFFFFF" : theme.textMuted} />
@@ -287,7 +287,7 @@ export default function GroupInfoScreen({
             </View>
           </TouchableOpacity>
         </View>
-        <LinearGradient colors={[theme.accent, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tabsBottomBar} />
+        {/* Kullanici: sekmelerin altindaki mavi-beyaz cizgi kaldirildi. */}
 
         {tab === "members" ? (
           <>
