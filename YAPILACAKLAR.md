@@ -8,7 +8,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 
 - [ ] YouTube'da videonun adına basınca videoyu oylama (nasıl olacağını sen anlatacaksın)
 - [ ] Mesajların arka planı için yeni çizgiler denemek
-- [ ] İkonları eşitlemek
+- [x] İkonları eşitlemek
   - [x] Geri tuşu: her yerde aynı sade açı işareti (‹) – 35 yer tek ikona bağlandı (profildeki sağa bakan ok Profesör'ün eski seçimi, dokunulmadı)
   - [x] Üç nokta (hepsi dikey), sil (mesajlardaki çöp kovası), bildir (içi boş üçgen), kopyala (iki kâğıt), anket (dikey çubuklar), konum (içi boş iğne)
   - [x] Gönder (kâğıt uçak), sesli arama (telefon), sabitlemeyi kaldır (üstü çizili iğne), engeli kaldır (yasak işareti), indir (tepsiye inen ok), arkadaş ekle (artılı kişi), yanıtla (menüdeki ok), kamerayı çevir, oynat/duraklat (içi dolu), arama, engelle, onay işareti – hepsi tek çizime bağlandı; Ayarlar'daki Oda Ayarları satırı odadaki çarkı kullanıyor
