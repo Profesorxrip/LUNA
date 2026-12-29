@@ -757,55 +757,13 @@ async function advancePastCurrentVideo(room: Room, roomCode: string, waitForChoi
       });
       return;
     }
-    const current = room.playback.source;
-    if (!current) return;
-    if (current.type !== "youtube") {
-      // YouTube disindaki kaynaklarda (hls/mp4/external) "ilgili video"
-      // onerisi YOK - dogrudan bitir.
-      endCurrentVideo(room);
-      broadcastRoom(roomCode);
-      return;
-    }
-    // Kullanici: "Akis Durmaz'da da acilsin... secili bir video varsa hic
-    // beklemesin". Secili video yoksa (buraya kadar geldiysek yok) secme
-    // ekrani 10 sn acilir: bu surede biri bir video secerse HEMEN o oynar
-    // (bkz. "room:proposeSource"), kimse secmezse sure bitince otomatik
-    // oneri oynar (bkz. autoplayWaitOver).
-    // Kullanici (son karar): kimse secmezse video KENDILIGINDEN BASLAMAZ.
-    // Video dogal bittiginde secili video yoksa secme ekrani acik kalir;
-    // biri secince HEMEN oynar (bkz. "room:proposeSource"). Otomatik oneri
-    // yalnizca "siradaki" oyuyla atlandiginda (asagisi) kullanilir.
-    if (waitForChoice) {
-      endCurrentVideo(room);
-      broadcastRoom(roomCode);
-      return;
-    }
-    const excludeIds = playedYoutubeIdsInRoom(room);
-    const next = await pickNextAutoplayVideo(current.url, excludeIds);
-    // Ayni "ended" icin baska bir event araya girip odayi degistirmis
-    // olabilir (ornegin host odadan ayrildi) - async bekleme sonrasi oda
-    // hala ayni modda/durumda mi diye TEKRAR kontrol ediyoruz.
-    const freshRoom = getRoom(roomCode);
-    if (!freshRoom || freshRoom.playbackMode !== "autoplay" || freshRoom.playback.source?.url !== current.url) return;
-    if (!next) {
-      // Onerilecek (daha once bu odada oynamamis) bir video bulunamadi -
-      // oy cogunlugu BOSA GITMESIN, videoyu dogrudan bitir.
-      endCurrentVideo(freshRoom);
-      broadcastRoom(roomCode);
-      return;
-    }
-    applyAutoplayNext(freshRoom, { type: "youtube", url: next.videoId, label: next.title || "YouTube Videosu" });
+    // Kullanici (son karar): secili video yoksa HICBIR durumda video
+    // kendiliginden baslamaz - ne video dogal bitince ne de "siradaki"
+    // oyuyla atlaninca. Video durur, "bitti" olur ve secme ekrani acilir;
+    // biri secince HEMEN oynar (bkz. "room:proposeSource").
+    if (!room.playback.source) return;
+    endCurrentVideo(room);
     broadcastRoom(roomCode);
-    broadcastRoomsList();
-    const title = next.title || "YouTube Videosu";
-    io.to(roomCode).emit("room:chat", {
-      system: true,
-      kind: "nowPlaying",
-      title,
-      nowPlayingReason: "autoplay",
-      text: `Simdi ${title} oynatiliyor`,
-      ts: Date.now(),
-    });
   }
 }
 
