@@ -77,7 +77,7 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
               </G>
               <G transform="translate(234.1 27.7) rotate(-2) scale(1.10)">
-                <Rect x="-13" y="-10" width="26" height="20" rx="3" />
+                <Rect x="-13" y="-10" width="26" height="20" />
                 <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
               </G>
               <G transform="translate(92.9 93.1) rotate(-5) scale(0.80)">
@@ -104,9 +104,8 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
               </G>
               <G transform="translate(220.8 137.2) rotate(37) scale(0.97)">
-                <Path d="M-11 6v-4a11 11 0 0 1 22 0v4" />
-                <Rect x="-13" y="4" width="5" height="9" rx="2" />
-                <Rect x="8" y="4" width="5" height="9" rx="2" />
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
               </G>
               <G transform="translate(93.9 312.1) rotate(5) scale(0.86)">
                 <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
@@ -147,9 +146,8 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Path d="M-6 -14l6 7l6 -7" />
               </G>
               <G transform="translate(350.5 64.9) rotate(-27) scale(0.81)">
-                <Path d="M-11 6v-4a11 11 0 0 1 22 0v4" />
-                <Rect x="-13" y="4" width="5" height="9" rx="2" />
-                <Rect x="8" y="4" width="5" height="9" rx="2" />
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
               </G>
               <G transform="translate(334.8 20.9) rotate(-1) scale(0.88)">
                 <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
@@ -205,21 +203,19 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
               </G>
               <G transform="translate(134.1 256.6) rotate(4) scale(1.05)">
-                <Rect x="-13" y="-10" width="26" height="20" rx="3" />
+                <Rect x="-13" y="-10" width="26" height="20" />
                 <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
               </G>
               <G transform="translate(15.7 243.1) rotate(-31) scale(1.06)">
-                <Path d="M-11 6v-4a11 11 0 0 1 22 0v4" />
-                <Rect x="-13" y="4" width="5" height="9" rx="2" />
-                <Rect x="8" y="4" width="5" height="9" rx="2" />
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
               </G>
               <G transform="translate(415.7 243.1) rotate(-31) scale(1.06)">
-                <Path d="M-11 6v-4a11 11 0 0 1 22 0v4" />
-                <Rect x="-13" y="4" width="5" height="9" rx="2" />
-                <Rect x="8" y="4" width="5" height="9" rx="2" />
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
               </G>
               <G transform="translate(337.4 370.1) rotate(-33) scale(1.13)">
-                <Rect x="-13" y="-10" width="26" height="20" rx="3" />
+                <Rect x="-13" y="-10" width="26" height="20" />
                 <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
               </G>
               <G transform="translate(320.0 135.2) rotate(-21) scale(0.89)">
@@ -287,7 +283,7 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
               </G>
               <G transform="translate(285.1 222.6) rotate(26) scale(0.78)">
-                <Rect x="-13" y="-10" width="26" height="20" rx="3" />
+                <Rect x="-13" y="-10" width="26" height="20" />
                 <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
               </G>
               <G transform="translate(335.4 99.4) rotate(20) scale(0.81)">
