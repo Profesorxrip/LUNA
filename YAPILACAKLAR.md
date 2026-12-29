@@ -9,6 +9,8 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] YouTube'da videonun adına basınca videoyu oylama (nasıl olacağını sen anlatacaksın)
 - [ ] Mesajların arka planı için yeni çizgiler denemek
 - [ ] İkonları eşitlemek
+  - [x] Geri tuşu: her yerde aynı sade açı işareti (‹) – 35 yer tek ikona bağlandı (profildeki sağa bakan ok Profesör'ün eski seçimi, dokunulmadı)
+  - [ ] Kalanlar: üç nokta, gönder, sil, bildir, kopyala, sesli arama, anket, konum, ayarlar, sabitlemeyi kaldır, engeli kaldır, profili kaydet, aramada mikrofon/kamera kapalı, odadan at – Profesör tek tek karar verecek
 - [x] Profil fotoğrafı çerçevelerini kaldırmak – ince gri çizgi ve arkadaş halkası (beyaz-mavi) her yerden kaldırıldı; keşfet, mesaj listesi, grup ve arkadaşlar ekranında görüldü
 - [ ] Bütün modlara oylama ekranı eklemek
 - [ ] Misafir girişi varsa kapatmak – İNCELENDİ: telefonda giriş zorunlu; ama sunucu girişsiz bağlantıyı odaya alıyor ve tarayıcı eklentisi ile web sayfası bunu kullanıyor. KARAR: şimdilik kalsın, tarayıcı işinde giriş eklenip kapatılacak.

@@ -1,4 +1,5 @@
 import type { ViewInstance } from "react-native";
+import BackIcon from "./BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -556,9 +557,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
           <View style={styles.topChromeAbs}>
             <View style={styles.header}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.iconTouch} onPress={onCancel} disabled={uploading} hitSlop={10}>
-                <View style={{ transform: [{ rotate: "90deg" }] }}>
-                  <CircleArrowDown size={22} color={theme.text} />
-                </View>
+                <BackIcon color={theme.text} />
               </TouchableOpacity>
               <View style={styles.toolbarRow}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("rotate")} style={styles.iconTouch} onPress={rotateVideo} disabled={uploading} hitSlop={6}>

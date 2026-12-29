@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "./BackIcon";
 import i18n from "../i18n";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -458,9 +459,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
         >
           <View style={styles.topBarLeft}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.iconBtn} onPress={onClose} hitSlop={10}>
-              <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={22} color="#FFFFFF" />
-              </View>
+              <BackIcon color="#FFFFFF" />
             </TouchableOpacity>
             {!!senderName && (
               <View style={styles.senderInfo}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BackIcon from "./BackIcon";
 import { Image, Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
@@ -338,9 +339,7 @@ export default function ProfileOptionsSheet({
                       // "Geri Dön" - DM/GroupChatScreen'deki standart geri
                       // dugmesi ile AYNI: CircleArrowDown'in 90 derece
                       // dondurulmus hali (yuvarlak icinde sola bakan ok).
-                      <View style={{ transform: [{ rotate: "90deg" }] }}>
-                        <CircleArrowDown size={16} color="#FFFFFF" />
-                      </View>
+                      <BackIcon size={22} color="#FFFFFF" />
                     ) : (
                       <Icon name={row.icon} size={16} color={row.danger ? "#FF6B6B" : "#FFFFFF"} />
                     )}

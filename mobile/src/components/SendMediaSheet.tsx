@@ -1,4 +1,5 @@
 import type { ViewInstance } from "react-native";
+import BackIcon from "./BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -479,9 +480,7 @@ export default function SendMediaSheet({
         {!cropping && (
           <View style={styles.header}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.iconTouch} onPress={onCancel} disabled={uploading} hitSlop={10}>
-              <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={22} color={theme.text} />
-              </View>
+              <BackIcon color={theme.text} />
             </TouchableOpacity>
             {images.length > 1 && (
               <Text style={styles.counterText}>

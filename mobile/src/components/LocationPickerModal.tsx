@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "./BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Keyboard } from "react-native";
@@ -234,9 +235,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
       <View style={styles.screen}>
         <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.headerBtn} onPress={onClose} hitSlop={10}>
-            <View style={{ transform: [{ rotate: "90deg" }] }}>
-              <CircleArrowDown size={22} color="#FFFFFF" />
-            </View>
+            <BackIcon color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{title ?? t("dm.locationPickerTitle")}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("confirm")} style={styles.headerBtn} onPress={handleConfirm} hitSlop={10}>

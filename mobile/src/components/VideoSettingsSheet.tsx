@@ -1,4 +1,5 @@
 import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
+import BackIcon from "./BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { useState } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
@@ -147,7 +148,7 @@ export default function VideoSettingsSheet({
               }}
             >
               <Text style={styles.rowLabel}>{videoHidden ? t("videoSettings.showVideo") : t("videoSettings.hideVideo")}</Text>
-              <Icon name="chevronLeft" size={16} color={theme.textMuted} />
+              <BackIcon size={20} color={theme.textMuted} />
             </TouchableOpacity>
 
             {/* mp4/hls (dogrudan dosya linki) kaynaklarda "Baslik" alanimiz

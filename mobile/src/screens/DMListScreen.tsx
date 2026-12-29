@@ -1,4 +1,5 @@
 import { useAndroidBack } from "../utils/androidBack";
+import BackIcon from "../components/BackIcon";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -587,9 +588,7 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
            dondurulmus) (kullanicinin istegi). */
         <View style={styles.archiveHeaderRow}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={() => setShowArchived(false)} hitSlop={10} style={styles.archiveHeaderSideButton}>
-            <View style={{ transform: [{ rotate: "90deg" }] }}>
-              <CircleArrowDown size={22} color="#FFFFFF" />
-            </View>
+            <BackIcon color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={[styles.archiveHeaderTitle, headerFontLoaded && styles.archiveHeaderTitleFontLoaded]}>
             {upper(t("dmList.archiveEntryLabel"))}

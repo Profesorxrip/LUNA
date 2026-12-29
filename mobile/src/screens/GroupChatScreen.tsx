@@ -1,4 +1,5 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
+import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
@@ -2242,9 +2243,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         {actionMenuMessage ? (
           <>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={closeActionMenu} hitSlop={10} style={{ marginTop: scalePx(1) }}>
-              <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={20} color="#FFFFFF" />
-              </View>
+              <BackIcon color="#FFFFFF" />
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
               <Text style={styles.headerSelectionCountText}>{1 + extraSelected.length}</Text>
@@ -2258,9 +2257,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         ) : (
           <>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={{ marginTop: scalePx(1) }}>
-              <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={20} color="#FFFFFF" />
-              </View>
+              <BackIcon color="#FFFFFF" />
             </TouchableOpacity>
             <TouchableOpacity style={styles.headerProfileTouch} activeOpacity={0.75} onPress={() => onOpenInfo?.(groupDetail, { openSearch: () => setSearchVisible(true), startCall: handleCallPress })}>
               <View style={{ marginLeft: scalePx(-1) }}>

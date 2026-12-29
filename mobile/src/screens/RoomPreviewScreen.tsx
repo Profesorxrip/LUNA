@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
@@ -158,9 +159,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
         {/* DM/Mesajlar ekranlarindaki AYNI geri ikonu - yuvarlak icindeki ok
             (CircleArrowDown 90 derece dondurulup sola baktiriliyor). */}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10}>
-          <View style={{ transform: [{ rotate: "90deg" }] }}>
-            <CircleArrowDown size={28} color="#FFFFFF" strokeWidth={1.8} />
-          </View>
+          <BackIcon color="#FFFFFF" />
         </TouchableOpacity>
         <View style={styles.headerRight}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("report")} onPress={reportRoom} hitSlop={10} style={styles.warningIconWrap}>

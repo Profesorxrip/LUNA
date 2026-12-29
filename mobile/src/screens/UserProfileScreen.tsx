@@ -1,4 +1,5 @@
 import type { ScrollViewInstance } from "react-native";
+import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { s, raw } from "../utils/screenScale";
 import { useAndroidBack } from "../utils/androidBack";
@@ -2344,9 +2345,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           <AppBackground />
           <View style={styles.composerHeaderRow}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={() => setComposerVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
-              <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <CircleArrowDown size={22} color="#FFFFFF" />
-              </View>
+              <BackIcon color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={[styles.editHeaderTitle, editHeaderFontLoaded && styles.editHeaderTitleFontLoaded]}>
               {upper(t("userProfile.newPost"))}
@@ -2676,9 +2675,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 <View style={styles.editHeaderSideButton} />
               ) : (
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={() => setEditProfileVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
-                  <View style={{ transform: [{ rotate: "90deg" }] }}>
-                    <CircleArrowDown size={22} color="#FFFFFF" />
-                  </View>
+                  <BackIcon color="#FFFFFF" />
                 </TouchableOpacity>
               )}
               <Text style={[styles.editHeaderTitle, editHeaderFontLoaded && styles.editHeaderTitleFontLoaded]}>

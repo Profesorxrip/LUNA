@@ -1,4 +1,5 @@
 import { useAndroidBack } from "../utils/androidBack";
+import BackIcon from "./BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
@@ -1468,9 +1469,7 @@ export default function MediaPickerSheet({
               // 90 derece dondurulmus hali - duz ChevronLeft yerine ONA
               // uyumlu hale getirildi.
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.backButton} onPress={mode === "grid" ? handleClose : handleBack} hitSlop={10}>
-                <View style={{ transform: [{ rotate: "90deg" }] }}>
-                  <CircleArrowDown size={26} color="#FFFFFF" />
-                </View>
+                <BackIcon color="#FFFFFF" />
               </TouchableOpacity>
             ) : (
               <View style={styles.backButton} />
@@ -1503,7 +1502,7 @@ export default function MediaPickerSheet({
                   />
                 </View>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("webBack")} disabled={!webCanGoBack} style={[styles.webToolBtn, !webCanGoBack && styles.webToolBtnOff]} onPress={() => webViewRef.current?.goBack()} hitSlop={6}>
-                  <ChevronLeft size={24} color="#FFFFFF" />
+                  <BackIcon color="#FFFFFF" />
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("webForward")} disabled={!webCanGoForward} style={[styles.webToolBtn, !webCanGoForward && styles.webToolBtnOff]} onPress={() => webViewRef.current?.goForward()} hitSlop={6}>
                   <ChevronRight size={24} color="#FFFFFF" />

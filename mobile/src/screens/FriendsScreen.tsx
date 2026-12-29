@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "../components/BackIcon";
 import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, Animated, PanResponder } from "react-native";
@@ -702,9 +703,7 @@ export default function FriendsScreen({
             }}
             hitSlop={8}
           >
-            <View style={{ transform: [{ rotate: "90deg" }] }}>
-              <CircleArrowDown size={22} color="#FFFFFF" />
-            </View>
+            <BackIcon color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={[styles.editHeaderTitle, headerFontLoaded && styles.editHeaderTitleFontLoaded]}>
             {upper(groupPickerActive ? t("friends.selectMembersTitle") : headerTitle ?? t("friends.addToCallTitle"))}
@@ -727,7 +726,7 @@ export default function FriendsScreen({
         !embedded && (
           <View style={[styles.header, compactTop && styles.headerCompact]}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} style={styles.iconTouch} onPress={onBack} hitSlop={8}>
-              <ChevronLeft size={26} color={TEXT} strokeWidth={3} />
+              <BackIcon color={TEXT} />
             </TouchableOpacity>
           </View>
         )

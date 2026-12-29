@@ -1,4 +1,5 @@
 import { st } from "../utils/safeTop";
+import BackIcon from "../components/BackIcon";
 import { s as scalePx, raw as rawPx } from "../utils/screenScale";
 import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
@@ -703,7 +704,7 @@ export default function StatsScreen({ onBack }: Props) {
     <View style={styles.screen}>
       <View style={styles.header}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={styles.backTouch}>
-          <Icon name="chevronLeft" size={22} color="#FFFFFF" />
+          <BackIcon color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("profile.statsTitle"))}</Text>
         <View style={styles.headerSpacer} />

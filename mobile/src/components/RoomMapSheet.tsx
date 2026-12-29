@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "./BackIcon";
 import React from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -134,9 +135,7 @@ export default function RoomMapSheet({ visible, onClose, markers, hiddenCount }:
       <View style={styles.screen}>
         <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.headerBtn} onPress={onClose} hitSlop={10}>
-            <View style={{ transform: [{ rotate: "90deg" }] }}>
-              <CircleArrowDown size={22} color="#FFFFFF" />
-            </View>
+            <BackIcon color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.title}>{t("roomMap.title")}</Text>
           <View style={styles.headerBtn} />

@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { st } from "../utils/safeTop";
 import React, { useState } from "react";
@@ -186,9 +187,7 @@ export default function GroupInfoScreen({
       <AppBackground />
       <View style={styles.header}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={styles.backTouch}>
-          <View style={{ transform: [{ rotate: "90deg" }] }}>
-            <CircleArrowDown size={22} color="#FFFFFF" />
-          </View>
+          <BackIcon color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, titleFontLoaded && styles.headerTitleFontLoaded]}>{upper(t("friends.groupInfoTitle"))}</Text>
         {readOnly && !onSave ? (

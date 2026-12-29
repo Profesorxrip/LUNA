@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import i18n from "../i18n";
 import { st } from "../utils/safeTop";
@@ -328,9 +329,7 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
       <AppBackground />
       <View style={styles.header}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={styles.backTouch}>
-          <View style={{ transform: [{ rotate: "90deg" }] }}>
-            <CircleArrowDown size={22} color="#FFFFFF" />
-          </View>
+          <BackIcon color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, titleFontLoaded && styles.headerTitleFontLoaded]}>
           {upper(t("dm.memberInfoTitle"))}

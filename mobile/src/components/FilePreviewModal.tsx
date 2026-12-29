@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "./BackIcon";
 import React, { useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -115,9 +116,7 @@ export default function FilePreviewModal({
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.headerBtn} onPress={handleBack} disabled={uploading} hitSlop={10}>
-            <View style={{ transform: [{ rotate: "90deg" }] }}>
-              <CircleArrowDown size={22} color="#FFFFFF" />
-            </View>
+            <BackIcon color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>
             {selectionMode && !hasFiles

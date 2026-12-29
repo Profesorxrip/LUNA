@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "../components/BackIcon";
 import { st } from "../utils/safeTop";
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
@@ -29,7 +30,7 @@ export default function InfoScreen({ title, sections, onBack }: Props) {
       {onBack && (
         <View style={styles.header}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={onBack} hitSlop={10} style={styles.backTouch}>
-            <Icon name="chevronLeft" size={22} color="#FFFFFF" />
+            <BackIcon color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={[styles.titleCentered, fontsLoaded && styles.titleCenteredFontLoaded]}>{upper(title)}</Text>
           <View style={styles.headerSpacer} />

@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "./BackIcon";
 import { s as scalePx, raw as rawPx } from "../utils/screenScale";
 import { st } from "../utils/safeTop";
 import React, { useMemo, useRef, useState } from "react";
@@ -99,7 +100,7 @@ export default function EmojiPickerSheet({ visible, selected, onSelect, onClose,
         <AppBackground />
         <View style={styles.header}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={handleClose} hitSlop={10} style={styles.backTouch}>
-            <Icon name="chevronLeft" size={24} color="#FFFFFF" />
+            <BackIcon color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("emoji.quickReactionTitle"))}</Text>
           <Text style={styles.currentEmoji}>{selected}</Text>

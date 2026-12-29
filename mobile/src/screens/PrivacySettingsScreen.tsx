@@ -1,4 +1,5 @@
 import type { ViewInstance } from "react-native";
+import BackIcon from "../components/BackIcon";
 import { st } from "../utils/safeTop";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
@@ -237,7 +238,7 @@ export default function PrivacySettingsScreen({ onBack, onOpenBlocked, onOpenPri
     <View style={styles.screen}>
       <View style={styles.header}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={styles.backTouch}>
-          <Icon name="chevronLeft" size={22} color="#FFFFFF" />
+          <BackIcon color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={[styles.title, fontsLoaded && styles.titleFontLoaded]}>{upper(t("privacySettings.title"))}</Text>
         <View style={styles.headerSpacer} />

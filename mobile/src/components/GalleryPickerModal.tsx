@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import BackIcon from "./BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, Image, TouchableOpacity, FlatList, ScrollView, StyleSheet } from "react-native";
@@ -206,9 +207,7 @@ export default function GalleryPickerModal({ visible, onClose, onConfirm, maxSel
       <View style={styles.screen}>
         <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.headerBtn} onPress={onClose} hitSlop={10}>
-            <View style={{ transform: [{ rotate: "90deg" }] }}>
-              <CircleArrowDown size={22} color="#FFFFFF" />
-            </View>
+            <BackIcon color="#FFFFFF" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.titleBtn} onPress={() => setAlbumMenuOpen((v) => !v)} hitSlop={6}>
             <Text style={styles.headerTitle} numberOfLines={1}>
