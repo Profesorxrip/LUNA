@@ -107,6 +107,9 @@ type Tab = "media" | "files" | "members";
  * uyarisi gosteriyor, bkz. placeholder(). Uye listesi + "Grubu Oluştur"
  * butonu bu kopyanin ALTINA EKLENDI (Üye Bilgisi ekraninda zaten boyle bir
  * kavram yok - grubun kendine ozgu, EKSTRA ihtiyaci). */
+// Kisi Bilgisi ekranindaki 4 tusluk satirin tek tus genisligi (kenar 18, aralik 10).
+const actionSquareSize = (Dimensions.get("window").width - scalePx(18) * 2 - scalePx(10) * 3) / 4;
+
 export default function GroupInfoScreen({
   members,
   groupName,
@@ -245,9 +248,12 @@ export default function GroupInfoScreen({
           />
         </View>
 
-        <View style={styles.actionsRow}>
+        {/* Kullanici: tuslar Kisi Bilgisi ekranindakilerle AYNI boyutta olsun.
+            Orada 4 tus satiri dolduruyor; burada 2-3 tus var, o yuzden
+            genislik 4 tusluk satira gore sabitlenip ortalaniyor. */}
+        <View style={[styles.actionsRow, { justifyContent: "center" }]}>
           {actions.map((a) => (
-            <TouchableOpacity key={a.label} style={styles.actionSquare} onPress={a.onPress}>
+            <TouchableOpacity key={a.label} style={[styles.actionSquare, { flexGrow: 0, flexShrink: 0, flexBasis: actionSquareSize, width: actionSquareSize, height: actionSquareSize }]} onPress={a.onPress}>
               {a.icon}
               <Text style={[styles.actionLabel, a.danger && styles.actionLabelDanger]} numberOfLines={1}>
                 {a.label}
