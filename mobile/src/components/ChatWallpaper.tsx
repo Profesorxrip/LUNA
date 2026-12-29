@@ -52,10 +52,6 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Rect x="-13" y="-7" width="26" height="18" rx="3" />
                 <Path d="M-6 -14l6 7l6 -7" />
               </G>
-              <G transform="translate(191.6 86.4) rotate(32) scale(1.10)">
-                <Path d="M-13 -1l26 -10l-9 22l-5 -9z" />
-                <Path d="M-1 2l14 -13" />
-              </G>
               <G transform="translate(323.1 205.0) rotate(-1) scale(0.98)">
                 <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
                 <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
@@ -189,10 +185,6 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Path d="M-4 -2l2 13M4 -2l-2 13" />
                 <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
               </G>
-              <G transform="translate(123.8 360.3) rotate(10) scale(0.90)">
-                <Path d="M-13 -1l26 -10l-9 22l-5 -9z" />
-                <Path d="M-1 2l14 -13" />
-              </G>
               <G transform="translate(177.1 207.0) rotate(31) scale(0.94)">
                 <Path d="M-9.2 -2.4L-7.8 -1.6M-2.1 -1.3L-0.9 -1.7M3.4 -0.1L4.6 2.1M8.9 6.3L10.1 6.7M3.1 -6.0L3.9 -8.0" />
                 <Circle cx="-12" cy="-4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
@@ -232,10 +224,6 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
               </G>
               <G transform="translate(320.0 135.2) rotate(-21) scale(0.89)">
                 <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
-              </G>
-              <G transform="translate(63.3 41.6) rotate(31) scale(1.15)">
-                <Path d="M-13 -1l26 -10l-9 22l-5 -9z" />
-                <Path d="M-1 2l14 -13" />
               </G>
               <G transform="translate(181.7 305.3) rotate(33) scale(0.80)">
                 <Rect x="-13" y="-7" width="26" height="18" rx="3" />
@@ -282,10 +270,6 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Path d="M-3 8v-18l13 -3v18" />
                 <Circle cx="-7" cy="8" r="4" />
                 <Circle cx="6" cy="5" r="4" />
-              </G>
-              <G transform="translate(123.0 207.6) rotate(24) scale(0.81)">
-                <Path d="M-13 -1l26 -10l-9 22l-5 -9z" />
-                <Path d="M-1 2l14 -13" />
               </G>
               <G transform="translate(-7.8 78.5) rotate(-5) scale(0.83)">
                 <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
