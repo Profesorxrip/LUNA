@@ -984,8 +984,18 @@ export function applyAutoplayNext(room: Room, source: MediaSource): void {
  * "playback:update" uzerinden dogrudan (lider basinca), diger modlarda ise
  * advancePastCurrentVideo tarafindan sirada/onerilecek video KALMADIGINDA
  * cagirilir - cogunluk oyu (ya da dogal bitis) boylece asla "bosa gitmez". */
+// Kullanici: video kutusu HICBIR ZAMAN bos kalmaz ("Henuz bir medya
+// secilmedi" diye bir durum yok). Video "bitirilince" kaynak silinmez:
+// video durur ve "bitti" olarak isaretlenir - herkeste secme ekrani
+// (oneriler) acilir, yeni video secilene kadar son video kutuda kalir.
 export function endCurrentVideo(room: Room): void {
-  applyPlayback(room, { source: null, isPlaying: false, positionSeconds: 0 });
+  const src = room.playback.source;
+  if (!src) return;
+  applyPlayback(room, { isPlaying: false, positionSeconds: currentPlaybackPosition(room.playback) });
+  room.endedUrl = src.url;
+  room.adultSkipVotes.clear();
+  room.nextVideoVotes.clear();
+  room.previousVideoVotes.clear();
 }
 
 export function updateRoomSettings(

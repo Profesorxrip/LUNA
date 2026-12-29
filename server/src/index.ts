@@ -3529,6 +3529,14 @@ io.on("connection", (socket: Socket) => {
       if (update.durationSeconds !== undefined && !isFiniteNumber(update.durationSeconds, 0, 10_000_000)) return;
       const room = getRoom(currentRoomCode);
       if (!room) return;
+      // Lider "siradaki" tusuyla videoyu bitirirse (source: null) oda
+      // videosuz KALMAZ: video durur, "bitti" olur, secme ekrani acilir.
+      if (update.source === null) {
+        if (!isHost(room, socket.id) || !room.playback.source) return;
+        endCurrentVideo(room);
+        broadcastRoom(currentRoomCode);
+        return;
+      }
       const applied = updatePlayback(room, socket.id, update);
       if (applied) {
         broadcastRoom(currentRoomCode);
