@@ -11,7 +11,8 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] İkonları eşitlemek
   - [x] Geri tuşu: her yerde aynı sade açı işareti (‹) – 35 yer tek ikona bağlandı (profildeki sağa bakan ok Profesör'ün eski seçimi, dokunulmadı)
   - [x] Üç nokta (hepsi dikey), sil (mesajlardaki çöp kovası), bildir (içi boş üçgen), kopyala (iki kâğıt), anket (dikey çubuklar), konum (içi boş iğne)
-  - [ ] Kalanlar: gönder, sesli arama, ayarlar çarkı, sabitlemeyi kaldır, engeli kaldır, profili kaydet, indir, aramada mikrofon/kamera kapalı, odadan at, davet, arkadaş ekle, yanıtla (kaydırma ipucu), kamerayı çevir, oynat/duraklat, arama/kapat/engelle/onay (iki aile) – Profesör karar verecek
+  - [x] Gönder (kâğıt uçak), sesli arama (telefon), sabitlemeyi kaldır (üstü çizili iğne), engeli kaldır (yasak işareti), indir (tepsiye inen ok), arkadaş ekle (artılı kişi), yanıtla (menüdeki ok), kamerayı çevir, oynat/duraklat (içi dolu), arama, engelle, onay işareti – hepsi tek çizime bağlandı; Ayarlar'daki Oda Ayarları satırı odadaki çarkı kullanıyor
+  - Profesör kararı, OLDUĞU GİBİ KALACAK: ayarlar çarkı (iki çark), profili kaydet, aramada mikrofon/kamera kapalı, odadan at (üç çizim), odaya davet et, kapat (çarpı)
 - [x] Profil fotoğrafı çerçevelerini kaldırmak – ince gri çizgi ve arkadaş halkası (beyaz-mavi) her yerden kaldırıldı; keşfet, mesaj listesi, grup ve arkadaşlar ekranında görüldü
 - [ ] Bütün modlara oylama ekranı eklemek
 - [ ] Misafir girişi varsa kapatmak – İNCELENDİ: telefonda giriş zorunlu; ama sunucu girişsiz bağlantıyı odaya alıyor ve tarayıcı eklentisi ile web sayfası bunu kullanıyor. KARAR: şimdilik kalsın, tarayıcı işinde giriş eklenip kapatılacak.

@@ -36,7 +36,7 @@ import {
   GlobeEuropeAfricaIcon,
   LanguageIcon,
 } from "../scaled/heroSolid";
-import { Hourglass, Crown, RotateCcw, RotateCw, Heart, Maximize, Minimize, Radar, CirclePlay, ListVideo, Vote, User, UserPlus, UserX, UserMinus, UserCheck, Users, DoorClosed, Award, MessageCircle, MessageCircleOff, LocateFixed, MoreVertical, TriangleAlert, Trash2, MapPin, Copy } from "../scaled/lucide";
+import { Hourglass, Crown, RotateCcw, RotateCw, Heart, Maximize, Minimize, Radar, CirclePlay, ListVideo, Vote, User, UserPlus, UserX, UserMinus, UserCheck, Users, DoorClosed, Award, MessageCircle, MessageCircleOff, LocateFixed, MoreVertical, TriangleAlert, Trash2, MapPin, Copy, Play, Pause, Check } from "../scaled/lucide";
 import { PaperPlaneIcon, ParticipantsIcon, PersonBlockIcon, PersonBanIcon, MicIcon, MicOffIcon, VideoIcon, VideoOffIcon, SquarePhotoIcon, InvitePersonIcon, CompassBadgeIcon, ClockIcon, ShareBoxIcon, FilledCrownIcon, PhoneDeviceIcon, PhoneDeviceOffIcon, VolumeOnIcon, VolumeOffIcon, UndoArrowIcon } from "./CustomIcons";
 import AdultBadge from "./AdultBadge";
 import { SkipForwardIcon, SkipBackIcon } from "./SkipIcons";
@@ -217,6 +217,11 @@ export default function Icon({ name, size = 24, color = "#F5F5F7", strokeWidth }
   // Heroicons'un cok yuvarlak kalbi YERINE lucide'in daha koseli/geometrik
   // Heart glyph'i - begenilmisken dolgulu (fill=color), degilken sadece
   // cizgi (outline) olsun diye TEK bir bilesen uzerinde fill'i degistiriyoruz.
+  // Kullanici secimi (ikon esitleme): oynat/duraklat her yerde ici dolu
+  // lucide cizimi, onay isareti her yerde ayni kalinlikta lucide Check.
+  if (name === "play") return <Play size={size} color={color} fill={color} />;
+  if (name === "pause") return <Pause size={size} color={color} fill={color} />;
+  if (name === "check") return <Check size={size} color={color} strokeWidth={strokeWidth ?? 2.4} />;
   if (name === "heart") return <Heart size={size} color={color} fill={color} />;
   if (name === "heartOutline") return <Heart size={size} color={color} fill="none" />;
   // Ikon gozden gecirmesinde outline'a cevrilen ilk ikon - "kalin" istegi

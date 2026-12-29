@@ -27,7 +27,7 @@ import {
   Keyboard,
 } from "react-native";
 import Spinner from "../components/Spinner";
-import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, BarChart2, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, ListVideo, EllipsisVertical, X } from "../scaled/lucide";
+import { PinOff, ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, BarChart2, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, ListVideo, EllipsisVertical, X } from "../scaled/lucide";
 import PostFrameIcon from "../components/PostFrameIcon";
 import PlatformBadge from "../components/PlatformBadge";
 import { badgeInfoForSource, coverUrlForMedia } from "../utils/media";
@@ -1488,7 +1488,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         togglePinHistoryItem(item.eventId);
                       }}
                     >
-                      <Pin size={16} color="#FFFFFF" fill={isPinned ? "#FFFFFF" : "none"} />
+                      {isPinned ? <PinOff size={16} color="#FFFFFF" /> : <Pin size={16} color="#FFFFFF" />}
                       <Text style={styles.videoMenuRowText}>{isPinned ? t("userProfile.unpinRoom") : t("userProfile.pinRoom")}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity

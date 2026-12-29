@@ -2227,7 +2227,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   }
 
   const menuItems: { label: string; icon: React.ReactNode; onPress: () => void }[] = [
-    { label: t("dm.menuSearch"), icon: <Search size={16} color={TEXT} />, onPress: () => setSearchVisible(true) },
+    { label: t("dm.menuSearch"), icon: <Icon name="search" size={16} color={TEXT} />, onPress: () => setSearchVisible(true) },
     {
       label: muted ? t("dm.menuUnmute") : t("dm.menuMute"),
       icon: muted ? <Bell size={16} color={TEXT} /> : <BellOff size={16} color={TEXT} />,
@@ -2294,7 +2294,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
 
       {searchVisible && (
         <View style={styles.searchBar}>
-          <Search size={15} color={MUTED} />
+          <Icon name="search" size={15} color={MUTED} />
           <TextInput
             style={styles.searchInput}
             value={searchQuery}
@@ -2526,7 +2526,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                 <Trash2 size={20} color="#FF6B6D" strokeWidth={1.9} />
               </TouchableOpacity>
               <TouchableOpacity onPress={pauseResumeRecording} hitSlop={8} style={styles.recordPausePill}>
-                {recordingPaused ? <Play size={18} color="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" strokeWidth={1.9} />}
+                {recordingPaused ? <Play size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} />}
                 <Text style={[styles.recordPausePillText, { transform: [{ translateY: 1 }] }]}>
                   {recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}
                 </Text>

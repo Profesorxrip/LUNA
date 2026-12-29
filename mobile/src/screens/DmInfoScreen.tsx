@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import Icon from "../components/Icon";
 import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import i18n from "../i18n";
@@ -8,7 +9,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Linkin
 import { useTranslation } from "react-i18next";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { LinearGradient } from "expo-linear-gradient";
-import { Search, PhoneCall, BellOff, Bell, Ban, Image as ImageIcon, Paperclip, CircleArrowDown, X, MapPin, Play, Pause, ExternalLink, MessageSquare } from "../scaled/lucide";
+import { Phone, Search, PhoneCall, BellOff, Bell, Ban, Image as ImageIcon, Paperclip, CircleArrowDown, X, MapPin, Play, Pause, ExternalLink, MessageSquare } from "../scaled/lucide";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { getSocket, DMMessage } from "../services/socket";
 import { theme } from "../theme";
@@ -129,7 +130,7 @@ function VoiceFileRow({
   return (
     <FileRowShell
       color={VOICE_COLOR}
-      icon={status.playing ? <Pause size={18} color={VOICE_COLOR} /> : <Play size={18} color={VOICE_COLOR} />}
+      icon={status.playing ? <Pause size={18} color={VOICE_COLOR} fill={VOICE_COLOR} /> : <Play size={18} color={VOICE_COLOR} fill={VOICE_COLOR} />}
       title="Sesli Mesaj"
       subtitle={`${message.fromName} · ${formatDuration(duration)} · ${formatMessageTime(message.createdAt, language)}`}
       onShowInChat={onShowInChat}
@@ -305,19 +306,19 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
   }
 
   const actions: { icon: React.ReactNode; label: string; onPress: () => void; danger?: boolean }[] = [
-    { icon: <Search size={20} color={theme.text} />, label: t("dm.callAction"), onPress: () => setSearchVisible((v) => !v) },
+    { icon: <Icon name="search" size={20} color={theme.text} />, label: t("dm.callAction"), onPress: () => setSearchVisible((v) => !v) },
     {
       icon: muted ? <Bell size={20} color={theme.text} /> : <BellOff size={20} color={theme.text} />,
       label: muted ? t("dm.menuUnmute") : t("dm.menuMute"),
       onPress: onToggleMute,
     },
     {
-      icon: <PhoneCall size={20} color={theme.text} />,
+      icon: <Phone size={20} color={theme.text} />,
       label: t("dm.voiceCallAction"),
       onPress: () => (onStartVoiceCall ? onStartVoiceCall(peer) : placeholder(t("dm.voiceCallAction"))),
     },
     {
-      icon: <Ban size={20} color={isBlocked ? theme.text : theme.danger} />,
+      icon: <Icon name="block" size={20} color={isBlocked ? theme.text : theme.danger} />,
       label: isBlocked ? t("profileOptions.unblock") : t("profileOptions.block"),
       onPress: isBlocked ? confirmUnblock : confirmBlock,
       danger: !isBlocked,
@@ -378,7 +379,7 @@ export default function DmInfoScreen({ peer, peerAvatarUrl, muted, mediaMessages
 
         {searchVisible && (
           <View style={styles.searchRow}>
-            <Search size={15} color={theme.textMuted} />
+            <Icon name="search" size={15} color={theme.textMuted} />
             <TextInput
               style={styles.searchInput}
               value={searchQuery}

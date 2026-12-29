@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import * as WebBrowser from "expo-web-browser";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X, MonitorPlay, Plus } from "../scaled/lucide";
+import { PinOff, CircleArrowDown, Music, Clapperboard, ListVideo, PlayCircle, ListPlus, Pin, Trash2, Play, RotateCcw, ChevronLeft, ChevronRight, RotateCw, X, MonitorPlay, Plus } from "../scaled/lucide";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import { getSocket, HistoryItem, SERVER_URL, SourceType } from "../services/socket";
@@ -1144,7 +1144,7 @@ export default function MediaPickerSheet({
                     togglePinPlaylistItem(item.eventId);
                   }}
                 >
-                  <Pin size={16} color="#FFFFFF" fill={isPinned ? "#FFFFFF" : "none"} />
+                  {isPinned ? <PinOff size={16} color="#FFFFFF" /> : <Pin size={16} color="#FFFFFF" />}
                   <Text style={styles.playlistMenuRowText}>{isPinned ? t("userProfile.unpinRoom") : t("userProfile.pinRoom")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -1703,7 +1703,7 @@ export default function MediaPickerSheet({
                       playMusicPlaylist();
                     }}
                   >
-                    <Play size={16} color="#FFFFFF" />
+                    <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
                     <Text style={styles.playlistMenuRowText}>{t("mediaPicker.playPlaylist")}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -1727,7 +1727,7 @@ export default function MediaPickerSheet({
                       playSeriesFilmPlaylist();
                     }}
                   >
-                    <Play size={16} color="#FFFFFF" />
+                    <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
                     <Text style={styles.playlistMenuRowText}>{t("mediaPicker.playPlaylist")}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -1751,7 +1751,7 @@ export default function MediaPickerSheet({
                       playBlankPlaylist();
                     }}
                   >
-                    <Play size={16} color="#FFFFFF" />
+                    <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
                     <Text style={styles.playlistMenuRowText}>{t("mediaPicker.playPlaylist")}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity

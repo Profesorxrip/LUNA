@@ -51,7 +51,7 @@ export default function MusicMessageBubble({ uri, title, uploadId }: Props) {
         <UploadIndicator id={uploadId} size={30} color={MUSIC_COLOR} />
       ) : (
         <View style={styles.playBtn}>
-          {status.playing ? <Pause size={14} color={MUSIC_ICON_DARK} /> : <Play size={14} color={MUSIC_ICON_DARK} fill={MUSIC_ICON_DARK} />}
+          {status.playing ? <Pause size={14} color={MUSIC_ICON_DARK} fill={MUSIC_ICON_DARK} /> : <Play size={14} color={MUSIC_ICON_DARK} fill={MUSIC_ICON_DARK} />}
         </View>
       )}
     </TouchableOpacity>

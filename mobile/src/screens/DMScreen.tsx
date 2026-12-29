@@ -394,7 +394,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
         pointerEvents="none"
         style={[styles.replyHint, isMine ? { right: scalePx(-26) } : { left: scalePx(-26) }, { opacity: replyHintOpacity }]}
       >
-        <Icon name="reply" size={16} color={MUTED} />
+        <View style={{ transform: [{ scaleX: -1 }] }}><Icon name="undoArrow" size={16} color={MUTED} /></View>
       </Animated.View>
       <TouchableOpacity activeOpacity={0.7} onPress={item.uploadState ? (item.uploadState === "failed" ? () => retryLocalUpload(item.id) : undefined) : onTap} onLongPress={item.deletedForEveryone || item.uploadState ? undefined : onLongPress} style={[styles.bubbleWrap, isPhotoBubble && styles.bubbleWrapPhoto, hasReaction && styles.bubbleWrapWithReaction]}>
           <View
@@ -2512,7 +2512,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   const expiryLabel = expiryOptions.find((o) => o.ms === expiresAfterMs)?.label ?? t("dm.expiryOff");
 
   const menuItems: { label: string; icon: React.ReactNode; danger?: boolean; onPress: () => void }[] = [
-    { label: t("dm.menuSearch"), icon: <Search size={16} color={TEXT} />, onPress: () => setSearchVisible(true) },
+    { label: t("dm.menuSearch"), icon: <Icon name="search" size={16} color={TEXT} />, onPress: () => setSearchVisible(true) },
     { label: t("dm.menuExpiry"), icon: <Clock size={16} color={TEXT} />, onPress: () => setExpiryVisible(true) },
     {
       label: muted ? t("dm.menuUnmute") : t("dm.menuMute"),
@@ -2721,7 +2721,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
 
       {searchVisible && (
         <View style={styles.searchBar}>
-          <Search size={15} color={theme.textMuted} />
+          <Icon name="search" size={15} color={theme.textMuted} />
           <TextInput
             style={styles.searchInput}
             value={searchQuery}
@@ -3062,7 +3062,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                 <Trash2 size={20} color="#FF6B6D" strokeWidth={1.9} />
               </TouchableOpacity>
               <TouchableOpacity onPress={pauseResumeRecording} hitSlop={8} style={styles.recordPausePill}>
-                {recordingPaused ? <Play size={18} color="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" strokeWidth={1.9} />}
+                {recordingPaused ? <Play size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} />}
                 <Text style={[styles.recordPausePillText, { transform: [{ translateY: 1 }] }]}>
                   {recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}
                 </Text>

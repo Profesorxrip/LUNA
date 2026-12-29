@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Cast, MoreVertical, Phone, Minimize2, Bluetooth, Monitor, AppWindow } from "../scaled/lucide";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { MicrophoneIcon as MicrophoneOutline } from "../scaled/heroOutline";
 import { VideoIcon as AppVideoIcon, VideoOffIcon as AppVideoOffIcon } from "../components/CustomIcons";
 import { theme } from "../theme";
@@ -683,7 +683,7 @@ export default function VideoCallScreen({
       onPress={() => (realCall ? realCall.flipCamera() : setFacing((f) => (f === "front" ? "back" : "front")))}
       hitSlop={6}
     >
-      <Ionicons name="camera-reverse-outline" size={iconSize} color="#FFFFFF" />
+      <MaterialCommunityIcons name="camera-flip-outline" size={iconSize} color="#FFFFFF" />
     </TouchableOpacity>
   );
 

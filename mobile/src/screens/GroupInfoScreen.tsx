@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import Icon from "../components/Icon";
 import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { st } from "../utils/safeTop";
@@ -6,7 +7,7 @@ import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
-import {
+import { Phone,
   Search,
   PhoneCall,
   LogOut,
@@ -174,10 +175,10 @@ export default function GroupInfoScreen({
   // olmadigi icin (ayri bir is) simdilik gosterilmiyor.
   const actions: { icon: React.ReactNode; label: string; onPress: () => void; danger?: boolean }[] = [
     ...(onSearchInChat
-      ? [{ icon: <Search size={20} color={theme.text} />, label: t("dm.menuSearch"), onPress: onSearchInChat }]
+      ? [{ icon: <Icon name="search" size={20} color={theme.text} />, label: t("dm.menuSearch"), onPress: onSearchInChat }]
       : []),
     ...(onStartGroupCall
-      ? [{ icon: <PhoneCall size={20} color={theme.text} />, label: t("friends.groupCallAction"), onPress: onStartGroupCall }]
+      ? [{ icon: <Phone size={20} color={theme.text} />, label: t("friends.groupCallAction"), onPress: onStartGroupCall }]
       : []),
     { icon: <LogOut size={20} color={theme.danger} />, label: t("friends.leaveGroup"), onPress: () => (onLeaveGroup ? onLeaveGroup() : placeholder(t("friends.leaveGroup"))), danger: true },
   ];

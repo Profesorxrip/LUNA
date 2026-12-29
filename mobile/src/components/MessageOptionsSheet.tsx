@@ -87,7 +87,7 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
                 <TouchableOpacity onPress={collapse} hitSlop={10} accessibilityLabel={t("messageOptions.backToQuickReactions")}>
                   <X size={18} color="#E5E7EB" strokeWidth={2.2} />
                 </TouchableOpacity>
-                <Search size={16} color="rgba(255,255,255,0.6)" strokeWidth={2.2} />
+                <Icon name="search" size={16} color="rgba(255,255,255,0.6)" strokeWidth={2.2} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
@@ -132,7 +132,7 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
                   hitSlop={6}
                   accessibilityLabel={t("messageOptions.searchAllEmojis")}
                 >
-                  <Search size={18} color="#E5E7EB" strokeWidth={2.1} />
+                  <Icon name="search" size={18} color="#E5E7EB" strokeWidth={2.1} />
                 </TouchableOpacity>
               </View>
 

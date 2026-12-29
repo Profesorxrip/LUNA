@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Modal, View, Text, TextInput, Image, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, Plus, Camera } from "../scaled/lucide";
+import { Send, CircleArrowDown, Plus, Camera } from "../scaled/lucide";
 import * as ImagePicker from "expo-image-picker";
 import { showAlert } from "./CustomAlert";
 import RoomAnchoredSheet, { RoomAnchor } from "./RoomAnchoredSheet";
@@ -154,9 +154,7 @@ export default function PollComposerModal({
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{t("dm.pollComposerTitle")}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.headerBtn} onPress={handleSend} disabled={!canSend} hitSlop={10}>
-            <View style={{ transform: [{ rotate: "180deg" }] }}>
-              <CircleArrowDown size={22} color={canSend ? "#FFFFFF" : "rgba(255,255,255,0.4)"} />
-            </View>
+            <Send size={22} color={canSend ? "#FFFFFF" : "rgba(255,255,255,0.4)"} />
           </TouchableOpacity>
         </View>
 

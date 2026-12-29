@@ -263,7 +263,7 @@ export default function ProfileOptionsSheet({
   }
   if (target.userId) {
     if (target.friendStatus === "blocked" && onUnblock) {
-      rows.push({ key: "unblock", icon: "personRemove", label: t("profileOptions.unblock"), onPress: act(onUnblock) });
+      rows.push({ key: "unblock", icon: "block", label: t("profileOptions.unblock"), onPress: act(onUnblock) });
     } else if (onBlock) {
       rows.push({ key: "block", icon: "block", label: t("profileOptions.block"), onPress: act(onBlock) });
     }

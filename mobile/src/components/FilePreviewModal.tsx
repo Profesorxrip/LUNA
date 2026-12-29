@@ -127,9 +127,7 @@ export default function FilePreviewModal({
             <View style={styles.headerBtn} />
           ) : (
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.headerBtn} onPress={handleHeaderSend} disabled={!headerSendActive} hitSlop={10}>
-              <View style={{ transform: [{ rotate: "180deg" }] }}>
-                <CircleArrowDown size={22} color={headerSendActive ? "#FFFFFF" : "rgba(255,255,255,0.4)"} />
-              </View>
+              <Send size={22} color={headerSendActive ? "#FFFFFF" : "rgba(255,255,255,0.4)"} />
             </TouchableOpacity>
           )}
         </View>

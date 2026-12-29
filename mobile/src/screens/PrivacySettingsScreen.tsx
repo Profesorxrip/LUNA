@@ -283,7 +283,7 @@ export default function PrivacySettingsScreen({ onBack, onOpenBlocked, onOpenPri
           t("privacySettings.invites"),
           t("privacySettings.invitesNote")
         )}
-        {linkRow(<Ban size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, t("profile.blockedTitle"), t("privacySettings.blockedNote"), onOpenBlocked)}
+        {linkRow(<Icon name="block" size={26} color={ROW_ICON_COLOR} strokeWidth={2} />, t("profile.blockedTitle"), t("privacySettings.blockedNote"), onOpenBlocked)}
         {linkRow(
           <Download size={26} color={ROW_ICON_COLOR} strokeWidth={2} />,
           t("privacySettings.exportTitle"),

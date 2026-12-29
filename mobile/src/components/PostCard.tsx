@@ -5,7 +5,7 @@ import FitText from "./FitText";
 import PremiumBadge from "./PremiumBadge";
 import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Users, MapPin, Eye, Pin, Trash2 } from "../scaled/lucide";
+import { PinOff, Users, MapPin, Eye, Pin, Trash2 } from "../scaled/lucide";
 import { LockClosedIcon } from "../scaled/heroOutline";
 import { LinearGradient } from "expo-linear-gradient";
 import Icon from "./Icon";
@@ -211,7 +211,7 @@ export default function PostCard({
                           onTogglePin();
                         }}
                       >
-                        <Pin size={16} color="#FFFFFF" fill={isPinned ? "#FFFFFF" : "none"} />
+                        {isPinned ? <PinOff size={16} color="#FFFFFF" /> : <Pin size={16} color="#FFFFFF" />}
                         <Text style={styles.actionMenuRowText}>{isPinned ? t("userProfile.unpinRoom") : t("userProfile.pinRoom")}</Text>
                       </TouchableOpacity>
                     )}

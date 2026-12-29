@@ -6,7 +6,7 @@ import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated, KeyboardAvoi
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert, Play, Pause } from "../scaled/lucide";
+import { Download, CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert, Play, Pause } from "../scaled/lucide";
 import { useVideoPlayer, VideoView } from "expo-video";
 import Icon from "./Icon";
 import SimpleSlider from "./SimpleSlider";
@@ -198,7 +198,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
               onPress={() => (playing ? player.pause() : player.play())}
               hitSlop={10}
             >
-              {playing ? <Pause size={20} color="#FFFFFF" /> : <Play size={20} color="#FFFFFF" fill="#FFFFFF" />}
+              {playing ? <Pause size={20} color="#FFFFFF" fill="#FFFFFF" /> : <Play size={20} color="#FFFFFF" fill="#FFFFFF" />}
             </TouchableOpacity>
             <Text style={styles.bottomTime}>{formatDuration(currentTime)}</Text>
             <View style={styles.bottomSliderWrap}>
@@ -234,7 +234,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
                     handleDownload();
                   }}
                 >
-                  {downloading ? <Spinner place="indirme" size="small" /> : <CircleArrowDown size={16} color="#FFFFFF" />}
+                  {downloading ? <Spinner place="indirme" size="small" /> : <Download size={16} color="#FFFFFF" />}
                   <Text style={styles.menuRowText}>{t("viewer.download")}</Text>
                 </TouchableOpacity>
               )}

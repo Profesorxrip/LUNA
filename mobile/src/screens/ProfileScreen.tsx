@@ -10,7 +10,7 @@ import { Inter_700Bold } from "@expo-google-fonts/inter";
 import { Rubik_700Bold } from "@expo-google-fonts/rubik";
 import { LockClosedIcon } from "../scaled/heroOutline";
 import { useTranslation } from "react-i18next";
-import {
+import { Cog,
   Link as LinkIcon,
   Crown,
   Heart,
@@ -507,7 +507,7 @@ export default function ProfileScreen({
           onPress={onOpenAppearance}
         />
         <ChevronRow
-          icon={<SlidersHorizontal size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
+          icon={<Cog size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
           title={t("roomDefaults.title")}
           onPress={onOpenRoomDefaults}
         />

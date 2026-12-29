@@ -4,7 +4,7 @@ import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, Animated, PanResponder } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { ChevronLeft, CircleArrowDown, Users, UserGroup, Clock, Bell } from "../scaled/lucide";
+import { Send, ChevronLeft, CircleArrowDown, Users, UserGroup, Clock, Bell } from "../scaled/lucide";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -714,9 +714,7 @@ export default function FriendsScreen({
               onPress={() => onSendInvites?.(Array.from(selected))}
               hitSlop={8}
             >
-              <View style={{ transform: [{ rotate: "180deg" }] }}>
-                <CircleArrowDown size={22} color="#FFFFFF" />
-              </View>
+              <Send size={22} color="#FFFFFF" />
             </TouchableOpacity>
           ) : (
             <View style={styles.iconTouch} />
@@ -1053,11 +1051,11 @@ export default function FriendsScreen({
                   </TouchableOpacity>
                 ) : unblockedIds.has(item.userId) ? (
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addFriend")} onPress={() => sendFriendRequest(item.userId)} hitSlop={8}>
-                    <Icon name="invite" size={26} color="#FFFFFF" />
+                    <Icon name="personAdd" size={26} color="#FFFFFF" />
                   </TouchableOpacity>
                 ) : (
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("unblock")} onPress={() => unblock(item.userId)} hitSlop={8}>
-                    <Icon name="personBan" size={26} color={MUTED} />
+                    <Icon name="block" size={26} color={MUTED} />
                   </TouchableOpacity>
                 )}
               </View>

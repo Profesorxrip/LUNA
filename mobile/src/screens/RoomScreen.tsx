@@ -783,7 +783,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
         pointerEvents="none"
         style={[styles.replyHint, isOwn ? { right: scalePx(-26) } : { left: scalePx(-26) }, { opacity: replyHintOpacity }]}
       >
-        <Icon name="reply" size={16} color={theme.textMuted} />
+        <View style={{ transform: [{ scaleX: -1 }] }}><Icon name="undoArrow" size={16} color={theme.textMuted} /></View>
       </Animated.View>
       {isOwn ? (
         // GroupChatScreen.tsx'teki GroupBubbleRow ile BIREBIR AYNI: kendi

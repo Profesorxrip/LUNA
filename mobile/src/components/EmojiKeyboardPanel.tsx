@@ -1,4 +1,5 @@
 import { useRoomHeight } from "../utils/roomFrame";
+import Icon from "./Icon";
 import { raw as rawPx } from "../utils/screenScale";
 import { s as scalePx } from "../utils/screenScale";
 import { a11y } from "../utils/a11y";
@@ -340,7 +341,7 @@ export default function EmojiKeyboardPanel({
       ) : (
         <>
           <View style={styles.searchBar}>
-            <Search size={16} color="rgba(255,255,255,0.5)" />
+            <Icon name="search" size={16} color="rgba(255,255,255,0.5)" />
             <TextInput
               value={query}
               onChangeText={setQuery}

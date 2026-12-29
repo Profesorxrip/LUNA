@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import Icon from "./Icon";
 import BackIcon from "./BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import React, { useEffect, useRef, useState } from "react";
@@ -263,7 +264,7 @@ export default function LocationPickerModal({ visible, onClose, onConfirm, roomA
           </View>
 
           <View style={[styles.searchBar, { top: scalePx(12) }]}>
-            <Search size={16} color="rgba(255,255,255,0.6)" />
+            <Icon name="search" size={16} color="rgba(255,255,255,0.6)" />
             <TextInput
               style={styles.searchInput}
               value={searchQuery}

@@ -22,7 +22,7 @@ import {
 import Spinner from "./Spinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert } from "../scaled/lucide";
+import { Download, CircleArrowDown, MoreVertical, MessageSquare, TriangleAlert } from "../scaled/lucide";
 import { useViewerReply, VIEWER_EMOJI_PANEL_HEIGHT as EMOJI_PANEL_HEIGHT } from "./ViewerReplyBox";
 import { File, Paths } from "expo-file-system";
 import Icon from "./Icon";
@@ -594,7 +594,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
                   {downloading ? (
                     <Spinner place="indirme" size="small" />
                   ) : (
-                    <CircleArrowDown size={16} color="#FFFFFF" />
+                    <Download size={16} color="#FFFFFF" />
                   )}
                   <Text style={styles.menuRowText}>{t("viewer.download")}</Text>
                 </TouchableOpacity>
