@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   // icindekiler devasalasmasin" - genislik/yazi boyutlari TEK TEK
   // degistirilmedi; kartin TAMAMI (cerceve, fotograf, yazilar, tuslar)
   // ayni oranda kucultuldu, boylece ic oranlar birebir ayni kaldi.
-  card: { width: CARD_WIDTH, marginTop: 70, transform: [{ scale: 0.82 }] },
+  card: { width: CARD_WIDTH, marginTop: 70, transform: [{ scale: 0.9 }] },
   cardBorder: { borderRadius: CARD_WIDTH / 2, padding: 2 },
   // NowPlayingBar.tsx'teki yatay "hap" cercevesinin (borderRadius = kendi
   // yuksekliginin yarisi) 90 derece dondurulmus hali - burada DIKEY oldugu
