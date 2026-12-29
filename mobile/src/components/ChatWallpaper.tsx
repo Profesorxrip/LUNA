@@ -57,28 +57,28 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Path d="M-1 2l14 -13" />
               </G>
               <G transform="translate(323.1 205.0) rotate(-1) scale(0.98)">
-                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.9 -7.4L10.1 -7.6" />
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
                 <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="13" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
               </G>
               <G transform="translate(94.4 1.3) rotate(7) scale(0.93)">
-                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.9 -7.4L10.1 -7.6" />
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
                 <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="13" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
               </G>
               <G transform="translate(94.4 401.3) rotate(7) scale(0.93)">
-                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.9 -7.4L10.1 -7.6" />
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
                 <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="13" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
               </G>
               <G transform="translate(234.1 27.7) rotate(-2) scale(1.10)">
                 <Rect x="-13" y="-10" width="26" height="20" rx="3" />
