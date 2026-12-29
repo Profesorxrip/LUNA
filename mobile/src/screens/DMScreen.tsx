@@ -2478,6 +2478,8 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
   async function toggleMute() {
     const next = !muted;
     setMuted(next);
+    // Bildirimi GERCEKTEN susturan ayar sunucuda (bkz. DMListScreen toggleMuted).
+    getSocket().emit("dm:setMuted", { userId: peer.userId, muted: next }, () => {});
     if (next) await AsyncStorage.setItem(muteStorageKey, "1");
     else await AsyncStorage.removeItem(muteStorageKey);
   }

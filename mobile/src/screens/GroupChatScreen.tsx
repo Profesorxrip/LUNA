@@ -931,6 +931,8 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   // verilir ki o ekrandan art arda basinca eski durumla karismasin).
   async function setMutedValue(next: boolean) {
     setMuted(next);
+    // Bildirimi GERCEKTEN susturan ayar sunucuda (bkz. DMListScreen toggleMuted).
+    getSocket().emit("group:setMuted", { groupId: group.id, muted: next }, () => {});
     if (next) await AsyncStorage.setItem(muteStorageKey, "1");
     else await AsyncStorage.removeItem(muteStorageKey);
   }

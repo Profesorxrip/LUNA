@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAndroidBack } from "../utils/androidBack";
 import BackIcon from "../components/BackIcon";
 import { a11y } from "../utils/a11y";
@@ -92,6 +93,16 @@ interface Props {
 // - boylece asagidaki sort/filtrele/renderItem mantiginin NEREDEYSE TAMAMI
 // grup satirlari icin de degismeden calisir, SADECE basma/basili-tutma
 // davranisi dallanir (bkz. renderItem/openOptionsFor cagrilari).
+/** Sohbetin ICINDEKI "Sessize Al" durumu cihazda saklaniyor (bkz. DMScreen /
+ * GroupChatScreen muteStorageKey); listedeki GERCEK (sunucudaki) durumla ayni
+ * kalsin diye liste her geldiginde ve listeden degistirildiginde esitlenir. */
+function syncMuteKeys(prefix: string, rows: [string, boolean][]) {
+  const on = rows.filter((r) => r[0] && r[1]).map((r) => [prefix + r[0], "1"] as [string, string]);
+  const off = rows.filter((r) => r[0] && !r[1]).map((r) => prefix + r[0]);
+  if (on.length) AsyncStorage.multiSet(on).catch(() => {});
+  if (off.length) AsyncStorage.multiRemove(off).catch(() => {});
+}
+
 function groupToRow(g: GroupConversationSummary): DMConversationSummary & { isGroup: true; groupId: string } {
   return {
     conversationId: `group:${g.groupId}`,
@@ -328,11 +339,17 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
   const refresh = useCallback(() => {
     loadAllDrafts().then(setDrafts);
     getSocket().emit("dm:list", {}, (res: any) => {
-      if (res?.ok) setConversations(res.conversations || []);
+      if (res?.ok) {
+        setConversations(res.conversations || []);
+        syncMuteKeys("dm_muted_", (res.conversations || []).map((c: any) => [c.peerId, !!c.muted]));
+      }
       setLoading(false);
     });
     getSocket().emit("group:list", {}, (res: any) => {
-      if (res?.ok) setGroups(res.groups || []);
+      if (res?.ok) {
+        setGroups(res.groups || []);
+        syncMuteKeys("group_muted_", (res.groups || []).map((g: any) => [g.groupId, !!g.muted]));
+      }
     });
   }, []);
 
@@ -411,10 +428,12 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
     const next = !target.muted;
     if (target.isGroup) {
       patchGroup(target.peerId, { muted: next });
+      syncMuteKeys("group_muted_", [[target.peerId, next]]);
       getSocket().emit("group:setMuted", { groupId: target.peerId, muted: next }, () => {});
       return;
     }
     patchConversation(target.peerId, { muted: next });
+    syncMuteKeys("dm_muted_", [[target.peerId, next]]);
     getSocket().emit("dm:setMuted", { userId: target.peerId, muted: next }, () => {});
   }
 
