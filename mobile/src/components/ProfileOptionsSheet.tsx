@@ -376,7 +376,11 @@ const styles = StyleSheet.create({
   // EZILEREK sadece katilimcilar kutusunun o anki dikey araligina gore
   // ortalar (bkz. yukarida verticalCenterBand).
   centerWrap: { flex: 1, justifyContent: "center", alignItems: "center" },
-  card: { width: CARD_WIDTH, marginTop: 70 },
+  // Kullanici: "bu kutu cok buyuk... kutuyu oldugu gibi kucultelim,
+  // icindekiler devasalasmasin" - genislik/yazi boyutlari TEK TEK
+  // degistirilmedi; kartin TAMAMI (cerceve, fotograf, yazilar, tuslar)
+  // ayni oranda kucultuldu, boylece ic oranlar birebir ayni kaldi.
+  card: { width: CARD_WIDTH, marginTop: 70, transform: [{ scale: 0.82 }] },
   cardBorder: { borderRadius: CARD_WIDTH / 2, padding: 2 },
   // NowPlayingBar.tsx'teki yatay "hap" cercevesinin (borderRadius = kendi
   // yuksekliginin yarisi) 90 derece dondurulmus hali - burada DIKEY oldugu
