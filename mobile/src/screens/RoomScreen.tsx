@@ -232,6 +232,9 @@ interface ChatBubbleRowProps {
   // Mesaja BASILI TUTUNCA (Rave'deki gibi) ekranin altina acilan panel
   // (bkz. MessageOptionsSheet.tsx).
   onLongPressMessage: () => void;
+  // Kullanici: karsidakinin mesajindaki profil fotografina BASILI TUTUNCA,
+  // uyeler listesindeki uc noktaya basilmis gibi AYNI profil karti acilir.
+  onLongPressAvatar?: () => void;
   // Discover'daki mavi "arkadas halkasi" ile AYNI - bu mesaji gonderen
   // gercek arkadasimizsa true (bkz. Avatar.tsx isFriend, RoomScreen.tsx
   // friendIds).
@@ -521,7 +524,7 @@ function reactionMinWidth(count: number): number {
   return count > 0 ? 16 + count * 31 + (count - 1) * 2 : 0;
 }
 
-function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onLongPressMessage, isFriend, senderIsHost, senderIsModerator, onReactWithEmoji, onVotePoll }: ChatBubbleRowProps) {
+function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onLongPressMessage, onLongPressAvatar, isFriend, senderIsHost, senderIsModerator, onReactWithEmoji, onVotePoll }: ChatBubbleRowProps) {
   const { t, i18n } = useTranslation();
   const translateX = useRef(new Animated.Value(0)).current;
   const lastTapRef = useRef(0);
@@ -808,9 +811,15 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
             // mesajlar arasinda balon birkac piksel kayiyordu. Artik
             // gruplanmisken de AYNI ChatAvatar GERCEKTEN render ediliyor
             // (sadece gorunmez) - genislik HER ZAMAN birebir ayni.
-            <View style={groupedWithPrev ? styles.avatarHidden : undefined}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              disabled={groupedWithPrev || !onLongPressAvatar}
+              onLongPress={onLongPressAvatar}
+              delayLongPress={350}
+              style={groupedWithPrev ? styles.avatarHidden : undefined}
+            >
               <ChatAvatar name={item.from || "?"} avatarUrl={item.fromAvatarUrl} isFriend={isFriend} isHost={senderIsHost} isModerator={senderIsModerator} />
-            </View>
+            </TouchableOpacity>
           }
           <View style={[styles.bubbleCol, { maxWidth: colMaxWidth }]}>
             <TouchableOpacity activeOpacity={0.85} onPress={handleTap} onLongPress={onLongPressMessage} style={[styles.bubbleWrap, hasReactions && styles.bubbleWrapWithReaction]}>
@@ -4457,6 +4466,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               onReply={(text?: string) => startReply(item, text)}
               onDoubleTap={() => reactToMessage(item)}
               onLongPressMessage={() => openMessageOptions(item)}
+              onLongPressAvatar={sender ? () => openProfileOptions(sender) : undefined}
               isFriend={Boolean(sender?.userId && friendIds.has(sender.userId))}
               senderIsHost={Boolean(sender?.isHost)}
               senderIsModerator={Boolean(sender?.isModerator)}

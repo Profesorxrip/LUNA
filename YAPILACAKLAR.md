@@ -22,7 +22,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - Platforma giriş yapmamış kişi: video 12 sn içinde açılmazsa videonun üstünde "[Platform] sayfasına git" tuşu çıkar; basınca platform LUNA içinde tam ekran açılır, "Bitti" deyince video yeniden yüklenir. Ekranda görüldü; gerçek giriş telefonda denenecek
 - [ ] Misafir girişi varsa kapatmak – İNCELENDİ: telefonda giriş zorunlu; ama sunucu girişsiz bağlantıyı odaya alıyor ve tarayıcı eklentisi ile web sayfası bunu kullanıyor. KARAR: şimdilik kalsın, tarayıcı işinde giriş eklenip kapatılacak.
 - [ ] Uygulamayı, arayüzünü ve işlevlerini bozmadan tarayıcıya çevirmek
-- [ ] Oda içine profil kartı eklemek
+- [ ] Oda içine profil kartı eklemek – YAPILDI: odada karşıdakinin mesajındaki profil fotoğrafına basılı tutunca üyeler listesindeki üç noktayla AYNI kart açılır (videoya taşmaz, arkayı karartmaz). Ekranda görüldü; telefonda denenecek
 - [ ] Ayarlar kısmında eklemeler ve çıkarmalar
 - [ ] Sesli ve görüntülü aramaları elden geçirmek
 - [ ] Grup bilgilendirme mesajları ve oda ekranı bilgilendirme mesajları (ne yapılacağını sen anlatacaksın)
