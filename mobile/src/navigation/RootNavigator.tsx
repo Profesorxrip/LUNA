@@ -29,6 +29,7 @@ import PrivacyScreen from "../screens/PrivacyScreen";
 import PrivacySettingsScreen from "../screens/PrivacySettingsScreen";
 import RoomDefaultsScreen from "../screens/RoomDefaultsScreen";
 import AppearanceScreen from "../screens/AppearanceScreen";
+import PlatformAccountsScreen from "../screens/PlatformAccountsScreen";
 import GuideScreen from "../screens/GuideScreen";
 import { navAnimation, useAppearanceVersion } from "../utils/appearance";
 import TermsScreen from "../screens/TermsScreen";
@@ -97,6 +98,7 @@ export type RootStackParamList = {
   PrivacySettings: undefined;
   RoomDefaults: undefined;
   Appearance: undefined;
+  PlatformAccounts: undefined;
   Guide: undefined;
   Terms: undefined;
   Notifications: undefined;
@@ -319,6 +321,7 @@ function AppSettingsRoute() {
       onBack={() => navigation.goBack()}
       onOpenRoomDefaults={() => navigation.navigate("RoomDefaults")}
       onOpenAppearance={() => navigation.navigate("Appearance")}
+      onOpenPlatformAccounts={() => navigation.navigate("PlatformAccounts")}
       onOpenGuide={() => navigation.navigate("Guide")}
       onOpenPrivacyPolicy={() => navigation.navigate("Privacy")}
       onOpenTerms={() => navigation.navigate("Terms")}
@@ -407,6 +410,11 @@ function PremiumRoute() {
 function PrivacyRoute() {
   const navigation = useNavigation<Nav>();
   return <PrivacyScreen onBack={() => navigation.goBack()} />;
+}
+
+function PlatformAccountsRoute() {
+  const navigation = useNavigation<Nav>();
+  return <PlatformAccountsScreen onBack={() => navigation.goBack()} />;
 }
 
 function AppearanceRoute() {
@@ -984,6 +992,7 @@ export default function RootNavigator() {
         <Stack.Screen name="PrivacySettings" component={PrivacySettingsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="RoomDefaults" component={RoomDefaultsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="Appearance" component={AppearanceRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
+        <Stack.Screen name="PlatformAccounts" component={PlatformAccountsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="Terms" component={TermsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="Guide" component={GuideRoute} options={{ animation: navAnimation("slide_from_bottom") }} />
         <Stack.Screen name="Notifications" component={NotificationsRoute} options={{ animation: navAnimation("slide_from_bottom") }} />

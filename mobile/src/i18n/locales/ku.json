@@ -1149,5 +1149,9 @@
     "noVideoPlaying": "Niha vîdyoyek nayê lîstin.",
     "noPreviousVideo": "Vîdyoyeke berê tune ku lê vegerî.",
     "noSpeakPermission": "Niha destûra te ya axaftinê tune."
+  },
+  "platformAccounts": {
+    "title": "Hesabên Min ên Platforman",
+    "note": "Li platformekê bixe; rûpela wê di nav LUNA de vedibe. Li wir dikarî têkevî an derkevî. Şîfreya te nagihîje LUNA."
   }
 }

@@ -19,6 +19,7 @@ import { Cog,
   CircleArrowDown,
   Type,
   Globe,
+  MonitorPlay,
   Bell,
   Gauge,
   Eraser,
@@ -69,6 +70,8 @@ interface Props {
   onBack: () => void;
   onOpenRoomDefaults: () => void;
   onOpenAppearance: () => void;
+  // Ayarlar > Platform Hesaplarim (bkz. PlatformAccountsScreen.tsx).
+  onOpenPlatformAccounts: () => void;
   onOpenGuide: () => void;
   // Yasal metinler (Gizlilik Politikasi / Hizmet Kosullari).
   onOpenPrivacyPolicy: () => void;
@@ -100,6 +103,7 @@ export default function ProfileScreen({
   onBack,
   onOpenRoomDefaults,
   onOpenAppearance,
+  onOpenPlatformAccounts,
   onOpenGuide,
   onOpenPrivacyPolicy,
   onOpenTerms,
@@ -505,6 +509,11 @@ export default function ProfileScreen({
           icon={<Type size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
           title={t("appearance.title")}
           onPress={onOpenAppearance}
+        />
+        <ChevronRow
+          icon={<MonitorPlay size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}
+          title={t("platformAccounts.title")}
+          onPress={onOpenPlatformAccounts}
         />
         <ChevronRow
           icon={<Cog size={30} color={ROW_ICON_COLOR} strokeWidth={2} />}

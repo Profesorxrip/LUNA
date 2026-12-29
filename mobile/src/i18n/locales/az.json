@@ -1149,5 +1149,9 @@
     "noVideoPlaying": "Hazırda oynadılan video yoxdur.",
     "noPreviousVideo": "Geri qayıdılacaq video yoxdur.",
     "noSpeakPermission": "Hazırda danışmaq icazən yoxdur."
+  },
+  "platformAccounts": {
+    "title": "Platforma Hesablarım",
+    "note": "Platformaya toxun; onun öz səhifəsi LUNA-nın içində açılır. Orada daxil ola və ya çıxa bilərsən. Şifrən LUNA-ya çatmır."
   }
 }

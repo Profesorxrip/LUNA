@@ -1149,5 +1149,9 @@
     "noVideoPlaying": "No se está reproduciendo ningún vídeo.",
     "noPreviousVideo": "No hay un vídeo anterior al que volver.",
     "noSpeakPermission": "Ahora mismo no tienes permiso para hablar."
+  },
+  "platformAccounts": {
+    "title": "Mis cuentas de plataformas",
+    "note": "Toca una plataforma para abrir su propia página dentro de LUNA. Allí puedes iniciar o cerrar sesión. Tu contraseña nunca llega a LUNA."
   }
 }

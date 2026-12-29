@@ -24,6 +24,9 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Uygulamayı, arayüzünü ve işlevlerini bozmadan tarayıcıya çevirmek
 - [ ] Oda içine profil kartı eklemek – YAPILDI: odada karşıdakinin mesajındaki profil fotoğrafına basılı tutunca üyeler listesindeki üç noktayla AYNI kart açılır (videoya taşmaz, arkayı karartmaz). Ekranda görüldü; telefonda denenecek
 - [ ] Ayarlar kısmında eklemeler ve çıkarmalar
+  - YAPILDI: Ayarlar > Platform Hesaplarım (platforma dokununca kendi sayfası LUNA içinde açılır; giriş/çıkış orada yapılır). Liste ekranda görüldü; gerçek giriş/çıkış telefonda denenecek.
+  - BEKLİYOR (Supabase aşaması): e-posta değiştirme. Kodla giriş yapanlar için; Supabase'de e-posta şablonu ayarı gerektirir, o yüzden sona bırakıldı.
+  - İSTENMEDİ: sohbet arka planı seçeneği.
 - [ ] Sesli ve görüntülü aramaları elden geçirmek
 - [ ] Grup bilgilendirme mesajları ve oda ekranı bilgilendirme mesajları (ne yapılacağını sen anlatacaksın)
 - [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması

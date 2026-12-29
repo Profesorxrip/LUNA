@@ -1149,5 +1149,9 @@
     "noVideoPlaying": "Aucune vidéo n'est en cours de lecture.",
     "noPreviousVideo": "Il n'y a pas de vidéo précédente.",
     "noSpeakPermission": "Tu n'as pas l'autorisation de parler pour l'instant."
+  },
+  "platformAccounts": {
+    "title": "Mes comptes de plateformes",
+    "note": "Touchez une plateforme pour ouvrir sa propre page dans LUNA. Vous pouvez vous y connecter ou vous déconnecter. Votre mot de passe n'arrive jamais à LUNA."
   }
 }

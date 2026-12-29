@@ -1149,5 +1149,9 @@
     "noVideoPlaying": "Gerade wird kein Video abgespielt.",
     "noPreviousVideo": "Es gibt kein vorheriges Video.",
     "noSpeakPermission": "Du hast gerade keine Sprecherlaubnis."
+  },
+  "platformAccounts": {
+    "title": "Meine Plattformkonten",
+    "note": "Tippe auf eine Plattform, um ihre eigene Seite in LUNA zu öffnen. Dort kannst du dich an- oder abmelden. Dein Passwort erreicht LUNA nie."
   }
 }

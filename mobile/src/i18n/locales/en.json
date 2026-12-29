@@ -1149,5 +1149,9 @@
     "noVideoPlaying": "No video is playing right now.",
     "noPreviousVideo": "There's no previous video to go back to.",
     "noSpeakPermission": "You don't have permission to speak right now."
+  },
+  "platformAccounts": {
+    "title": "My Platform Accounts",
+    "note": "Tap a platform to open its own page inside LUNA. You can sign in or sign out there. Your password never reaches LUNA."
   }
 }

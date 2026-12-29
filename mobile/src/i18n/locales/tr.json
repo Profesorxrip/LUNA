@@ -1149,5 +1149,9 @@
     "noVideoPlaying": "Şu an oynatılan bir video yok.",
     "noPreviousVideo": "Geri dönülecek video yok.",
     "noSpeakPermission": "Şu an konuşma iznin yok."
+  },
+  "platformAccounts": {
+    "title": "Platform Hesaplarım",
+    "note": "Bir platforma dokun; o platformun kendi sayfası LUNA'nın içinde açılır. Orada giriş yapabilir ya da çıkış yapabilirsin. Şifren LUNA'ya ulaşmaz."
   }
 }
