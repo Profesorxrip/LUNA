@@ -9,6 +9,7 @@ import { Modal } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BackIcon from "./BackIcon";
+import { Globe } from "../scaled/lucide";
 import { s as scalePx } from "../utils/screenScale";
 
 export interface DrmWebViewPlayerHandle {
@@ -1064,6 +1065,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
         )}
         {needsVisit && (
           <View style={styles.visitOverlay}>
+            <Globe size={30} color="#FFFFFF" strokeWidth={1.8} />
             <Text style={styles.visitText} numberOfLines={2}>
               {t("room.platformLoginNeeded", { platform: platformName })}
             </Text>
@@ -1125,7 +1127,7 @@ const styles = StyleSheet.create({
   containerFullscreen: { flex: 1 },
   webview: { flex: 1, backgroundColor: "#000" },
   coverOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "#000" },
-  visitOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.82)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 12 },
+  visitOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "#0B1220", alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 10 },
   visitText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600", textAlign: "center" },
   visitButton: { backgroundColor: "#FFFFFF", borderRadius: 999, paddingVertical: 10, paddingHorizontal: 22 },
   visitButtonText: { color: "#0B1220", fontSize: 14, fontWeight: "800" },
