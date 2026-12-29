@@ -110,7 +110,7 @@ export type RootStackParamList = {
   DM: { peer: DMPeer };
   DmInfo: { peer: DMPeer } & DmInfoOpenParams;
   GroupChat: { group: GroupPeer };
-  GroupInfo: { group: GroupDetail; onSearchInChat?: () => void; onStartCall?: () => void };
+  GroupInfo: { group: GroupDetail; onSearchInChat?: () => void; onStartCall?: () => void; muted?: boolean; onSetMuted?: (next: boolean) => void };
   // additionalMemberIds: SADECE grup sohbetinden baslatilan aramalarda dolu -
   // ilk uyeyle (peer) normal 1'e 1 arama kurulur kurulmaz, kalanlar sirayla
   // "Arama Ekle" (addToCall) ile ayni aramaya eklenir (bkz. GroupChatRoute/
@@ -521,7 +521,7 @@ function GroupChatRoute() {
       group={params.group}
       onBack={() => navigation.goBack()}
       onOpenInfo={(detail, actions) =>
-        navigation.navigate("GroupInfo", { group: detail, onSearchInChat: actions.openSearch, onStartCall: actions.startCall })
+        navigation.navigate("GroupInfo", { group: detail, onSearchInChat: actions.openSearch, onStartCall: actions.startCall, muted: actions.muted, onSetMuted: actions.setMuted })
       }
       onStartVoiceCall={(members) => {
         const [first, ...rest] = members;
@@ -545,6 +545,7 @@ function GroupInfoRoute() {
   const { t } = useTranslation();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<RootStackParamList, "GroupInfo">>();
+  const [groupMuted, setGroupMuted] = useState(!!params.muted);
   // Kullanici: "sağ üste basınca kaydetme butonu ekleyelim ismi yada ppyi
   // değiştirince kaydedebilmemiz için" - FriendsScreen.tsx handleCreateGroup
   // ile AYNI "once sunucuya RPC, foto degistiyse AYNI avatars bucket'ina
@@ -697,6 +698,8 @@ function GroupInfoRoute() {
           : undefined
       }
       onStartGroupCall={params.onStartCall}
+      muted={groupMuted}
+      onToggleMute={params.onSetMuted ? () => { const next = !groupMuted; setGroupMuted(next); params.onSetMuted?.(next); } : undefined}
       members={members}
       groupName={groupName}
       onChangeGroupName={setGroupName}

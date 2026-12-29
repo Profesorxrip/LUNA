@@ -186,7 +186,7 @@ export interface GroupPeer {
 interface Props {
   group: GroupPeer;
   onBack: () => void;
-  onOpenInfo?: (detail: GroupDetail, actions: { openSearch: () => void; startCall: () => void }) => void;
+  onOpenInfo?: (detail: GroupDetail, actions: { openSearch: () => void; startCall: () => void; muted: boolean; setMuted: (next: boolean) => void }) => void;
   // Ust bardaki telefon ikonuna basilinca cagirilir - GERCEK grup aramasini
   // baslatmasi icin aramak istenen (kendim HARIC) tum uye listesini verir.
   // Verilmezse (orn. __DevHarness.tsx - WebRTC/kamera-mikrofon erisimi bu
@@ -925,7 +925,11 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     AsyncStorage.getItem(muteStorageKey).then((v) => setMuted(v === "1"));
   }, [muteStorageKey]);
   async function toggleMute() {
-    const next = !muted;
+    await setMutedValue(!muted);
+  }
+  // Grup Bilgisi ekranindaki "Sessize Al" tusu da bunu kullanir (acik deger
+  // verilir ki o ekrandan art arda basinca eski durumla karismasin).
+  async function setMutedValue(next: boolean) {
     setMuted(next);
     if (next) await AsyncStorage.setItem(muteStorageKey, "1");
     else await AsyncStorage.removeItem(muteStorageKey);
@@ -2259,7 +2263,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onBack} hitSlop={10} style={{ marginTop: scalePx(1) }}>
               <BackIcon color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.headerProfileTouch} activeOpacity={0.75} onPress={() => onOpenInfo?.(groupDetail, { openSearch: () => setSearchVisible(true), startCall: handleCallPress })}>
+            <TouchableOpacity style={styles.headerProfileTouch} activeOpacity={0.75} onPress={() => onOpenInfo?.(groupDetail, { muted, setMuted: setMutedValue, openSearch: () => setSearchVisible(true), startCall: handleCallPress })}>
               <View style={{ marginLeft: scalePx(-1) }}>
                 <Avatar name={groupDetail.name} avatarUrl={groupDetail.avatarUrl} size={38} />
               </View>

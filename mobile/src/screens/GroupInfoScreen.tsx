@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Dimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
-import { Phone,
+import { Phone, Bell, BellOff,
   Search,
   PhoneCall,
   LogOut,
@@ -92,6 +92,10 @@ interface Props {
   onSearchInChat?: () => void;
   /** Grup aramasi baslatir. Verilmezse dugme gosterilmez. */
   onStartGroupCall?: () => void;
+  /** Bu grubun bildirimleri sessizde mi (sadece bu cihaz). */
+  muted?: boolean;
+  /** Sessize al / sesi ac. Verilmezse dugme gosterilmez. */
+  onToggleMute?: () => void;
 }
 
 type Tab = "media" | "files" | "members";
@@ -133,6 +137,8 @@ export default function GroupInfoScreen({
   onAddMembers,
   onSearchInChat,
   onStartGroupCall,
+  muted,
+  onToggleMute,
 }: Props) {
   const { t } = useTranslation();
   const [titleFontLoaded] = useFonts({ BebasNeue_400Regular });
@@ -174,11 +180,14 @@ export default function GroupInfoScreen({
   }
 
   // Sadece GERCEKTEN calisan dugmeler gosterilir - eskiden Ara / Sessize Al /
-  // Grup Aramasi "Yakinda" uyarisi veriyordu. "Sessize Al" gruplarda henuz
-  // olmadigi icin (ayri bir is) simdilik gosterilmiyor.
+  // Grup Aramasi "Yakinda" uyarisi veriyordu. "Sessize Al" sohbetteki uc
+  // nokta menusundeki ile AYNI ayari degistirir (Kisi Bilgisi ile ayni sira).
   const actions: { icon: React.ReactNode; label: string; onPress: () => void; danger?: boolean }[] = [
     ...(onSearchInChat
       ? [{ icon: <Icon name="search" size={20} color={theme.text} />, label: t("dm.menuSearch"), onPress: onSearchInChat }]
+      : []),
+    ...(onToggleMute
+      ? [{ icon: muted ? <Bell size={20} color={theme.text} /> : <BellOff size={20} color={theme.text} />, label: muted ? t("dm.menuUnmute") : t("dm.menuMute"), onPress: onToggleMute }]
       : []),
     ...(onStartGroupCall
       ? [{ icon: <Phone size={20} color={theme.text} />, label: t("friends.groupCallAction"), onPress: onStartGroupCall }]
