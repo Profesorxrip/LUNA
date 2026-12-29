@@ -7,7 +7,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 ## A. Senin aklındakiler (sen söyledikçe eklenecek)
 
 - [ ] YouTube'da videonun adına basınca videoyu oylama – YAPILDI (ada ya da "YouTube'da izle" tuşuna basınca video oylamaya/öneriye giriyor, tarayıcıda video sayfası açılmıyor; kanal adı kanal sayfasını açıyor). Bağlantı adresleri gerçek oynatıcıda ölçüldü; oylama panelinin açıldığı telefonda denenecek
-- [ ] Mesajların arka planı için yeni çizgiler denemek – SÜRÜYOR: 10 örnek gösterildi (A, B, C1–C3, D1–D5); şimdiki desene takımyıldızlar ve dolunay eklendi. Tarz kararı bekleniyor
+- [ ] Mesajların arka planı için yeni çizgiler denemek – YAPILDI (ekranda görüldü, onay bekliyor): takımyıldızlar ve dolunay eklendi; video kamera, konuşma balonu, gülen yüz, kâğıt uçak, küçük yay, nokta, artı kaldırıldı; film şeridi köşeli, kulaklık yarım ay oldu; şekiller büyük-orta-küçük karışık ve sık dizildi
 - [x] İkonları eşitlemek
   - [x] Geri tuşu: her yerde aynı sade açı işareti (‹) – 35 yer tek ikona bağlandı (profildeki sağa bakan ok Profesör'ün eski seçimi, dokunulmadı)
   - [x] Üç nokta (hepsi dikey), sil (mesajlardaki çöp kovası), bildir (içi boş üçgen), kopyala (iki kâğıt), anket (dikey çubuklar), konum (içi boş iğne)

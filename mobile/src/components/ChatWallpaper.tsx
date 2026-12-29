@@ -15,7 +15,11 @@ import Svg, { Circle, Defs, G, Path, Pattern, Rect } from "react-native-svg";
  * dizili DEGIL: buyuk bir karoya (TILE) rastgele serpistirildi (birbirine
  * degmeyecek asgari mesafeyle), boyutlari ve egimleri de rastgele. Karonun
  * kenarina tasan sekil karsi kenarda da cizilir ki tekrar ederken kesik
- * gorunmesin. Koordinatlar bir kerelik uretilip buraya SABIT yazildi. "top": basligin ALTINDAN
+ * gorunmesin. Koordinatlar bir kerelik uretilip buraya SABIT yazildi.
+ * Kullanici: "WhatsApp'taki gibi ayni desenin hem buyugu hem kucugu olsun"
+ * -> her sekil BUYUK, ORTA ve KUCUK boyda ayri ayri serpistirildi; cizgi
+ * kalinligi boyuttan bagimsiz ayni kalsin diye her sekle kendi
+ * strokeWidth'i (1.7 / olcek) verildi. "top": basligin ALTINDAN
  * baslatmak icin (DM/grup ekrani kokune konuyor, baslik deseni almasin). */
 const TILE = 400;
 const SCALE = 0.72;
@@ -48,142 +52,34 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <G transform="translate(66.0 275.9) rotate(20) scale(1.03)">
-                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
-                <Path d="M-6 -14l6 7l6 -7" />
+              <G transform="translate(223.9 369.7) rotate(5) scale(1.41)" strokeWidth={1.20}>
+                <Circle cx="0" cy="0" r="12" />
+                <Path d="M-4 -6v12l10 -6z" />
               </G>
-              <G transform="translate(323.1 205.0) rotate(-1) scale(0.98)">
-                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
-                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              <G transform="translate(181.2 295.6) rotate(7) scale(1.40)" strokeWidth={1.22}>
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
               </G>
-              <G transform="translate(94.4 1.3) rotate(7) scale(0.93)">
-                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
-                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              <G transform="translate(332.7 25.3) rotate(-22) scale(1.46)" strokeWidth={1.17}>
+                <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
               </G>
-              <G transform="translate(94.4 401.3) rotate(7) scale(0.93)">
-                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
-                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              <G transform="translate(239.8 311.2) rotate(-8) scale(1.52)" strokeWidth={1.12}>
+                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
               </G>
-              <G transform="translate(234.1 27.7) rotate(-2) scale(1.10)">
+              <G transform="translate(78.1 93.5) rotate(-10) scale(1.45)" strokeWidth={1.17}>
+                <Path d="M-3 8v-18l13 -3v18" />
+                <Circle cx="-7" cy="8" r="4" />
+                <Circle cx="6" cy="5" r="4" />
+              </G>
+              <G transform="translate(34.0 261.9) rotate(-4) scale(1.30)" strokeWidth={1.31}>
                 <Rect x="-13" y="-10" width="26" height="20" />
                 <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
               </G>
-              <G transform="translate(92.9 93.1) rotate(-5) scale(0.80)">
-                <Path d="M-3 8v-18l13 -3v18" />
-                <Circle cx="-7" cy="8" r="4" />
-                <Circle cx="6" cy="5" r="4" />
-              </G>
-              <G transform="translate(-1.0 295.5) rotate(-11) scale(1.13)">
-                <Circle cx="0" cy="0" r="12" />
-                <Circle cx="-4" cy="-3" r="2.6" />
-                <Circle cx="4" cy="3" r="3.4" />
-                <Circle cx="3" cy="-6" r="1.6" />
-              </G>
-              <G transform="translate(399.0 295.5) rotate(-11) scale(1.13)">
-                <Circle cx="0" cy="0" r="12" />
-                <Circle cx="-4" cy="-3" r="2.6" />
-                <Circle cx="4" cy="3" r="3.4" />
-                <Circle cx="3" cy="-6" r="1.6" />
-              </G>
-              <G transform="translate(147.4 61.9) rotate(-19) scale(1.11)">
-                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
-              </G>
-              <G transform="translate(50.0 371.2) rotate(18) scale(0.96)">
-                <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
-              </G>
-              <G transform="translate(220.8 137.2) rotate(37) scale(0.97)">
-                <Path d="M-9 4a9 11 0 0 1 18 0" />
-                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
-              </G>
-              <G transform="translate(93.9 312.1) rotate(5) scale(0.86)">
-                <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
-              </G>
-              <G transform="translate(-12.5 357.6) rotate(30) scale(1.08)">
-                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
-              </G>
-              <G transform="translate(387.5 357.6) rotate(30) scale(1.08)">
-                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
-              </G>
-              <G transform="translate(154.3 -2.1) rotate(15) scale(0.93)">
-                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
-                <Path d="M4 -7v14" />
-              </G>
-              <G transform="translate(154.3 397.9) rotate(15) scale(0.93)">
-                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
-                <Path d="M4 -7v14" />
-              </G>
-              <G transform="translate(10.7 37.3) rotate(-1) scale(1.07)">
-                <Path d="M-11 -3l4 15h14l4 -15z" />
-                <Path d="M-4 -2l2 13M4 -2l-2 13" />
-                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
-              </G>
-              <G transform="translate(410.7 37.3) rotate(-1) scale(1.07)">
-                <Path d="M-11 -3l4 15h14l4 -15z" />
-                <Path d="M-4 -2l2 13M4 -2l-2 13" />
-                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
-              </G>
-              <G transform="translate(220.2 299.3) rotate(-38) scale(0.87)">
-                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
-              </G>
-              <G transform="translate(243.6 222.6) rotate(34) scale(1.03)">
-                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
-                <Path d="M4 -7v14" />
-              </G>
-              <G transform="translate(370.8 138.6) rotate(-3) scale(1.02)">
-                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
-                <Path d="M-6 -14l6 7l6 -7" />
-              </G>
-              <G transform="translate(350.5 64.9) rotate(-27) scale(0.81)">
-                <Path d="M-9 4a9 11 0 0 1 18 0" />
-                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
-              </G>
-              <G transform="translate(334.8 20.9) rotate(-1) scale(0.88)">
-                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
-                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
-              </G>
-              <G transform="translate(115.9 167.8) rotate(-32) scale(0.85)">
+              <G transform="translate(303.2 205.2) rotate(-23) scale(1.36)" strokeWidth={1.25}>
                 <Path d="M-8 -6h16l-2 18h-12z" />
                 <Path d="M-10 -6h20M2 -6l3 -8h5" />
               </G>
-              <G transform="translate(27.8 135.2) rotate(-22) scale(1.14)">
-                <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
-              </G>
-              <G transform="translate(291.4 11.3) rotate(-19) scale(0.86)">
-                <Circle cx="0" cy="0" r="12" />
-                <Path d="M-4 -6v12l10 -6z" />
-              </G>
-              <G transform="translate(291.4 411.3) rotate(-19) scale(0.86)">
-                <Circle cx="0" cy="0" r="12" />
-                <Path d="M-4 -6v12l10 -6z" />
-              </G>
-              <G transform="translate(284.4 349.5) rotate(-11) scale(1.09)">
-                <Path d="M-3 8v-18l13 -3v18" />
-                <Circle cx="-7" cy="8" r="4" />
-                <Circle cx="6" cy="5" r="4" />
-              </G>
-              <G transform="translate(284.6 101.2) rotate(6) scale(1.06)">
-                <Path d="M-11 -3l4 15h14l4 -15z" />
-                <Path d="M-4 -2l2 13M4 -2l-2 13" />
-                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
-              </G>
-              <G transform="translate(177.1 207.0) rotate(31) scale(0.94)">
+              <G transform="translate(43.2 43.1) rotate(-10) scale(1.44)" strokeWidth={1.18}>
                 <Path d="M-9.2 -2.4L-7.8 -1.6M-2.1 -1.3L-0.9 -1.7M3.4 -0.1L4.6 2.1M8.9 6.3L10.1 6.7M3.1 -6.0L3.9 -8.0" />
                 <Circle cx="-12" cy="-4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="-5" cy="0" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
@@ -192,301 +88,760 @@ function ChatWallpaper({ top = 0 }: { top?: number }) {
                 <Circle cx="13" cy="8" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
                 <Circle cx="5" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
               </G>
-              <G transform="translate(252.7 -14.7) rotate(-13) scale(0.81)">
-                <Path d="M-11 -3l4 15h14l4 -15z" />
-                <Path d="M-4 -2l2 13M4 -2l-2 13" />
-                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
-              </G>
-              <G transform="translate(252.7 385.3) rotate(-13) scale(0.81)">
-                <Path d="M-11 -3l4 15h14l4 -15z" />
-                <Path d="M-4 -2l2 13M4 -2l-2 13" />
-                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
-              </G>
-              <G transform="translate(134.1 256.6) rotate(4) scale(1.05)">
-                <Rect x="-13" y="-10" width="26" height="20" />
-                <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
-              </G>
-              <G transform="translate(15.7 243.1) rotate(-31) scale(1.06)">
-                <Path d="M-9 4a9 11 0 0 1 18 0" />
-                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
-              </G>
-              <G transform="translate(415.7 243.1) rotate(-31) scale(1.06)">
-                <Path d="M-9 4a9 11 0 0 1 18 0" />
-                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
-              </G>
-              <G transform="translate(337.4 370.1) rotate(-33) scale(1.13)">
-                <Rect x="-13" y="-10" width="26" height="20" />
-                <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
-              </G>
-              <G transform="translate(320.0 135.2) rotate(-21) scale(0.89)">
-                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
-              </G>
-              <G transform="translate(181.7 305.3) rotate(33) scale(0.80)">
-                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
-                <Path d="M-6 -14l6 7l6 -7" />
-              </G>
-              <G transform="translate(48.2 321.8) rotate(25) scale(1.07)">
+              <G transform="translate(124.5 6.1) rotate(-4) scale(1.38)" strokeWidth={1.23}>
                 <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
                 <Path d="M4 -7v14" />
               </G>
-              <G transform="translate(31.6 80.9) rotate(25) scale(0.88)">
-                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
+              <G transform="translate(124.5 406.1) rotate(-4) scale(1.38)" strokeWidth={1.23}>
+                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
+                <Path d="M4 -7v14" />
               </G>
-              <G transform="translate(346.2 257.3) rotate(36) scale(1.03)">
-                <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
+              <G transform="translate(186.0 194.7) rotate(9) scale(1.30)" strokeWidth={1.30}>
+                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
+                <Path d="M-6 -14l6 7l6 -7" />
               </G>
-              <G transform="translate(191.1 261.6) rotate(9) scale(0.79)">
-                <Path d="M-3 8v-18l13 -3v18" />
-                <Circle cx="-7" cy="8" r="4" />
-                <Circle cx="6" cy="5" r="4" />
+              <G transform="translate(396.0 0.2) rotate(17) scale(1.40)" strokeWidth={1.22}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
               </G>
-              <G transform="translate(223.1 340.5) rotate(27) scale(0.94)">
-                <Path d="M-8 -6h16l-2 18h-12z" />
-                <Path d="M-10 -6h20M2 -6l3 -8h5" />
+              <G transform="translate(396.0 400.2) rotate(17) scale(1.40)" strokeWidth={1.22}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
               </G>
-              <G transform="translate(189.5 24.2) rotate(11) scale(0.85)">
+              <G transform="translate(-4.0 0.2) rotate(17) scale(1.40)" strokeWidth={1.22}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
+              </G>
+              <G transform="translate(-4.0 400.2) rotate(17) scale(1.40)" strokeWidth={1.22}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
+              </G>
+              <G transform="translate(74.9 398.3) rotate(5) scale(1.30)" strokeWidth={1.30}>
+                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
+                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(74.9 -1.7) rotate(5) scale(1.30)" strokeWidth={1.30}>
+                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
+                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(254.6 6.2) rotate(-6) scale(1.35)" strokeWidth={1.26}>
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
+                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(254.6 406.2) rotate(-6) scale(1.35)" strokeWidth={1.26}>
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
+                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(54.3 154.4) rotate(6) scale(1.51)" strokeWidth={1.13}>
                 <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
               </G>
-              <G transform="translate(114.4 128.8) rotate(-27) scale(0.79)">
+              <G transform="translate(91.4 244.2) rotate(11) scale(1.38)" strokeWidth={1.23}>
+                <Circle cx="0" cy="0" r="12" />
+                <Circle cx="-4" cy="-3" r="2.6" />
+                <Circle cx="4" cy="3" r="3.4" />
+                <Circle cx="3" cy="-6" r="1.6" />
+              </G>
+              <G transform="translate(251.6 221.6) rotate(9) scale(1.34)" strokeWidth={1.27}>
+                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
+              </G>
+              <G transform="translate(193.0 31.4) rotate(24) scale(0.98)" strokeWidth={1.74}>
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
+                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(366.0 299.6) rotate(-24) scale(0.94)" strokeWidth={1.80}>
+                <Path d="M-9.2 -2.4L-7.8 -1.6M-2.1 -1.3L-0.9 -1.7M3.4 -0.1L4.6 2.1M8.9 6.3L10.1 6.7M3.1 -6.0L3.9 -8.0" />
+                <Circle cx="-12" cy="-4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-5" cy="0" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="2" cy="-3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="6" cy="5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="13" cy="8" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="5" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(143.0 124.7) rotate(-26) scale(0.99)" strokeWidth={1.71}>
                 <Circle cx="0" cy="0" r="12" />
                 <Path d="M-4 -6v12l10 -6z" />
               </G>
-              <G transform="translate(372.7 1.4) rotate(1) scale(0.79)">
-                <Path d="M-8 -6h16l-2 18h-12z" />
-                <Path d="M-10 -6h20M2 -6l3 -8h5" />
+              <G transform="translate(294.9 51.8) rotate(26) scale(1.09)" strokeWidth={1.56}>
+                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
+                <Path d="M-6 -14l6 7l6 -7" />
               </G>
-              <G transform="translate(372.7 401.4) rotate(1) scale(0.79)">
-                <Path d="M-8 -6h16l-2 18h-12z" />
-                <Path d="M-10 -6h20M2 -6l3 -8h5" />
+              <G transform="translate(342.9 377.7) rotate(-26) scale(0.92)" strokeWidth={1.86}>
+                <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
               </G>
-              <G transform="translate(299.4 54.9) rotate(34) scale(1.03)">
-                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
+              <G transform="translate(45.2 312.0) rotate(9) scale(1.09)" strokeWidth={1.56}>
+                <Circle cx="0" cy="0" r="12" />
+                <Circle cx="-4" cy="-3" r="2.6" />
+                <Circle cx="4" cy="3" r="3.4" />
+                <Circle cx="3" cy="-6" r="1.6" />
               </G>
-              <G transform="translate(167.8 354.6) rotate(12) scale(1.07)">
+              <G transform="translate(358.6 147.2) rotate(-20) scale(1.00)" strokeWidth={1.70}>
                 <Path d="M-3 8v-18l13 -3v18" />
                 <Circle cx="-7" cy="8" r="4" />
                 <Circle cx="6" cy="5" r="4" />
               </G>
-              <G transform="translate(-7.8 78.5) rotate(-5) scale(0.83)">
+              <G transform="translate(372.1 199.3) rotate(-14) scale(0.97)" strokeWidth={1.76}>
+                <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
+              </G>
+              <G transform="translate(336.8 249.9) rotate(-10) scale(1.04)" strokeWidth={1.63}>
+                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
+                <Path d="M4 -7v14" />
+              </G>
+              <G transform="translate(225.6 256.4) rotate(-5) scale(1.03)" strokeWidth={1.65}>
                 <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
               </G>
-              <G transform="translate(392.2 78.5) rotate(-5) scale(0.83)">
-                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
+              <G transform="translate(307.7 106.6) rotate(16) scale(0.94)" strokeWidth={1.81}>
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
               </G>
-              <G transform="translate(71.8 143.5) rotate(-38) scale(0.80)">
-                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
-                <Path d="M-6 -14l6 7l6 -7" />
-              </G>
-              <G transform="translate(212.1 180.7) rotate(4) scale(0.93)">
+              <G transform="translate(393.6 46.1) rotate(-22) scale(1.06)" strokeWidth={1.60}>
                 <Path d="M-11 -3l4 15h14l4 -15z" />
                 <Path d="M-4 -2l2 13M4 -2l-2 13" />
                 <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
               </G>
-              <G transform="translate(285.1 222.6) rotate(26) scale(0.78)">
+              <G transform="translate(-6.4 46.1) rotate(-22) scale(1.06)" strokeWidth={1.60}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
+              </G>
+              <G transform="translate(256.0 147.5) rotate(-24) scale(1.01)" strokeWidth={1.69}>
                 <Rect x="-13" y="-10" width="26" height="20" />
                 <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
               </G>
-              <G transform="translate(335.4 99.4) rotate(20) scale(0.81)">
+              <G transform="translate(90.6 311.4) rotate(2) scale(0.91)" strokeWidth={1.87}>
+                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
+              </G>
+              <G transform="translate(164.2 357.1) rotate(-6) scale(0.94)" strokeWidth={1.80}>
+                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
+                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(78.8 354.9) rotate(-28) scale(0.99)" strokeWidth={1.72}>
+                <Path d="M-8 -6h16l-2 18h-12z" />
+                <Path d="M-10 -6h20M2 -6l3 -8h5" />
+              </G>
+              <G transform="translate(156.1 35.1) rotate(24) scale(0.95)" strokeWidth={1.79}>
+                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
+              </G>
+              <G transform="translate(217.9 109.2) rotate(0) scale(0.93)" strokeWidth={1.83}>
+                <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
+              </G>
+              <G transform="translate(139.0 72.5) rotate(6) scale(1.03)" strokeWidth={1.66}>
+                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
+                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(38.7 355.6) rotate(-21) scale(0.94)" strokeWidth={1.81}>
+                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
+              </G>
+              <G transform="translate(192.5 75.8) rotate(-22) scale(1.08)" strokeWidth={1.57}>
+                <Circle cx="0" cy="0" r="12" />
+                <Circle cx="-4" cy="-3" r="2.6" />
+                <Circle cx="4" cy="3" r="3.4" />
+                <Circle cx="3" cy="-6" r="1.6" />
+              </G>
+              <G transform="translate(231.9 53.8) rotate(10) scale(1.03)" strokeWidth={1.64}>
+                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
+                <Path d="M-6 -14l6 7l6 -7" />
+              </G>
+              <G transform="translate(111.8 46.5) rotate(14) scale(1.05)" strokeWidth={1.62}>
+                <Path d="M-8 -6h16l-2 18h-12z" />
+                <Path d="M-10 -6h20M2 -6l3 -8h5" />
+              </G>
+              <G transform="translate(215.5 147.9) rotate(-4) scale(0.97)" strokeWidth={1.76}>
                 <Circle cx="0" cy="0" r="12" />
                 <Path d="M-4 -6v12l10 -6z" />
               </G>
-              <G transform="translate(262.6 137.8) rotate(-8) scale(0.80)">
+              <G transform="translate(30.7 205.9) rotate(0) scale(0.94)" strokeWidth={1.82}>
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
+                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(110.3 136.3) rotate(2) scale(0.95)" strokeWidth={1.79}>
                 <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
                 <Path d="M4 -7v14" />
               </G>
-              <G transform="translate(13.7 -6.5) rotate(18) scale(0.78)">
+              <G transform="translate(384.0 98.1) rotate(12) scale(0.93)" strokeWidth={1.83}>
+                <Path d="M-3 8v-18l13 -3v18" />
+                <Circle cx="-7" cy="8" r="4" />
+                <Circle cx="6" cy="5" r="4" />
+              </G>
+              <G transform="translate(-16.0 98.1) rotate(12) scale(0.93)" strokeWidth={1.83}>
+                <Path d="M-3 8v-18l13 -3v18" />
+                <Circle cx="-7" cy="8" r="4" />
+                <Circle cx="6" cy="5" r="4" />
+              </G>
+              <G transform="translate(297.5 326.1) rotate(-20) scale(0.97)" strokeWidth={1.75}>
+                <Rect x="-13" y="-10" width="26" height="20" />
+                <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
+              </G>
+              <G transform="translate(123.4 202.9) rotate(19) scale(1.00)" strokeWidth={1.70}>
+                <Path d="M-9.2 -2.4L-7.8 -1.6M-2.1 -1.3L-0.9 -1.7M3.4 -0.1L4.6 2.1M8.9 6.3L10.1 6.7M3.1 -6.0L3.9 -8.0" />
+                <Circle cx="-12" cy="-4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-5" cy="0" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="2" cy="-3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="6" cy="5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="13" cy="8" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="5" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(15.2 89.0) rotate(-12) scale(0.91)" strokeWidth={1.88}>
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
+              </G>
+              <G transform="translate(415.2 89.0) rotate(-12) scale(0.91)" strokeWidth={1.88}>
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
+              </G>
+              <G transform="translate(330.5 73.5) rotate(9) scale(1.05)" strokeWidth={1.62}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
+              </G>
+              <G transform="translate(184.8 129.7) rotate(2) scale(1.02)" strokeWidth={1.67}>
+                <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
+              </G>
+              <G transform="translate(364.3 241.5) rotate(13) scale(0.56)" strokeWidth={3.06}>
+                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
+              </G>
+              <G transform="translate(127.0 159.8) rotate(28) scale(0.55)" strokeWidth={3.06}>
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
+              </G>
+              <G transform="translate(217.7 227.0) rotate(30) scale(0.59)" strokeWidth={2.87}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
+              </G>
+              <G transform="translate(294.8 359.6) rotate(-27) scale(0.51)" strokeWidth={3.30}>
+                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
+                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(383.1 256.1) rotate(2) scale(0.66)" strokeWidth={2.58}>
+                <Path d="M-8 -6h16l-2 18h-12z" />
+                <Path d="M-10 -6h20M2 -6l3 -8h5" />
+              </G>
+              <G transform="translate(320.9 168.6) rotate(-5) scale(0.63)" strokeWidth={2.71}>
+                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
+              </G>
+              <G transform="translate(296.5 396.4) rotate(-8) scale(0.53)" strokeWidth={3.23}>
+                <Circle cx="0" cy="0" r="12" />
+                <Circle cx="-4" cy="-3" r="2.6" />
+                <Circle cx="4" cy="3" r="3.4" />
+                <Circle cx="3" cy="-6" r="1.6" />
+              </G>
+              <G transform="translate(296.5 -3.6) rotate(-8) scale(0.53)" strokeWidth={3.23}>
+                <Circle cx="0" cy="0" r="12" />
+                <Circle cx="-4" cy="-3" r="2.6" />
+                <Circle cx="4" cy="3" r="3.4" />
+                <Circle cx="3" cy="-6" r="1.6" />
+              </G>
+              <G transform="translate(4.4 189.1) rotate(-8) scale(0.54)" strokeWidth={3.13}>
+                <Rect x="-13" y="-10" width="26" height="20" />
+                <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
+              </G>
+              <G transform="translate(404.4 189.1) rotate(-8) scale(0.54)" strokeWidth={3.13}>
+                <Rect x="-13" y="-10" width="26" height="20" />
+                <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
+              </G>
+              <G transform="translate(285.3 242.4) rotate(-22) scale(0.64)" strokeWidth={2.64}>
+                <Path d="M-3 8v-18l13 -3v18" />
+                <Circle cx="-7" cy="8" r="4" />
+                <Circle cx="6" cy="5" r="4" />
+              </G>
+              <G transform="translate(338.5 328.8) rotate(-27) scale(0.65)" strokeWidth={2.62}>
                 <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
               </G>
-              <G transform="translate(13.7 393.5) rotate(18) scale(0.78)">
+              <G transform="translate(187.5 382.2) rotate(6) scale(0.59)" strokeWidth={2.90}>
+                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
+                <Path d="M4 -7v14" />
+              </G>
+              <G transform="translate(121.4 315.7) rotate(-5) scale(0.65)" strokeWidth={2.60}>
+                <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
+              </G>
+              <G transform="translate(332.8 124.6) rotate(-12) scale(0.53)" strokeWidth={3.22}>
+                <Path d="M-9.2 -2.4L-7.8 -1.6M-2.1 -1.3L-0.9 -1.7M3.4 -0.1L4.6 2.1M8.9 6.3L10.1 6.7M3.1 -6.0L3.9 -8.0" />
+                <Circle cx="-12" cy="-4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-5" cy="0" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="2" cy="-3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="6" cy="5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="13" cy="8" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="5" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(143.9 274.8) rotate(-25) scale(0.63)" strokeWidth={2.70}>
+                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
+                <Path d="M-6 -14l6 7l6 -7" />
+              </G>
+              <G transform="translate(183.2 4.2) rotate(31) scale(0.60)" strokeWidth={2.83}>
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
+                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(183.2 404.2) rotate(31) scale(0.60)" strokeWidth={2.83}>
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
+                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(150.4 215.9) rotate(-13) scale(0.55)" strokeWidth={3.08}>
+                <Circle cx="0" cy="0" r="12" />
+                <Path d="M-4 -6v12l10 -6z" />
+              </G>
+              <G transform="translate(7.4 132.4) rotate(3) scale(0.61)" strokeWidth={2.79}>
+                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
+                <Path d="M4 -7v14" />
+              </G>
+              <G transform="translate(407.4 132.4) rotate(3) scale(0.61)" strokeWidth={2.79}>
+                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
+                <Path d="M4 -7v14" />
+              </G>
+              <G transform="translate(250.8 79.2) rotate(-27) scale(0.67)" strokeWidth={2.54}>
+                <Circle cx="0" cy="0" r="12" />
+                <Circle cx="-4" cy="-3" r="2.6" />
+                <Circle cx="4" cy="3" r="3.4" />
+                <Circle cx="3" cy="-6" r="1.6" />
+              </G>
+              <G transform="translate(396.9 327.0) rotate(6) scale(0.66)" strokeWidth={2.56}>
+                <Path d="M-9.2 -2.4L-7.8 -1.6M-2.1 -1.3L-0.9 -1.7M3.4 -0.1L4.6 2.1M8.9 6.3L10.1 6.7M3.1 -6.0L3.9 -8.0" />
+                <Circle cx="-12" cy="-4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-5" cy="0" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="2" cy="-3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="6" cy="5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="13" cy="8" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="5" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(-3.1 327.0) rotate(6) scale(0.66)" strokeWidth={2.56}>
+                <Path d="M-9.2 -2.4L-7.8 -1.6M-2.1 -1.3L-0.9 -1.7M3.4 -0.1L4.6 2.1M8.9 6.3L10.1 6.7M3.1 -6.0L3.9 -8.0" />
+                <Circle cx="-12" cy="-4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-5" cy="0" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="2" cy="-3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="6" cy="5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="13" cy="8" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="5" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(79.8 187.2) rotate(-23) scale(0.50)" strokeWidth={3.38}>
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
+              </G>
+              <G transform="translate(275.7 303.2) rotate(16) scale(0.61)" strokeWidth={2.78}>
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
+                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(158.2 94.3) rotate(-28) scale(0.56)" strokeWidth={3.06}>
                 <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
               </G>
-              <G transform="translate(413.7 -6.5) rotate(18) scale(0.78)">
+              <G transform="translate(118.1 369.1) rotate(25) scale(0.54)" strokeWidth={3.16}>
+                <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
+              </G>
+              <G transform="translate(278.4 375.1) rotate(-4) scale(0.52)" strokeWidth={3.24}>
+                <Path d="M-3 8v-18l13 -3v18" />
+                <Circle cx="-7" cy="8" r="4" />
+                <Circle cx="6" cy="5" r="4" />
+              </G>
+              <G transform="translate(264.8 353.8) rotate(6) scale(0.57)" strokeWidth={3.00}>
+                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
+              </G>
+              <G transform="translate(113.8 100.4) rotate(19) scale(0.61)" strokeWidth={2.80}>
+                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
+              </G>
+              <G transform="translate(202.3 338.2) rotate(12) scale(0.59)" strokeWidth={2.87}>
+                <Rect x="-13" y="-10" width="26" height="20" />
+                <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
+              </G>
+              <G transform="translate(305.3 293.6) rotate(-17) scale(0.68)" strokeWidth={2.50}>
+                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
+                <Path d="M-6 -14l6 7l6 -7" />
+              </G>
+              <G transform="translate(161.2 259.9) rotate(-28) scale(0.51)" strokeWidth={3.35}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
+              </G>
+              <G transform="translate(290.2 266.5) rotate(-23) scale(0.55)" strokeWidth={3.11}>
+                <Path d="M-8 -6h16l-2 18h-12z" />
+                <Path d="M-10 -6h20M2 -6l3 -8h5" />
+              </G>
+              <G transform="translate(112.1 285.1) rotate(-6) scale(0.54)" strokeWidth={3.17}>
+                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
+                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(266.1 95.9) rotate(-26) scale(0.53)" strokeWidth={3.21}>
+                <Circle cx="0" cy="0" r="12" />
+                <Path d="M-4 -6v12l10 -6z" />
+              </G>
+              <G transform="translate(9.2 156.5) rotate(-30) scale(0.63)" strokeWidth={2.72}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
+              </G>
+              <G transform="translate(409.2 156.5) rotate(-30) scale(0.63)" strokeWidth={2.72}>
+                <Path d="M-11 -3l4 15h14l4 -15z" />
+                <Path d="M-4 -2l2 13M4 -2l-2 13" />
+                <Path d="M-10 -4a4 4 0 0 1 6 -4a5 5 0 0 1 8 0a4 4 0 0 1 6 4" />
+              </G>
+              <G transform="translate(136.6 359.1) rotate(-30) scale(0.57)" strokeWidth={2.99}>
+                <Circle cx="0" cy="0" r="12" />
+                <Path d="M-4 -6v12l10 -6z" />
+              </G>
+              <G transform="translate(86.6 30.2) rotate(-29) scale(0.63)" strokeWidth={2.71}>
+                <Path d="M-10.9 3.6L-8.1 0.4M-3.4 -0.1L-1.6 1.1M2.8 0.3L5.2 -3.3M9.8 -7.6L12.2 -8.9" />
+                <Circle cx="-13" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-6" cy="-2" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="1" cy="3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="7" cy="-6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="15" cy="-10.5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(154.0 321.5) rotate(12) scale(0.67)" strokeWidth={2.52}>
+                <Path d="M3 -12a12 12 0 1 0 9 17a10 10 0 0 1 -9 -17z" />
+              </G>
+              <G transform="translate(88.0 208.2) rotate(27) scale(0.55)" strokeWidth={3.11}>
+                <Circle cx="0" cy="0" r="12" />
+                <Circle cx="-4" cy="-3" r="2.6" />
+                <Circle cx="4" cy="3" r="3.4" />
+                <Circle cx="3" cy="-6" r="1.6" />
+              </G>
+              <G transform="translate(1.4 218.8) rotate(22) scale(0.68)" strokeWidth={2.51}>
+                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
+                <Path d="M-6 -14l6 7l6 -7" />
+              </G>
+              <G transform="translate(401.4 218.8) rotate(22) scale(0.68)" strokeWidth={2.51}>
+                <Rect x="-13" y="-7" width="26" height="18" rx="3" />
+                <Path d="M-6 -14l6 7l6 -7" />
+              </G>
+              <G transform="translate(41.6 7.7) rotate(20) scale(0.55)" strokeWidth={3.10}>
+                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
+                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(41.6 407.7) rotate(20) scale(0.55)" strokeWidth={3.10}>
+                <Path d="M-7.9 -9.7L-5.1 -10.3M0.7 -9.4L5.3 -6.6M8.6 -1.9L9.4 2.9M-2.7 8.2L-6.3 5.8M-9.5 0.8L-10.5 -5.8" />
+                <Circle cx="-11" cy="-9" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-2" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="8" cy="-5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="10" cy="6" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="0" cy="10" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-9" cy="4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(124.1 339.6) rotate(1) scale(0.66)" strokeWidth={2.58}>
+                <Path d="M-9 4a9 11 0 0 1 18 0" />
+                <Path d="M-9 3v10a5 5 0 0 1 0 -10zM9 3v10a5 5 0 0 0 0 -10z" />
+              </G>
+              <G transform="translate(248.5 116.8) rotate(10) scale(0.54)" strokeWidth={3.17}>
+                <Path d="M-9.2 -2.4L-7.8 -1.6M-2.1 -1.3L-0.9 -1.7M3.4 -0.1L4.6 2.1M8.9 6.3L10.1 6.7M3.1 -6.0L3.9 -8.0" />
+                <Circle cx="-12" cy="-4" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="-5" cy="0" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="2" cy="-3" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="6" cy="5" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="13" cy="8" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+                <Circle cx="5" cy="-11" r="1.7" fill={STROKE} fillOpacity={OPACITY} stroke="none" />
+              </G>
+              <G transform="translate(56.8 230.6) rotate(11) scale(0.57)" strokeWidth={2.96}>
+                <Path d="M-3 8v-18l13 -3v18" />
+                <Circle cx="-7" cy="8" r="4" />
+                <Circle cx="6" cy="5" r="4" />
+              </G>
+              <G transform="translate(353.8 108.1) rotate(4) scale(0.53)" strokeWidth={3.22}>
+                <Path d="M-8 8a6 6 0 0 1 -1 -12a8 8 0 0 1 15 -1a6 6 0 0 1 3 13z" />
+              </G>
+              <G transform="translate(250.8 179.9) rotate(-12) scale(0.68)" strokeWidth={2.51}>
+                <Rect x="-13" y="-10" width="26" height="20" />
+                <Path d="M-7 -10v20M7 -10v20M-13 -3h6M-13 4h6M7 -3h6M7 4h6" />
+              </G>
+              <G transform="translate(335.9 304.6) rotate(-31) scale(0.67)" strokeWidth={2.53}>
                 <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
               </G>
-              <G transform="translate(413.7 393.5) rotate(18) scale(0.78)">
-                <Path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z" />
+              <G transform="translate(368.4 352.6) rotate(18) scale(0.57)" strokeWidth={2.98}>
+                <Path d="M-13 -7h26v4a3 3 0 0 0 0 6v4h-26v-4a3 3 0 0 0 0 -6z" />
+                <Path d="M4 -7v14" />
               </G>
-              <G transform="translate(368.5 283.5) rotate(33) scale(0.95)">
+              <G transform="translate(4.0 292.1) rotate(10) scale(0.59)" strokeWidth={2.86}>
+                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
+              </G>
+              <G transform="translate(404.0 292.1) rotate(10) scale(0.59)" strokeWidth={2.86}>
+                <Path d="M0 11c-8 -6 -12 -10 -12 -15a6.5 6.5 0 0 1 12 -4a6.5 6.5 0 0 1 12 4c0 5 -4 9 -12 15z" />
+              </G>
+              <G transform="translate(41.7 100.7) rotate(-15) scale(0.52)" strokeWidth={3.27}>
+                <Path d="M-8 -6h16l-2 18h-12z" />
+                <Path d="M-10 -6h20M2 -6l3 -8h5" />
+              </G>
+              <G transform="translate(371.5 382.1) rotate(60) scale(0.97)" strokeWidth={1.76}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(364.5 174.1) rotate(53) scale(1.03)">
+              <G transform="translate(294.5 144.1) rotate(-34) scale(1.15)" strokeWidth={1.48}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(167.6 112.5) rotate(29) scale(0.83)" strokeWidth={2.04}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(12.1 236.1) rotate(36) scale(0.81)" strokeWidth={2.10}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(173.0 273.3) rotate(16) scale(0.96)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(-0.8 122.3) rotate(17) scale(1.20)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(399.2 122.3) rotate(17) scale(1.20)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(34.5 11.2) rotate(4) scale(1.17)">
+              <G transform="translate(326.3 349.2) rotate(-6) scale(1.29)" strokeWidth={1.31}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(90.8 54.0) rotate(22) scale(0.99)">
+              <G transform="translate(260.0 280.4) rotate(90) scale(1.21)" strokeWidth={1.40}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(136.2 287.9) rotate(2) scale(0.90)">
+              <G transform="translate(184.9 160.5) rotate(3) scale(0.83)" strokeWidth={2.04}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(383.3 278.4) rotate(52) scale(0.80)" strokeWidth={2.12}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(156.4 182.1) rotate(27) scale(0.93)">
+              <G transform="translate(353.6 173.3) rotate(-87) scale(1.04)" strokeWidth={1.64}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(218.0 263.1) rotate(28) scale(0.98)">
+              <G transform="translate(180.7 223.2) rotate(-7) scale(0.91)" strokeWidth={1.87}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(105.0 262.9) rotate(60) scale(0.98)">
+              <G transform="translate(244.9 345.5) rotate(-16) scale(1.00)" strokeWidth={1.69}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(91.0 377.6) rotate(10) scale(1.15)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(315.9 240.5) rotate(75) scale(1.12)">
+              <G transform="translate(147.1 171.7) rotate(-4) scale(0.93)" strokeWidth={1.83}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(149.2 334.3) rotate(64) scale(1.21)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(124.0 17.0) rotate(65) scale(1.15)">
+              <G transform="translate(384.3 146.3) rotate(61) scale(1.10)" strokeWidth={1.55}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(174.4 382.9) rotate(51) scale(0.98)">
+              <G transform="translate(365.4 328.5) rotate(-59) scale(1.11)" strokeWidth={1.53}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(219.5 107.0) rotate(81) scale(1.18)">
+              <G transform="translate(109.6 163.0) rotate(77) scale(0.88)" strokeWidth={1.94}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(95.6 207.3) rotate(36) scale(1.07)">
+              <G transform="translate(273.5 181.1) rotate(16) scale(1.20)" strokeWidth={1.41}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(18.0 368.7) rotate(-22) scale(1.01)" strokeWidth={1.69}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(366.4 201.4) rotate(49) scale(1.14)">
+              <G transform="translate(390.3 363.9) rotate(-8) scale(1.08)" strokeWidth={1.57}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(235.1 164.3) rotate(41) scale(0.95)">
+              <G transform="translate(52.6 193.9) rotate(-85) scale(0.93)" strokeWidth={1.83}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(257.5 349.4) rotate(71) scale(1.17)">
+              <G transform="translate(312.0 260.7) rotate(8) scale(1.01)" strokeWidth={1.68}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(10.9 101.5) rotate(84) scale(1.18)">
+              <G transform="translate(265.9 56.3) rotate(13) scale(1.27)" strokeWidth={1.33}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(340.9 180.2) rotate(18) scale(1.19)">
+              <G transform="translate(194.8 223.0) rotate(85) scale(0.84)" strokeWidth={2.03}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(367.4 375.8) rotate(79) scale(0.87)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(346.6 156.2) rotate(77) scale(0.91)">
+              <G transform="translate(54.0 120.1) rotate(-51) scale(1.08)" strokeWidth={1.57}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(360.4 302.8) rotate(6) scale(1.23)">
+              <G transform="translate(365.2 43.7) rotate(-36) scale(0.88)" strokeWidth={1.93}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(148.5 383.3) rotate(86) scale(0.84)" strokeWidth={2.02}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(101.4 191.6) rotate(51) scale(0.87)" strokeWidth={1.94}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(314.9 77.4) rotate(80) scale(0.96)">
+              <G transform="translate(131.8 290.6) rotate(52) scale(0.95)" strokeWidth={1.79}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(87.1 165.7) rotate(88) scale(0.92)" strokeWidth={1.84}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(244.5 195.6) rotate(15) scale(0.96)">
+              <G transform="translate(312.9 135.3) rotate(-22) scale(1.19)" strokeWidth={1.42}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(30.7 123.8) rotate(47) scale(0.91)" strokeWidth={1.87}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(365.2 239.2) rotate(46) scale(0.91)">
+              <G transform="translate(338.4 186.0) rotate(-63) scale(1.10)" strokeWidth={1.54}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(42.4 289.9) rotate(71) scale(1.23)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(139.3 163.4) rotate(57) scale(1.05)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(265.7 236.6) rotate(20) scale(0.91)">
+              <G transform="translate(102.6 379.8) rotate(-2) scale(1.09)" strokeWidth={1.55}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(386.5 54.6) rotate(63) scale(0.86)">
+              <G transform="translate(135.9 255.6) rotate(-28) scale(1.15)" strokeWidth={1.48}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(107.0 291.5) rotate(20) scale(1.15)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(213.6 363.8) rotate(52) scale(1.15)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(276.9 390.7) rotate(65) scale(1.18)">
+              <G transform="translate(192.7 256.5) rotate(85) scale(1.05)" strokeWidth={1.62}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(296.4 204.4) rotate(40) scale(1.22)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(188.3 132.8) rotate(84) scale(0.88)">
+              <G transform="translate(336.5 201.2) rotate(77) scale(0.95)" strokeWidth={1.80}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(16.2 63.7) rotate(52) scale(0.93)">
+              <G transform="translate(285.7 17.7) rotate(56) scale(1.04)" strokeWidth={1.64}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(167.1 323.3) rotate(67) scale(1.15)">
+              <G transform="translate(163.0 157.8) rotate(12) scale(1.02)" strokeWidth={1.67}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(275.6 300.3) rotate(31) scale(1.04)">
+              <G transform="translate(14.2 345.0) rotate(6) scale(1.04)" strokeWidth={1.63}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(299.5 304.5) rotate(46) scale(1.14)">
+              <G transform="translate(290.7 127.7) rotate(37) scale(1.16)" strokeWidth={1.47}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(143.2 373.8) rotate(39) scale(1.25)">
+              <G transform="translate(175.0 51.1) rotate(-13) scale(1.15)" strokeWidth={1.48}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(177.3 5.0) rotate(25) scale(0.86)">
+              <G transform="translate(297.7 161.2) rotate(33) scale(1.09)" strokeWidth={1.56}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(177.3 405.0) rotate(25) scale(0.86)">
+              <G transform="translate(42.2 381.5) rotate(63) scale(1.03)" strokeWidth={1.64}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(189.4 351.8) rotate(29) scale(1.03)" strokeWidth={1.65}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(26.6 391.1) rotate(38) scale(1.13)" strokeWidth={1.51}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(352.4 -6.6) rotate(88) scale(0.95)">
+              <G transform="translate(145.9 191.3) rotate(37) scale(0.97)" strokeWidth={1.75}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(352.4 393.4) rotate(88) scale(0.95)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(186.6 184.3) rotate(82) scale(0.99)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(-6.4 385.4) rotate(16) scale(1.02)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(393.6 385.4) rotate(16) scale(1.02)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(390.2 223.1) rotate(66) scale(1.16)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(160.5 298.3) rotate(37) scale(0.96)">
+              <G transform="translate(172.5 331.1) rotate(75) scale(1.02)" strokeWidth={1.67}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(0.6 10.7) rotate(79) scale(0.87)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(400.6 10.7) rotate(79) scale(0.87)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(300.0 326.6) rotate(85) scale(0.88)">
+              <G transform="translate(255.8 44.3) rotate(16) scale(0.99)" strokeWidth={1.71}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(356.4 92.8) rotate(73) scale(1.12)">
+              <G transform="translate(390.6 73.6) rotate(-56) scale(1.06)" strokeWidth={1.60}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(358.3 19.2) rotate(80) scale(1.14)">
-                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
-              </G>
-              <G transform="translate(100.2 187.5) rotate(78) scale(1.07)">
+              <G transform="translate(143.9 243.6) rotate(-20) scale(0.86)" strokeWidth={1.98}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
-              <G transform="translate(76.6 327.5) rotate(88) scale(0.96)">
-                <Circle cx="0" cy="0" r="3.2" />
-              </G>
-              <G transform="translate(11.2 270.7) rotate(60) scale(0.97)">
+              <G transform="translate(4.5 263.3) rotate(26) scale(0.90)" strokeWidth={1.88}>
                 <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
               </G>
-              <G transform="translate(236.4 118.0) rotate(89) scale(1.17)">
+              <G transform="translate(404.5 263.3) rotate(26) scale(0.90)" strokeWidth={1.88}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(374.1 169.1) rotate(-38) scale(1.20)" strokeWidth={1.41}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(130.7 177.6) rotate(-39) scale(1.07)" strokeWidth={1.59}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(361.9 84.7) rotate(-42) scale(0.99)" strokeWidth={1.72}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(20.3 114.3) rotate(-37) scale(1.05)" strokeWidth={1.61}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(364.4 267.2) rotate(55) scale(1.14)" strokeWidth={1.49}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(394.1 237.4) rotate(63) scale(1.11)" strokeWidth={1.53}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(-5.9 237.4) rotate(63) scale(1.11)" strokeWidth={1.53}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(158.7 4.5) rotate(75) scale(1.25)" strokeWidth={1.36}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(158.7 404.5) rotate(75) scale(1.25)" strokeWidth={1.36}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(138.7 99.1) rotate(-73) scale(0.99)" strokeWidth={1.72}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(23.8 176.1) rotate(42) scale(1.28)" strokeWidth={1.33}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(224.9 83.7) rotate(44) scale(1.29)" strokeWidth={1.32}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(232.3 165.5) rotate(-35) scale(0.88)" strokeWidth={1.93}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(377.7 228.4) rotate(8) scale(1.11)" strokeWidth={1.53}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(87.0 137.9) rotate(-6) scale(0.88)" strokeWidth={1.93}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(314.6 238.5) rotate(-37) scale(0.89)" strokeWidth={1.92}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(372.8 119.8) rotate(9) scale(0.85)" strokeWidth={2.00}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(70.9 284.9) rotate(-59) scale(1.24)" strokeWidth={1.37}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(388.7 179.5) rotate(3) scale(1.16)" strokeWidth={1.46}>
+                <Circle cx="0" cy="0" r="3.2" />
+              </G>
+              <G transform="translate(329.0 285.4) rotate(62) scale(1.19)" strokeWidth={1.43}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(213.1 3.1) rotate(53) scale(1.30)" strokeWidth={1.31}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(213.1 403.1) rotate(53) scale(1.30)" strokeWidth={1.31}>
+                <Path d="M0 -5l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z" />
+              </G>
+              <G transform="translate(270.2 329.6) rotate(-2) scale(1.02)" strokeWidth={1.66}>
                 <Circle cx="0" cy="0" r="3.2" />
               </G>
             </G>
