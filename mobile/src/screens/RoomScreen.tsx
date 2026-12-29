@@ -2579,10 +2579,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Oneriler paneli video kutusunu kapliyor mu (geri sayim suruyor YA DA
   // kullanici capraz kaydirip acti) - aciksa video kontrolleri gizlenir.
   const pollSuggestions = room.suggestions ?? [];
-  // "Oda Oylasin" disindaki modlarda geri sayim yok: video bitince (ya da
-  // oynayan video kalmayinca) gosterilecek oneri varsa ekran kendiliginden acilir.
+  // Kullanici: video bittikten sonra (ya da oynayan video yokken) gosterilecek
+  // oneri varsa secme ekrani BUTUN modlarda ACIK KALIR - 10 sn'lik geri sayim
+  // kimse secmeden bitse bile kapanmaz, "Henuz bir medya secilmedi" kutusu
+  // yerine oneriler gorunur.
   const pollEndedOpen =
-    room.playbackMode !== "vote" &&
     (room.poll?.proposals.length ?? 0) + pollSuggestions.length > 0 &&
     (!room.playback.source || Boolean(room.videoEnded));
   const pollPanelShown = (pollActive || pollEndedOpen || pollPanelOpen || pollDragging) && !videoHidden && !fullscreenVideo;
