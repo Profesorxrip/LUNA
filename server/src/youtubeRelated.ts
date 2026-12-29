@@ -116,6 +116,17 @@ function collectCompactVideoRenderers(node: unknown, out: RelatedVideo[], seen: 
   }
   // YouTube ilgili videolari artik "lockupViewModel" olarak gonderiyor
   // (eski "compactVideoRenderer" sayfada hic yok) - ikisi de okunur.
+  // Arama sonuclari "videoRenderer" olarak gelir (bkz. searchVideos).
+  const sr = obj.videoRenderer;
+  if (sr && typeof sr === "object") {
+    const r = sr as Record<string, unknown>;
+    const videoId = typeof r.videoId === "string" ? r.videoId : null;
+    if (videoId && !seen.has(videoId)) {
+      seen.add(videoId);
+      const durationSeconds = parseLength(r.lengthText);
+      out.push({ videoId, title: extractTitle(r.title), ...(durationSeconds ? { durationSeconds } : {}) });
+    }
+  }
   const lockup = obj.lockupViewModel;
   if (lockup && typeof lockup === "object") {
     const l = lockup as Record<string, any>;
@@ -153,6 +164,35 @@ async function fetchRelatedVideosUncached(videoId: string): Promise<RelatedVideo
   } catch {
     return [];
   }
+}
+
+/** YouTube'da ada gore arama - YouTube DISI bir platformda (Prime vb.)
+ * oynayan icerik icin, o platforma giris yapmamis kisilerin secme ekraninda
+ * gosterilecek YouTube onerileri (bkz. index.ts refreshSuggestions). */
+export async function searchVideos(query: string): Promise<RelatedVideo[]> {
+  const q = query.trim().slice(0, 120);
+  if (!q) return [];
+  const key = "q:" + q.toLowerCase();
+  const cached = cache.get(key);
+  if (cached && cached.expiresAtMs > Date.now()) return cached.videos;
+  let videos: RelatedVideo[] = [];
+  try {
+    const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&hl=en`, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+    });
+    if (res.ok) {
+      const json = extractBalancedJson(await res.text(), "ytInitialData");
+      if (json) collectCompactVideoRenderers(JSON.parse(json), videos, new Set(), 0);
+    }
+  } catch {
+    videos = [];
+  }
+  cache.set(key, { videos, expiresAtMs: Date.now() + CACHE_TTL_MS });
+  return videos;
 }
 
 export async function getRelatedVideos(videoId: string): Promise<RelatedVideo[]> {

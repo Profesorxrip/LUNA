@@ -45,6 +45,8 @@ import { timeAgo } from "../utils/timeAgo";
 import { locativeSuffix } from "../utils/turkishSuffix";
 import { getTopWebVisits, recordWebVisit, updateWebVisitTitle } from "../utils/webVisitHistory";
 import { upper } from "../utils/upper";
+import { RELATED_CARDS_JS } from "../utils/relatedCards";
+import { rememberMyRelated } from "../utils/myRelated";
 
 // Platform secme grid'indeki BEYAZ kartlarda kullanilan gercek renkli marka
 // logolari - PlatformLogo.tsx'teki SEFFAF/beyaz-siluet setinden (Discover/
@@ -260,6 +262,7 @@ const APP_PROMO_DISMISS_JS = `
 `;
 
 const EXTERNAL_VIDEO_DETECT_JS = `
+${RELATED_CARDS_JS}
 ${USER_AGENT_DATA_PATCH_JS}
 ${APP_PROMO_DISMISS_JS}
 ${VIDEO_BRIDGE_JS}
@@ -363,58 +366,6 @@ ${VIDEO_BRIDGE_JS}
         window.__lunaSendUp(JSON.stringify({ type: 'title', title: document.title, page: location.href }));
       }
     }, 500);
-    // --- Sayfadaki diger icerikler -----------------------------------
-    // Kullanicinin KENDI hesabiyla actigi sayfada GORUNEN kartlar (or. bir
-    // dizinin diger bolumleri): baglanti + ad + kucuk resim. Sadece ekranda
-    // zaten gosterilen bilgi okunur; secilen icerikle birlikte odaya
-    // gonderilir ve secme ekraninda oneri olur.
-    function cardTitle(a) {
-      var t = a.getAttribute('aria-label') || a.getAttribute('title') || '';
-      if (!t) { var im = a.querySelector('img[alt]'); if (im) t = im.getAttribute('alt') || ''; }
-      if (!t) t = (a.innerText || '').split('\\n')[0] || '';
-      if (!t && a.parentElement) {
-        var h = a.parentElement.querySelector('h1,h2,h3,h4,[class*="title" i]');
-        if (h) t = (h.innerText || '').split('\\n')[0] || '';
-      }
-      return t.replace(/\\s+/g, ' ').trim().slice(0, 120);
-    }
-    window.__lunaCollectRelated = function () {
-      var out = [], seen = {};
-      var here = location.href.split('#')[0];
-      var as = document.querySelectorAll('a[href]');
-      for (var i = 0; i < as.length && out.length < 12; i++) {
-        var a = as[i], href = a.href || '';
-        if (!/^https:/i.test(href) || href.length > 1900) continue;
-        var key = href.split('#')[0];
-        if (key === here || seen[key]) continue;
-        try { if (new URL(href).hostname.split('.').slice(-2).join('.') !== location.hostname.split('.').slice(-2).join('.')) continue; } catch (e) { continue; }
-        var cover = thumbIn(a);
-        // Resim baglantinin DISINDA, ayni kartin icinde olabilir (kartta tek baglanti varsa).
-        if (!cover) {
-          var box = a.parentElement;
-          for (var k = 0; k < 2 && box && !cover; k++) {
-            if (box.querySelectorAll('a[href]').length <= 2) cover = thumbIn(box);
-            box = box.parentElement;
-          }
-        }
-        if (!cover || cover.length > 1900) continue;
-        var title = cardTitle(a);
-        if (!title) continue;
-        seen[key] = 1;
-        out.push({ url: href, label: title, coverUrl: cover });
-      }
-      return out;
-    };
-    setInterval(function () {
-      try {
-        var items = window.__lunaCollectRelated();
-        var key = location.href + '|' + items.length + '|' + (items[0] ? items[0].url : '');
-        if (items.length >= 2 && window.__lunaLastRelated !== key) {
-          window.__lunaLastRelated = key;
-          window.__lunaSendUp(JSON.stringify({ type: 'related', page: location.href, items: items }));
-        }
-      } catch (err) {}
-    }, 2000);
     // Sayfa kendi kapagini veriyorsa (og:image) o da bildirilir.
     setInterval(function () {
       var m = document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');
@@ -1013,8 +964,8 @@ export default function MediaPickerSheet({
         url,
         label: (mine && cleanPageTitle(mine.title, externalPlatform.label)) || externalPlatform.label,
         coverUrl: mine?.cover || coverForPage(url),
-        related: relatedFor(url),
       });
+      rememberMyRelated(url, relatedFor(url));
       handleClose();
       return;
     }
@@ -1025,7 +976,8 @@ export default function MediaPickerSheet({
       return;
     }
     titleWaitRef.current = 0;
-    onSelect({ type: "external", url, label: title || externalPlatform.label, coverUrl: coverForPage(url), related: relatedFor(url) });
+    rememberMyRelated(url, relatedFor(url));
+    onSelect({ type: "external", url, label: title || externalPlatform.label, coverUrl: coverForPage(url) });
     handleClose();
   }
 

@@ -4,6 +4,8 @@ import Spinner from "./Spinner";
 import RoomCover from "./RoomCover";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
+import { RELATED_CARDS_JS } from "../utils/relatedCards";
+import { rememberMyRelated } from "../utils/myRelated";
 import { bareDomain, openPlatformApp, platformForUrl } from "../utils/media";
 import { Modal } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -163,6 +165,7 @@ const INJECTED_JS = `
 ${USER_AGENT_DATA_PATCH_JS}
 ${APP_PROMO_DISMISS_JS}
 ${VIDEO_BRIDGE_JS}
+${RELATED_CARDS_JS}
 (function () {
   if (window.__lunaInstalled) return;
   window.__lunaInstalled = true;
@@ -931,6 +934,14 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
       } else if (msg.type === "filled") {
         setCovered(false);
         setNeedsVisit(false);
+      } else if (msg.type === "related" && Array.isArray(msg.items)) {
+        // Bu kisinin KENDI hesabiyla gordugu diger icerikler (bkz. myRelated.ts).
+        rememberMyRelated(
+          currentUri,
+          msg.items
+            .filter((x: any) => x && typeof x.url === "string" && typeof x.label === "string")
+            .map((x: any) => ({ url: x.url, label: String(x.label).slice(0, 120), coverUrl: typeof x.coverUrl === "string" ? x.coverUrl : undefined }))
+        );
       } else if (msg.type === "meta") {
         if (typeof msg.cover === "string") setPageCover(msg.cover);
       } else if (msg.type === "state") {

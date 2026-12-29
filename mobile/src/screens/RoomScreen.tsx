@@ -122,6 +122,7 @@ import Icon, { IconName } from "../components/Icon";
 import { SkipForwardIcon } from "../components/SkipIcons";
 import { showAlert } from "../components/CustomAlert";
 import { fetchYouTubeMeta, fetchYouTubeDuration } from "../utils/youtube";
+import { useMyRelated } from "../utils/myRelated";
 import { shareNearbyLocation } from "../utils/nearbyLocation";
 import { isHideLocationEnabled } from "../utils/locationSettings";
 import { isMuteOnOtherAudioEnabled, setMuteOnOtherAudioEnabled } from "../utils/audioSettings";
@@ -2578,7 +2579,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const pollActive = usePollActive(room.poll && (room.playbackMode === "vote" || room.playbackMode === "autoplay") ? room.poll.deadlineMs : null);
   // Oneriler paneli video kutusunu kapliyor mu (geri sayim suruyor YA DA
   // kullanici capraz kaydirip acti) - aciksa video kontrolleri gizlenir.
-  const pollSuggestions = room.suggestions ?? [];
+  // YouTube disi platformda (Prime vb.) herkes KENDI hesabiyla gordugu
+  // icerikleri gorur; platforma giris yapmamis kiside bu liste bostur ve
+  // odanin (YouTube) onerileri gosterilir.
+  const myRelated = useMyRelated(room.playback.source?.type === "external" ? room.playback.source.url : null);
+  const pollSuggestions = useMemo<MediaSource[]>(
+    () => (myRelated.length > 0 ? myRelated.map((r) => ({ type: "external" as const, url: r.url, label: r.label, coverUrl: r.coverUrl })) : room.suggestions ?? []),
+    [myRelated, room.suggestions]
+  );
   // Kullanici: video bittikten sonra (ya da oynayan video yokken) gosterilecek
   // oneri varsa secme ekrani BUTUN modlarda ACIK KALIR - 10 sn'lik geri sayim
   // kimse secmeden bitse bile kapanmaz, "Henuz bir medya secilmedi" kutusu

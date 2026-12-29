@@ -94,10 +94,6 @@ export interface MediaSource {
   // Videonun suresi (saniye) - SADECE gosterim icin (oylama kartindaki sure
   // etiketi); bilinmiyorsa dolmaz ve etiket gosterilmez.
   durationSeconds?: number;
-  // SADECE gonderirken: secilen icerigin sayfasinda gorunen diger icerikler
-  // (or. dizinin diger bolumleri). Sunucu bunu ayirip odanin secme ekrani
-  // onerisi yapar; oda durumunda geri GELMEZ.
-  related?: { url: string; label: string; coverUrl?: string }[];
 }
 
 export interface PlaybackState {
