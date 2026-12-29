@@ -920,6 +920,9 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     }
   }
 
+  // Kullanici: profilde isme / kullanici adina / biyografiye / konuma /
+  // dogum tarihine basinca duzenleme ACILMASIN - bunlar sadece "Profili
+  // Duzenle" ekranindan degisir. Asagidaki satirlar bu yuzden `disabled`.
   function toggleFieldEdit(field: EditableField) {
     if (!own) return;
     setEditingField(field);
@@ -1783,7 +1786,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             />
           ) : (
             <View style={[styles.nameRow, moreMenuOpen && { zIndex: 20 }]}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("editName")} disabled={!own} onPress={() => toggleFieldEdit("name")} style={styles.nameRowLeft}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("editName")} disabled onPress={() => toggleFieldEdit("name")} style={styles.nameRowLeft}>
                 <FitText style={styles.name} containerStyle={{ flex: 1 }} trailing={isPremium ? <PremiumBadge size={19} /> : null}>
                   {upper(name)}
                 </FitText>
@@ -1850,7 +1853,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               />
             </View>
           ) : (
-            <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("handle")}>
+            <TouchableOpacity disabled onPress={() => toggleFieldEdit("handle")}>
               <View style={[styles.handleRow, { alignItems: "flex-start", gap: 0 }]}>
                 <Text style={[styles.handle, styles.handleAtNudge]}>@</Text>
                 <Text style={[styles.handle, styles.handleText]} numberOfLines={1}>{handle.toUpperCase()}</Text>
@@ -1877,7 +1880,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           ) : (
             bio.trim().length > 0 &&
             (own || bioVisible) && (
-              <TouchableOpacity disabled={!own} onPress={() => toggleFieldEdit("bio")}>
+              <TouchableOpacity disabled onPress={() => toggleFieldEdit("bio")}>
                 <Text style={styles.bioLeft}>{bio}</Text>
               </TouchableOpacity>
             )
@@ -1902,7 +1905,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             </View>
           ) : (
             !!profileLocation && (
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("editLocation")} disabled={!own} onPress={() => toggleFieldEdit("profile_location")} style={styles.metaRow}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("editLocation")} disabled onPress={() => toggleFieldEdit("profile_location")} style={styles.metaRow}>
                 <View style={styles.metaIconNudge}>
                   <Icon name="pin" size={14} color={MUTED} />
                 </View>
@@ -1927,7 +1930,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           {/* Dogum tarihi "GG.AA.YYYY" maskesi ve yas kontrolu istedigi icin
               satir icinde degil, Profili Duzenle sayfasinda duzenleniyor. */}
           {!!birthday && (
-            <TouchableOpacity disabled={!own} onPress={() => setEditProfileVisible(true)} style={styles.metaRow}>
+            <TouchableOpacity disabled onPress={() => setEditProfileVisible(true)} style={styles.metaRow}>
               <Gift size={14} color={MUTED} />
               <Text style={[styles.metaText, { marginTop: scalePx(3) }]}>
                 {t("userProfile.birthdayOn", { date: formatBirthday(birthday, i18n.language) })}
