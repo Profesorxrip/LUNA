@@ -1793,14 +1793,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // YouTube'un GERCEK ilgili video onerisine otomatik gecer (bkz.
   // youtubeRelated.ts) - hepsinde SADECE host'un oynaticisi tetikler.
   const handleEnded = useCallback(() => {
-    if (!isHost) return;
-    if (room.playbackMode === "vote") {
-      if (room.poll) return;
-      socket.emit("playback:ended");
-    } else if (room.playbackMode === "playOnly" || room.playbackMode === "autoplay") {
-      socket.emit("playback:ended");
-    }
-  }, [isHost, room.playbackMode, room.poll]);
+    // Prime gibi platformlarda bitisi sunucu kendi saatiyle bilemez; bolum
+    // kimin telefonunda biterse o haber verir (sunucu ilkini kabul eder).
+    const src = room.playback.source;
+    if (!isHost && src?.type !== "external") return;
+    if (room.playbackMode === "vote" && room.poll) return;
+    socket.emit("playback:ended", { url: src?.url });
+  }, [isHost, room.playbackMode, room.poll, room.playback.source]);
 
   // Oylama yeni basladiginda (null -> dolu) HERKESTE secim ekranini otomatik
   // ac; oylama sonuclanip kapandiginda (dolu -> null) hala aciksa kapat.

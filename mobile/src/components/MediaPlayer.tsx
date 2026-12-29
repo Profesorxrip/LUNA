@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef } from "react";
+import RoomCover from "./RoomCover";
 import i18n from "../i18n";
 import { StyleSheet, Text, View } from "react-native";
 import type { MediaSource } from "../services/socket";
@@ -150,7 +151,10 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
   if (!source) {
     return (
       <View style={[styles.placeholder, fullscreen && styles.placeholderFullscreen]}>
-        <Text style={styles.placeholderText}>{i18n.t("viewer.noMediaSelected")}</Text>
+        {/* Kullanici: "hicbir yerde 'Henuz bir medya secilmedi' yazisi
+            olmasin" - video yokken kutuda yalnizca kapak durur; ustune
+            secme ekrani (oneriler) gelir. */}
+        <RoomCover coverUrl={null} style={StyleSheet.absoluteFill} logoWidth={110} />
       </View>
     );
   }

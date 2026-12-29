@@ -42,6 +42,7 @@ import {
   enqueueSource,
   advanceQueue,
   playedYoutubeIdsInRoom,
+  currentPlaybackPosition,
   applyAutoplayNext,
   endCurrentVideo,
   roomToPublicState,
@@ -583,8 +584,11 @@ async function refreshSuggestions(room: Room): Promise<void> {
     // icerikleri kendi telefonunda gorur (bkz. mobile utils/myRelated.ts).
     // Sunucudan gelen bu liste, o platforma giris yapmamis kisiler icindir:
     // ayni adla YouTube aramasi. Ad yoksa/sonuc yoksa onceki oneriler kalir.
-    const related = src.type === "youtube" ? await getRelatedVideos(src.url) : src.label ? await searchVideos(src.label) : [];
-    if (src.type !== "youtube" && related.length === 0) return;
+    // Secme ekrani HIC bos kalmasin: ilgili video bulunamazsa (ya da kaynak
+    // YouTube degilse) videonun adiyla YouTube'da arama yapilir.
+    let related = src.type === "youtube" ? await getRelatedVideos(src.url) : [];
+    if (related.length === 0 && src.label) related = await searchVideos(src.label);
+    if (related.length === 0) return;
     const fresh = getRoom(room.code);
     if (!fresh || fresh.suggestionsFor !== src.url) return;
     const played = playedYoutubeIdsInRoom(fresh);
@@ -629,7 +633,6 @@ async function roomSyncTick(now = Date.now()): Promise<void> {
     try {
       if (expireStaleBuffering(room, BUFFER_FREEZE_MAX_MS, now)) broadcastRoom(code);
       void refreshSuggestions(room);
-      if (room.playbackMode === "leader") continue;
       // Geri sayimi BASLAMIS oylama varken bekle; suresiz (video oynarken
       // toplanan) oylama video bitisinin algilanmasini engellemez.
       if (room.playbackMode === "vote" && room.poll && room.poll.deadlineMs != null) continue;
@@ -669,6 +672,12 @@ setInterval(() => void roomSyncTick(), 1000).unref();
 // waitForChoice: video DOGAL bittiyse true ("Akis Durmaz"da secme ekrani
 // 10 sn acilir); "Atla" oyuyla gecildiyse false (beklemeden gecilir).
 async function advancePastCurrentVideo(room: Room, roomCode: string, waitForChoice = false): Promise<void> {
+  // "Lider" modunda sunucu kendiliginden video DEGISTIRMEZ: yalnizca videonun
+  // bittigi herkese bildirilir (secme ekrani acilir, lider secer).
+  if (room.playbackMode === "leader") {
+    broadcastRoom(roomCode);
+    return;
+  }
   if (room.playbackMode === "vote") {
     if (room.poll && room.poll.deadlineMs != null) return;
     // Video oynarken oneri toplandiysa: simdi 10 sn'lik geri sayim baslar,
@@ -3804,10 +3813,24 @@ io.on("connection", (socket: Socket) => {
   // Video dogal olarak bittiginde (sadece host'un oynaticisindan gelir) -
   // "Atla" oyuyla atlanmasiyla (bkz. "room:voteSkipAdult") AYNI ortak
   // mantigi (bkz. advancePastCurrentVideo) isletir.
-  socket.on("playback:ended", async () => {
+  socket.on("playback:ended", async (payload?: { url?: unknown }) => {
     if (!currentRoomCode) return;
     const room = getRoom(currentRoomCode);
-    if (!room || !isHost(room, socket.id)) return;
+    if (!room) return;
+    const endedSource = room.playback.source;
+    if (!endedSource) return;
+    if (!isHost(room, socket.id)) {
+      // Prime gibi platformlarda videonun suresini sunucu bilemez; lider o
+      // platforma giris yapmamissa/videosu takildiysa bitis haberi hic
+      // gelmezdi. Bu yuzden BU kaynaklarda bolum kimin telefonunda biterse
+      // o da haber verebilir - ayni video icin olmali ve video en az 1 dk
+      // oynamis olmali (yanlislikla/kotu niyetle erken bitirilmesin).
+      if (endedSource.type !== "external") return;
+      if (!payload || payload.url !== endedSource.url) return;
+      if (currentPlaybackPosition(room.playback) < 60) return;
+    }
+    // Ayni video icin ikinci (baska telefondan gelen) haber yok sayilir.
+    if (autoEndedUrl.get(currentRoomCode) === endedSource.url) return;
     // Sunucu bu videoyu az once KENDI saatiyle bitirdiyse liderin gec gelen
     // "bitti" sinyali SIRADAKI videoyu da atlamasin.
     if (Date.now() - (lastAutoEndAt.get(currentRoomCode) ?? 0) < AUTO_END_DEDUPE_MS) return;
