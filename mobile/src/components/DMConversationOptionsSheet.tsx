@@ -1,6 +1,6 @@
 import { Image, Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pin, PinOff, Bell, BellOff, Archive, ArchiveRestore, Circle, Check, Trash } from "../scaled/lucide";
+import { Pin, PinOff, Bell, BellOff, Archive, ArchiveRestore, Circle, Check, Trash2 } from "../scaled/lucide";
 import { useFonts, BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTranslation } from "react-i18next";
 import { upper } from "../utils/upper";
@@ -95,7 +95,7 @@ export default function DMConversationOptionsSheet({
     },
     {
       key: "delete",
-      icon: Trash,
+      icon: Trash2,
       label: t("dmList.deleteChat"),
       danger: true,
       onPress: act(onDelete),

@@ -6,7 +6,7 @@ import { openReport } from "../components/ReportSheet";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
-import { TriangleAlert, Trash, CircleArrowDown } from "../scaled/lucide";
+import { TriangleAlert, Trash2, CircleArrowDown } from "../scaled/lucide";
 import { useFonts, Inter_700Bold } from "@expo-google-fonts/inter";
 import { useTranslation } from "react-i18next";
 import { getSocket, PublicRoomSummary, RoomParticipantDetail } from "../services/socket";
@@ -166,7 +166,7 @@ export default function RoomPreviewScreen({ room, onBack, onJoin, onOpenParticip
             <TriangleAlert size={28} color="#FFFFFF" strokeWidth={1.8} />
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("hideRoom")} onPress={confirmHideRoom} hitSlop={10} style={styles.trashIconWrap}>
-            <Trash size={28} color={theme.danger} strokeWidth={1.8} />
+            <Trash2 size={28} color={theme.danger} strokeWidth={1.8} />
           </TouchableOpacity>
         </View>
       </View>

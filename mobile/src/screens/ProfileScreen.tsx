@@ -31,7 +31,7 @@ import {
   MessageCircle,
   Activity,
   RadioTower,
-  Trash,
+  Trash2,
   TriangleAlert,
 } from "../scaled/lucide";
 import { supabase } from "../services/supabase";
@@ -562,7 +562,7 @@ export default function ProfileScreen({
           onPress={handleSignOutEverywhere}
         />
         <ChevronRow
-          icon={<Trash size={30} color="#FF8A8A" strokeWidth={2} />}
+          icon={<Trash2 size={30} color="#FF8A8A" strokeWidth={2} />}
           title={t("profile.deleteAccountTitle")}
           titleStyle={styles.dangerText}
           onPress={handleDeleteAccount}

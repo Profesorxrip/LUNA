@@ -27,7 +27,7 @@ import {
   Keyboard,
 } from "react-native";
 import Spinner from "../components/Spinner";
-import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, ChartBar, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, ListVideo, EllipsisVertical, X } from "../scaled/lucide";
+import { ChevronDown, Gift, Tag, History as HistoryIcon, Heart, Plus, Camera, Users, CircleArrowDown, BarChart2, MapPin, Pencil, Image as ImageIcon, PlayCircle, ListPlus, Eye, Pin, Trash2, ListVideo, EllipsisVertical, X } from "../scaled/lucide";
 import PostFrameIcon from "../components/PostFrameIcon";
 import PlatformBadge from "../components/PlatformBadge";
 import { badgeInfoForSource, coverUrlForMedia } from "../utils/media";
@@ -2476,7 +2476,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               <PreviewFrame radius={16} style={[styles.pvSection, { alignSelf: "stretch" }]}>
                 <TouchableOpacity activeOpacity={0.8} onPress={() => setComposerPollBuilderVisible(true)} style={styles.pvPollCard}>
                   <View style={styles.pvPollIcon}>
-                    <ChartBar size={18} color="#FFFFFF" />
+                    <BarChart2 size={18} color="#FFFFFF" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.pvPollQuestion} numberOfLines={1}>
@@ -2550,7 +2550,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               <ImageIcon size={26} color="#FFFFFF" />
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addPoll")} onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
-              <ChartBar size={26} color="#FFFFFF" />
+              <BarChart2 size={26} color="#FFFFFF" />
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addLocation")} onPress={openComposerLocationPicker} hitSlop={8}>
               <MapPin size={24} color="#FFFFFF" />

@@ -36,7 +36,7 @@ import {
   GlobeEuropeAfricaIcon,
   LanguageIcon,
 } from "../scaled/heroSolid";
-import { Hourglass, Crown, RotateCcw, RotateCw, Heart, Maximize, Minimize, Radar, CirclePlay, ListVideo, Vote, User, UserPlus, UserX, UserMinus, UserCheck, Users, DoorClosed, Award, MessageCircle, MessageCircleOff, LocateFixed } from "../scaled/lucide";
+import { Hourglass, Crown, RotateCcw, RotateCw, Heart, Maximize, Minimize, Radar, CirclePlay, ListVideo, Vote, User, UserPlus, UserX, UserMinus, UserCheck, Users, DoorClosed, Award, MessageCircle, MessageCircleOff, LocateFixed, MoreVertical, TriangleAlert, Trash2, MapPin, Copy } from "../scaled/lucide";
 import { PaperPlaneIcon, ParticipantsIcon, PersonBlockIcon, PersonBanIcon, MicIcon, MicOffIcon, VideoIcon, VideoOffIcon, SquarePhotoIcon, InvitePersonIcon, CompassBadgeIcon, ClockIcon, ShareBoxIcon, FilledCrownIcon, PhoneDeviceIcon, PhoneDeviceOffIcon, VolumeOnIcon, VolumeOffIcon, UndoArrowIcon } from "./CustomIcons";
 import AdultBadge from "./AdultBadge";
 import { SkipForwardIcon, SkipBackIcon } from "./SkipIcons";
@@ -144,29 +144,30 @@ const HEROICONS: Partial<Record<IconName, React.ComponentType<{ size?: number; c
   edit: PencilIcon,
   chevronRight: ChevronRightIcon,
   chevronLeft: ChevronLeftIcon,
-  moreHoriz: EllipsisHorizontalIcon,
+  // Kullanici secimi: ayni is icin her yerde ayni ikon.
+  moreHoriz: MoreVertical, // uc nokta her yerde dikey
   play: PlayIcon,
   eye: EyeIcon,
   eyeOff: EyeSlashIcon,
   calendar: CalendarIcon,
   bell: BellIcon,
   bellOff: BellSlashIcon,
-  warning: ExclamationTriangleIcon,
-  warningOutline: ExclamationTriangleIconOutline,
+  warning: TriangleAlert, // bildir: ici bos ucgen
+  warningOutline: TriangleAlert,
   micOutline: MicrophoneIconOutline,
-  trash: TrashIcon,
+  trash: Trash2, // sil: mesajlardaki cop kovasi
   sparkles: SparklesIcon,
   download: ArrowDownTrayIcon,
   language: LanguageIcon,
   worldOpen: GlobeEuropeAfricaIcon,
   check: CheckIcon,
-  pin: MapPinIcon,
+  pin: MapPin, // konum: ici bos igne
   volume: SpeakerWaveIcon,
   volumeOff: SpeakerXMarkIcon,
   phone: PhoneIcon,
   reply: ArrowUturnLeftIcon,
   pause: PauseIcon,
-  clipboard: ClipboardDocumentIcon,
+  clipboard: Copy, // kopyala: iki kagit
 };
 
 const LUCIDE_FALLBACK: Partial<Record<IconName, React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>>> = {
