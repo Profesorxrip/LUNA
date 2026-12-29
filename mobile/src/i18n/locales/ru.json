@@ -252,7 +252,7 @@
     "voiceMessageTitle": "Голосовое сообщение",
     "messagePlaceholder": "Сообщение...",
     "noMessagesYet": "Пока нет сообщений, отправь первое!",
-    "memberInfoTitle": "Информация об участнике",
+    "memberInfoTitle": "Информация о контакте",
     "cameraPermissionRequiredBody": "Нам нужен доступ к камере, чтобы сделать фото.",
     "blockConfirmTitle": "Заблокировать",
     "blockConfirmBody": "Вы уверены, что хотите заблокировать {{name}}?",

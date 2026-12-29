@@ -252,7 +252,7 @@
     "voiceMessageTitle": "Sprachnachricht",
     "messagePlaceholder": "Nachricht...",
     "noMessagesYet": "Noch keine Nachrichten, sende die erste!",
-    "memberInfoTitle": "Mitgliedsinfo",
+    "memberInfoTitle": "Kontaktinfo",
     "cameraPermissionRequiredBody": "Wir benötigen die Kamerazugriffsberechtigung, um ein Foto aufzunehmen.",
     "blockConfirmTitle": "Blockieren",
     "blockConfirmBody": "Möchtest du {{name}} wirklich blockieren?",

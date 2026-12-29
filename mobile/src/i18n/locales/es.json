@@ -252,7 +252,7 @@
     "voiceMessageTitle": "Mensaje de voz",
     "messagePlaceholder": "Mensaje...",
     "noMessagesYet": "Aún no hay mensajes, ¡envía el primero!",
-    "memberInfoTitle": "Información del miembro",
+    "memberInfoTitle": "Información del contacto",
     "cameraPermissionRequiredBody": "Necesitamos permiso de cámara para tomar una foto.",
     "blockConfirmTitle": "Bloquear",
     "blockConfirmBody": "¿Seguro que quieres bloquear a {{name}}?",

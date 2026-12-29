@@ -252,7 +252,7 @@
     "voiceMessageTitle": "Φωνητικό Μήνυμα",
     "messagePlaceholder": "Μήνυμα...",
     "noMessagesYet": "Δεν υπάρχουν μηνύματα ακόμα, στείλε το πρώτο!",
-    "memberInfoTitle": "Πληροφορίες μέλους",
+    "memberInfoTitle": "Πληροφορίες επαφής",
     "cameraPermissionRequiredBody": "Χρειαζόμαστε άδεια κάμερας για να τραβήξουμε φωτογραφία.",
     "blockConfirmTitle": "Αποκλεισμός",
     "blockConfirmBody": "Είστε σίγουροι ότι θέλετε να αποκλείσετε τον/την {{name}};",

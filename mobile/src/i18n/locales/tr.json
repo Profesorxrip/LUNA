@@ -252,7 +252,7 @@
     "voiceMessageTitle": "Sesli Mesaj",
     "messagePlaceholder": "MESAJ YAZIN...",
     "noMessagesYet": "Henüz mesaj yok, ilk mesajı sen gönder!",
-    "memberInfoTitle": "Üye Bilgisi",
+    "memberInfoTitle": "Kişi Bilgisi",
     "cameraPermissionRequiredBody": "Fotoğraf çekmek için kamera iznine ihtiyacımız var.",
     "blockConfirmTitle": "Engelle",
     "blockConfirmBody": "{{name}} kullanıcısını engellemek istediğine emin misin?",

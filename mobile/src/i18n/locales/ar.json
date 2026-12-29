@@ -252,7 +252,7 @@
     "voiceMessageTitle": "رسالة صوتية",
     "messagePlaceholder": "رسالة...",
     "noMessagesYet": "لا توجد رسائل بعد، أرسل أول رسالة!",
-    "memberInfoTitle": "معلومات العضو",
+    "memberInfoTitle": "معلومات جهة الاتصال",
     "cameraPermissionRequiredBody": "نحتاج إلى إذن الكاميرا لالتقاط صورة.",
     "blockConfirmTitle": "حظر",
     "blockConfirmBody": "هل أنت متأكد من حظر {{name}}؟",
