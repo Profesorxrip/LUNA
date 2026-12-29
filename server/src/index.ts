@@ -771,10 +771,12 @@ async function advancePastCurrentVideo(room: Room, roomCode: string, waitForChoi
     // ekrani 10 sn acilir: bu surede biri bir video secerse HEMEN o oynar
     // (bkz. "room:proposeSource"), kimse secmezse sure bitince otomatik
     // oneri oynar (bkz. autoplayWaitOver).
+    // Kullanici (son karar): kimse secmezse video KENDILIGINDEN BASLAMAZ.
+    // Video dogal bittiginde secili video yoksa secme ekrani acik kalir;
+    // biri secince HEMEN oynar (bkz. "room:proposeSource"). Otomatik oneri
+    // yalnizca "siradaki" oyuyla atlandiginda (asagisi) kullanilir.
     if (waitForChoice) {
-      startVideoEndedPoll(room);
-      clearPollTimer(roomCode);
-      pollTimers.set(roomCode, setTimeout(() => void autoplayWaitOver(roomCode, current.url), POLL_DURATION_MS));
+      endCurrentVideo(room);
       broadcastRoom(roomCode);
       return;
     }
@@ -3788,6 +3790,7 @@ io.on("connection", (socket: Socket) => {
       const p = room.playback;
       timed =
         !p.source ||
+        room.endedUrl === p.source.url ||
         autoEndedUrl.get(code) === p.source.url ||
         playbackShouldHaveEnded(room, 0) ||
         (!p.isPlaying && !!p.durationSeconds && p.positionSeconds >= p.durationSeconds - 2);
@@ -3808,9 +3811,13 @@ io.on("connection", (socket: Socket) => {
     // SONRA acilir, "autoplay"da ise video OYNARKEN acik olabilir).
     if (room.playbackMode === "vote" && room.poll && room.poll.deadlineMs != null && room.poll.votes.size >= room.participants.size) {
       resolvePollAndBroadcast(currentRoomCode);
-    } else if (room.playbackMode === "autoplay" && room.poll && room.poll.deadlineMs != null) {
-      // "Akis Durmaz"da video bitmis, secme ekrani acik: secilen video
-      // beklemeden HEMEN oynar.
+    } else if (
+      (room.playbackMode === "autoplay" || room.playbackMode === "playOnly") &&
+      room.poll &&
+      room.playback.source &&
+      room.endedUrl === room.playback.source.url
+    ) {
+      // Video bitmis, secme ekrani acik: secilen video beklemeden HEMEN oynar.
       clearPollTimer(code);
       resolveUntimedPollOnEnd(room, code);
     } else {
