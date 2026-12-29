@@ -649,7 +649,7 @@ async function roomSyncTick(now = Date.now()): Promise<void> {
       lastAutoEndAt.set(code, now);
       if (url) autoEndedUrl.set(code, url);
       room.endedUrl = url;
-      await advancePastCurrentVideo(room, code);
+      await advancePastCurrentVideo(room, code, true);
     } catch (err) {
       console.error("[roomSync] hata", code, err);
     }
@@ -668,7 +668,9 @@ setInterval(() => void roomSyncTick(), 1000).unref();
  * "room:voteSkipAdult") GELEBILIR, ikisi de AYNI sekilde islenir. Playback
  * moduna gore sıradaki videoya/oylamaya geciyor - "Liderin Secimi" modunda
  * hicbir sey yapmiyor (sadece host video secebilir). */
-async function advancePastCurrentVideo(room: Room, roomCode: string): Promise<void> {
+// waitForChoice: video DOGAL bittiyse true ("Akis Durmaz"da secme ekrani
+// 10 sn acilir); "Atla" oyuyla gecildiyse false (beklemeden gecilir).
+async function advancePastCurrentVideo(room: Room, roomCode: string, waitForChoice = false): Promise<void> {
   if (room.playbackMode === "vote") {
     if (room.poll && room.poll.deadlineMs != null) return;
     // Video oynarken oneri toplandiysa: simdi 10 sn'lik geri sayim baslar,
@@ -757,6 +759,18 @@ async function advancePastCurrentVideo(room: Room, roomCode: string): Promise<vo
       broadcastRoom(roomCode);
       return;
     }
+    // Kullanici: "Akis Durmaz'da da acilsin... secili bir video varsa hic
+    // beklemesin". Secili video yoksa (buraya kadar geldiysek yok) secme
+    // ekrani 10 sn acilir: bu surede biri bir video secerse HEMEN o oynar
+    // (bkz. "room:proposeSource"), kimse secmezse sure bitince otomatik
+    // oneri oynar (bkz. autoplayWaitOver).
+    if (waitForChoice) {
+      startVideoEndedPoll(room);
+      clearPollTimer(roomCode);
+      pollTimers.set(roomCode, setTimeout(() => void autoplayWaitOver(roomCode, current.url), POLL_DURATION_MS));
+      broadcastRoom(roomCode);
+      return;
+    }
     const excludeIds = playedYoutubeIdsInRoom(room);
     const next = await pickNextAutoplayVideo(current.url, excludeIds);
     // Ayni "ended" icin baska bir event araya girip odayi degistirmis
@@ -783,6 +797,24 @@ async function advancePastCurrentVideo(room: Room, roomCode: string): Promise<vo
       text: `Simdi ${title} oynatiliyor`,
       ts: Date.now(),
     });
+  }
+}
+
+/** "Akis Durmaz"da video bittikten sonraki 10 sn'lik secme suresi doldu. */
+async function autoplayWaitOver(roomCode: string, endedUrl: string): Promise<void> {
+  clearPollTimer(roomCode);
+  const room = getRoom(roomCode);
+  if (!room || room.playbackMode !== "autoplay" || room.playback.source?.url !== endedUrl) return;
+  try {
+    // Bu arada biri sectiyse o oynar; secmediyse otomatik oneriye gecilir.
+    if (room.poll && room.poll.proposals.length > 0) {
+      resolveUntimedPollOnEnd(room, roomCode);
+      return;
+    }
+    room.poll = null;
+    await advancePastCurrentVideo(room, roomCode, false);
+  } catch (err) {
+    console.error("[autoplayWait] hata", roomCode, err);
   }
 }
 
@@ -3761,6 +3793,11 @@ io.on("connection", (socket: Socket) => {
     // SONRA acilir, "autoplay"da ise video OYNARKEN acik olabilir).
     if (room.playbackMode === "vote" && room.poll && room.poll.deadlineMs != null && room.poll.votes.size >= room.participants.size) {
       resolvePollAndBroadcast(currentRoomCode);
+    } else if (room.playbackMode === "autoplay" && room.poll && room.poll.deadlineMs != null) {
+      // "Akis Durmaz"da video bitmis, secme ekrani acik: secilen video
+      // beklemeden HEMEN oynar.
+      clearPollTimer(code);
+      resolveUntimedPollOnEnd(room, code);
     } else {
       broadcastRoom(currentRoomCode);
     }
@@ -3781,7 +3818,7 @@ io.on("connection", (socket: Socket) => {
     // kez bitirmesin, "Oda Oylasin"da da bundan sonra oneri kabul edilsin.
     if (room.playback.source?.url) autoEndedUrl.set(currentRoomCode, room.playback.source.url);
     room.endedUrl = room.playback.source?.url ?? null;
-    await advancePastCurrentVideo(room, currentRoomCode);
+    await advancePastCurrentVideo(room, currentRoomCode, true);
   });
 
   // "+18 icerik" isaretli bir odada, kendi tercihinde "Yetiskin Icerigini

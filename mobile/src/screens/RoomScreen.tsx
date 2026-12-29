@@ -2574,7 +2574,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Ust cubugun ortasi: normalde LUNA logosu. Sureli oylama surerken yerine
   // geri sayim, odada biri mikrofonunu acinca yerine mikrofonu acik
   // olanlarin profil resimleri gelir - gecisler TopBarFlipSwap'te.
-  const pollActive = usePollActive(room.poll && room.playbackMode === "vote" ? room.poll.deadlineMs : null);
+  // "Akis Durmaz"da da video bitince 10 sn'lik secme suresi var (geri sayim gorunur).
+  const pollActive = usePollActive(room.poll && (room.playbackMode === "vote" || room.playbackMode === "autoplay") ? room.poll.deadlineMs : null);
   // Oneriler paneli video kutusunu kapliyor mu (geri sayim suruyor YA DA
   // kullanici capraz kaydirip acti) - aciksa video kontrolleri gizlenir.
   const pollSuggestions = room.suggestions ?? [];

@@ -73,6 +73,25 @@ function extractTitle(titleField: unknown): string {
   return "";
 }
 
+/** "lockupViewModel" kucuk resminin ustundeki sure rozetini ("44:54") bulur. */
+function findLockupDurationText(node: unknown, depth: number): string {
+  if (depth > 12 || !node || typeof node !== "object") return "";
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const t = findLockupDurationText(item, depth + 1);
+      if (t) return t;
+    }
+    return "";
+  }
+  const obj = node as Record<string, unknown>;
+  if (typeof obj.text === "string" && /^\d{1,2}(:\d{2}){1,2}$/.test(obj.text)) return obj.text;
+  for (const key of Object.keys(obj)) {
+    const t = findLockupDurationText(obj[key], depth + 1);
+    if (t) return t;
+  }
+  return "";
+}
+
 /** ytInitialData agacinin TAMAMINI dolasip, nerede/nasil sarilmis olursa
  * olsun (sayfa surumden suruma farkli ic katmanlarla sarabiliyor) her
  * "compactVideoRenderer" dugumunu toplar - sabit bir yol (path) yerine bu
@@ -95,8 +114,21 @@ function collectCompactVideoRenderers(node: unknown, out: RelatedVideo[], seen: 
       out.push({ videoId, title: extractTitle(r.title), ...(durationSeconds ? { durationSeconds } : {}) });
     }
   }
+  // YouTube ilgili videolari artik "lockupViewModel" olarak gonderiyor
+  // (eski "compactVideoRenderer" sayfada hic yok) - ikisi de okunur.
+  const lockup = obj.lockupViewModel;
+  if (lockup && typeof lockup === "object") {
+    const l = lockup as Record<string, any>;
+    const videoId = typeof l.contentId === "string" && /^[a-zA-Z0-9_-]{11}$/.test(l.contentId) ? l.contentId : null;
+    if (videoId && l.contentType === "LOCKUP_CONTENT_TYPE_VIDEO" && !seen.has(videoId)) {
+      seen.add(videoId);
+      const title = typeof l.metadata?.lockupMetadataViewModel?.title?.content === "string" ? l.metadata.lockupMetadataViewModel.title.content : "";
+      const durationSeconds = parseLength({ simpleText: findLockupDurationText(l.contentImage, 0) });
+      out.push({ videoId, title, ...(durationSeconds ? { durationSeconds } : {}) });
+    }
+  }
   for (const key of Object.keys(obj)) {
-    if (key === "compactVideoRenderer") continue;
+    if (key === "compactVideoRenderer" || key === "lockupViewModel") continue;
     collectCompactVideoRenderers(obj[key], out, seen, depth + 1);
   }
 }
