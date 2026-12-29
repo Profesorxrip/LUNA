@@ -2270,10 +2270,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Oynaticidaki YouTube logosu / video adi / kanal baglantisi: YouTube
   // uygulamasina gitmek yerine uygulama ICI YouTube (platform secme ekrani).
   //  - kanal baglantisi  -> o kanalin sayfasi
-  //  - video adi         -> oynayan video yeniden onerilir/oylanir
-  //  - YouTube logosu    -> YouTube ana sayfasi
-  // Video adi ile logo ayni videoya gider; YouTube video adinin adresine
-  // "time_continue" ekliyor, ayrim buna gore.
+  //  - video adi / YouTube tusu -> oynayan video onerilir/oylanir
+  //    (ikisi de ayni adrese gider, bkz. handleOpenYouTubeUrl)
   const [pickerYouTubeUrl, setPickerYouTubeUrl] = useState<string | null>(null);
   // Ekran hangi yoldan kapanirsa kapansin bir sonraki acilis normal baslasin.
   useEffect(() => {
@@ -2287,21 +2285,21 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // kapatilmaz (YouTube'un kurali bunu yasakliyor).
     // KURAL (kullanici): LUNA'nin tarayicisi sadece video SECMEK icindir,
     // icinde video OYNAMAZ - secilen video hep odaya aktarilir.
-    //  - video adi  -> o video, tarayicidan secilmis gibi odaya aktarilir
-    //                  (oylama/oneri). Video dogrudan oynatilacak durumdaysa
-    //                  (zaten oynuyor) bastan baslatilmaz, hicbir sey olmaz.
-    //  - logo       -> video sayfasi yerine YouTube ana sayfasi acilir.
+    // Oynaticida bir VIDEOYA giden her baglanti (video adi da, "YouTube'da
+    // izle" tusu da - gercek oynaticida olculdu: ikisi de ayni
+    // watch?v=...&time_continue=... adresine gidiyor) tarayicida video
+    // sayfasi ACMAZ; o video tarayicidan secilmis gibi odaya aktarilir
+    // (oylama/oneri). Video dogrudan oynatilacak durumdaysa (zaten oynuyor)
+    // bastan baslatilmaz, hicbir sey olmaz. Kanal baglantisi kanal sayfasini
+    // acar; oradan secilen video yine odaya gider.
     const linkedVideoId = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/)?.[1] ?? url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/)?.[1] ?? null;
     if (linkedVideoId) {
-      if (/[?&]time_continue=/.test(url)) {
-        const isProposal =
-          room.playbackMode === "vote" ||
-          ((room.playbackMode === "autoplay" || room.playbackMode === "playOnly") && !!room.playback.source) ||
-          (room.playbackMode === "leader" && !isHost);
-        if (isProposal || linkedVideoId !== room.playback.source?.url) handlePickOtherYouTubeVideo(linkedVideoId);
-        return;
-      }
-      url = "https://www.youtube.com";
+      const isProposal =
+        room.playbackMode === "vote" ||
+        ((room.playbackMode === "autoplay" || room.playbackMode === "playOnly") && !!room.playback.source) ||
+        (room.playbackMode === "leader" && !isHost);
+      if (isProposal || linkedVideoId !== room.playback.source?.url) handlePickOtherYouTubeVideo(linkedVideoId);
+      return;
     }
     if (fullscreenVideo) toggleFullscreenVideo();
     setPickerYouTubeUrl(url);
