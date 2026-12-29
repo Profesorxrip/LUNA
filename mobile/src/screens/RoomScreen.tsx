@@ -2285,6 +2285,24 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // tarayicida gomulu videonun baglantisina basinca YouTube sayfasinin
     // ayni tarayicida acilmasi gibi. Baglanti baska bir yere cevrilmez,
     // kapatilmaz (YouTube'un kurali bunu yasakliyor).
+    // KURAL (kullanici): LUNA'nin tarayicisi sadece video SECMEK icindir,
+    // icinde video OYNAMAZ - secilen video hep odaya aktarilir.
+    //  - video adi  -> o video, tarayicidan secilmis gibi odaya aktarilir
+    //                  (oylama/oneri). Video dogrudan oynatilacak durumdaysa
+    //                  (zaten oynuyor) bastan baslatilmaz, hicbir sey olmaz.
+    //  - logo       -> video sayfasi yerine YouTube ana sayfasi acilir.
+    const linkedVideoId = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/)?.[1] ?? url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/)?.[1] ?? null;
+    if (linkedVideoId) {
+      if (/[?&]time_continue=/.test(url)) {
+        const isProposal =
+          room.playbackMode === "vote" ||
+          ((room.playbackMode === "autoplay" || room.playbackMode === "playOnly") && !!room.playback.source) ||
+          (room.playbackMode === "leader" && !isHost);
+        if (isProposal || linkedVideoId !== room.playback.source?.url) handlePickOtherYouTubeVideo(linkedVideoId);
+        return;
+      }
+      url = "https://www.youtube.com";
+    }
     if (fullscreenVideo) toggleFullscreenVideo();
     setPickerYouTubeUrl(url);
     setPickerVisible(true);

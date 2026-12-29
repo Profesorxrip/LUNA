@@ -6,7 +6,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 
 ## A. Senin aklındakiler (sen söyledikçe eklenecek)
 
-- [ ] YouTube'da videonun adına basınca videoyu oylama (nasıl olacağını sen anlatacaksın)
+- [ ] YouTube'da videonun adına basınca videoyu oylama – YAPILDI (ada basınca video oylamaya/öneriye giriyor, tarayıcıda video sayfası açılmıyor; logo YouTube ana sayfasını açıyor). Telefonda denenecek
 - [ ] Mesajların arka planı için yeni çizgiler denemek
 - [x] İkonları eşitlemek
   - [x] Geri tuşu: her yerde aynı sade açı işareti (‹) – 35 yer tek ikona bağlandı (profildeki sağa bakan ok Profesör'ün eski seçimi, dokunulmadı)
