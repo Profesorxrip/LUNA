@@ -502,6 +502,9 @@
     "locationPickerTitle": "Choose Location"
   },
   "room": {
+    "platformLoginNeeded": "You need to sign in to watch on {{platform}}",
+    "platformLoginButton": "Go to {{platform}}",
+    "platformLoginDone": "Done",
     "videoErrorTitle": "Video can't be played",
     "videoErrorEmbedBody": "The owner of this video has disabled playback outside YouTube. Please pick another video.",
     "videoErrorGoneBody": "This video has been removed or is private. Please pick another video.",

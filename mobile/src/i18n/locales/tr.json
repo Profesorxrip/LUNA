@@ -502,6 +502,9 @@
     "locationPickerTitle": "Konum Seç"
   },
   "room": {
+    "platformLoginNeeded": "{{platform}} videosunu izlemek için giriş yapman gerekiyor",
+    "platformLoginButton": "{{platform}} sayfasına git",
+    "platformLoginDone": "Bitti",
     "videoErrorTitle": "Video oynatılamıyor",
     "videoErrorEmbedBody": "Bu videonun sahibi, videonun YouTube dışında oynatılmasını kapatmış. Lütfen başka bir video seç.",
     "videoErrorGoneBody": "Bu video kaldırılmış ya da gizli. Lütfen başka bir video seç.",

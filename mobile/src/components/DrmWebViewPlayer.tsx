@@ -5,6 +5,11 @@ import RoomCover from "./RoomCover";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { VIDEO_BRIDGE_JS } from "../utils/videoBridge";
 import { bareDomain, openPlatformApp, platformForUrl } from "../utils/media";
+import { Modal } from "react-native";
+import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BackIcon from "./BackIcon";
+import { s as scalePx } from "../utils/screenScale";
 
 export interface DrmWebViewPlayerHandle {
   play: () => void;
@@ -860,12 +865,30 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
     // kalkar ki kullanici sayfaya ulasabilsin.
     const [covered, setCovered] = useState(true);
     const [pageCover, setPageCover] = useState<string | null>(null);
+    // Kullanici: platforma giris yapmamis kisi icin videonun ustunde
+    // "[Platform]'a git" tusu; basinca platform LUNA'nin ICINDE tam ekran
+    // acilir, kisi girisini yapar, donunce video yeniden yuklenir.
+    // Video 12 sn icinde oturmadiysa (ve oynadigina dair bir isaret de
+    // gelmediyse) buyuk ihtimalle giris gerekiyordur: sayfanin kendisi
+    // (giris formu) kucuk video kutusunda GOSTERILMEZ, kapak durur ve
+    // ustunde bu tus cikar. Video sonradan oturur/oynarsa tus kendiliginden kalkar.
+    const [needsVisit, setNeedsVisit] = useState(false);
+    const [visitOpen, setVisitOpen] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
+    const playingSeenRef = useRef(false);
     useEffect(() => {
       setCovered(true);
       setPageCover(null);
-      const id = setTimeout(() => setCovered(false), 12000);
+      setNeedsVisit(false);
+      playingSeenRef.current = false;
+      const id = setTimeout(() => {
+        if (!playingSeenRef.current) setNeedsVisit(true);
+        else setCovered(false);
+      }, 12000);
       return () => clearTimeout(id);
-    }, [currentUri]);
+    }, [currentUri, reloadKey]);
+    const { t } = useTranslation();
+    const insets = useSafeAreaInsets();
     // "X'de ac" kacis dugmesi yalnizca sifreli (DRM) platformlarda durur:
     // orada uygulama ici oynatma takilabilir ve baska cikis yoktur. Acik
     // sitelerde (VK, Rutube, Twitch...) video kutusunda videodan baska bir
@@ -906,6 +929,7 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
         setLoading(false);
       } else if (msg.type === "filled") {
         setCovered(false);
+        setNeedsVisit(false);
       } else if (msg.type === "meta") {
         if (typeof msg.cover === "string") setPageCover(msg.cover);
       } else if (msg.type === "state") {
@@ -919,6 +943,13 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
         lastKnownRef.current = { isPlaying: msg.isPlaying, currentTime: msg.currentTime, updatedAtMs: Date.now() };
         if (typeof msg.rate === "number" && msg.rate > 0) rateRef.current = msg.rate;
         liveRef.current = msg.live === true;
+        if (msg.isPlaying && msg.currentTime > 0.5) {
+          playingSeenRef.current = true;
+          if (needsVisit) {
+            setNeedsVisit(false);
+            setCovered(false);
+          }
+        }
         callbacksRef.current.onStateChange?.(msg.isPlaying, msg.currentTime);
       } else if (msg.type === "buffering") {
         callbacksRef.current.onBuffering?.(msg.isBuffering);
@@ -976,11 +1007,19 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
     const source = useMemo(() => (currentUri ? { uri: currentUri } : null), [currentUri]);
 
     if (!currentUri || !source) return null;
+    const platformName = platformForUrl(currentUri)?.label || label || bareDomain(currentUri);
+    function closeVisit() {
+      setVisitOpen(false);
+      // Giris yapildiysa video artik acilabilir: oynatici bastan yuklenir.
+      setLoading(true);
+      setReloadKey((k) => k + 1);
+    }
 
     return (
       <View style={[styles.container, fullscreen && styles.containerFullscreen]}>
         <WebView<{}>
           ref={webviewRef}
+          key={reloadKey}
           source={source}
           injectedJavaScriptBeforeContentLoaded={INJECTED_JS}
           injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
@@ -1023,6 +1062,48 @@ const DrmWebViewPlayer = forwardRef<DrmWebViewPlayerHandle, Props>(
             <RoomCover coverUrl={coverUrl || pageCover} style={StyleSheet.absoluteFill} logoWidth={110} />
           </View>
         )}
+        {needsVisit && (
+          <View style={styles.visitOverlay}>
+            <Text style={styles.visitText} numberOfLines={2}>
+              {t("room.platformLoginNeeded", { platform: platformName })}
+            </Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.visitButton} activeOpacity={0.85} onPress={() => setVisitOpen(true)}>
+              <Text style={styles.visitButtonText} numberOfLines={1}>
+                {t("room.platformLoginButton", { platform: platformName })}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {/* Platformun kendi sayfasi LUNA'nin icinde TAM EKRAN: kisi girisini
+            burada yapar. Cerezler uygulamadaki butun sayfalarda ortaktir;
+            kapaninca oynatici yeniden yuklenir ve video oturur. */}
+        <Modal visible={visitOpen} animationType="slide" onRequestClose={closeVisit} statusBarTranslucent>
+          <View style={[styles.visitPage, { paddingTop: insets.top }]}>
+            <View style={styles.visitHeader}>
+              <TouchableOpacity accessibilityRole="button" onPress={closeVisit} hitSlop={12} style={styles.visitHeaderSide}>
+                <BackIcon color="#FFFFFF" />
+              </TouchableOpacity>
+              <Text style={styles.visitHeaderTitle} numberOfLines={1}>
+                {platformName}
+              </Text>
+              <TouchableOpacity accessibilityRole="button" onPress={closeVisit} hitSlop={12} style={styles.visitDone}>
+                <Text style={styles.visitDoneText}>{t("room.platformLoginDone")}</Text>
+              </TouchableOpacity>
+            </View>
+            {visitOpen && (
+              <WebView<{}>
+                source={source}
+                javaScriptEnabled
+                domStorageEnabled
+                sharedCookiesEnabled
+                thirdPartyCookiesEnabled
+                userAgent="Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                mediaPlaybackRequiresUserAction
+                style={styles.webview}
+              />
+            )}
+          </View>
+        </Modal>
         {/* Kullanici: "her yerden kaldir" - videonun ustundeki LUNA yukleme
             halkasi artik hicbir platformda gosterilmez (YouTube'da zaten
             yoktu). Yuklenirken yalnizca kapak gorunur. */}
@@ -1044,6 +1125,16 @@ const styles = StyleSheet.create({
   containerFullscreen: { flex: 1 },
   webview: { flex: 1, backgroundColor: "#000" },
   coverOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "#000" },
+  visitOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.82)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 12 },
+  visitText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600", textAlign: "center" },
+  visitButton: { backgroundColor: "#FFFFFF", borderRadius: 999, paddingVertical: 10, paddingHorizontal: 22 },
+  visitButtonText: { color: "#0B1220", fontSize: 14, fontWeight: "800" },
+  visitPage: { flex: 1, backgroundColor: "#0B1220" },
+  visitHeader: { height: 52, flexDirection: "row", alignItems: "center", paddingHorizontal: 12 },
+  visitHeaderSide: { width: 44, height: 44, alignItems: "flex-start", justifyContent: "center" },
+  visitHeaderTitle: { flex: 1, color: "#FFFFFF", fontSize: 16, fontWeight: "700", textAlign: "center" },
+  visitDone: { minWidth: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
+  visitDoneText: { color: "#38BDF8", fontSize: 15, fontWeight: "700" },
   loadingOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   // "bottom" DEGIL "top" - altta RoomScreen'in kendi NowPlayingBar'i
   // (kucuk "simdi oynatiliyor" karti) videonun alt kismiyla ORTUSUYOR,

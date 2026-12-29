@@ -502,6 +502,9 @@
     "locationPickerTitle": "Cih hilbijêre"
   },
   "room": {
+    "platformLoginNeeded": "Ji bo temaşekirinê divê tu têkevî {{platform}}",
+    "platformLoginButton": "Here {{platform}}",
+    "platformLoginDone": "Temam",
     "videoErrorTitle": "Vîdyo nayê lêdan",
     "videoErrorEmbedBody": "Xwediyê vê vîdyoyê lêdana wê li derveyî YouTubeê girtiye. Ji kerema xwe vîdyoyeke din hilbijêre.",
     "videoErrorGoneBody": "Ev vîdyo hatiye rakirin an jî veşartî ye. Ji kerema xwe vîdyoyeke din hilbijêre.",

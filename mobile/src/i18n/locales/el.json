@@ -502,6 +502,9 @@
     "locationPickerTitle": "Επιλογή τοποθεσίας"
   },
   "room": {
+    "platformLoginNeeded": "Συνδέσου στο {{platform}} για να δεις",
+    "platformLoginButton": "Μετάβαση στο {{platform}}",
+    "platformLoginDone": "Τέλος",
     "videoErrorTitle": "Το βίντεο δεν μπορεί να αναπαραχθεί",
     "videoErrorEmbedBody": "Ο κάτοχος αυτού του βίντεο έχει απενεργοποιήσει την αναπαραγωγή εκτός YouTube. Διάλεξε άλλο βίντεο.",
     "videoErrorGoneBody": "Αυτό το βίντεο έχει αφαιρεθεί ή είναι ιδιωτικό. Διάλεξε άλλο βίντεο.",

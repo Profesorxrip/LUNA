@@ -502,6 +502,9 @@
     "locationPickerTitle": "Elegir ubicación"
   },
   "room": {
+    "platformLoginNeeded": "Inicia sesión en {{platform}} para ver",
+    "platformLoginButton": "Ir a {{platform}}",
+    "platformLoginDone": "Listo",
     "videoErrorTitle": "No se puede reproducir el vídeo",
     "videoErrorEmbedBody": "El propietario de este vídeo ha desactivado la reproducción fuera de YouTube. Elige otro vídeo.",
     "videoErrorGoneBody": "Este vídeo se ha eliminado o es privado. Elige otro vídeo.",

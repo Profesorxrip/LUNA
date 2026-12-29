@@ -502,6 +502,9 @@
     "locationPickerTitle": "Choisir un lieu"
   },
   "room": {
+    "platformLoginNeeded": "Connecte-toi à {{platform}} pour regarder",
+    "platformLoginButton": "Aller sur {{platform}}",
+    "platformLoginDone": "Terminé",
     "videoErrorTitle": "Impossible de lire la vidéo",
     "videoErrorEmbedBody": "Le propriétaire de cette vidéo a désactivé la lecture en dehors de YouTube. Choisis une autre vidéo.",
     "videoErrorGoneBody": "Cette vidéo a été supprimée ou est privée. Choisis une autre vidéo.",

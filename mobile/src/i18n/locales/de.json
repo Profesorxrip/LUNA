@@ -502,6 +502,9 @@
     "locationPickerTitle": "Ort auswählen"
   },
   "room": {
+    "platformLoginNeeded": "Zum Ansehen musst du dich bei {{platform}} anmelden",
+    "platformLoginButton": "Zu {{platform}}",
+    "platformLoginDone": "Fertig",
     "videoErrorTitle": "Video kann nicht abgespielt werden",
     "videoErrorEmbedBody": "Der Inhaber dieses Videos hat die Wiedergabe außerhalb von YouTube deaktiviert. Bitte wähle ein anderes Video.",
     "videoErrorGoneBody": "Dieses Video wurde entfernt oder ist privat. Bitte wähle ein anderes Video.",

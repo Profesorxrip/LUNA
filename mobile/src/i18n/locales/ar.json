@@ -502,6 +502,9 @@
     "locationPickerTitle": "اختر الموقع"
   },
   "room": {
+    "platformLoginNeeded": "يجب تسجيل الدخول إلى {{platform}} للمشاهدة",
+    "platformLoginButton": "الانتقال إلى {{platform}}",
+    "platformLoginDone": "تم",
     "videoErrorTitle": "تعذّر تشغيل الفيديو",
     "videoErrorEmbedBody": "عطّل صاحب هذا الفيديو تشغيله خارج YouTube. يُرجى اختيار فيديو آخر.",
     "videoErrorGoneBody": "تمت إزالة هذا الفيديو أو أنه خاص. يُرجى اختيار فيديو آخر.",

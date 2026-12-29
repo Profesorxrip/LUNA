@@ -16,6 +16,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] Profil fotoğrafı çerçevelerini kaldırmak – ince gri çizgi ve arkadaş halkası (beyaz-mavi) her yerden kaldırıldı; keşfet, mesaj listesi, grup ve arkadaşlar ekranında görüldü
 - [ ] Bütün modlara oylama ekranı eklemek – YAPILDI: video bitince dört modda da açılıyor; Lider'de yalnızca lider seçer (üye basınca tepki yok); Akış Durmaz'da 10 sn açılır, seçim olursa hemen oynar, olmazsa otomatik öneri oynar. Sunucuda ölçüldü; telefonda iki kişiyle denenecek
   - Oylama ekranında platform önerileri: YouTube'da ilgili videolar (okuyucu düzeltildi); Prime/Netflix gibi platformlarda seçen kişinin açtığı sayfada görünen diğer içerikler (ör. dizinin diğer bölümleri, ad + kapak). Örnek sayfada ve sunucuda denendi; GERÇEK Prime hesabıyla telefonda denenecek
+  - Platforma giriş yapmamış kişi: video 12 sn içinde açılmazsa videonun üstünde "[Platform] sayfasına git" tuşu çıkar; basınca platform LUNA içinde tam ekran açılır, "Bitti" deyince video yeniden yüklenir. Ekranda görüldü; gerçek giriş telefonda denenecek
 - [ ] Misafir girişi varsa kapatmak – İNCELENDİ: telefonda giriş zorunlu; ama sunucu girişsiz bağlantıyı odaya alıyor ve tarayıcı eklentisi ile web sayfası bunu kullanıyor. KARAR: şimdilik kalsın, tarayıcı işinde giriş eklenip kapatılacak.
 - [ ] Uygulamayı, arayüzünü ve işlevlerini bozmadan tarayıcıya çevirmek
 - [ ] Oda içine profil kartı eklemek

@@ -502,6 +502,9 @@
     "locationPickerTitle": "Məkan seç"
   },
   "room": {
+    "platformLoginNeeded": "{{platform}} videosuna baxmaq üçün daxil olmalısan",
+    "platformLoginButton": "{{platform}} səhifəsinə keç",
+    "platformLoginDone": "Hazırdır",
     "videoErrorTitle": "Video oynadıla bilmir",
     "videoErrorEmbedBody": "Bu videonun sahibi onun YouTube-dan kənarda oynadılmasını bağlayıb. Zəhmət olmasa başqa video seç.",
     "videoErrorGoneBody": "Bu video silinib və ya gizlidir. Zəhmət olmasa başqa video seç.",

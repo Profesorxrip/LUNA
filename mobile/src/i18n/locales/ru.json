@@ -502,6 +502,9 @@
     "locationPickerTitle": "Выбрать место"
   },
   "room": {
+    "platformLoginNeeded": "Чтобы смотреть, войдите в {{platform}}",
+    "platformLoginButton": "Перейти в {{platform}}",
+    "platformLoginDone": "Готово",
     "videoErrorTitle": "Видео нельзя воспроизвести",
     "videoErrorEmbedBody": "Владелец этого видео запретил воспроизведение за пределами YouTube. Выбери другое видео.",
     "videoErrorGoneBody": "Это видео удалено или скрыто. Выбери другое видео.",
