@@ -28,6 +28,8 @@ import {
   voteSkipAdultContent,
   proposeSource,
   startVideoEndedPoll,
+  rememberRelated,
+  MAX_RELATED_PER_SOURCE,
   startPollCountdown,
   castVote,
   resolvePoll,
@@ -263,6 +265,34 @@ const PLAYBACK_MODE_LABEL: Record<PlaybackMode, string> = {
   autoplay: "Akış Durmaz",
   vote: "Oda Oylasın",
 };
+
+/** Kaynakla birlikte gelen "related" listesini (bkz. rooms.ts rememberRelated)
+ * dogrulayip odaya kaydeder ve kaynaktan SILER (oda durumuyla herkese
+ * tekrar tekrar gonderilmesin). Gecersiz girdiler sessizce atilir. */
+function absorbRelated(room: Room | undefined | null, source: unknown): void {
+  if (!source || typeof source !== "object") return;
+  const s = source as Record<string, unknown>;
+  const raw = s.related;
+  delete s.related;
+  if (!room || !Array.isArray(raw) || typeof s.url !== "string") return;
+  const items: MediaSource[] = [];
+  const seen = new Set<string>([s.url]);
+  for (const r of raw.slice(0, 40)) {
+    if (!r || typeof r !== "object") continue;
+    const o = r as Record<string, unknown>;
+    if (typeof o.url !== "string" || !/^https:\/\//.test(o.url) || o.url.length > 2000 || seen.has(o.url)) continue;
+    if (typeof o.label !== "string" || !o.label.trim() || o.label.length > 200) continue;
+    const cover = typeof o.coverUrl === "string" && /^https:\/\//.test(o.coverUrl) && o.coverUrl.length <= 2000 ? o.coverUrl : undefined;
+    seen.add(o.url);
+    items.push({ type: "external", url: o.url, label: o.label.trim(), ...(cover ? { coverUrl: cover } : {}) });
+    if (items.length >= MAX_RELATED_PER_SOURCE) break;
+  }
+  if (items.length > 0) {
+    rememberRelated(room, s.url, items);
+    // Ayni kaynak zaten oynuyorsa oneriler hemen yenilensin.
+    if (room.suggestionsFor === s.url) room.suggestionsFor = null;
+  }
+}
 
 function isValidMediaSource(value: unknown): value is MediaSource {
   if (!value || typeof value !== "object") return false;
@@ -579,8 +609,13 @@ async function refreshSuggestions(room: Room): Promise<void> {
   if (!src || room.suggestionsFor === src.url) return;
   room.suggestionsFor = src.url;
   if (src.type !== "youtube") {
-    if (room.suggestions.length > 0) {
-      room.suggestions = [];
+    // YouTube disi platformlarda (Prime, Netflix...) liste disaridan
+    // cekilemez; secen kisinin kendi ekraninda gorunen diger icerikler
+    // (or. dizinin diger bolumleri) oneri olur. Hic yoksa onceki oneriler
+    // KALIR (secme ekrani bos kalmasin).
+    const related = (room.relatedBySource.get(src.url) || []).filter((r) => r.url !== src.url);
+    if (related.length > 0) {
+      room.suggestions = related;
       broadcastRoom(room.code);
     }
     return;
@@ -3192,6 +3227,9 @@ io.on("connection", (socket: Socket) => {
       ack
     ) => {
       if (!isValidMediaSource(source)) return ack?.({ ok: false, error: "Gecersiz medya kaynagi." });
+      // Oda henuz yok: "related" listesi ayrilir, oda kurulunca kaydedilir.
+      const createRelated = (source as unknown as Record<string, unknown>).related;
+      delete (source as unknown as Record<string, unknown>).related;
       if (!isOptionalString(name, 60)) return ack?.({ ok: false, error: "Gecersiz isim." });
       if (isPublic !== undefined && !isBoolean(isPublic)) return ack?.({ ok: false, error: "Gecersiz istek." });
       if (!allow("room:create", 10, 60_000)) return ack?.({ ok: false, error: "Cok fazla oda acildi, biraz bekle." });
@@ -3230,6 +3268,7 @@ io.on("connection", (socket: Socket) => {
         hostProfile?.handle ?? null,
         roomDefaults
       );
+      absorbRelated(room, { url: source.url, related: createRelated });
       voiceLeave();
       currentRoomCode = room.code;
       socket.join(room.code);
@@ -3517,6 +3556,7 @@ io.on("connection", (socket: Socket) => {
       if (!update || typeof update !== "object") return;
       if (!allow("playback:update", 150, 10_000)) return;
       if (update.source && !isValidMediaSource(update.source)) return;
+      if (update.source) absorbRelated(currentRoomCode ? getRoom(currentRoomCode) : null, update.source);
       if (update.isPlaying !== undefined && !isBoolean(update.isPlaying)) return;
       if (update.positionSeconds !== undefined && !isFiniteNumber(update.positionSeconds, 0, 10_000_000)) return;
       if (update.durationSeconds !== undefined && !isFiniteNumber(update.durationSeconds, 0, 10_000_000)) return;
@@ -3635,6 +3675,7 @@ io.on("connection", (socket: Socket) => {
     if (!isValidMediaSource(source)) return ack?.({ ok: false, error: "Gecersiz medya kaynagi." });
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
+    absorbRelated(room, source);
     if (!canEnqueueSource(room)) return ack?.({ ok: false, error: "Bu ozellik sadece 'Sadece Oynat' modunda kullanilabilir." });
     if (!allow("room:enqueueSource", 8, 10_000)) return ack?.({ ok: false, error: "tooFast" });
     const result = enqueueSource(room, source);
@@ -3754,6 +3795,7 @@ io.on("connection", (socket: Socket) => {
     if (!isValidMediaSource(source)) return ack?.({ ok: false, error: "Gecersiz medya kaynagi." });
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false, error: "Oda bulunamadi." });
+    absorbRelated(room, source);
     // Oneri TUM modlarda yapilabilir: "Lider"de uyeler onerir, lider secer;
     // digerlerinde secim ayni zamanda oydur.
     // "Akis Durmaz"ta kesilecek bir akis yokken (henuz hic video oynamadiysa)

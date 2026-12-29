@@ -121,6 +121,20 @@ export interface MediaSource {
   durationSeconds?: number; // sadece gosterim icin (oylama kartindaki sure etiketi)
 }
 
+/** Secilen icerigin sayfasinda gorunen diger icerikler (or. dizinin diger
+ * bolumleri) - secen kisinin uygulamasi gonderir, secme ekraninda oneri olur. */
+export const MAX_RELATED_PER_SOURCE = 12;
+const MAX_RELATED_SOURCES = 30;
+export function rememberRelated(room: Room, sourceUrl: string, items: MediaSource[]): void {
+  room.relatedBySource.delete(sourceUrl);
+  room.relatedBySource.set(sourceUrl, items.slice(0, MAX_RELATED_PER_SOURCE));
+  while (room.relatedBySource.size > MAX_RELATED_SOURCES) {
+    const oldest = room.relatedBySource.keys().next().value;
+    if (oldest === undefined) break;
+    room.relatedBySource.delete(oldest);
+  }
+}
+
 export interface PlaybackState {
   source: MediaSource | null;
   isPlaying: boolean;
@@ -197,6 +211,8 @@ export interface Room {
   // refreshSuggestions). suggestionsFor: hangi video icin cekildigi.
   suggestions: MediaSource[];
   suggestionsFor: string | null;
+  // YouTube DISI kaynaklar icin: kaynak adresi -> o sayfada gorunen diger icerikler.
+  relatedBySource: Map<string, MediaSource[]>;
   // Dogal olarak BITEN videonun adresi (video degisince/yeniden oynatilinca
   // silinir) - istemciler "video bitti" durumunda secme ekranini acar.
   endedUrl: string | null;
@@ -300,6 +316,7 @@ export function createRoom(
     videoQueue: [],
     suggestions: [],
     suggestionsFor: null,
+    relatedBySource: new Map(),
     endedUrl: null,
     micOpenToAll: defaults?.micOpenToAll === true,
     adultSkipVotes: new Set(),

@@ -15,6 +15,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - Profesör kararı, OLDUĞU GİBİ KALACAK: ayarlar çarkı (iki çark), profili kaydet, aramada mikrofon/kamera kapalı, odadan at (üç çizim), odaya davet et, kapat (çarpı)
 - [x] Profil fotoğrafı çerçevelerini kaldırmak – ince gri çizgi ve arkadaş halkası (beyaz-mavi) her yerden kaldırıldı; keşfet, mesaj listesi, grup ve arkadaşlar ekranında görüldü
 - [ ] Bütün modlara oylama ekranı eklemek – YAPILDI: video bitince dört modda da açılıyor; Lider'de yalnızca lider seçer (üye basınca tepki yok); Akış Durmaz'da 10 sn açılır, seçim olursa hemen oynar, olmazsa otomatik öneri oynar. Sunucuda ölçüldü; telefonda iki kişiyle denenecek
+  - Oylama ekranında platform önerileri: YouTube'da ilgili videolar (okuyucu düzeltildi); Prime/Netflix gibi platformlarda seçen kişinin açtığı sayfada görünen diğer içerikler (ör. dizinin diğer bölümleri, ad + kapak). Örnek sayfada ve sunucuda denendi; GERÇEK Prime hesabıyla telefonda denenecek
 - [ ] Misafir girişi varsa kapatmak – İNCELENDİ: telefonda giriş zorunlu; ama sunucu girişsiz bağlantıyı odaya alıyor ve tarayıcı eklentisi ile web sayfası bunu kullanıyor. KARAR: şimdilik kalsın, tarayıcı işinde giriş eklenip kapatılacak.
 - [ ] Uygulamayı, arayüzünü ve işlevlerini bozmadan tarayıcıya çevirmek
 - [ ] Oda içine profil kartı eklemek

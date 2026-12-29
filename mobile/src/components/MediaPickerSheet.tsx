@@ -363,6 +363,58 @@ ${VIDEO_BRIDGE_JS}
         window.__lunaSendUp(JSON.stringify({ type: 'title', title: document.title, page: location.href }));
       }
     }, 500);
+    // --- Sayfadaki diger icerikler -----------------------------------
+    // Kullanicinin KENDI hesabiyla actigi sayfada GORUNEN kartlar (or. bir
+    // dizinin diger bolumleri): baglanti + ad + kucuk resim. Sadece ekranda
+    // zaten gosterilen bilgi okunur; secilen icerikle birlikte odaya
+    // gonderilir ve secme ekraninda oneri olur.
+    function cardTitle(a) {
+      var t = a.getAttribute('aria-label') || a.getAttribute('title') || '';
+      if (!t) { var im = a.querySelector('img[alt]'); if (im) t = im.getAttribute('alt') || ''; }
+      if (!t) t = (a.innerText || '').split('\\n')[0] || '';
+      if (!t && a.parentElement) {
+        var h = a.parentElement.querySelector('h1,h2,h3,h4,[class*="title" i]');
+        if (h) t = (h.innerText || '').split('\\n')[0] || '';
+      }
+      return t.replace(/\\s+/g, ' ').trim().slice(0, 120);
+    }
+    window.__lunaCollectRelated = function () {
+      var out = [], seen = {};
+      var here = location.href.split('#')[0];
+      var as = document.querySelectorAll('a[href]');
+      for (var i = 0; i < as.length && out.length < 12; i++) {
+        var a = as[i], href = a.href || '';
+        if (!/^https:/i.test(href) || href.length > 1900) continue;
+        var key = href.split('#')[0];
+        if (key === here || seen[key]) continue;
+        try { if (new URL(href).hostname.split('.').slice(-2).join('.') !== location.hostname.split('.').slice(-2).join('.')) continue; } catch (e) { continue; }
+        var cover = thumbIn(a);
+        // Resim baglantinin DISINDA, ayni kartin icinde olabilir (kartta tek baglanti varsa).
+        if (!cover) {
+          var box = a.parentElement;
+          for (var k = 0; k < 2 && box && !cover; k++) {
+            if (box.querySelectorAll('a[href]').length <= 2) cover = thumbIn(box);
+            box = box.parentElement;
+          }
+        }
+        if (!cover || cover.length > 1900) continue;
+        var title = cardTitle(a);
+        if (!title) continue;
+        seen[key] = 1;
+        out.push({ url: href, label: title, coverUrl: cover });
+      }
+      return out;
+    };
+    setInterval(function () {
+      try {
+        var items = window.__lunaCollectRelated();
+        var key = location.href + '|' + items.length + '|' + (items[0] ? items[0].url : '');
+        if (items.length >= 2 && window.__lunaLastRelated !== key) {
+          window.__lunaLastRelated = key;
+          window.__lunaSendUp(JSON.stringify({ type: 'related', page: location.href, items: items }));
+        }
+      } catch (err) {}
+    }, 2000);
     // Sayfa kendi kapagini veriyorsa (og:image) o da bildirilir.
     setInterval(function () {
       var m = document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');
@@ -584,6 +636,24 @@ export default function MediaPickerSheet({
   // sayfanin ustunde acilir (adres degisebilir ya da ayni kalir), bu yuzden
   // ad/kapak adres eslesmesiyle degil icerik kimligiyle hatirlanir.
   const primeInfoRef = useRef<{ id: string; title?: string; cover?: string } | null>(null);
+  // Son gezilen sayfada gorunen diger icerikler (bkz. __lunaCollectRelated).
+  // Oynatma sayfasinin kendisinde liste olmayabilir (tam ekran oynatici) -
+  // o yuzden AYNI sitede en son gorulen liste kullanilir.
+  const relatedRef = useRef<{ page: string; items: { url: string; label: string; coverUrl?: string }[] } | null>(null);
+  function relatedFor(url: string) {
+    const r = relatedRef.current;
+    if (!r) return undefined;
+    const site = (u: string) => {
+      try {
+        return new URL(u).hostname.split(".").slice(-2).join(".");
+      } catch {
+        return "";
+      }
+    };
+    if (!site(url) || site(url) !== site(r.page)) return undefined;
+    const items = r.items.filter((x) => x.url.split("#")[0] !== url.split("#")[0]);
+    return items.length > 0 ? items : undefined;
+  }
   function notePrime(page: string, patch: { title?: string; cover?: string }) {
     const id = primeDetailId(page);
     if (!id) return;
@@ -600,6 +670,14 @@ export default function MediaPickerSheet({
     return e && e.id && base(e.page) === base(url) ? e.id : null;
   }
   function handleCoverMessage(data: any) {
+    if (data?.type === "related" && Array.isArray(data.items)) {
+      const items = data.items
+        .filter((x: any) => x && typeof x.url === "string" && typeof x.label === "string" && x.label)
+        .slice(0, 12)
+        .map((x: any) => ({ url: String(x.url), label: String(x.label).slice(0, 120), coverUrl: typeof x.coverUrl === "string" ? x.coverUrl : undefined }));
+      if (items.length >= 2) relatedRef.current = { page: String(data.page || ""), items };
+      return;
+    }
     if (data?.type === "ytEmbed") {
       ytEmbedRef.current = typeof data.id === "string" && /^[a-zA-Z0-9_-]{11}$/.test(data.id) ? { id: data.id, page: String(data.page || "") } : null;
       return;
@@ -935,6 +1013,7 @@ export default function MediaPickerSheet({
         url,
         label: (mine && cleanPageTitle(mine.title, externalPlatform.label)) || externalPlatform.label,
         coverUrl: mine?.cover || coverForPage(url),
+        related: relatedFor(url),
       });
       handleClose();
       return;
@@ -946,7 +1025,7 @@ export default function MediaPickerSheet({
       return;
     }
     titleWaitRef.current = 0;
-    onSelect({ type: "external", url, label: title || externalPlatform.label, coverUrl: coverForPage(url) });
+    onSelect({ type: "external", url, label: title || externalPlatform.label, coverUrl: coverForPage(url), related: relatedFor(url) });
     handleClose();
   }
 
@@ -1254,6 +1333,7 @@ export default function MediaPickerSheet({
     pageCoverRef.current = null;
     pageTitleRef.current = null;
     primeInfoRef.current = null;
+    relatedRef.current = null;
     tappedThumbRef.current = null;
     webViewRef.current = tabRefs.current[tab.id] ?? null;
     // Sayfa bilgilerini (baslik, kapak, gomulu video) yeniden bildirsin.
