@@ -27,7 +27,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - YAPILDI: Ayarlar > Platform Hesaplarım (platforma dokununca kendi sayfası LUNA içinde açılır; giriş/çıkış orada yapılır). Liste ekranda görüldü; gerçek giriş/çıkış telefonda denenecek.
   - BEKLİYOR (Supabase aşaması): e-posta değiştirme. Kodla giriş yapanlar için; Supabase'de e-posta şablonu ayarı gerektirir, o yüzden sona bırakıldı.
   - İSTENMEDİ: sohbet arka planı seçeneği.
-- [ ] Sesli ve görüntülü aramaları elden geçirmek – SÜRÜYOR
+- [ ] Sesli ve görüntülü aramaları elden geçirmek – YAPILDI (Profesör "bitti" dedi; telefonda denenecek). Giden arama WhatsApp düzeninde: "Aranıyor/Çalıyor", uyarı kutusu yerine "Cevap yok / Reddedildi / Başka bir aramada" ekranı (İptal, Mesaj, Tekrar ara), arayana çalma sesi, giden görüntülü aramada tam ekran kendi kameran, karşı tarafın görüntüsü tam ekran, sohbette görüntülü arama tuşu. Önceki not:
   - YAPILDI (ekranda görüldü): sesli aramada tuşlar küçültüldü, altı ikon aynı yükseklikte, mikrofon/kamera çizgisi kalın; görüntülü aramada beş tuş kenara dayanmıyor ve sesli aramayla aynı görünüşte; gelen aramada görüntülü arama artık "Görüntülü arama..." yazıyor, taşan kaydırma şeridi ekrana sığdırıldı (sağa/sola kaydırma denendi).
   - YAPILDI (ekranda görüldü): gelen aramada zil sesi + titreşim, arayanın kullanıcı adı, grup araması bilgisi ("Ece, Mert aramada"), dokunarak kabul/ret, profil fotoğrafı sesli aramayla aynı boyda.
   - Telefonda denenecek: gerçek ses/görüntü, grup araması ekranı, zil sesi ve titreşim (deneme ortamında duyulamaz), kullanıcı adının gelmesi (sunucu yeniden başlatılınca).
