@@ -28,42 +28,40 @@ else
 fi
 
 # 2-3) Tuneller
+gorunuyor_mu() { # $1 = adres ; en fazla ~40 sn bekler
+  command -v curl >/dev/null || return 0
+  for i in $(seq 1 "${DENEME:-20}"); do
+    curl -s -m 5 -o /dev/null "$1" && return 0
+    sleep 2
+  done
+  return 1
+}
+# Cloudflare hizli tuneli. Cihazda daha once kurulmus bir Cloudflare ayari
+# (~/.cloudflared) varsa hizli tunel CALISMAYAN bir adres veriyor; bu yuzden
+# bos bir ayar dosyasi ve bos bir ev klasoru ile calistirilir.
 tunel() { # $1 = kapi, $2 = ad
-  : > "$LOG/$2.log"
-  # HOME bos bir klasore cevrilir: cihazda daha once kurulmus bir Cloudflare
-  # ayari (~/.cloudflared) varsa hizli tunel onu kullanmaya calisip CALISMAYAN
-  # bir adres veriyordu.
-  mkdir -p "$LOG/ev"
-  HOME="$LOG/ev" cloudflared tunnel --url "http://localhost:$1" > "$LOG/$2.log" 2>&1 &
+  mkdir -p "$LOG/ev"; : > "$LOG/bos.yml"; : > "$LOG/$2.log"
+  HOME="$LOG/ev" cloudflared tunnel --config "$LOG/bos.yml" --url "http://localhost:$1" > "$LOG/$2.log" 2>&1 &
   ACILAN+=($!)
+  ADRES=""
   for i in $(seq 1 60); do
     ADRES="$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$LOG/$2.log" | head -n 1)"
-    [ -n "$ADRES" ] && return 0
+    [ -n "$ADRES" ] && break
     sleep 1
   done
-  echo "Tunel acilamadi ($2). Son satirlar:"; tail -n 15 "$LOG/$2.log"; exit 1
+  if [ -n "$ADRES" ] && gorunuyor_mu "$ADRES"; then echo "      Calisiyor: $ADRES"; return 0; fi
+  echo
+  echo "TUNEL CALISMADI ($2). Bu ekranin goruntusunu Ajan'a at."
+  echo "Adres: ${ADRES:-yok}"
+  grep -o 'Settings: map.*' "$LOG/$2.log" | cut -c1-300
+  grep -i 'ERR\|error\|fail' "$LOG/$2.log" | tail -n 6 | cut -c1-300
+  exit 1
 }
 echo "[2/4] Sunucu tuneli aciliyor..."
 tunel 3000 tunel-sunucu; SUNUCU="$ADRES"
 echo "[3/4] Uygulama tuneli aciliyor..."
 tunel 8081 tunel-uygulama; UYGULAMA="$ADRES"
 ALAN="${UYGULAMA#https://}"
-
-# Adresler internetten gercekten gorunuyor mu (en fazla 1 dakika beklenir).
-if command -v curl >/dev/null; then
-  echo "      Adresler kontrol ediliyor..."
-  TAMAM=""
-  for i in $(seq 1 30); do
-    if curl -s -m 5 -o /dev/null "$SUNUCU/socket.io/?EIO=4&transport=polling"; then TAMAM=1; break; fi
-    sleep 2
-  done
-  if [ -z "$TAMAM" ]; then
-    echo "UYARI: Tunel adresi internetten gorunmuyor. Son satirlar:"
-    tail -n 8 "$LOG/tunel-sunucu.log"
-  else
-    echo "      Adresler calisiyor."
-  fi
-fi
 
 echo
 echo "=================================================================="
