@@ -30,7 +30,11 @@ fi
 # 2-3) Tuneller
 tunel() { # $1 = kapi, $2 = ad
   : > "$LOG/$2.log"
-  cloudflared tunnel --url "http://localhost:$1" > "$LOG/$2.log" 2>&1 &
+  # HOME bos bir klasore cevrilir: cihazda daha once kurulmus bir Cloudflare
+  # ayari (~/.cloudflared) varsa hizli tunel onu kullanmaya calisip CALISMAYAN
+  # bir adres veriyordu.
+  mkdir -p "$LOG/ev"
+  HOME="$LOG/ev" cloudflared tunnel --url "http://localhost:$1" > "$LOG/$2.log" 2>&1 &
   ACILAN+=($!)
   for i in $(seq 1 60); do
     ADRES="$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$LOG/$2.log" | head -n 1)"
@@ -45,13 +49,27 @@ echo "[3/4] Uygulama tuneli aciliyor..."
 tunel 8081 tunel-uygulama; UYGULAMA="$ADRES"
 ALAN="${UYGULAMA#https://}"
 
+# Adresler internetten gercekten gorunuyor mu (en fazla 1 dakika beklenir).
+if command -v curl >/dev/null; then
+  echo "      Adresler kontrol ediliyor..."
+  TAMAM=""
+  for i in $(seq 1 30); do
+    if curl -s -m 5 -o /dev/null "$SUNUCU/socket.io/?EIO=4&transport=polling"; then TAMAM=1; break; fi
+    sleep 2
+  done
+  if [ -z "$TAMAM" ]; then
+    echo "UYARI: Tunel adresi internetten gorunmuyor. Son satirlar:"
+    tail -n 8 "$LOG/tunel-sunucu.log"
+  else
+    echo "      Adresler calisiyor."
+  fi
+fi
+
 echo
 echo "=================================================================="
 echo " Expo Go'ya yazilacak adres (sevgiline bunu gonder):"
 echo
-echo "   exp://$ALAN"
-echo
-echo " Acilmazsa bunu dene:   exps://$ALAN"
+echo "   exps://$ALAN"
 echo "=================================================================="
 echo
 echo "[4/4] Expo aciliyor... (kapatmak icin Ctrl + C)"
