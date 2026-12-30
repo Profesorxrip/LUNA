@@ -807,8 +807,8 @@
   "profileOptions": {
     "profile": "Профиль",
     "makeLeader": "Сделать лидером",
-    "removeModerator": "Снять модератора",
-    "makeModerator": "Сделать модератором",
+    "removeModerator": "Снять лидера",
+    "makeModerator": "Сделать лидером",
     "removeFriend": "Удалить из друзей",
     "cancelFriendRequest": "Отменить запрос",
     "addFriend": "Отправить запрос в друзья",

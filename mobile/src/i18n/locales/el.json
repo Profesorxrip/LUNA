@@ -807,8 +807,8 @@
   "profileOptions": {
     "profile": "Προφίλ",
     "makeLeader": "Ορισμός ως υπεύθυνος",
-    "removeModerator": "Αφαίρεση συντονιστή",
-    "makeModerator": "Ορισμός ως συντονιστή",
+    "removeModerator": "Αφαίρεση αρχηγού",
+    "makeModerator": "Ορισμός ως αρχηγού",
     "removeFriend": "Αφαίρεση φίλου",
     "cancelFriendRequest": "Ακύρωση αιτήματος",
     "addFriend": "Αποστολή αιτήματος φιλίας",

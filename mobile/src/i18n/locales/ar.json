@@ -807,8 +807,8 @@
   "profileOptions": {
     "profile": "الملف الشخصي",
     "makeLeader": "تعيين كقائد",
-    "removeModerator": "إزالة الإشراف",
-    "makeModerator": "تعيين كمشرف",
+    "removeModerator": "إزالة من القيادة",
+    "makeModerator": "تعيين كقائد",
     "removeFriend": "إزالة صديق",
     "cancelFriendRequest": "إلغاء الطلب",
     "addFriend": "إرسال طلب صداقة",
