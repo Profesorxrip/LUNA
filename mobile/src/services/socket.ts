@@ -215,7 +215,7 @@ export interface ChatMessage {
   // sticker) buraya da eklendi (bkz. server/src/index.ts yeni chat:send*
   // olaylari) - SADECE "voice" (sesli mesaj) KASITLI OLARAK YOK, kullanici
   // odada bu ozellik istemedi.
-  kind?: "nowPlaying" | "kicked" | "settings" | "joined" | "left" | "video" | "voice" | "location" | "file" | "contact" | "poll" | "music" | "sticker";
+  kind?: "nowPlaying" | "kicked" | "settings" | "roomEvent" | "joined" | "left" | "video" | "voice" | "location" | "file" | "contact" | "poll" | "music" | "sticker";
   durationMs?: number; // video / sesli mesaj
   latitude?: number; // location
   longitude?: number; // location
@@ -237,7 +237,9 @@ export interface ChatMessage {
   // NOW_PLAYING_META) - "picked"/"previous" kisiye ozel (byName dolu),
   // "vote"/"queue"/"autoplay" sistem kaynakli (byName yok).
   nowPlayingReason?: "picked" | "previous" | "vote" | "queue" | "autoplay";
-  targetName?: string; // kicked, joined, left
+  targetName?: string; // kicked, joined, left, roomEvent
+  // roomEvent - odanin duzenini degistiren olay (bkz. server emitRoomEvent)
+  roomEvent?: "hostTransferred" | "modGranted" | "modRevoked" | "chatBanned" | "chatUnbanned" | "muted" | "unmuted";
   targetAvatarUrl?: string | null; // joined, left
   // joined/left - bu kart BENIMLE mi ilgili (kendi katilma/ayrilma anim) -
   // oyleyse RoomScreen.tsx karti saga, ChatBubbleRow'daki kendi mesaj

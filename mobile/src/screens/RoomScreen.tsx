@@ -835,6 +835,17 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   );
 }
 
+// "roomEvent" bilgilendirmesinin ikonu (bkz. server emitRoomEvent).
+const ROOM_EVENT_META: Record<NonNullable<ChatMessage["roomEvent"]>, { icon: IconName }> = {
+  hostTransferred: { icon: "crown" },
+  modGranted: { icon: "shield" },
+  modRevoked: { icon: "shield" },
+  chatBanned: { icon: "chatMuted" },
+  chatUnbanned: { icon: "chatBubble" },
+  muted: { icon: "micOff" },
+  unmuted: { icon: "mic" },
+};
+
 // "settings" bildiri kartindaki buyuk ikonu, server'in gonderdigi ham
 // settingKey/settingRawValue'ya gore secer (bkz. RoomQuickCards.tsx
 // PRIVACY_OPTIONS/PLAYBACK_INFO - ayni eslemeler, ikisi de tek yerde).
@@ -4533,6 +4544,19 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 <KickIcon size={22} color={theme.textMuted} variant="launched" />
                 <Text style={styles.eventText} numberOfLines={1}>
                   {t("room.kickedEventText", { target: item.targetName, by: item.byName })}
+                </Text>
+              </View>
+            </View>
+          ) : item.kind === "roomEvent" && item.roomEvent && ROOM_EVENT_META[item.roomEvent] ? (
+            // Liderlik devri / moderatorluk / sohbet yasagi / susturma -
+            // "atildi" kutusuyla AYNI hap. Olay benimle ilgiliyse "sen" yazar.
+            <View style={styles.eventRow}>
+              <View style={styles.kickedBadge}>
+                <Icon name={ROOM_EVENT_META[item.roomEvent].icon} size={16} color={theme.textMuted} />
+                <Text style={styles.eventText} numberOfLines={1}>
+                  {item.targetSocketId === socket.id
+                    ? t(`room.event.${item.roomEvent}You`)
+                    : t(`room.event.${item.roomEvent}`, { target: item.targetName })}
                 </Text>
               </View>
             </View>

@@ -3563,9 +3563,14 @@ io.on("connection", (socket: Socket) => {
       });
     }
     if (newHostId) {
+      const newHostName = room.participants.get(newHostId)?.name || "Misafir";
       io.to(code).emit("room:chat", {
         system: true,
-        text: "Lider ayrildi, liderlik baska bir katilimciya devredildi.",
+        kind: "roomEvent",
+        roomEvent: "hostTransferred",
+        targetSocketId: newHostId,
+        targetName: newHostName,
+        text: `Lider ayrildi, ${newHostName} artik lider.`,
         ts: Date.now(),
       });
     }
@@ -4576,12 +4581,34 @@ io.on("connection", (socket: Socket) => {
     ack?.({ ok });
   });
 
+  // Odanin duzenini degistiren olaylar (liderlik devri, moderatorluk,
+  // sohbet yasagi, susturma) sohbet akisina "atildi" kartiyla AYNI gorunumde
+  // bir bilgilendirme olarak duser (bkz. RoomScreen.tsx "roomEvent" dali).
+  // Metin istemcide, kullanicinin dilinde kurulur; "text" eski surumler icin.
+  function emitRoomEvent(code: string, roomEvent: string, targetSocketId: string, fallback: (name: string) => string) {
+    const target = getRoom(code)?.participants.get(targetSocketId);
+    if (!target) return;
+    const targetName = target.name || "Misafir";
+    io.to(code).emit("room:chat", {
+      system: true,
+      kind: "roomEvent",
+      roomEvent,
+      targetSocketId,
+      targetName,
+      text: fallback(targetName),
+      ts: Date.now(),
+    });
+  }
+
   socket.on("host:transfer", ({ targetSocketId }: { targetSocketId: string }, ack) => {
     if (!currentRoomCode || !isNonEmptyString(targetSocketId, 100)) return ack?.({ ok: false });
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false });
     const ok = transferHost(room, socket.id, targetSocketId);
-    if (ok) broadcastRoom(currentRoomCode);
+    if (ok) {
+      broadcastRoom(currentRoomCode);
+      emitRoomEvent(currentRoomCode, "hostTransferred", targetSocketId, (n) => `${n} artik lider.`);
+    }
     ack?.({ ok });
   });
 
@@ -4595,7 +4622,10 @@ io.on("connection", (socket: Socket) => {
     const room = getRoom(currentRoomCode);
     if (!room) return ack?.({ ok: false });
     const ok = setModerator(room, socket.id, targetSocketId, value);
-    if (ok) broadcastRoom(currentRoomCode);
+    if (ok) {
+      broadcastRoom(currentRoomCode);
+      emitRoomEvent(currentRoomCode, value ? "modGranted" : "modRevoked", targetSocketId, (n) => (value ? `${n} artik moderator.` : `${n} artik moderator degil.`));
+    }
     ack?.({ ok });
   });
 
@@ -4803,6 +4833,7 @@ io.on("connection", (socket: Socket) => {
     // Susturulan kisi sesli sohbete bagliysa mikrofonu ANINDA kapatilir;
     // geri acilinca kisi mikrofonu kendisi acar ("voice:micState" kontrolu).
     if (muted) voiceForceMute(currentRoomCode, targetSocketId);
+    emitRoomEvent(currentRoomCode, muted ? "muted" : "unmuted", targetSocketId, (n) => (muted ? `${n} susturuldu.` : `${n} artik konusabiliyor.`));
   });
 
   // Kamera ikonu (bkz. rooms.ts Participant.camMuted) - LUNA'da gercek bir
@@ -4832,6 +4863,7 @@ io.on("connection", (socket: Socket) => {
     if (!applied) return ack?.({ ok: false, error: "Bu islemi sadece lider/moderator yapabilir." });
     ack?.({ ok: true });
     broadcastRoom(currentRoomCode);
+    emitRoomEvent(currentRoomCode, banned ? "chatBanned" : "chatUnbanned", targetSocketId, (n) => (banned ? `${n} sohbete yazamiyor.` : `${n} yeniden yazabiliyor.`));
   });
 
   // ---- Oda ici sesli sohbet (kendi WebRTC sistemimiz, DM aramalariyla ayni) ----
