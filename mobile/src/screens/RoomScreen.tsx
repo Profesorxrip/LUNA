@@ -1026,6 +1026,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const holdSyncUntilRef = useRef(0);
   const nudgingRef = useRef(false);
   const driftFilterRef = useRef(new DriftFilter());
+  // Atlama/yukleme sonrasi "video akmaya basladi mi" yoklamasi (bkz. syncTick).
+  const seekProbeRef = useRef<{ startedAt: number; prevT: number; prevAt: number } | null>(null);
   // Sunucuya duzenli "saat kac" sorusu (bkz. ClockOffset.addPing): girer
   // girmez art arda birkac olcum, sonra seyrek tazeleme.
   useEffect(() => {
@@ -1555,12 +1557,41 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     const pb = current.playback;
     // Sureli oylama = video bitti, sirada ne olacagi bekleniyor.
     if (!pb.source || current.buffering.anyoneBuffering || (current.poll && current.poll.deadlineMs != null)) return;
-    if (Date.now() < holdSyncUntilRef.current) return;
+    if (Date.now() < holdSyncUntilRef.current) {
+      // Atlama/yukleme sonrasi bekleme: sabit sureyi doldurmak yerine video
+      // GERCEKTEN akmaya basladi mi diye sik sik bakilir (iki olcum arasinda
+      // saniye, gecen sure kadar ilerlediyse akiyordur) - akiyorsa beklenmez.
+      const probe = seekProbeRef.current;
+      if (!probe || !pb.isPlaying) return;
+      nextSyncDelayRef.current = 200;
+      if (Date.now() - probe.startedAt < 400) return;
+      let t: number | undefined;
+      try {
+        t = await playerRef.current?.getCurrentTime();
+      } catch {
+        return;
+      }
+      if (t === undefined) return;
+      const at = Date.now();
+      const elapsed = (at - probe.prevAt) / 1000;
+      const flowing = probe.prevAt > 0 && elapsed >= 0.15 && elapsed < 1 && Math.abs(t - probe.prevT - elapsed * (pb.playbackRate || 1)) < 0.04;
+      probe.prevT = t;
+      probe.prevAt = at;
+      if (!flowing) return;
+      holdSyncUntilRef.current = 0;
+    }
+    seekProbeRef.current = null;
     // Oynat/duraklat durumu odayla ayni degilse once onu duzelt.
     if (playerPlayingRef.current !== null && playerPlayingRef.current !== pb.isPlaying) {
       suppressEmitUntilRef.current = Date.now() + 1200;
-      if (pb.isPlaying) playerRef.current?.play();
-      else playerRef.current?.pause();
+      if (pb.isPlaying) {
+        // Video daha yeni baslatildi: akmaya baslayinca olculur (duran videoda
+        // olcup duzeltmeye kalkmak bosa zaman kaybettiriyordu).
+        playerRef.current?.play();
+        nextSyncDelayRef.current = 250;
+        return;
+      }
+      playerRef.current?.pause();
     }
     let actual: number | undefined;
     try {
@@ -1579,7 +1610,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // Yakalama SIRASINDA her olcum oldugu gibi kullanilir (hedefi asmamak
     // icin); beklerken son 3 olcumun ortancasi (tek seferlik sicrama elenir).
     const rawDrift = actual - expected;
-    const drift = nudgingRef.current || !pb.isPlaying ? rawDrift : driftFilterRef.current.push(rawDrift);
+    // Belirgin farkta (0.1 sn ustu) beklemeden hemen harekete gecilir.
+    const filtered = driftFilterRef.current.push(rawDrift);
+    const drift = nudgingRef.current || !pb.isPlaying || Math.abs(rawDrift) > 0.1 ? rawDrift : filtered;
     lastDriftRef.current = rawDrift;
     const action = decideSync({
       actual: expected + drift,
@@ -1597,6 +1630,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (action.kind === "seek") {
       suppressEmitUntilRef.current = Date.now() + 2500;
       holdSyncUntilRef.current = Date.now() + 2500;
+      seekProbeRef.current = { startedAt: Date.now(), prevT: 0, prevAt: 0 };
       measureSeekRef.current = true;
       driftFilterRef.current.reset();
       if (nudgingRef.current) {
@@ -1732,6 +1766,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       playerPlayingRef.current = null;
       nudgingRef.current = false;
       holdSyncUntilRef.current = Date.now() + 2500;
+      seekProbeRef.current = { startedAt: Date.now(), prevT: 0, prevAt: 0 };
       if (!hostIsAuthoritative) suppressEmitUntilRef.current = Date.now() + 2500;
       playerRef.current?.loadVideo(url, hostIsAuthoritative ? 0 : expectedPosition(room.playback, serverNow()));
       if (!room.playback.isPlaying) playerRef.current?.pause();
