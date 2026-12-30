@@ -35,7 +35,7 @@ export interface MediaPlayerHandle {
   setPlaybackRate: (rate: number) => void;
   // Hassas senkron (bkz. utils/playbackSync.ts "pulse"): videoyu KESMEDEN
   // deltaSeconds kadar kaydirir. Destekliyorsa true doner (su an: YouTube).
-  nudge: (deltaSeconds: number, roomRate: number) => boolean;
+  nudge: (deltaSeconds: number, roomRate: number, step: number) => boolean;
   // SADECE YouTube'da anlamli (IFrame API'nin kalite secimi) - hls/mp4'te
   // kalite kullanici tarafindan secilemez (bkz. onVideoResolutionChange).
   setQuality: (quality: string) => void;
@@ -141,9 +141,9 @@ const MediaPlayer = forwardRef<MediaPlayerHandle, Props>(
     },
     setVolume: (volume) => active()?.setVolume(volume),
     setPlaybackRate: (rate) => active()?.setPlaybackRate(rate),
-    nudge: (deltaSeconds, roomRate) => {
+    nudge: (deltaSeconds, roomRate, step) => {
       if (source?.type !== "youtube" || !youtubeRef.current) return false;
-      youtubeRef.current.nudge(deltaSeconds, roomRate);
+      youtubeRef.current.nudge(deltaSeconds, roomRate, step);
       return true;
     },
     setQuality: (quality) => {

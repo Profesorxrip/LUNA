@@ -12,7 +12,8 @@ export interface YouTubePlayerHandle {
   setVolume: (volume: number) => void;
   setPlaybackRate: (rate: number) => void;
   // Hassas senkron: videoyu KESMEDEN deltaSeconds kadar ileri (+) / geri (-) kaydirir.
-  nudge: (deltaSeconds: number, roomRate: number) => void;
+  // step: odanin hizina eklenecek/cikarilacak hiz farki (0.25 / 0.5 / 1).
+  nudge: (deltaSeconds: number, roomRate: number, step: number) => void;
   // quality: "default"(Otomatik)/"hd1080"/"hd720"/"large"(480p)/"medium"(360p) -
   // bkz. VideoSettingsSheet.tsx QUALITY_OPTIONS. YouTube, video icin o kalite
   // mevcut degilse sessizce yoksayar (resmi IFrame API davranisi).
@@ -117,14 +118,14 @@ function buildPlayerHtml(initialVideoId: string | null): string {
     // kendi basina da kucuk bir kayma yaratir; her darbeden sonra gercekte
     // ne kadar kayildigi olculup bu pay ogrenilir (__lunaPulse.bias).
     var __lunaPulse = { active: false, bias: -0.015, quietUntil: 0 };
-    function __lunaNudge(delta, roomRate) {
+    function __lunaNudge(delta, roomRate, stepAbs) {
       if (__lunaPulse.active || !player || player.getPlayerState() !== 1) return;
-      var step = delta > 0 ? 0.25 : -0.25;
+      var step = (stepAbs || 0.25) * (delta > 0 ? 1 : -1);
       var rate = roomRate + step;
       if (rate < 0.25 || rate > 2) return;
       var ms = ((delta - __lunaPulse.bias) / step) * 1000;
       if (!(ms >= 20)) return;
-      if (ms > 6000) ms = 6000;
+      if (ms > 8000) ms = 8000;
       var a = __lunaNow();
       var aAt = Date.now();
       __lunaPulse.active = true;
@@ -283,7 +284,7 @@ function buildPlayerHtml(initialVideoId: string | null): string {
       }
       if (msg.type === 'setVolume') player.setVolume(msg.volume);
       if (msg.type === 'setPlaybackRate') player.setPlaybackRate(msg.rate);
-      if (msg.type === 'nudge') __lunaNudge(msg.delta, msg.roomRate);
+      if (msg.type === 'nudge') __lunaNudge(msg.delta, msg.roomRate, msg.step);
       if (msg.type === 'setQuality') player.setPlaybackQuality(msg.quality);
       if (msg.type === 'setSubtitles') {
         if (msg.enabled) {
@@ -378,7 +379,7 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
     },
     setVolume: (volume: number) => postToPlayer({ type: "setVolume", volume: Math.round(volume * 100) }),
     setPlaybackRate: (rate: number) => postToPlayer({ type: "setPlaybackRate", rate }),
-    nudge: (deltaSeconds: number, roomRate: number) => postToPlayer({ type: "nudge", delta: deltaSeconds, roomRate }),
+    nudge: (deltaSeconds: number, roomRate: number, step: number) => postToPlayer({ type: "nudge", delta: deltaSeconds, roomRate, step }),
     setQuality: (quality: string) => postToPlayer({ type: "setQuality", quality }),
     setSubtitlesEnabled: (enabled: boolean) => postToPlayer({ type: "setSubtitles", enabled }),
     setDubTrack: (index: number) => postToPlayer({ type: "setDubTrack", index }),

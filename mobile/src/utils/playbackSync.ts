@@ -84,7 +84,20 @@ export const SYNC_NUDGE_STOP_SECONDS = 0.01;
 // tek darbede farkin TAMAMI kapatilir.
 export const SYNC_PULSE_SECONDS = 0.012;
 // Bu farkin ustunde hiz ayari cok uzun surer - dogrudan o saniyeye atlanir.
-export const SYNC_SEEK_SECONDS = 1.5;
+export const SYNC_SEEK_SECONDS = 4;
+// KADEMELI yakalama: fark buyudukce hiz farki artar, boylece hicbir fark
+// ~4 saniyeden uzun surmez ve video kesilmez.
+//   0.5 sn'ye kadar  -> 0.25 hiz farki (fark edilmez)
+//   0.5 - 2 sn       -> 0.5 hiz farki
+//   2 - 4 sn         -> 1.0 hiz farki
+//   4 sn ustu        -> atlama
+export const NUDGE_TIER_MID_SECONDS = 0.5;
+export const NUDGE_TIER_HIGH_SECONDS = 2;
+export function nudgeTierStep(absDrift: number): number {
+  if (absDrift > NUDGE_TIER_HIGH_SECONDS) return 1;
+  if (absDrift > NUDGE_TIER_MID_SECONDS) return 0.5;
+  return NUDGE_COARSE_STEP;
+}
 // Hiz ayari YAPILAMIYORSA atlama ancak bu farktan sonra yapilir (her atlama
 // videoyu bir an kestigi icin kucuk farkta atlamak daha kotu olur).
 export const SYNC_SEEK_ONLY_SECONDS = 0.3;
@@ -110,7 +123,7 @@ export type SyncAction =
   | { kind: "rate"; rate: number; nudging: boolean; recheckMs: number }
   // Kucuk fark, darbe yapabilen oynatici: video KESILMEDEN delta saniye
   // kaydirilir (+ ileri, - geri) - bkz. YouTubePlayer.tsx __lunaNudge.
-  | { kind: "pulse"; delta: number; roomRate: number; recheckMs: number }
+  | { kind: "pulse"; delta: number; roomRate: number; step: number; recheckMs: number }
   // Buyuk fark: dogrudan o saniyeye atlanir.
   | { kind: "seek"; to: number; recheckMs: number };
 
@@ -142,9 +155,11 @@ const MIN_RECHECK_MS = 120;
 function nudgeRate(drift: number, roomRate: number, fineRate: boolean): number | null {
   const abs = Math.abs(drift);
   // Ince ayarda adim farkla orantili: 0.1 sn fark ~1 saniyede kapanir.
-  const step = fineRate ? Math.min(NUDGE_FINE_MAX, Math.max(NUDGE_FINE_MIN, abs * 1.2)) : NUDGE_COARSE_STEP;
-  const rate = drift < 0 ? roomRate + step : roomRate - step;
-  if (rate < RATE_MIN - 1e-9 || rate > RATE_MAX + 1e-9) return null;
+  const tier = nudgeTierStep(abs);
+  const step = tier > NUDGE_COARSE_STEP ? tier : fineRate ? Math.min(NUDGE_FINE_MAX, Math.max(NUDGE_FINE_MIN, abs * 1.2)) : NUDGE_COARSE_STEP;
+  // Oynaticinin sinirina (0.25x - 2x) sigdirilir; hic pay kalmiyorsa null.
+  const rate = Math.min(RATE_MAX, Math.max(RATE_MIN, drift < 0 ? roomRate + step : roomRate - step));
+  if (Math.abs(rate - roomRate) < (fineRate ? NUDGE_FINE_MIN : NUDGE_COARSE_STEP) - 1e-9) return null;
   return Math.round(rate * 1000) / 1000;
 }
 
@@ -171,11 +186,13 @@ export function decideSync(input: SyncInput): SyncAction {
   if (abs > SYNC_SEEK_SECONDS) return seek;
 
   if (input.pulse && canNudge) {
-    const pulseRate = roomRate + (drift < 0 ? NUDGE_COARSE_STEP : -NUDGE_COARSE_STEP);
-    if (pulseRate >= RATE_MIN - 1e-9 && pulseRate <= RATE_MAX + 1e-9) {
+    const wanted = nudgeTierStep(abs);
+    const pulseRate = Math.min(RATE_MAX, Math.max(RATE_MIN, roomRate + (drift < 0 ? wanted : -wanted)));
+    const step = Math.abs(pulseRate - roomRate);
+    if (step >= NUDGE_COARSE_STEP - 1e-9) {
       if (abs <= SYNC_PULSE_SECONDS) return { kind: "none", recheckMs: IDLE_RECHECK_MS };
       // Darbe suresi + oynaticinin durulmasi + yeni olcum icin pay.
-      return { kind: "pulse", delta: -drift, roomRate, recheckMs: (abs / NUDGE_COARSE_STEP) * 1000 + 1200 };
+      return { kind: "pulse", delta: -drift, roomRate, step, recheckMs: (abs / step) * 1000 + 1200 };
     }
   }
 

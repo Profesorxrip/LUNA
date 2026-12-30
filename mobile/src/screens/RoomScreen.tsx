@@ -1642,7 +1642,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       // Darbe bitene kadar yeni olcum yapilmaz; sonra temiz olcumle baslanir.
       driftFilterRef.current.reset();
       holdSyncUntilRef.current = Date.now() + action.recheckMs - 300;
-      playerRef.current?.nudge(action.delta, action.roomRate);
+      playerRef.current?.nudge(action.delta, action.roomRate, action.step);
     } else if (action.kind === "rate") {
       if (!action.nudging) driftFilterRef.current.reset();
       nudgingRef.current = action.nudging;
