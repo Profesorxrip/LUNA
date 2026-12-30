@@ -37,7 +37,7 @@ export class ClockOffset {
     if (!Number.isFinite(serverNowMs) || !(rtt >= 0) || rtt > 5000) return;
     this.pings.push({ offset: serverNowMs - (sentAtMs + rtt / 2), rtt, at: receivedAtMs });
     // Eski olcumler atilir: telefon saati zamanla kayar, ag degisebilir.
-    this.pings = this.pings.filter((p) => receivedAtMs - p.at < 120_000).slice(-24);
+    this.pings = this.pings.filter((p) => receivedAtMs - p.at < 300_000).slice(-60);
   }
 
   /** En iyi olcumun gidis-donus suresi (ms); olcum yoksa null. */
@@ -77,9 +77,12 @@ export function expectedPosition(playback: SyncPlayback, serverNowMs: number): n
 
 // Fark bunu gecince duzeltme BASLAR. (Insan kulagi iki cihaz arasindaki
 // ~0.05 sn'lik farki yanki olarak duymaya baslar; hedef bunun altinda kalmak.)
-export const SYNC_OK_SECONDS = 0.06;
+export const SYNC_OK_SECONDS = 0.04;
 // Duzeltme, fark bunun altina inince BIRAKILIR (hedef: sifira yakin).
-export const SYNC_NUDGE_STOP_SECONDS = 0.02;
+export const SYNC_NUDGE_STOP_SECONDS = 0.01;
+// "Hiz darbesi" yapabilen oynaticida (YouTube) duzeltme bu farkta baslar ve
+// tek darbede farkin TAMAMI kapatilir.
+export const SYNC_PULSE_SECONDS = 0.012;
 // Bu farkin ustunde hiz ayari cok uzun surer - dogrudan o saniyeye atlanir.
 export const SYNC_SEEK_SECONDS = 1.5;
 // Hiz ayari YAPILAMIYORSA atlama ancak bu farktan sonra yapilir (her atlama
@@ -105,6 +108,9 @@ export type SyncAction =
   | { kind: "none"; recheckMs: number }
   // Kucuk fark: video kesilmeden, kisa sure biraz hizli/yavas oynatilir.
   | { kind: "rate"; rate: number; nudging: boolean; recheckMs: number }
+  // Kucuk fark, darbe yapabilen oynatici: video KESILMEDEN delta saniye
+  // kaydirilir (+ ileri, - geri) - bkz. YouTubePlayer.tsx __lunaNudge.
+  | { kind: "pulse"; delta: number; roomRate: number; recheckMs: number }
   // Buyuk fark: dogrudan o saniyeye atlanir.
   | { kind: "seek"; to: number; recheckMs: number };
 
@@ -122,6 +128,8 @@ export interface SyncInput {
   canNudge: boolean;
   // Oynatici HER hizi kabul ediyor mu (false: yalnizca 0.25'lik adimlar).
   fineRate?: boolean;
+  // Oynatici "hiz darbesi" yapabiliyor mu (YouTube).
+  pulse?: boolean;
   // Atlamadan sonra oynaticinin toparlanmasi icin eklenen pay (saniye).
   seekLead: number;
 }
@@ -161,6 +169,15 @@ export function decideSync(input: SyncInput): SyncAction {
 
   const seek: SyncAction = { kind: "seek", to: Math.max(0, expected + seekLead), recheckMs: IDLE_RECHECK_MS };
   if (abs > SYNC_SEEK_SECONDS) return seek;
+
+  if (input.pulse && canNudge) {
+    const pulseRate = roomRate + (drift < 0 ? NUDGE_COARSE_STEP : -NUDGE_COARSE_STEP);
+    if (pulseRate >= RATE_MIN - 1e-9 && pulseRate <= RATE_MAX + 1e-9) {
+      if (abs <= SYNC_PULSE_SECONDS) return { kind: "none", recheckMs: IDLE_RECHECK_MS };
+      // Darbe suresi + oynaticinin durulmasi + yeni olcum icin pay.
+      return { kind: "pulse", delta: -drift, roomRate, recheckMs: (abs / NUDGE_COARSE_STEP) * 1000 + 1200 };
+    }
+  }
 
   const rate = canNudge ? nudgeRate(drift, roomRate, fineRate) : null;
   if (rate === null) {

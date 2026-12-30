@@ -1039,7 +1039,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         if (!stopped && typeof serverNowMs === "number") clockRef.current.addPing(sentAt, Date.now(), serverNowMs);
       });
       count += 1;
-      timer = setTimeout(ping, count < 8 ? 250 : 10_000);
+      timer = setTimeout(ping, count < 12 ? 200 : 5_000);
     };
     ping();
     return () => {
@@ -1590,6 +1590,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       canNudge: true,
       // YouTube yalnizca 0.25'lik hiz adimlarini kabul eder.
       fineRate: pb.source.type !== "youtube",
+      pulse: pb.source.type === "youtube",
       seekLead: seekLeadRef.current,
     });
     nextSyncDelayRef.current = action.recheckMs;
@@ -1603,6 +1604,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         applyPlayerRate(pb.playbackRate || 1);
       }
       playerRef.current?.seekTo(action.to);
+    } else if (action.kind === "pulse") {
+      // Darbe bitene kadar yeni olcum yapilmaz; sonra temiz olcumle baslanir.
+      driftFilterRef.current.reset();
+      holdSyncUntilRef.current = Date.now() + action.recheckMs - 300;
+      playerRef.current?.nudge(action.delta, action.roomRate);
     } else if (action.kind === "rate") {
       if (!action.nudging) driftFilterRef.current.reset();
       nudgingRef.current = action.nudging;
