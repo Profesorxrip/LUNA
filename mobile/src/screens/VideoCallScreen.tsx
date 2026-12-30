@@ -11,7 +11,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Cast, MoreVertical, Phone, Minimize2, Bluetooth, Monitor, AppWindow } from "../scaled/lucide";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { MicrophoneIcon as MicrophoneOutline } from "../scaled/heroOutline";
-import { VideoIcon as AppVideoIcon, VideoOffIcon as AppVideoOffIcon } from "../components/CustomIcons";
+import { VideoOffIcon as AppVideoOffIcon, VideoLineIcon } from "../components/CustomIcons";
 import { theme } from "../theme";
 import Avatar from "../components/Avatar";
 import AppBackground from "../components/AppBackground";
@@ -858,7 +858,7 @@ export default function VideoCallScreen({
         ) : (
           <>
             {renderSelfCameraFeed(48)}
-            {controlsVisible && showSelfCamera && flipButton(styles.flipButton, 26)}
+            {controlsVisible && showSelfCamera && flipButton(styles.flipButton, 22)}
           </>
         )}
       </Animated.View>
@@ -872,7 +872,7 @@ export default function VideoCallScreen({
                 style={[styles.controlButton, muted && styles.controlButtonActive]}
                 onPress={toggleMute}
               >
-                <MicrophoneOutline size={27} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={1.8} />
+                <MicrophoneOutline size={22} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={2.4} />
               </TouchableOpacity>
               <Text style={styles.controlLabel}>{t("dm.callMute")}</Text>
             </View>
@@ -882,7 +882,7 @@ export default function VideoCallScreen({
                 onPress={toggleCamera}
               >
                 <View style={{ transform: [{ translateY: 1 }] }}>
-                  {showSelfCamera ? <AppVideoIcon size={25} color={theme.bg} /> : <AppVideoOffIcon size={25} color="#FFFFFF" />}
+                  <VideoLineIcon size={21} color={showSelfCamera ? theme.bg : "#FFFFFF"} strokeWidth={2.5} />
                 </View>
               </TouchableOpacity>
               <Text style={styles.controlLabel}>{t("dm.callVideoLabel")}</Text>
@@ -893,7 +893,7 @@ export default function VideoCallScreen({
                 onPress={handleSpeakerPress}
               >
                 {showBluetoothIconOnButton ? (
-                  <Bluetooth size={27} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
+                  <Bluetooth size={25} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
                 ) : (
                   <Icon name="sesAcik1" size={27} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
                 )}
@@ -912,7 +912,7 @@ export default function VideoCallScreen({
             <View style={styles.controlItem}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("endCall")} style={styles.endButton} onPress={handleEnd}>
                 <View style={{ transform: [{ rotate: "135deg" }] }}>
-                  <Phone size={27} color="#FFFFFF" />
+                  <Phone size={22} color="#FFFFFF" />
                 </View>
               </TouchableOpacity>
               <Text style={styles.controlLabel}>{t("dm.callEndLabel")}</Text>
@@ -1465,14 +1465,14 @@ function GroupCallGrid({
                       })
                     }
                   >
-                    <MicrophoneOutline size={27} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={1.8} />
+                    <MicrophoneOutline size={22} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={2.4} />
                   </TouchableOpacity>
                   <Text style={styles.controlLabel}>{t("dm.callMute")}</Text>
                 </View>
                 <View style={styles.controlItem}>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cameraToggle")} style={[styles.controlButton, showSelfCamera && styles.controlButtonActive]} onPress={toggleCamera}>
                     <View style={{ transform: [{ translateY: 1 }] }}>
-                      {showSelfCamera ? <AppVideoIcon size={25} color={theme.bg} /> : <AppVideoOffIcon size={25} color="#FFFFFF" />}
+                      <VideoLineIcon size={21} color={showSelfCamera ? theme.bg : "#FFFFFF"} strokeWidth={2.5} />
                     </View>
                   </TouchableOpacity>
                   <Text style={styles.controlLabel}>{t("dm.callVideoLabel")}</Text>
@@ -1483,7 +1483,7 @@ function GroupCallGrid({
                     onPress={handleSpeakerPress}
                   >
                     {showBluetoothIconOnButton ? (
-                      <Bluetooth size={27} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
+                      <Bluetooth size={25} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
                     ) : (
                       <Icon name="sesAcik1" size={27} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
                     )}
@@ -1502,7 +1502,7 @@ function GroupCallGrid({
                 <View style={styles.controlItem}>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("endCall")} style={styles.endButton} onPress={onEnd}>
                     <View style={{ transform: [{ rotate: "135deg" }] }}>
-                      <Phone size={27} color="#FFFFFF" />
+                      <Phone size={22} color="#FFFFFF" />
                     </View>
                   </TouchableOpacity>
                   <Text style={styles.controlLabel}>{t("dm.callEndLabel")}</Text>
@@ -1718,8 +1718,8 @@ const styles = StyleSheet.create({
   selfCameraOff: { flex: 1, alignItems: "center", justifyContent: "center" },
   flipButton: {
     position: "absolute",
-    top: 4,
-    right: 4,
+    top: 8,
+    right: 8,
     width: 32,
     height: 32,
     alignItems: "center",
@@ -1751,22 +1751,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   groupControlsGridOverride: { paddingBottom: 34 },
-  controlRow: { flexDirection: "row", gap: 15 },
+  // Kullanici: "sesli aramadakiyle ayni olsun". Sesli aramada tuslar 70,
+  // ama burada BES tus yan yana: 5x66 + 4x15 = 390 tam ekran genisligi
+  // ediyordu, bastaki ve sondaki tus kenara dayaniyordu. 60'a indirildi
+  // (5x60 + 4x12 = 348, iki yanda ~21 bosluk); ikonlar sesli aramadaki
+  // oranla (60/70) kucultuldu, cizgi kalinliklari ve kapat tusunun
+  // yuvarlakligi sesli aramayla ayni.
+  controlRow: { flexDirection: "row", gap: 12 },
   controlButton: {
-    width: 66,
-    height: 66,
-    borderRadius: 24,
+    width: 60,
+    height: 60,
+    borderRadius: 22,
     backgroundColor: "rgba(255,255,255,0.14)",
     alignItems: "center",
     justifyContent: "center",
   },
   controlButtonActive: { backgroundColor: "#FFFFFF" },
-  controlItem: { alignItems: "center", gap: 8, width: 66 },
-  controlLabel: { color: theme.textMuted, fontSize: 10, fontWeight: "600" },
+  controlItem: { alignItems: "center", gap: 8, width: 60 },
+  controlLabel: { color: theme.textMuted, fontSize: 11, fontWeight: "600" },
   endButton: {
-    width: 66,
-    height: 66,
-    borderRadius: 24,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: theme.danger,
     alignItems: "center",
     justifyContent: "center",
