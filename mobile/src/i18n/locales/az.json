@@ -389,7 +389,8 @@
     "callPeerMutedNamed": "{{name}} səssizdədir",
     "callLostTitle": "Bağlantı kəsildi",
     "callLostBody": "Zəng bağlantısı bərpa olunmadı. İnternetini yoxlayıb yenidən zəng et.",
-    "callConnecting": "Qoşulur..."
+    "callConnecting": "Qoşulur...",
+    "callShareUnsupported": "Ekran paylaşımı telefonda hələ mövcud deyil."
   },
   "userProfile": {
     "historySaveFailed": "Dəyişiklik yadda saxlanılmadı, yenidən cəhd et.",

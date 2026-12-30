@@ -389,7 +389,8 @@
     "callPeerMutedNamed": "{{name}} sessizde",
     "callLostTitle": "Bağlantı koptu",
     "callLostBody": "Arama bağlantısı geri gelmedi. İnternetini kontrol edip tekrar ara.",
-    "callConnecting": "Bağlanıyor..."
+    "callConnecting": "Bağlanıyor...",
+    "callShareUnsupported": "Ekran paylaşımı telefonda henüz kullanılamıyor."
   },
   "userProfile": {
     "historySaveFailed": "Değişiklik kaydedilemedi, tekrar dene.",

@@ -31,6 +31,20 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - YAPILDI (ekranda görüldü): sesli aramada tuşlar küçültüldü, altı ikon aynı yükseklikte, mikrofon/kamera çizgisi kalın; görüntülü aramada beş tuş kenara dayanmıyor ve sesli aramayla aynı görünüşte; gelen aramada görüntülü arama artık "Görüntülü arama..." yazıyor, taşan kaydırma şeridi ekrana sığdırıldı (sağa/sola kaydırma denendi).
   - YAPILDI (ekranda görüldü): gelen aramada zil sesi + titreşim, arayanın kullanıcı adı, grup araması bilgisi ("Ece, Mert aramada"), dokunarak kabul/ret, profil fotoğrafı sesli aramayla aynı boyda.
   - Telefonda denenecek: gerçek ses/görüntü, grup araması ekranı, zil sesi ve titreşim (deneme ortamında duyulamaz), kullanıcı adının gelmesi (sunucu yeniden başlatılınca).
+  - YAPILDI (30 Aralık, WhatsApp'ın arama düzeni araştırılıp ona göre; iki uygulama sayfası arasında GERÇEK aramayla denendi):
+    - Gelen görüntülü aramada cevaplamadan önce kendi kamera ön izlemesi; kamerayı kapat / sessize al / kamerayı çevir tuşları. Kamera kapalıyken "Görüntüsüz kabul etmek için kaydır" yazar.
+    - Çevrim dışı, meşgul, aramaları kapalı vb. durumlarda uyarı çıkar ve ekran kapanır (eskiden sonsuza kadar "Çalıyor..." yazıyordu).
+    - Bir aramayı reddettikten sonra kimse aranamıyordu; düzeltildi.
+    - Mikrofon/kamera izni önce istenir; izin yoksa karşı taraf hiç çalmaz, uyarı çıkar.
+    - Grup aramasında biri reddedince arama diğerleriyle sürer.
+    - Sessize alma tek yerden yönetilir (küçültünce de doğru görünür); karşı taraf sessizdeyse "Sessizde" yazar, kamerası kapalıysa siyah kare yerine fotoğrafı görünür.
+    - Sesli aramada biri kamerayı açınca iki taraf da görüntülü ekrana geçer; diğeri de kamerasını açabilir.
+    - Bağlantı kopunca arama hemen kapanmaz: "Yeniden bağlanıyor..." yazar, yol yeniden kurulur; 20-25 saniyede gelmezse "Bağlantı koptu" deyip kapanır. Sunucu da kopan kişiyi 20 saniye bekler.
+    - Durum yazısı: Çalıyor / Bağlanıyor / Yeniden bağlanıyor.
+    - Bire bir gelen aramanın yanlışlıkla grup araması sayılması düzeltildi.
+    - Arama bitince hoparlör/ahize ayarı sıfırlanır; telefonda "Paylaş" tuşu "henüz yok" der.
+  - Telefonda denenecek (deneme ortamında denenemedi): internet değişince (Wi-Fi ↔ mobil veri) aramanın kurtulması, arama bitince ses ayarının düzelmesi, izin verilmeyince çıkan uyarı, gerçek kamerayla ön izleme ve kamerayı çevirme.
+  - KALDI: süren grup aramasına sonradan "Katıl" (WhatsApp'ta var; sunucuda grup-arama bağı gerektirir, ayrı iş). Arama sırasında ekranın kararmaması (yeni paket ister → izin gerekir). Telefonda ekran paylaşımı (yayın aşaması). Kendi aktarma sunucumuz (sona bırakıldı).
   - YAYIN AŞAMASINA BIRAKILDI: uygulama KAPALIYKEN gelen aramanın telefonun kendi arama ekranıyla çalması. Yeni paket ister ve Expo Go'da çalışmaz; ancak mağaza sürümü hazırlanırken eklenebilir.
 - [ ] Grup bilgilendirme mesajları ve oda ekranı bilgilendirme mesajları (ne yapılacağını sen anlatacaksın)
 - [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması

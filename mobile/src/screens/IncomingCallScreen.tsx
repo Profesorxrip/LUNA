@@ -48,11 +48,11 @@ const SWIPE_TRIGGER = scalePx(85);
 const SWIPE_MAX = scalePx(130);
 const HANDLE_SIZE = 72;
 
-/** Gelen sesli arama ekrani - VoiceCallScreen ile AYNI ust kisim (isim/
- * handle/avatar yerlesimi), alt kisimda ise ortadaki tutamaci kirmizi
- * (reddet) ya da yesil (kabul et) tarafa kaydirarak yanitlaniyor. Su an
- * sadece GORSEL bir mockup - gercek bir sinyal/WebRTC baglantisi YOK
- * (bkz. VoiceCallScreen.tsx). */
+/** Gelen arama ekrani (sesli, goruntulu, grup) - gercek aramaya baglidir
+ * (bkz. CallEngineContext.tsx). Ortadaki tutamaci kirmiziya (reddet) ya da
+ * yesile (kabul et) kaydirarak ya da uclardaki ikonlara dokunarak
+ * yanitlanir. Goruntulu aramada, cevaplamadan once kendi kameranin on
+ * izlemesi ve kamera / mikrofon / cevir tuslari gosterilir. */
 export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, groupMemberNames, onAccept, onDecline, preview }: Props) {
   const { t } = useTranslation();
   // Kamera goruntusu ekrani dolduruyor mu (kamera acik ve akis geldi).

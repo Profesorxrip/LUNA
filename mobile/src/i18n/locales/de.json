@@ -389,7 +389,8 @@
     "callPeerMutedNamed": "{{name}} ist stumm",
     "callLostTitle": "Verbindung verloren",
     "callLostBody": "Der Anruf konnte nicht wiederhergestellt werden. Prüfe dein Internet und ruf erneut an.",
-    "callConnecting": "Verbinden..."
+    "callConnecting": "Verbinden...",
+    "callShareUnsupported": "Bildschirmfreigabe ist auf dem Handy noch nicht verfügbar."
   },
   "userProfile": {
     "historySaveFailed": "Änderung konnte nicht gespeichert werden, versuche es erneut.",

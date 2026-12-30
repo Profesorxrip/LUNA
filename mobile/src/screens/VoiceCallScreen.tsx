@@ -199,9 +199,17 @@ export default function VoiceCallScreen({
       placeholder();
       return;
     }
+    // Telefonda ekran paylasimi henuz yok - goruntuluye gecirip bos bir
+    // ekranda birakmak yerine dogrudan soylenir.
+    if (realCall && Platform.OS !== "web") {
+      showAlert(t("dm.callShareLabel"), t("dm.callShareUnsupported"));
+      return;
+    }
     showAlert(t("dm.switchToVideoTitle"), t("dm.switchToVideoBody"), [
       { text: t("dm.switchToVideoCancel"), style: "cancel" },
-      { text: t("dm.switchToVideoConfirm"), onPress: onSwitchToVideo },
+      // Gercek aramada once arama GERCEKTEN goruntuluye cevrilir; ekran
+      // kendiliginden goruntulu aramaya gecer (bkz. RootNavigator).
+      { text: t("dm.switchToVideoConfirm"), onPress: realCall ? () => void realCall.upgradeToVideo() : onSwitchToVideo },
     ]);
   }
 

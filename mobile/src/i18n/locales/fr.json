@@ -389,7 +389,8 @@
     "callPeerMutedNamed": "{{name}} a coupé son micro",
     "callLostTitle": "Connexion perdue",
     "callLostBody": "L'appel n'a pas pu se reconnecter. Vérifie ta connexion et rappelle.",
-    "callConnecting": "Connexion..."
+    "callConnecting": "Connexion...",
+    "callShareUnsupported": "Le partage d'écran n'est pas encore disponible sur téléphone."
   },
   "userProfile": {
     "historySaveFailed": "Impossible d'enregistrer la modification, réessaie.",

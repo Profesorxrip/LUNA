@@ -389,7 +389,8 @@
     "callPeerMutedNamed": "{{name}} في وضع الصامت",
     "callLostTitle": "انقطع الاتصال",
     "callLostBody": "تعذّرت إعادة الاتصال بالمكالمة. تحقق من الإنترنت واتصل مرة أخرى.",
-    "callConnecting": "جارٍ الاتصال..."
+    "callConnecting": "جارٍ الاتصال...",
+    "callShareUnsupported": "مشاركة الشاشة غير متاحة على الهاتف بعد."
   },
   "userProfile": {
     "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",

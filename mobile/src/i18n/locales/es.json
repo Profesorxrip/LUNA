@@ -389,7 +389,8 @@
     "callPeerMutedNamed": "{{name}} está en silencio",
     "callLostTitle": "Conexión perdida",
     "callLostBody": "La llamada no pudo reconectarse. Revisa tu internet y vuelve a llamar.",
-    "callConnecting": "Conectando..."
+    "callConnecting": "Conectando...",
+    "callShareUnsupported": "Compartir pantalla aún no está disponible en el teléfono."
   },
   "userProfile": {
     "historySaveFailed": "No se pudo guardar el cambio, inténtalo de nuevo.",

@@ -138,6 +138,9 @@ export function useCallEngine() {
   const offererForRef = useRef<Set<string>>(new Set());
   // Karsi tarafin teklifiyle cakistigi icin ertelenen yeniden pazarliklar.
   const pendingRenegRef = useRef<Set<string>>(new Set());
+  // Arama sirasinda ses cikisi (ahize/hoparlor) degistirildi mi - arama
+  // bitince uygulamanin normal ses ayarina donmek icin.
+  const audioModeTouchedRef = useRef(false);
   // Baglantisi kopmus, geri gelmesi beklenen kisiler ve zamanlayicilari.
   const lostPeersRef = useRef<Map<string, { giveUp: ReturnType<typeof setTimeout>; retry: ReturnType<typeof setInterval> }>>(new Map());
   const resetAllRef = useRef<() => void>(() => {});
@@ -179,6 +182,22 @@ export function useCallEngine() {
     mediaPromiseRef.current = null;
     offererForRef.current.clear();
     pendingRenegRef.current.clear();
+    // Arama bitti: hoparlor tusu ve ses ayari eski haline doner. Yoksa
+    // sonraki aramada tus onceki durumu gosterir, videolarin ve sesli
+    // mesajlarin sesi de ahizeden gelmeye devam edebilirdi.
+    setSpeakerOnState(false);
+    if (audioModeTouchedRef.current) {
+      audioModeTouchedRef.current = false;
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const { setAudioModeAsync } = require("expo-audio");
+        Promise.resolve(
+          setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, interruptionMode: "mixWithOthers", shouldRouteThroughEarpiece: false })
+        ).catch(() => {});
+      } catch {
+        // expo-audio yuklenemedi - yapacak bir sey yok
+      }
+    }
     lostPeersRef.current.forEach((entry) => {
       clearTimeout(entry.giveUp);
       clearInterval(entry.retry);
@@ -758,7 +777,9 @@ export function useCallEngine() {
     const webrtc = getWebRTCGlobals();
     const mediaDevices = (globalThis as any)?.navigator?.mediaDevices;
     if (Platform.OS !== "web" || !mediaDevices?.getDisplayMedia || !webrtc) {
+      // Telefonda ekran paylasimi henuz yok: tus sessiz kalmasin, soylesin.
       setError("Ekran paylasimi bu cihazda desteklenmiyor.");
+      showAlert(i18n.t("dm.callShareLabel"), i18n.t("dm.callShareUnsupported"));
       return false;
     }
     try {
@@ -857,6 +878,7 @@ export function useCallEngine() {
   const setSpeakerRoute = useCallback(async (onSpeaker: boolean) => {
     setSpeakerOnState(onSpeaker);
     if (Platform.OS === "web") return;
+    audioModeTouchedRef.current = true;
     try {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const { setAudioModeAsync } = require("expo-audio");

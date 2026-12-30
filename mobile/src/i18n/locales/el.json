@@ -389,7 +389,8 @@
     "callPeerMutedNamed": "{{name}}: σε σίγαση",
     "callLostTitle": "Η σύνδεση χάθηκε",
     "callLostBody": "Η κλήση δεν επανασυνδέθηκε. Έλεγξε το ίντερνετ και κάλεσε ξανά.",
-    "callConnecting": "Σύνδεση..."
+    "callConnecting": "Σύνδεση...",
+    "callShareUnsupported": "Η κοινή χρήση οθόνης δεν είναι ακόμη διαθέσιμη στο κινητό."
   },
   "userProfile": {
     "historySaveFailed": "Δεν ήταν δυνατή η αποθήκευση της αλλαγής, δοκίμασε ξανά.",
