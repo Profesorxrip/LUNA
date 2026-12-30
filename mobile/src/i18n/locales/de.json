@@ -386,7 +386,10 @@
     "callPeerMuted": "Stumm",
     "callReconnecting": "Verbindung wird wiederhergestellt...",
     "callPeerCameraOff": "Kamera aus",
-    "callPeerMutedNamed": "{{name}} ist stumm"
+    "callPeerMutedNamed": "{{name}} ist stumm",
+    "callLostTitle": "Verbindung verloren",
+    "callLostBody": "Der Anruf konnte nicht wiederhergestellt werden. Prüfe dein Internet und ruf erneut an.",
+    "callConnecting": "Verbinden..."
   },
   "userProfile": {
     "historySaveFailed": "Änderung konnte nicht gespeichert werden, versuche es erneut.",

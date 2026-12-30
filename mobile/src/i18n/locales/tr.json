@@ -386,7 +386,10 @@
     "callPeerMuted": "Sessizde",
     "callReconnecting": "Yeniden bağlanıyor...",
     "callPeerCameraOff": "Kamerası kapalı",
-    "callPeerMutedNamed": "{{name}} sessizde"
+    "callPeerMutedNamed": "{{name}} sessizde",
+    "callLostTitle": "Bağlantı koptu",
+    "callLostBody": "Arama bağlantısı geri gelmedi. İnternetini kontrol edip tekrar ara.",
+    "callConnecting": "Bağlanıyor..."
   },
   "userProfile": {
     "historySaveFailed": "Değişiklik kaydedilemedi, tekrar dene.",

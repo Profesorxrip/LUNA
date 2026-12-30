@@ -386,7 +386,10 @@
     "callPeerMuted": "صامت",
     "callReconnecting": "جارٍ إعادة الاتصال...",
     "callPeerCameraOff": "الكاميرا مغلقة",
-    "callPeerMutedNamed": "{{name}} في وضع الصامت"
+    "callPeerMutedNamed": "{{name}} في وضع الصامت",
+    "callLostTitle": "انقطع الاتصال",
+    "callLostBody": "تعذّرت إعادة الاتصال بالمكالمة. تحقق من الإنترنت واتصل مرة أخرى.",
+    "callConnecting": "جارٍ الاتصال..."
   },
   "userProfile": {
     "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",

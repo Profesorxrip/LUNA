@@ -386,7 +386,10 @@
     "callPeerMuted": "Silenciado",
     "callReconnecting": "Reconectando...",
     "callPeerCameraOff": "Cámara apagada",
-    "callPeerMutedNamed": "{{name}} está en silencio"
+    "callPeerMutedNamed": "{{name}} está en silencio",
+    "callLostTitle": "Conexión perdida",
+    "callLostBody": "La llamada no pudo reconectarse. Revisa tu internet y vuelve a llamar.",
+    "callConnecting": "Conectando..."
   },
   "userProfile": {
     "historySaveFailed": "No se pudo guardar el cambio, inténtalo de nuevo.",

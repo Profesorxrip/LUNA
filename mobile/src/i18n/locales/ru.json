@@ -386,7 +386,10 @@
     "callPeerMuted": "Без звука",
     "callReconnecting": "Переподключение...",
     "callPeerCameraOff": "Камера выключена",
-    "callPeerMutedNamed": "{{name}}: без звука"
+    "callPeerMutedNamed": "{{name}}: без звука",
+    "callLostTitle": "Соединение потеряно",
+    "callLostBody": "Не удалось восстановить звонок. Проверь интернет и позвони ещё раз.",
+    "callConnecting": "Соединение..."
   },
   "userProfile": {
     "historySaveFailed": "Не удалось сохранить изменение, попробуй ещё раз.",

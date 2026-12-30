@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { getSocket } from "../services/socket";
 import { showAlert } from "../components/CustomAlert";
+import { onReconnected } from "../services/connection";
 import i18n from "../i18n";
 import { getIceServers, getWebRTCGlobals } from "../utils/webrtc";
 import { GOOD_MS, MEDIUM_MS, type ConnectionQuality } from "./useConnectionQuality";
@@ -53,6 +54,10 @@ export interface IncomingCallInfo {
  * sadece cevap (answer) uretir. Boylece kim kime teklif gonderecegi hicbir
  * zaman belirsiz olmaz.
  */
+// Kopan baglantinin geri gelmesi icin en fazla bu kadar beklenir (sunucunun
+// bekleme suresinden biraz uzun, bkz. server index.ts CALL_RECONNECT_GRACE_MS).
+const RECONNECT_GIVE_UP_MS = 25_000;
+
 // Sunucunun "arama baslatilamadi" yanitini kullaniciya gosterilecek yaziya
 // cevirir. Yeni sunucu "code" yollar; eski sunucu icin metne de bakilir.
 function inviteErrorKey(res: any): string {
@@ -129,6 +134,15 @@ export function useCallEngine() {
   // geri dondugunde aramanin o arada bitip bitmedigini buradan anlar.
   const sessionGenRef = useRef(0);
   const mediaPromiseRef = useRef<Promise<MediaStream> | null>(null);
+  // Hangi kisilere teklifi BEN kurdum (yolu yeniden kurmayi da ben baslatirim).
+  const offererForRef = useRef<Set<string>>(new Set());
+  // Karsi tarafin teklifiyle cakistigi icin ertelenen yeniden pazarliklar.
+  const pendingRenegRef = useRef<Set<string>>(new Set());
+  // Baglantisi kopmus, geri gelmesi beklenen kisiler ve zamanlayicilari.
+  const lostPeersRef = useRef<Map<string, { giveUp: ReturnType<typeof setTimeout>; retry: ReturnType<typeof setInterval> }>>(new Map());
+  const resetAllRef = useRef<() => void>(() => {});
+  // Ekranda "Yeniden baglaniyor..." gosterilsin mi.
+  const [reconnecting, setReconnecting] = useState(false);
   const isVideoRef = useRef(false);
   const localStreamRef = useRef<MediaStream | null>(null);
   // Ekran paylasimi baslamadan ONCEKI kamera video track'i - paylasim
@@ -163,6 +177,14 @@ export function useCallEngine() {
     callIdRef.current = null;
     sessionGenRef.current += 1;
     mediaPromiseRef.current = null;
+    offererForRef.current.clear();
+    pendingRenegRef.current.clear();
+    lostPeersRef.current.forEach((entry) => {
+      clearTimeout(entry.giveUp);
+      clearInterval(entry.retry);
+    });
+    lostPeersRef.current.clear();
+    setReconnecting(false);
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
     localStreamRef.current = null;
     screenTrackRef.current?.stop();
@@ -185,6 +207,7 @@ export function useCallEngine() {
     setIsGroupCallState(false);
     setElapsedSeconds(0);
   }, []);
+  resetAllRef.current = resetAll;
 
   // Arama suresi - "connected" oldugu andan itibaren saniyede bir artar,
   // arama ekrani kucultulup (bkz. RootNavigator.tsx onMinimize) baska bir
@@ -329,6 +352,64 @@ export function useCallEngine() {
     }
   }
 
+  // ---- Kopan baglantiyi kurtarma ----
+  // Teklifi (offer) ilk kuran taraf, yolu yeniden kurmayi da baslatir
+  // ("ICE restart"); diger taraf sadece yanitlar - iki taraf ayni anda
+  // teklif yollayip birbirini bozmasin diye.
+  async function restartIceFor(userId: string) {
+    const pc = peersRef.current.get(userId);
+    const callId = callIdRef.current;
+    if (!pc || !callId || !offererForRef.current.has(userId)) return;
+    if (pc.connectionState === "connected") return;
+    try {
+      const offer = await pc.createOffer({ iceRestart: true });
+      await pc.setLocalDescription(offer);
+      getSocket().emit("call:webrtc-offer", { callId, toUserId: userId, sdp: offer });
+    } catch {
+      // bir sonraki denemede yeniden denenir
+    }
+  }
+
+  function markPeerLost(userId: string, failed: boolean) {
+    if (!peersRef.current.has(userId)) return;
+    if (!lostPeersRef.current.has(userId)) {
+      // Bu kadar surede geri gelmezse: bire bir arama biter, grup aramasinda
+      // sadece o kisi cikarilir.
+      const giveUp = setTimeout(() => {
+        if (!lostPeersRef.current.has(userId)) return;
+        clearLostPeer(userId);
+        if (peersRef.current.size <= 1) {
+          const callId = callIdRef.current;
+          if (callId) getSocket().emit("call:end", { callId });
+          resetAllRef.current();
+          showAlert(i18n.t("dm.callLostTitle"), i18n.t("dm.callLostBody"));
+        } else {
+          removePeer(userId);
+        }
+      }, RECONNECT_GIVE_UP_MS);
+      // Hemen ve sonra aralikli olarak yolu yeniden kurmayi dene.
+      const retry = setInterval(() => restartIceFor(userId), 5000);
+      lostPeersRef.current.set(userId, { giveUp, retry });
+      setReconnecting(true);
+    }
+    // "disconnected" kendiliginden duzelebilir - kisa bir sure bekle;
+    // "failed" ise hemen yeniden kur.
+    setTimeout(() => restartIceFor(userId), failed ? 0 : 2500);
+  }
+
+  function clearLostPeer(userId: string) {
+    const entry = lostPeersRef.current.get(userId);
+    if (!entry) return;
+    clearTimeout(entry.giveUp);
+    clearInterval(entry.retry);
+    lostPeersRef.current.delete(userId);
+    if (lostPeersRef.current.size === 0) setReconnecting(false);
+  }
+
+  function markPeerBack(userId: string) {
+    clearLostPeer(userId);
+  }
+
   function createPeerForUser(userId: string, stream: MediaStream) {
     const webrtc = getWebRTCGlobals();
     if (!webrtc) throw new Error("Bu cihazda gercek zamanli arama (WebRTC) su an desteklenmiyor.");
@@ -351,10 +432,27 @@ export function useCallEngine() {
     pc.ontrack = (ev: any) => {
       const remote = ev.streams?.[0];
       if (remote) setRemoteStreams((prev) => ({ ...prev, [userId]: remote }));
+      // Sesli aramada karsi taraf GORUNTU gonderdi: arama artik goruntulu.
+      // Ekran goruntulu aramaya gecer (bkz. RootNavigator VoiceCallRoute);
+      // kendi kameram, ben acana kadar KAPALI kalir.
+      if (ev.track?.kind === "video" && !isVideoRef.current) {
+        isVideoRef.current = true;
+        setIsVideoCallState(true);
+        setCameraEnabledState(false);
+      }
       if (ev.receiver) attachReceiverDecryption(ev.receiver, () => peerKeysRef.current.get(userId) ?? null);
     };
+    // Baglanti durumu: kurulunca "connected"; koparsa (ag degisti, sinyal
+    // zayifladi) arama KAPATILMAZ - "yeniden baglaniyor" gosterilir ve ses/
+    // goruntu yolu yeniden kurulmaya calisilir (bkz. markPeerLost).
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "connected") setPhase("connected");
+      const state = pc.connectionState;
+      if (state === "connected") {
+        setPhase("connected");
+        markPeerBack(userId);
+      } else if (state === "disconnected" || state === "failed") {
+        markPeerLost(userId, state === "failed");
+      }
     };
     peersRef.current.set(userId, pc);
     return pc;
@@ -371,6 +469,8 @@ export function useCallEngine() {
     remoteDescSetRef.current.delete(userId);
     pendingIceRef.current.delete(userId);
     peerKeysRef.current.delete(userId);
+    offererForRef.current.delete(userId);
+    clearLostPeer(userId);
     setRemoteStreams((prev) => {
       if (!(userId in prev)) return prev;
       const next = { ...prev };
@@ -519,14 +619,29 @@ export function useCallEngine() {
   // once video YOKTU) ve HER biri icin manuel bir yeniden-teklif (offer)
   // gonderilir ("renegotiation" - karsi tarafin AYNI onOffer dinleyicisi
   // zaten var olan baglantiyi GUNCELLER, yeni bir baglanti ACMAZ).
+  // Aramaya KAMERA ekler (sesli aramayi goruntuluye cevirir ya da karsi
+  // taraf goruntuye gectikten sonra kendi kamerami acmami saglar): yeni
+  // video track'i tum baglantilara eklenir ve yeniden pazarlik yapilir.
+  // Karsi taraf goruntuyu alinca kendiliginden goruntulu ekrana gecer
+  // (bkz. createPeerForUser ontrack).
   const upgradeToVideo = useCallback(async (): Promise<boolean> => {
-    if (isVideoRef.current) return true;
+    if (cameraTrackRef.current) {
+      cameraTrackRef.current.enabled = true;
+      setCameraEnabledState(true);
+      return true;
+    }
     const webrtc = getWebRTCGlobals();
     if (!webrtc || !localStreamRef.current) return false;
+    const gen = sessionGenRef.current;
     try {
       const newStream: MediaStream = await webrtc.mediaDevices.getUserMedia({ video: { facingMode: cameraFacing } });
       const videoTrack = newStream.getVideoTracks()[0];
       if (!videoTrack) return false;
+      // Izin penceresi acikken arama bittiyse kamerayi hemen birak.
+      if (gen !== sessionGenRef.current || !localStreamRef.current) {
+        videoTrack.stop();
+        return false;
+      }
       localStreamRef.current.addTrack(videoTrack);
       cameraTrackRef.current = videoTrack;
       isVideoRef.current = true;
@@ -540,6 +655,12 @@ export function useCallEngine() {
         // sender'ina AYNI (zaten var olan) anahtari uygulayan sifrelemeyi
         // bagliyoruz, yeniden anahtar degisimine gerek yok.
         attachSenderEncryption(sender, () => peerKeysRef.current.get(userId) ?? null);
+        // Karsi taraf da AYNI anda teklif yolladiysa bekle: onun teklifi
+        // yanitlaninca bu kisi icin yeniden teklif yollanir (bkz. onOffer).
+        if (pc.signalingState !== "stable") {
+          pendingRenegRef.current.add(userId);
+          continue;
+        }
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         socket.emit("call:webrtc-offer", { callId: callIdRef.current, toUserId: userId, sdp: offer });
@@ -547,9 +668,12 @@ export function useCallEngine() {
       setLocalStream(localStreamRef.current);
       return true;
     } catch {
+      if (gen === sessionGenRef.current) showAlert(i18n.t("dm.callFailedTitle"), i18n.t("dm.callErrMedia"));
       return false;
     }
   }, [cameraFacing]);
+  const upgradeToVideoRef = useRef(upgradeToVideo);
+  upgradeToVideoRef.current = upgradeToVideo;
 
   // Mikrofonu GERCEKTEN ac/kapat - track.enabled=false olunca karsi taraf
   // GERCEKTEN hicbir ses almaz (sadece ikon degismiyor).
@@ -564,6 +688,12 @@ export function useCallEngine() {
   // GERCEKTEN siyah/durgun bir goruntu alir (kendi "Avatar" yedegimiz zaten
   // bunu dogru yansitir, bkz. VideoCallScreen.tsx renderSelfCameraFeed).
   const setCameraEnabled = useCallback((enabled: boolean) => {
+    // Kamera hic acilmadiysa (sesli basladi, karsi taraf goruntuye gecti):
+    // acmak icin once kamerayi aramaya EKLEMEK gerekir.
+    if (enabled && !cameraTrackRef.current && localStreamRef.current) {
+      upgradeToVideoRef.current();
+      return;
+    }
     setCameraEnabledState(enabled);
     if (cameraTrackRef.current) cameraTrackRef.current.enabled = enabled;
   }, []);
@@ -782,6 +912,7 @@ export function useCallEngine() {
         setPhase((p) => (p === "ringing-out" ? "connecting" : p));
         const myKeyPair = await ensureMyKeyPair();
         const pc = createPeerForUser(userId, stream);
+        offererForRef.current.add(userId);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         socket.emit("call:webrtc-offer", {
@@ -875,6 +1006,16 @@ export function useCallEngine() {
         if (pubKey && myKeyPair) await deriveAndStoreKey(fromUserId, pubKey, myKeyPair);
         let pc = peersRef.current.get(fromUserId);
         if (!pc) pc = createPeerForUser(fromUserId, stream);
+        // Iki taraf AYNI anda teklif yolladiysa (ikisi de ayni anda
+        // kamerayi acti): baglantiyi ilk kuran tarafin teklifi gecerli
+        // sayilir. O taraf gelen teklifi yok sayar; diger taraf kendi
+        // teklifini geri alir, gelene yanit verir ve sonra kendi
+        // degisikligi icin yeniden teklif yollar.
+        if (pc.signalingState === "have-local-offer") {
+          if (offererForRef.current.has(fromUserId)) return;
+          await pc.setLocalDescription({ type: "rollback" });
+          pendingRenegRef.current.add(fromUserId);
+        }
         await pc.setRemoteDescription(sdp);
         remoteDescSetRef.current.add(fromUserId);
         await flushPendingIce(fromUserId, pc);
@@ -887,6 +1028,12 @@ export function useCallEngine() {
           pubKey: myKeyPair?.publicKeyBase64,
         });
         setPhase((p) => (p === "connecting" || p === "ringing-in" ? "connecting" : p));
+        // Ertelenmis bir degisikligim varsa (bkz. yukarisi) simdi yolla.
+        if (pendingRenegRef.current.delete(fromUserId)) {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          socket.emit("call:webrtc-offer", { callId, toUserId: fromUserId, sdp: offer });
+        }
       } catch (err: any) {
         setError(err?.message || "Kameraya/mikrofona erisilemedi.");
       }
@@ -938,7 +1085,40 @@ export function useCallEngine() {
     socket.on("call:webrtc-answer", onAnswer);
     socket.on("call:webrtc-ice", onIce);
     socket.on("call:state", onCallState);
+    // Karsi tarafin sunucu baglantisi koptu / geri geldi.
+    function onPeerReconnecting({ userId }: { callId: string; userId: string }) {
+      markPeerLost(userId, false);
+    }
+    function onPeerRejoined({ userId }: { callId: string; userId: string }) {
+      // Sadece sunucu baglantisi kopup geldiyse ses/goruntu yolu hic
+      // bozulmamis olabilir - o zaman "yeniden baglaniyor" hemen kalkar.
+      if (peersRef.current.get(userId)?.connectionState === "connected") markPeerBack(userId);
+      else restartIceFor(userId);
+    }
+    socket.on("call:peer-reconnecting", onPeerReconnecting);
+    socket.on("call:peer-rejoined", onPeerRejoined);
+    // KENDI sunucu baglantim kopup geri geldi (Wi-Fi <-> mobil veri gecisi
+    // gibi): aramadaysam sunucuya "hala buradayim" de ve ses/goruntu
+    // yollarini yeniden kur. Sunucu aramayi artik tanimiyorsa (cok gec
+    // kalindi) arama kapatilir ve nedeni soylenir.
+    const offReconnected = onReconnected(() => {
+      const callId = callIdRef.current;
+      if (!callId || peersRef.current.size === 0) return;
+      const gen = sessionGenRef.current;
+      socket.timeout(6000).emit("call:rejoin", { callId }, (err: unknown, res?: { ok?: boolean }) => {
+        if (gen !== sessionGenRef.current) return;
+        if (err || !res?.ok) {
+          resetAll();
+          showAlert(i18n.t("dm.callLostTitle"), i18n.t("dm.callLostBody"));
+          return;
+        }
+        peersRef.current.forEach((_pc, userId) => restartIceFor(userId));
+      });
+    });
     return () => {
+      offReconnected();
+      socket.off("call:peer-reconnecting", onPeerReconnecting);
+      socket.off("call:peer-rejoined", onPeerRejoined);
       socket.off("call:incoming", onIncoming);
       socket.off("call:peer-joined", onPeerJoined);
       socket.off("call:peer-left", onPeerLeft);
@@ -968,6 +1148,7 @@ export function useCallEngine() {
     declineCall,
     startIncomingPreview,
     peerMedia,
+    reconnecting,
     addToCall,
     endCall,
     upgradeToVideo,

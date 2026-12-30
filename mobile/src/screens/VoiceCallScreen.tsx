@@ -241,7 +241,7 @@ export default function VoiceCallScreen({
         <Minimize2 size={30} color="#FFFFFF" />
       </TouchableOpacity>
 
-      <Text style={styles.statusTop}>{connected ? formatElapsed(elapsed) : t("dm.callRinging")}</Text>
+      <Text style={styles.statusTop}>{realCall?.reconnecting ? t("dm.callReconnecting") : connected ? formatElapsed(elapsed) : t(realCall?.phase === "connecting" ? "dm.callConnecting" : "dm.callRinging")}</Text>
 
       <View style={styles.center}>
         <Text style={styles.name}>{peer.name}</Text>
@@ -284,9 +284,11 @@ export default function VoiceCallScreen({
                 // goruntulu aramaya yukseltir (bkz. useCallEngine.ts
                 // upgradeToVideo - yeni bir video track karsi tarafa
                 // GERCEKTEN eklenir) ve goruntulu arama ekranina gecer.
+                // Kamera acilamazsa (izin yok) sesli aramada kalinir; motor
+                // nedenini kullaniciya soyler. Acilinca ekran kendiliginden
+                // goruntulu aramaya gecer (bkz. RootNavigator VoiceCallRoute).
                 if (realCall) {
                   await realCall.upgradeToVideo();
-                  onSwitchToVideo?.();
                   return;
                 }
                 setCameraOn((c) => !c);

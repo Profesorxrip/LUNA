@@ -216,6 +216,10 @@ interface RoomMessageRecord {
 const ROOM_MESSAGE_KEEP = 300;
 // Acilmayan arama bu kadar calar, sonra kendiliginden biter.
 const CALL_RING_TIMEOUT_MS = 30_000;
+// Aramadaki birinin baglantisi kopunca (Wi-Fi'den mobil veriye gecis, kisa
+// ag kesintisi) arama HEMEN bitirilmez: bu kadar beklenir. Kisi bu surede
+// geri gelirse ("call:rejoin") arama kaldigi yerden surer.
+const CALL_RECONNECT_GRACE_MS = 20_000;
 
 const recentRoomMessages = new Map<string, Map<string, RoomMessageRecord>>();
 
@@ -3005,6 +3009,21 @@ io.on("connection", (socket: Socket) => {
     }
   });
 
+  // Baglantisi kopup geri gelen kisi aramaya kaldigi yerden doner: uyeligi
+  // yeni baglantiya tasinir (sinyaller artik ona gider) ve digerlerine
+  // haber verilir ki ses/goruntu yolunu yeniden kursunlar.
+  socket.on("call:rejoin", ({ callId }: { callId: string }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(callId, 100)) return ack?.({ ok: false });
+    if (!allow("call:lifecycle", 20, 60_000)) return ack?.({ ok: false });
+    const call = getCall(callId);
+    if (!call || !call.accepted.has(myUserId!)) return ack?.({ ok: false });
+    call.members.set(myUserId!, socket.id);
+    ack?.({ ok: true });
+    for (const [uid, sid] of call.members) {
+      if (uid !== myUserId && call.accepted.has(uid)) io.to(sid).emit("call:peer-rejoined", { callId, userId: myUserId });
+    }
+  });
+
   socket.on("call:decline", ({ callId }: { callId: string }, ack) => {
     if (!requireAuth(ack) || !isNonEmptyString(callId, 100)) return ack?.({ ok: false });
     if (!allow("call:lifecycle", 20, 60_000)) return ack?.({ ok: false });
@@ -3427,22 +3446,46 @@ io.on("connection", (socket: Socket) => {
       const myCallSocket = myCall?.members.get(myUserId);
       const otherDevices = getSocketIdsForUser(myUserId).filter((sid) => sid !== socket.id);
       const callIsOnThisDevice = myCallSocket === socket.id || (myCallSocket === userRoom(myUserId) && otherDevices.length === 0);
-      const result = callIsOnThisDevice ? endCallForUser(myUserId) : undefined;
-      if (result) {
-        for (const [uid, sid] of result.call.members) {
-          io.to(sid).emit("call:peer-left", { callId: result.call.callId, userId: myUserId, reason: "disconnected" });
-          if (result.lastRemainingUserId === uid) {
-            io.to(sid).emit("call:ended", { callId: result.call.callId, reason: "disconnected" });
+      // Baglantisi kopan kisiyi aramadan cikarir ve digerlerine bildirir.
+      const dropFromCall = (userId: string) => {
+        const result = endCallForUser(userId);
+        if (result) {
+          for (const [uid, sid] of result.call.members) {
+            io.to(sid).emit("call:peer-left", { callId: result.call.callId, userId: userId, reason: "disconnected" });
+            if (result.lastRemainingUserId === uid) {
+              io.to(sid).emit("call:ended", { callId: result.call.callId, reason: "disconnected" });
+            }
+          }
+          // Baglanti kopunca da (uygulama kapandi/ag gitti) saf 1'e 1 aramalar
+          // icin ayni arama kaydi - call:end ile AYNI mantik.
+          if (result.call.members.size === 1 && result.lastRemainingUserId) {
+            const otherUserId = result.lastRemainingUserId;
+            const isVideo = result.call.isVideo;
+            const connectedAt = result.call.connectedAt;
+            if (connectedAt) logCallMessage(otherUserId, isVideo, "completed", Date.now() - connectedAt).catch(() => {});
+            else logCallMessage(otherUserId, isVideo, "missed").catch(() => {});
           }
         }
-        // Baglanti kopunca da (uygulama kapandi/ag gitti) saf 1'e 1 aramalar
-        // icin ayni arama kaydi - call:end ile AYNI mantik.
-        if (result.call.members.size === 1 && result.lastRemainingUserId) {
-          const otherUserId = result.lastRemainingUserId;
-          const isVideo = result.call.isVideo;
-          const connectedAt = result.call.connectedAt;
-          if (connectedAt) logCallMessage(otherUserId, isVideo, "completed", Date.now() - connectedAt).catch(() => {});
-          else logCallMessage(otherUserId, isVideo, "missed").catch(() => {});
+      };
+      if (callIsOnThisDevice && myCall) {
+        // Aramayi KABUL ETMIS (gercekten konusan) biri kopunca hemen
+        // cikarilmaz: geri gelmesi icin beklenir. Beklerken baska bir
+        // baglantiyla geri geldiyse (call:rejoin) uyeligi yeni baglantiya
+        // tasinmistir, o zaman dokunulmaz. Henuz calan (kabul etmemis) biri
+        // kopunca beklenmez.
+        if (myCall.accepted.has(myUserId) && myCallSocket === socket.id) {
+          const droppedUserId = myUserId;
+          const droppedCallId = myCall.callId;
+          const droppedSocketId = socket.id;
+          for (const [uid, sid] of myCall.members) {
+            if (uid !== droppedUserId) io.to(sid).emit("call:peer-reconnecting", { callId: droppedCallId, userId: droppedUserId });
+          }
+          setTimeout(() => {
+            const call = getCall(droppedCallId);
+            if (call && call.members.get(droppedUserId) === droppedSocketId) dropFromCall(droppedUserId);
+          }, CALL_RECONNECT_GRACE_MS).unref();
+        } else {
+          dropFromCall(myUserId);
         }
       }
     }

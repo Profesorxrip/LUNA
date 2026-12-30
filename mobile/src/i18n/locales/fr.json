@@ -386,7 +386,10 @@
     "callPeerMuted": "Micro coupé",
     "callReconnecting": "Reconnexion...",
     "callPeerCameraOff": "Caméra coupée",
-    "callPeerMutedNamed": "{{name}} a coupé son micro"
+    "callPeerMutedNamed": "{{name}} a coupé son micro",
+    "callLostTitle": "Connexion perdue",
+    "callLostBody": "L'appel n'a pas pu se reconnecter. Vérifie ta connexion et rappelle.",
+    "callConnecting": "Connexion..."
   },
   "userProfile": {
     "historySaveFailed": "Impossible d'enregistrer la modification, réessaie.",

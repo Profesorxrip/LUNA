@@ -828,6 +828,15 @@ function VoiceCallRoute() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine.participants.length]);
+  // Arama GORUNTULUYE donustu (ben kamerayi actim ya da karsi taraf acti):
+  // iki tarafta da goruntulu arama ekranina gecilir. Karsi taraf actiysa
+  // benim kameram kapali baslar, istersem ben de acarim.
+  useEffect(() => {
+    if (engine.isVideoCall) {
+      navigation.replace("VideoCall", { peer: params.peer, peerAvatarUrl: params.peerAvatarUrl, startWithVideoOff: !engine.cameraEnabled });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine.isVideoCall]);
   return (
     <>
       <VoiceCallScreen
