@@ -259,7 +259,7 @@ export default function VoiceCallScreen({
         <View style={[styles.controlRow, styles.controlRowTop]}>
           <View style={styles.controlItem}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addPerson")} style={styles.controlButton} onPress={onAddCall ?? placeholder}>
-              <Plus size={32} color="#FFFFFF" />
+              <Plus size={36} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callAddLabel")}</Text>
           </View>
@@ -268,7 +268,7 @@ export default function VoiceCallScreen({
               style={[styles.controlButton, muted && styles.controlButtonActive]}
               onPress={toggleMute}
             >
-              <MicrophoneOutline size={26} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={1.8} />
+              <MicrophoneOutline size={25} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={1.8} />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callMute")}</Text>
           </View>
@@ -302,22 +302,22 @@ export default function VoiceCallScreen({
               onPress={handleSpeakerPress}
             >
               {showBluetoothIconOnButton ? (
-                <Bluetooth size={26} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
+                <Bluetooth size={29} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
               ) : (
-                <Icon name="sesAcik1" size={26} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
+                <Icon name="sesAcik1" size={31} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
               )}
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callSpeaker")}</Text>
           </View>
           <View style={styles.controlItem}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shareScreen")} style={styles.controlButton} onPress={handleSharePress}>
-              <Cast size={26} color="#FFFFFF" />
+              <Cast size={32} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callShareLabel")}</Text>
           </View>
           <View style={styles.controlItem}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.controlButton} onPress={() => setMoreVisible(true)}>
-              <MoreVertical size={26} color="#FFFFFF" />
+              <MoreVertical size={32} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callMoreLabel")}</Text>
           </View>
@@ -388,6 +388,9 @@ const styles = StyleSheet.create({
   // Kullanici: "sesli aramadaki tuslar cok buyuk" - tuslar 80'den 70'e,
   // icindeki ikonlar 30'dan 26'ya ayni oranda kucultuldu; tuslar arasi
   // bosluk dizilim dagilmasin diye biraz acildi.
+  // Kullanici: "bu 6 ikonun yuksekligi ayni olmali" - ikonlarin CIZIMLERI
+  // kendi kutularini farkli oranda doldurdugu icin size degerleri bilerek
+  // FARKLI (36/25/24/31/32/32): ekranda olculdu, altisi da ~24pt yuksek.
   controlButton: {
     width: 70,
     height: 70,
