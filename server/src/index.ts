@@ -3580,7 +3580,7 @@ io.on("connection", (socket: Socket) => {
 
   socket.on(
     "playback:update",
-    (update: { source?: MediaSource | null; isPlaying?: boolean; positionSeconds?: number; durationSeconds?: number }) => {
+    (update: { source?: MediaSource | null; isPlaying?: boolean; positionSeconds?: number; durationSeconds?: number; atMs?: number }) => {
       if (!currentRoomCode) return;
       if (!update || typeof update !== "object") return;
       if (!allow("playback:update", 150, 10_000)) return;
@@ -3599,6 +3599,14 @@ io.on("connection", (socket: Socket) => {
         return;
       }
       const applied = updatePlayback(room, socket.id, update);
+      // Hassas senkron: istemci saniyeyi OLCTUGU ani (sunucu saatiyle)
+      // bildirdiyse o an esas alinir; yoksa mesajin yolda gecirdigi sure
+      // kadar herkes geride kalirdi. Yalnizca makul (son 2 sn icindeki,
+      // gelecekte olmayan) degerler kabul edilir.
+      if (applied && update.source === undefined && update.positionSeconds !== undefined && typeof update.atMs === "number" && Number.isFinite(update.atMs)) {
+        const age = Date.now() - update.atMs;
+        if (age >= 0 && age <= 2000) room.playback.updatedAtMs = update.atMs;
+      }
       if (applied) {
         broadcastRoom(currentRoomCode);
         if (update.source !== undefined) broadcastRoomsList();

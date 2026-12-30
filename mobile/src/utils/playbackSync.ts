@@ -10,11 +10,19 @@ export interface SyncPlayback {
 }
 
 /** Telefonun saati ile sunucunun saati arasindaki farki tahmin eder.
- * Her "room:state" mesajindaki sunucu saati bir ornektir; mesaj yolda
- * gecikebildigi icin (gecikme farki HEP kucultur) son orneklerin EN BUYUGU
- * gercege en yakin olanidir. */
+ *
+ * ASIL yontem (NTP mantigi): sunucuya kucuk bir "saat kac" sorusu gonderilir
+ * (bkz. "ping:rtt"); gidis-donus suresi olculur ve sunucunun cevabi yolun
+ * TAM ORTASINDA verilmis sayilir. Yol ne kadar kisa surduyse tahmin o kadar
+ * dogrudur - bu yuzden son olcumlerin EN HIZLI olani kullanilir. Iyi bir
+ * baglantida hata birkac milisaniyedir.
+ *
+ * YEDEK yontem: henuz hic olcum yoksa "room:state" mesajlarindaki sunucu
+ * saati kullanilir (mesaj yolda gecikebildigi icin son orneklerin EN BUYUGU
+ * gercege en yakin olanidir; hata = yolun tek yon suresi). */
 export class ClockOffset {
   private samples: number[] = [];
+  private pings: { offset: number; rtt: number; at: number }[] = [];
 
   add(serverNowMs: number, localNowMs: number) {
     if (!Number.isFinite(serverNowMs)) return;
@@ -22,9 +30,41 @@ export class ClockOffset {
     if (this.samples.length > 12) this.samples.shift();
   }
 
+  /** Bir "saat kac" olcumu: sentAt/receivedAt telefon saatiyle, serverNowMs
+   * sunucunun cevabindaki saat. */
+  addPing(sentAtMs: number, receivedAtMs: number, serverNowMs: number) {
+    const rtt = receivedAtMs - sentAtMs;
+    if (!Number.isFinite(serverNowMs) || !(rtt >= 0) || rtt > 5000) return;
+    this.pings.push({ offset: serverNowMs - (sentAtMs + rtt / 2), rtt, at: receivedAtMs });
+    // Eski olcumler atilir: telefon saati zamanla kayar, ag degisebilir.
+    this.pings = this.pings.filter((p) => receivedAtMs - p.at < 120_000).slice(-24);
+  }
+
+  /** En iyi olcumun gidis-donus suresi (ms); olcum yoksa null. */
+  get bestRttMs(): number | null {
+    return this.pings.length ? Math.min(...this.pings.map((p) => p.rtt)) : null;
+  }
+
   /** sunucuSaati - telefonSaati (ms). Ornek yoksa 0. */
   get offsetMs(): number {
+    if (this.pings.length) return this.pings.reduce((best, p) => (p.rtt < best.rtt ? p : best)).offset;
     return this.samples.length ? Math.max(...this.samples) : 0;
+  }
+}
+
+/** Fark olcumlerindeki tek seferlik sicramalari eler: son 3 olcumun ORTANCA
+ * degeri kullanilir. Boylece bir anlik takilma yuzunden bosuna hiz
+ * degistirilmez; gercek bir kayma ise iki olcumde yakalanir. */
+export class DriftFilter {
+  private values: number[] = [];
+  push(drift: number): number {
+    this.values.push(drift);
+    if (this.values.length > 3) this.values.shift();
+    const sorted = [...this.values].sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)];
+  }
+  reset() {
+    this.values = [];
   }
 }
 
@@ -35,24 +75,38 @@ export function expectedPosition(playback: SyncPlayback, serverNowMs: number): n
   return playback.positionSeconds + elapsed;
 }
 
-// Bu farkin altinda hicbir sey yapilmaz (insan fark etmez).
-export const SYNC_OK_SECONDS = 0.3;
-// Hiz ayariyla yakalama bu farkin altina inince birakilir.
-export const SYNC_NUDGE_STOP_SECONDS = 0.1;
+// Fark bunu gecince duzeltme BASLAR. (Insan kulagi iki cihaz arasindaki
+// ~0.05 sn'lik farki yanki olarak duymaya baslar; hedef bunun altinda kalmak.)
+export const SYNC_OK_SECONDS = 0.06;
+// Duzeltme, fark bunun altina inince BIRAKILIR (hedef: sifira yakin).
+export const SYNC_NUDGE_STOP_SECONDS = 0.02;
 // Bu farkin ustunde hiz ayari cok uzun surer - dogrudan o saniyeye atlanir.
 export const SYNC_SEEK_SECONDS = 1.5;
+// Hiz ayari YAPILAMIYORSA atlama ancak bu farktan sonra yapilir (her atlama
+// videoyu bir an kestigi icin kucuk farkta atlamak daha kotu olur).
+export const SYNC_SEEK_ONLY_SECONDS = 0.3;
 // Duraklatilmis videoda herkes ayni karede dursun.
-export const SYNC_PAUSED_SECONDS = 0.3;
-// Yakalarken/beklerken kullanilan hizlar (YouTube'un destekledigi degerler).
-export const NUDGE_FAST = 1.25;
-export const NUDGE_SLOW = 0.75;
+export const SYNC_PAUSED_SECONDS = 0.1;
+// KABA hiz adimi: YouTube yalnizca 0.25'lik adimlari kabul eder.
+export const NUDGE_COARSE_STEP = 0.25;
+// INCE hiz ayari (dogrudan video / site videolari her hizi kabul eder):
+// fark ne kadar buyukse o kadar hizli, ama kulagin fark etmeyecegi sinirlarda.
+export const NUDGE_FINE_MIN = 0.03;
+export const NUDGE_FINE_MAX = 0.25;
+// Oynaticilarin kabul ettigi hiz araligi.
+const RATE_MIN = 0.25;
+const RATE_MAX = 2;
+// Eski adlar (testler ve eski kod icin).
+export const NUDGE_FAST = 1 + NUDGE_COARSE_STEP;
+export const NUDGE_SLOW = 1 - NUDGE_COARSE_STEP;
 
 export type SyncAction =
-  | { kind: "none" }
+  // recheckMs: bir sonraki olcum ne kadar sonra yapilsin.
+  | { kind: "none"; recheckMs: number }
   // Kucuk fark: video kesilmeden, kisa sure biraz hizli/yavas oynatilir.
-  | { kind: "rate"; rate: number; nudging: boolean }
+  | { kind: "rate"; rate: number; nudging: boolean; recheckMs: number }
   // Buyuk fark: dogrudan o saniyeye atlanir.
-  | { kind: "seek"; to: number };
+  | { kind: "seek"; to: number; recheckMs: number };
 
 export interface SyncInput {
   // Oynaticinin su anki saniyesi.
@@ -66,32 +120,62 @@ export interface SyncInput {
   nudging: boolean;
   // Bu oynatici hiz ayarini destekliyor mu.
   canNudge: boolean;
+  // Oynatici HER hizi kabul ediyor mu (false: yalnizca 0.25'lik adimlar).
+  fineRate?: boolean;
   // Atlamadan sonra oynaticinin toparlanmasi icin eklenen pay (saniye).
   seekLead: number;
 }
 
+const IDLE_RECHECK_MS = 1000;
+const MIN_RECHECK_MS = 120;
+
+/** Yakalama hizi: gerideysek odanin hizindan biraz hizli, ilerideysek biraz
+ * yavas. Oynaticinin kabul ettigi araligin disina cikilamiyorsa null. */
+function nudgeRate(drift: number, roomRate: number, fineRate: boolean): number | null {
+  const abs = Math.abs(drift);
+  // Ince ayarda adim farkla orantili: 0.1 sn fark ~1 saniyede kapanir.
+  const step = fineRate ? Math.min(NUDGE_FINE_MAX, Math.max(NUDGE_FINE_MIN, abs * 1.2)) : NUDGE_COARSE_STEP;
+  const rate = drift < 0 ? roomRate + step : roomRate - step;
+  if (rate < RATE_MIN - 1e-9 || rate > RATE_MAX + 1e-9) return null;
+  return Math.round(rate * 1000) / 1000;
+}
+
+/** Bu hizla fark ne kadar surede kapanir (ms) - tam o anda tekrar olculur ki
+ * hedef ASILMASIN (sabit 1 sn'lik olcumde kaba hiz 0.25 sn asabiliyordu). */
+function recheckFor(abs: number, rate: number, roomRate: number): number {
+  const closing = Math.abs(rate - roomRate);
+  if (closing < 1e-6) return IDLE_RECHECK_MS;
+  return Math.min(IDLE_RECHECK_MS, Math.max(MIN_RECHECK_MS, (abs / closing) * 1000));
+}
+
 export function decideSync(input: SyncInput): SyncAction {
   const { actual, expected, isPlaying, roomRate, nudging, canNudge, seekLead } = input;
+  const fineRate = !!input.fineRate;
   const drift = actual - expected; // + ilerideyiz, - gerideyiz
   const abs = Math.abs(drift);
 
   if (!isPlaying) {
-    if (nudging) return { kind: "rate", rate: roomRate, nudging: false };
-    return abs > SYNC_PAUSED_SECONDS ? { kind: "seek", to: Math.max(0, expected) } : { kind: "none" };
+    if (nudging) return { kind: "rate", rate: roomRate, nudging: false, recheckMs: MIN_RECHECK_MS };
+    return abs > SYNC_PAUSED_SECONDS ? { kind: "seek", to: Math.max(0, expected), recheckMs: IDLE_RECHECK_MS } : { kind: "none", recheckMs: IDLE_RECHECK_MS };
   }
 
-  if (abs > SYNC_SEEK_SECONDS || (abs > SYNC_OK_SECONDS && (!canNudge || roomRate !== 1))) {
-    return { kind: "seek", to: Math.max(0, expected + seekLead) };
+  const seek: SyncAction = { kind: "seek", to: Math.max(0, expected + seekLead), recheckMs: IDLE_RECHECK_MS };
+  if (abs > SYNC_SEEK_SECONDS) return seek;
+
+  const rate = canNudge ? nudgeRate(drift, roomRate, fineRate) : null;
+  if (rate === null) {
+    // Hiz ayari yapilamiyor: yakalama suruyorsa birak, fark buyukse atla.
+    if (nudging) return { kind: "rate", rate: roomRate, nudging: false, recheckMs: MIN_RECHECK_MS };
+    return abs > SYNC_SEEK_ONLY_SECONDS ? seek : { kind: "none", recheckMs: IDLE_RECHECK_MS };
   }
 
   if (nudging) {
-    if (abs <= SYNC_NUDGE_STOP_SECONDS) return { kind: "rate", rate: roomRate, nudging: false };
-    // Yon degistiyse (fazla yakaladik) hizi cevir.
-    return { kind: "rate", rate: drift < 0 ? NUDGE_FAST : NUDGE_SLOW, nudging: true };
+    if (abs <= SYNC_NUDGE_STOP_SECONDS) return { kind: "rate", rate: roomRate, nudging: false, recheckMs: IDLE_RECHECK_MS };
+    return { kind: "rate", rate, nudging: true, recheckMs: recheckFor(abs, rate, roomRate) };
   }
 
-  if (abs > SYNC_OK_SECONDS) return { kind: "rate", rate: drift < 0 ? NUDGE_FAST : NUDGE_SLOW, nudging: true };
-  return { kind: "none" };
+  if (abs > SYNC_OK_SECONDS) return { kind: "rate", rate, nudging: true, recheckMs: recheckFor(abs, rate, roomRate) };
+  return { kind: "none", recheckMs: IDLE_RECHECK_MS };
 }
 
 /** Atlamadan sonra olculen farka gore "toparlanma payini" gunceller

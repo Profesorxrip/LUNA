@@ -52,7 +52,7 @@ import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecor
 import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp } from "../scaled/lucide";
 import { LockClosedIcon } from "../scaled/heroOutline";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
-import { ClockOffset, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
+import { ClockOffset, DriftFilter, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
 import i18n from "../i18n";
 import { getSocket, RoomState, ChatMessage } from "../services/socket";
 import type { MediaSource, DMReply, FriendUser, Participant } from "../services/socket";
@@ -150,6 +150,8 @@ interface Props {
 const DRIFT_TOLERANCE_SECONDS = 1.5;
 const GUEST_RESYNC_INTERVAL_MS = 3000;
 const HOST_HEARTBEAT_INTERVAL_MS = 5000;
+// Liderin gercek konumu odanin bildiginden bu kadar saparsa hemen bildirir.
+const HOST_REPORT_DRIFT_SECONDS = 0.03;
 const REPLY_SWIPE_TRIGGER = 48;
 
 // Tek seferlik fotograf/video: oda mesajlari sunucuda saklanmadigi icin
@@ -1023,11 +1025,38 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Yeni yuklenen/atlanan oynaticiya toparlanmasi icin sure tanir.
   const holdSyncUntilRef = useRef(0);
   const nudgingRef = useRef(false);
+  const driftFilterRef = useRef(new DriftFilter());
+  // Sunucuya duzenli "saat kac" sorusu (bkz. ClockOffset.addPing): girer
+  // girmez art arda birkac olcum, sonra seyrek tazeleme.
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let count = 0;
+    const ping = () => {
+      if (stopped) return;
+      const sentAt = Date.now();
+      socket.emit("ping:rtt", (serverNowMs: number) => {
+        if (!stopped && typeof serverNowMs === "number") clockRef.current.addPing(sentAt, Date.now(), serverNowMs);
+      });
+      count += 1;
+      timer = setTimeout(ping, count < 8 ? 250 : 10_000);
+    };
+    ping();
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [socket]);
   // Oynaticiya BIZIM verdigimiz hizlar (son 3 sn). Oynaticidan gelen "hiz
   // degisti" bildirimi bunlardan biriyse kendi komutumuzun yankisidir;
   // degilse kullanici YouTube'un kendi ayar carkindan degistirmistir.
   const appliedRatesRef = useRef<{ rate: number; at: number }[]>([]);
+  const lastAppliedRateRef = useRef<number | null>(null);
+  const nextSyncDelayRef = useRef(1000);
+  // Son olculen fark (saniye; + ileride, - geride) - test ve teshis icin.
+  const lastDriftRef = useRef<number | null>(null);
   function applyPlayerRate(rate: number) {
+    lastAppliedRateRef.current = rate;
     const now = Date.now();
     appliedRatesRef.current = [...appliedRatesRef.current.filter((r) => now - r.at < 3000), { rate, at: now }];
     playerRef.current?.setPlaybackRate(rate);
@@ -1547,35 +1576,61 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       measureSeekRef.current = false;
       if (pb.isPlaying) seekLeadRef.current = nextSeekLead(seekLeadRef.current, actual - expected);
     }
+    // Yakalama SIRASINDA her olcum oldugu gibi kullanilir (hedefi asmamak
+    // icin); beklerken son 3 olcumun ortancasi (tek seferlik sicrama elenir).
+    const rawDrift = actual - expected;
+    const drift = nudgingRef.current || !pb.isPlaying ? rawDrift : driftFilterRef.current.push(rawDrift);
+    lastDriftRef.current = rawDrift;
     const action = decideSync({
-      actual,
+      actual: expected + drift,
       expected,
       isPlaying: pb.isPlaying,
       roomRate: pb.playbackRate || 1,
       nudging: nudgingRef.current,
       canNudge: true,
+      // YouTube yalnizca 0.25'lik hiz adimlarini kabul eder.
+      fineRate: pb.source.type !== "youtube",
       seekLead: seekLeadRef.current,
     });
+    nextSyncDelayRef.current = action.recheckMs;
     if (action.kind === "seek") {
       suppressEmitUntilRef.current = Date.now() + 2500;
       holdSyncUntilRef.current = Date.now() + 2500;
       measureSeekRef.current = true;
+      driftFilterRef.current.reset();
       if (nudgingRef.current) {
         nudgingRef.current = false;
         applyPlayerRate(pb.playbackRate || 1);
       }
       playerRef.current?.seekTo(action.to);
     } else if (action.kind === "rate") {
+      if (!action.nudging) driftFilterRef.current.reset();
       nudgingRef.current = action.nudging;
-      applyPlayerRate(action.rate);
+      if (lastAppliedRateRef.current !== action.rate) applyPlayerRate(action.rate);
     }
   };
 
+  // Olcum araligi SABIT degil: beklerken saniyede bir, yakalarken farkin
+  // kapanacagi ana gore (bkz. decideSync recheckMs) - boylece hedef asilmaz.
   useEffect(() => {
     if (!syncable || !preciseSync || hostIsClock) return;
-    const timer = setInterval(() => syncTickRef.current(), 1000);
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const loop = async () => {
+      if (stopped) return;
+      nextSyncDelayRef.current = 1000;
+      try {
+        await syncTickRef.current();
+      } catch {
+        // bir olcum kacarsa sonraki tur yine calisir
+      }
+      if (!stopped) timer = setTimeout(loop, nextSyncDelayRef.current);
+    };
+    timer = setTimeout(loop, 1000);
     return () => {
-      clearInterval(timer);
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      driftFilterRef.current.reset();
       if (nudgingRef.current) {
         nudgingRef.current = false;
         applyPlayerRate(roomRef.current.playback.playbackRate || 1);
@@ -1605,9 +1660,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     return () => clearInterval(timer);
   }, [isHost, syncable, preciseSync]);
 
-  // Olcu olan liderin kalp atisi: gercek konumunu duzenli bildirir.
+  // Olcu olan liderin kalp atisi: gercek konumunu bildirir. Her saniye kendi
+  // konumunu odanin bildigi konumla karsilastirir; arada fark olusmussa
+  // (orn. lider sardiktan sonra video bir an yuklendi) HEMEN bildirir,
+  // yoksa seyrek (5 sn'de bir) bildirmekle yetinir.
   useEffect(() => {
     if (!hostIsClock || !syncable) return;
+    let lastSentAt = 0;
     const timer = setInterval(async () => {
       const current = roomRef.current;
       if (!current.playback.source || !current.playback.isPlaying) return;
@@ -1617,8 +1676,18 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       } catch {
         return;
       }
-      if (actual !== undefined) socket.emit("playback:update", { positionSeconds: actual, isPlaying: true });
-    }, HOST_HEARTBEAT_INTERVAL_MS);
+      if (actual === undefined) return;
+      // Bu arada duraklatildiysa bildirme (yoksa "oynuyor" diye geri acardi).
+      if (playerPlayingRef.current === false || !roomRef.current.playback.isPlaying) return;
+      const now = serverNow();
+      const offBy = Math.abs(actual - expectedPosition(roomRef.current.playback, now));
+      if (offBy < HOST_REPORT_DRIFT_SECONDS && Date.now() - lastSentAt < HOST_HEARTBEAT_INTERVAL_MS) return;
+      lastSentAt = Date.now();
+      // atMs: bu saniyenin OLCULDUGU an (sunucu saatiyle). Sunucu mesajin
+      // yolda gecirdigi sureyi boylece hesaptan dusebilir.
+      // Yalnizca KONUM bildirilir; oynat/duraklat durumuna dokunulmaz.
+      socket.emit("playback:update", { positionSeconds: actual, atMs: now });
+    }, 1000);
     return () => clearInterval(timer);
   }, [hostIsClock, syncable]);
 

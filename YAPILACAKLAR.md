@@ -46,8 +46,10 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - Telefonda denenecek (deneme ortamında denenemedi): internet değişince (Wi-Fi ↔ mobil veri) aramanın kurtulması, arama bitince ses ayarının düzelmesi, izin verilmeyince çıkan uyarı, gerçek kamerayla ön izleme ve kamerayı çevirme.
   - KALDI: süren grup aramasına sonradan "Katıl" (WhatsApp'ta var; sunucuda grup-arama bağı gerektirir, ayrı iş). Arama sırasında ekranın kararmaması (yeni paket ister → izin gerekir). Telefonda ekran paylaşımı (yayın aşaması). Kendi aktarma sunucumuz (sona bırakıldı).
   - YAYIN AŞAMASINA BIRAKILDI: uygulama KAPALIYKEN gelen aramanın telefonun kendi arama ekranıyla çalması. Yeni paket ister ve Expo Go'da çalışmaz; ancak mağaza sürümü hazırlanırken eklenebilir.
-- [ ] Grup bilgilendirme mesajları ve oda ekranı bilgilendirme mesajları (ne yapılacağını sen anlatacaksın)
-- [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması
+- [x] Grup bilgilendirme mesajları ve oda ekranı bilgilendirme mesajları - YAPILDI (WhatsApp düzeni; oda açılış kartları; kurucu / lider / sohbet yasağı / susturma bilgileri). Telefonda denenecek.
+- [ ] "Hassas ayar" (ince eşleme) - ortak sistem geliştirildi: sunucu saatiyle hassas saat eşitleme, 0,06 sn üstü farkta hız ayarıyla yakalama, 1,5 sn üstünde atlama, liderin konumunu gecikmesiz bildirmesi. Gerçek YouTube ile ölçüm: fark 0,02-0,05 sn (eskiden 0,07-0,18 sn). YouTube, video dosyaları, Drive ve açık sitelerde AÇIK.
+  - KALAN: şifreli platformlarda (Prime Video, Disney+, Max, Crunchyroll) açılması - en sonda telefon testinde Prime ile denenip açılacak.
+  - KALAN: Profesör ile birlikte ince ayar (kaç saniyede hızlanarak, kaç saniyede atlayarak eşlensin).
 - [ ] LUNA için tanıtım sitesi
 
 ## A2. Ajan'ın önerileri (Profesör onayladı)

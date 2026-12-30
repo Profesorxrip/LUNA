@@ -87,6 +87,27 @@ function buildPlayerHtml(initialVideoId: string | null): string {
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     var player;
+    // Hassas senkron: YouTube'un bildirdigi saniye seyrek guncellenir (saniyede
+    // birkac kez). Degerin DEGISTIGI ani yakalayip aradaki sureyi hizla
+    // carparak "tam su anki" saniye hesaplanir (bkz. getCurrentTime cevabi).
+    var __lunaTime = { v: -1, at: 0 };
+    setInterval(function () {
+      try {
+        if (!player || !player.getCurrentTime) return;
+        var v = player.getCurrentTime();
+        if (v !== __lunaTime.v) __lunaTime = { v: v, at: Date.now() };
+      } catch (e) {}
+    }, 20);
+    function __lunaNow() {
+      var v = player.getCurrentTime();
+      var playing = player.getPlayerState() === 1;
+      var rate = player.getPlaybackRate() || 1;
+      if (playing && v === __lunaTime.v) {
+        var age = (Date.now() - __lunaTime.at) / 1000;
+        if (age > 0 && age < 1) v += age * rate;
+      }
+      return { v: v, playing: playing, rate: rate };
+    }
     var dubTracks = [];
     function onYouTubeIframeAPIReady() {
       player = new YT.Player('player', {
@@ -238,8 +259,12 @@ function buildPlayerHtml(initialVideoId: string | null): string {
         }
       }
       if (msg.type === 'getCurrentTime') {
+        var now = __lunaNow();
         window.ReactNativeWebView.postMessage(JSON.stringify({
-          type: 'currentTime', requestId: msg.requestId, currentTime: player.getCurrentTime(),
+          // Olcumun alindigi an + o andaki durum: cevap uygulamaya ulasana
+          // kadar gecen surede video ilerler, uygulama bunu hesaba katar.
+          type: 'currentTime', requestId: msg.requestId, currentTime: now.v,
+          at: Date.now(), playing: now.playing, rate: now.rate,
         }));
       }
     }
@@ -404,7 +429,9 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(
           } else if (data.type === "currentTime") {
             const resolver = pendingRequests.current.get(data.requestId);
             if (resolver) {
-              resolver(data.currentTime);
+              // Cevabin yolda gecirdigi sure kadar video ilerlemistir.
+              const age = typeof data.at === "number" ? (Date.now() - data.at) / 1000 : 0;
+              resolver(data.playing && age > 0 && age < 0.5 ? data.currentTime + age * (data.rate || 1) : data.currentTime);
               pendingRequests.current.delete(data.requestId);
             }
           } else if (data.type === "loaded") {
