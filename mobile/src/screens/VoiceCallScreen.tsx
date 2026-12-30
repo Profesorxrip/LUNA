@@ -259,7 +259,7 @@ export default function VoiceCallScreen({
         <View style={[styles.controlRow, styles.controlRowTop]}>
           <View style={styles.controlItem}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addPerson")} style={styles.controlButton} onPress={onAddCall ?? placeholder}>
-              <Plus size={36} color="#FFFFFF" />
+              <Plus size={36} color="#FFFFFF" strokeWidth={1.8} />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callAddLabel")}</Text>
           </View>
@@ -317,7 +317,7 @@ export default function VoiceCallScreen({
           </View>
           <View style={styles.controlItem}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.controlButton} onPress={() => setMoreVisible(true)}>
-              <MoreVertical size={32} color="#FFFFFF" />
+              <MoreVertical size={32} color="#FFFFFF" strokeWidth={1.78} />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callMoreLabel")}</Text>
           </View>
