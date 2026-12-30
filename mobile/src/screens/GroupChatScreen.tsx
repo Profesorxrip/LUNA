@@ -158,10 +158,47 @@ const SYSTEM_EVENT_KEYS: Record<string, string> = {
   admin_granted: "chat.sysAdminGranted",
   admin_revoked: "chat.sysAdminRevoked",
 };
-function systemMessageText(item: GroupMessage, t: (key: string, options?: Record<string, unknown>) => string): string {
-  const key = item.systemEvent ? SYSTEM_EVENT_KEYS[item.systemEvent] : undefined;
+// Olay "ben" ile ilgiliyse WhatsApp'taki gibi ikinci kisiyle yazilir
+// ("Ali seni ekledi", "Artik yoneticisin"). by = ben YAPTIM, to = bana
+// YAPILDI; ikisi de yoksa yukaridaki ucuncu kisili metin kullanilir.
+const SYSTEM_EVENT_YOU_KEYS: Record<string, { by?: string; to?: string }> = {
+  created: { by: "chat.sysCreatedYou" },
+  renamed: { by: "chat.sysRenamedYou" },
+  avatar_changed: { by: "chat.sysAvatarChangedYou" },
+  member_added: { by: "chat.sysMemberAddedByYou", to: "chat.sysMemberAddedYou" },
+  member_joined: { to: "chat.sysMemberJoinedYou" },
+  member_left: { to: "chat.sysMemberLeftYou" },
+  member_removed: { by: "chat.sysMemberRemovedByYou", to: "chat.sysMemberRemovedYou" },
+  admin_granted: { to: "chat.sysAdminGrantedYou" },
+  admin_revoked: { to: "chat.sysAdminRevokedYou" },
+};
+type TFn = (key: string, options?: Record<string, unknown>) => string;
+function systemMessageText(item: GroupMessage, t: TFn, myUserId: string | null): string {
+  const ev = item.systemEvent || "";
+  const key = SYSTEM_EVENT_KEYS[ev];
   if (!key) return item.text;
-  return t(key, { actor: item.fromName, target: item.systemTargetName || "", name: item.systemValue || "" });
+  const vars = { actor: item.fromName, target: item.systemTargetName || "", name: item.systemValue || "" };
+  const you = SYSTEM_EVENT_YOU_KEYS[ev];
+  if (myUserId && you) {
+    // Once "bana yapildi" - kendi kendime katildim/ayrildim da buraya duser.
+    if (you.to && item.systemTargetId === myUserId) return t(you.to, vars);
+    if (you.by && item.fromUserId === myUserId) return t(you.by, vars);
+  }
+  return t(key, vars);
+}
+
+/** Ayni kisinin ART ARDA ekledigi uyeler tek satirda toplanabilir mi?
+ * ("Ali; Ayse, Can ve Ece kisilerini ekledi" - WhatsApp'taki gibi.) Beni
+ * ekleyen satir ayri kalir ki "seni ekledi" diye yazilabilsin. */
+function isMergeableAdd(m: GroupMessage | undefined, myUserId: string | null): m is GroupMessage {
+  return !!m && m.kind === "system" && m.systemEvent === "member_added" && !!m.systemTargetName && m.systemTargetId !== myUserId;
+}
+function sameAddRun(a: GroupMessage, b: GroupMessage): boolean {
+  return a.fromUserId === b.fromUserId && dayKey(a.createdAt) === dayKey(b.createdAt);
+}
+function mergedAddText(actor: GroupMessage, names: string[], t: TFn, myUserId: string | null): string {
+  const targets = t("chat.sysListAnd", { list: names.slice(0, -1).join(", "), last: names[names.length - 1] });
+  return actor.fromUserId === myUserId ? t("chat.sysMembersAddedByYou", { targets }) : t("chat.sysMembersAdded", { actor: actor.fromName, targets });
 }
 
 function BubbleTail({ color, mine }: { color: string; mine: boolean }) {
@@ -2413,10 +2450,23 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           const newDay = !prevRaw || dayKey(prevRaw.createdAt) !== dayKey(item.createdAt);
           const dayPill = newDay ? <ChatInfoPill label={formatDayLabel(item.createdAt, i18n.language, t)} /> : null;
           if (item.kind === "system") {
+            let label = systemMessageText(item, t, myUserId);
+            if (isMergeableAdd(item, myUserId)) {
+              // Serinin devamiysa (onceki satir ayni kisinin eklemesi) bu
+              // satir cizilmez; serinin ILK satiri hepsini tek cumlede yazar.
+              if (isMergeableAdd(prevRaw, myUserId) && sameAddRun(prevRaw, item)) return null;
+              const names = [item.systemTargetName as string];
+              for (let i = index + 1; i < visibleMessages.length; i++) {
+                const next = visibleMessages[i];
+                if (!isMergeableAdd(next, myUserId) || !sameAddRun(item, next)) break;
+                names.push(next.systemTargetName as string);
+              }
+              if (names.length > 1) label = mergedAddText(item, names, t, myUserId);
+            }
             return (
               <>
                 {dayPill}
-                <ChatInfoPill label={systemMessageText(item, t)} />
+                <ChatInfoPill label={label} />
               </>
             );
           }
