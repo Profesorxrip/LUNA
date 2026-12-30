@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useAudioPlayer } from "expo-audio";
 import { View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCallEngine } from "../hooks/useCallEngine";
@@ -75,6 +76,35 @@ export default function CallEngineProvider({ children }: { children: React.React
   useEffect(() => {
     if (phase === "idle") setCallMinimized(false);
   }, [phase]);
+
+  // Giden arama baglanamadan bittiginde sonuc arama ekraninda gosterilir
+  // (bkz. CallEndedScreen). Arama ekrani acik degilse (kucultulmusse)
+  // gosterecek yer yoktur; arama sessizce kapanir.
+  useEffect(() => {
+    if (phase !== "ended") return;
+    const name = navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined;
+    if (name !== "VoiceCall" && name !== "VideoCall") engine.dismissOutcome();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  // Arayan tarafta "cevir sesi": arama karsi tarafin cihazina ulasip
+  // calmaya basladiginda duyulur, cevaplaninca ya da kapaninca susar.
+  // Ses dosyasi sifirdan uretildi (assets/sounds/ringback.wav).
+  const ringbackPlayer = useAudioPlayer(require("../../assets/sounds/ringback.wav"));
+  const ringbackOn = phase === "ringing-out" && engine.ringDelivered;
+  useEffect(() => {
+    try {
+      if (ringbackOn) {
+        ringbackPlayer.loop = true;
+        ringbackPlayer.seekTo(0);
+        ringbackPlayer.play();
+      } else {
+        ringbackPlayer.pause();
+      }
+    } catch {
+      // ses calinamadiysa arama yine de devam eder
+    }
+  }, [ringbackOn, ringbackPlayer]);
 
   useEffect(() => subscribeCurrentRouteName((name) => setOnHiddenRoute(!!name && HIDE_BANNER_ROUTES.has(name))), []);
 

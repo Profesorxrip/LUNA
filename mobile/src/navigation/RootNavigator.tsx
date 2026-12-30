@@ -45,6 +45,7 @@ import GroupInfoScreen from "../screens/GroupInfoScreen";
 import { GroupDetail } from "../services/socket";
 import DMListScreen from "../screens/DMListScreen";
 import DmInfoScreen from "../screens/DmInfoScreen";
+import CallEndedScreen from "../screens/CallEndedScreen";
 import VoiceCallScreen from "../screens/VoiceCallScreen";
 import VideoCallScreen, { type GroupParticipant } from "../screens/VideoCallScreen";
 import RoomPreviewScreen from "../screens/RoomPreviewScreen";
@@ -497,6 +498,7 @@ function DMRoute() {
       onBack={() => navigation.goBack()}
       onOpenInfo={(info) => navigation.navigate("DmInfo", { peer: params.peer, ...info })}
       onStartVoiceCall={(peerAvatarUrl) => navigation.navigate("VoiceCall", { peer: params.peer, peerAvatarUrl })}
+      onStartVideoCall={(peerAvatarUrl) => navigation.navigate("VideoCall", { peer: params.peer, peerAvatarUrl })}
     />
   );
 }
@@ -787,6 +789,35 @@ function useRealCallWiring(peerUserId: string, isVideo: boolean, additionalMembe
   return { engine, endCall };
 }
 
+// Giden arama baglanamadan bittiyse (cevap yok / reddedildi / mesgul) arama
+// ekraninin yerinde bu ekran gosterilir (bkz. CallEndedScreen.tsx). Faz
+// "idle" olunca useRealCallWiring ekrani kendiliginden kapatir.
+function CallEndedForRoute({ peer, peerAvatarUrl }: { peer: DMPeer; peerAvatarUrl: string | null }) {
+  const navigation = useNavigation<Nav>();
+  const engine = useCallEngineContext();
+  const outcome = engine.outcome;
+  if (!outcome) return null;
+  return (
+    <CallEndedScreen
+      peer={peer}
+      peerAvatarUrl={peerAvatarUrl}
+      kind={outcome.kind}
+      isVideo={outcome.isVideo}
+      onCancel={engine.dismissOutcome}
+      onMessage={() => {
+        // Zaten o kisinin sohbetinden gelindiyse geri donmek yeterli;
+        // degilse arama ekraninin yerine sohbet acilir.
+        const state = navigation.getState();
+        const prev = state.routes[state.index - 1];
+        const fromSameChat = prev?.name === "DM" && (prev.params as any)?.peer?.userId === peer.userId;
+        if (!fromSameChat) navigation.replace("DM", { peer });
+        engine.dismissOutcome();
+      }}
+      onCallAgain={() => void engine.startCall(outcome.peerUserId, outcome.isVideo)}
+    />
+  );
+}
+
 // "Arama Ekle" - zaten gercek bir aramadayken (bkz. engine.addToCall) yeni
 // bir kisi davet etmek icin FriendsScreen'in davet modunu bir Modal icinde
 // acar - __DevHarness.tsx'teki AYNI deseni kullanir, sadece secilen kisiyi
@@ -837,6 +868,7 @@ function VoiceCallRoute() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine.isVideoCall]);
+  if (engine.phase === "ended" && engine.outcome) return <CallEndedForRoute peer={params.peer} peerAvatarUrl={params.peerAvatarUrl} />;
   return (
     <>
       <VoiceCallScreen
@@ -874,6 +906,7 @@ function VideoCallRoute() {
     engine.isGroupCall || engine.participants.length > 1
       ? engine.participants.map((p) => ({ userId: p.userId, name: p.name, avatarUrl: p.avatarUrl }))
       : undefined;
+  if (engine.phase === "ended" && engine.outcome) return <CallEndedForRoute peer={params.peer} peerAvatarUrl={params.peerAvatarUrl} />;
   return (
     <>
       <VideoCallScreen

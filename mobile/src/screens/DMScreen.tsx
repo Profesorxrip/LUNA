@@ -52,7 +52,7 @@ import { onReconnected } from "../services/connection";
 import { getSocket, DMMessage, DMReply, DMPinnedMessage } from "../services/socket";
 import { supabase } from "../services/supabase";
 import Icon from "../components/Icon";
-import { VoiceOnceRingIcon, VoiceOnceFilledIcon } from "../components/CustomIcons";
+import { VoiceOnceRingIcon, VoiceOnceFilledIcon, VideoLineIcon } from "../components/CustomIcons";
 import ReplyPreviewContent from "../components/ReplyPreviewContent";
 import { showAlert } from "../components/CustomAlert";
 import LoadingView from "../components/LoadingView";
@@ -183,6 +183,9 @@ interface Props {
   // olan peerAvatarUrl state'i) de iletiyoruz, cagiran taraf tekrar
   // sorgulamak zorunda kalmasin diye.
   onStartVoiceCall?: (peerAvatarUrl: string | null) => void;
+  // Basliktaki kamera tusu: dogrudan GORUNTULU arama baslatir (WhatsApp'taki
+  // gibi sesli ve goruntulu arama icin iki ayri tus var).
+  onStartVideoCall?: (peerAvatarUrl: string | null) => void;
 }
 
 const ACCENT = "#0EA5E9";
@@ -772,7 +775,7 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
  * baslik/avatar/uc nokta menusu, sol/sag balonlar, alinti (reply) onizlemesi,
  * "gorundu" cift tik'i ve alt aksiyon cubugu (etiket/medya/sesli mesaj) -
  * LUNA'nin siyah/yesil temasiyla. */
-export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }: Props) {
+export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, onStartVideoCall }: Props) {
   const { t, i18n } = useTranslation();
   const socket = getSocket();
   const [myUserId, setMyUserId] = useState<string | null>(null);
@@ -2708,6 +2711,11 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall }:
                 ) : null}
               </View>
             </TouchableOpacity>
+            {!!onStartVideoCall && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.videoCall")} onPress={() => onStartVideoCall(peerAvatarUrl)} hitSlop={10}>
+                <VideoLineIcon size={23} color={TEXT} strokeWidth={2} />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.call")}
               onPress={() => (onStartVoiceCall ? onStartVoiceCall(peerAvatarUrl) : placeholder(t("dm.callAction")))}
               hitSlop={10}

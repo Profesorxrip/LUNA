@@ -669,11 +669,14 @@ export default function VideoCallScreen({
   // Kontroller GORUNUR oldugunda (ekrana dokunulmasa bile) 5 saniye sonra
   // kendiliginden gizlenir - tekrar gorunur yapildiginda (bkz. yukaridaki
   // tap-to-toggle) sayac bastan baslar.
+  // Arama henuz baglanmadiysa (araniyor / caliyor / baglaniyor) isim, durum
+  // yazisi ve tuslar HEP gorunur kalir - ne oldugunu gormeden beklenmesin.
+  const dialing = !!realCall && !connected;
   useEffect(() => {
-    if (!controlsVisible) return;
+    if (!controlsVisible || dialing) return;
     const hideTimer = setTimeout(() => setControlsVisible(false), 5000);
     return () => clearTimeout(hideTimer);
-  }, [controlsVisible]);
+  }, [controlsVisible, dialing]);
 
   async function toggleCamera() {
     if (realCall) {
@@ -707,6 +710,8 @@ export default function VideoCallScreen({
   // tarafin GERCEKTEN gordugu" garanti altina alinmis olur (ayni kamerayi
   // IKI KERE acmak yerine).
   const showSelfCamera = realCall ? realCall.cameraEnabled : cameraOn && cameraPermission?.granted;
+
+  const dialingSelfFull = dialing && showSelfCamera && !!realCall?.localStream;
 
   const flipButton = (style: object, iconSize: number) => (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flipCamera")}
@@ -837,8 +842,16 @@ export default function VideoCallScreen({
       <TouchableOpacity
         style={StyleSheet.absoluteFill}
         activeOpacity={1}
-        onPress={() => setControlsVisible((v) => !v)}
+        onPress={() => setControlsVisible((v) => (dialing ? true : !v))}
       />
+
+      {/* Giden goruntulu aramada karsi taraf acana kadar kendi kameran TAM
+          EKRAN gorunur (WhatsApp'taki gibi); baglaninca kucuk kutuya iner. */}
+      {dialingSelfFull && realCall?.localStream && (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <LocalCallVideo stream={realCall.localStream} mirrored={realCall.cameraFacing === "user"} />
+        </View>
+      )}
 
       {controlsVisible && (
         <>
@@ -868,7 +881,7 @@ export default function VideoCallScreen({
         )}
       </View>
 
-      {controlsVisible && isSelfMain && showSelfCamera && flipButton(styles.flipButtonStage, 30)}
+      {controlsVisible && (isSelfMain || dialingSelfFull) && showSelfCamera && flipButton(styles.flipButtonStage, 30)}
 
       {realCall?.peerMedia[peer.userId]?.micOn === false && (
         <View style={styles.peerMutedPill} pointerEvents="none">
@@ -877,7 +890,7 @@ export default function VideoCallScreen({
         </View>
       )}
       <View style={styles.remoteStage} pointerEvents="none">
-        {!isSelfMain && !effectivePeerSharingScreen && !(isSharingScreen && screenStream) && (
+        {!isSelfMain && !dialingSelfFull && !effectivePeerSharingScreen && !(isSharingScreen && screenStream) && (
           realCall?.remoteStreams[peer.userId] ? (
             <RemoteVideoOrAvatar
               stream={realCall.remoteStreams[peer.userId]}
@@ -893,7 +906,7 @@ export default function VideoCallScreen({
       </View>
 
       <Animated.View
-        style={[styles.selfCameraBoxShape, { width: boxW, height: boxH, position: "absolute", left: pan.x, top: pan.y }]}
+        style={[styles.selfCameraBoxShape, { width: boxW, height: boxH, position: "absolute", left: pan.x, top: pan.y }, dialingSelfFull && { display: "none" }]}
         {...panResponder.panHandlers}
       >
         {isSelfMain ? (

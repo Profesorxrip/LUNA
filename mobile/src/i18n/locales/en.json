@@ -391,7 +391,13 @@
     "callLostBody": "The call couldn't reconnect. Check your internet and call again.",
     "callConnecting": "Connecting...",
     "callShareUnsupported": "Screen sharing isn't available on phones yet.",
-    "callCalling": "Calling..."
+    "callCalling": "Calling...",
+    "callOutcomeNoAnswer": "No answer",
+    "callOutcomeDeclined": "Call declined",
+    "callOutcomeBusy": "On another call",
+    "callAgain": "Call again",
+    "callSendMessage": "Message",
+    "callOutcomeCancel": "Cancel"
   },
   "userProfile": {
     "historySaveFailed": "Couldn't save the change, try again.",
@@ -949,6 +955,7 @@
     "attach": "Attach",
     "camera": "Camera",
     "call": "Call",
+    "videoCall": "Video call",
     "more": "More options",
     "cancelReply": "Cancel reply",
     "leaveRoom": "Leave room",

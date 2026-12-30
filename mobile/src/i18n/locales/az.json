@@ -391,7 +391,13 @@
     "callLostBody": "Zəng bağlantısı bərpa olunmadı. İnternetini yoxlayıb yenidən zəng et.",
     "callConnecting": "Qoşulur...",
     "callShareUnsupported": "Ekran paylaşımı telefonda hələ mövcud deyil.",
-    "callCalling": "Zəng edilir..."
+    "callCalling": "Zəng edilir...",
+    "callOutcomeNoAnswer": "Cavab yoxdur",
+    "callOutcomeDeclined": "Zəng rədd edildi",
+    "callOutcomeBusy": "Başqa zəngdədir",
+    "callAgain": "Yenidən zəng et",
+    "callSendMessage": "Mesaj",
+    "callOutcomeCancel": "Ləğv et"
   },
   "userProfile": {
     "historySaveFailed": "Dəyişiklik yadda saxlanılmadı, yenidən cəhd et.",
@@ -949,6 +955,7 @@
     "attach": "Fayl əlavə et",
     "camera": "Kamera",
     "call": "Zəng et",
+    "videoCall": "Görüntülü zəng",
     "more": "Digər seçimlər",
     "cancelReply": "Cavabı ləğv et",
     "leaveRoom": "Otaqdan çıx",

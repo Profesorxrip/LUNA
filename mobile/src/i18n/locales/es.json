@@ -391,7 +391,13 @@
     "callLostBody": "La llamada no pudo reconectarse. Revisa tu internet y vuelve a llamar.",
     "callConnecting": "Conectando...",
     "callShareUnsupported": "Compartir pantalla aún no está disponible en el teléfono.",
-    "callCalling": "Llamando..."
+    "callCalling": "Llamando...",
+    "callOutcomeNoAnswer": "Sin respuesta",
+    "callOutcomeDeclined": "Llamada rechazada",
+    "callOutcomeBusy": "En otra llamada",
+    "callAgain": "Volver a llamar",
+    "callSendMessage": "Mensaje",
+    "callOutcomeCancel": "Cancelar"
   },
   "userProfile": {
     "historySaveFailed": "No se pudo guardar el cambio, inténtalo de nuevo.",
@@ -949,6 +955,7 @@
     "attach": "Adjuntar",
     "camera": "Cámara",
     "call": "Llamar",
+    "videoCall": "Videollamada",
     "more": "Más opciones",
     "cancelReply": "Cancelar respuesta",
     "leaveRoom": "Salir de la sala",

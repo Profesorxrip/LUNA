@@ -391,7 +391,13 @@
     "callLostBody": "Der Anruf konnte nicht wiederhergestellt werden. Prüfe dein Internet und ruf erneut an.",
     "callConnecting": "Verbinden...",
     "callShareUnsupported": "Bildschirmfreigabe ist auf dem Handy noch nicht verfügbar.",
-    "callCalling": "Wird angerufen..."
+    "callCalling": "Wird angerufen...",
+    "callOutcomeNoAnswer": "Keine Antwort",
+    "callOutcomeDeclined": "Anruf abgelehnt",
+    "callOutcomeBusy": "In einem anderen Anruf",
+    "callAgain": "Erneut anrufen",
+    "callSendMessage": "Nachricht",
+    "callOutcomeCancel": "Abbrechen"
   },
   "userProfile": {
     "historySaveFailed": "Änderung konnte nicht gespeichert werden, versuche es erneut.",
@@ -949,6 +955,7 @@
     "attach": "Anhängen",
     "camera": "Kamera",
     "call": "Anrufen",
+    "videoCall": "Videoanruf",
     "more": "Weitere Optionen",
     "cancelReply": "Antwort abbrechen",
     "leaveRoom": "Raum verlassen",

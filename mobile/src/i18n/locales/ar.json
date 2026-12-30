@@ -391,7 +391,13 @@
     "callLostBody": "تعذّرت إعادة الاتصال بالمكالمة. تحقق من الإنترنت واتصل مرة أخرى.",
     "callConnecting": "جارٍ الاتصال...",
     "callShareUnsupported": "مشاركة الشاشة غير متاحة على الهاتف بعد.",
-    "callCalling": "جارٍ الاتصال..."
+    "callCalling": "جارٍ الاتصال...",
+    "callOutcomeNoAnswer": "لا يوجد رد",
+    "callOutcomeDeclined": "تم رفض المكالمة",
+    "callOutcomeBusy": "في مكالمة أخرى",
+    "callAgain": "إعادة الاتصال",
+    "callSendMessage": "رسالة",
+    "callOutcomeCancel": "إلغاء"
   },
   "userProfile": {
     "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",
@@ -949,6 +955,7 @@
     "attach": "إرفاق",
     "camera": "الكاميرا",
     "call": "اتصال",
+    "videoCall": "مكالمة فيديو",
     "more": "خيارات أخرى",
     "cancelReply": "إلغاء الرد",
     "leaveRoom": "مغادرة الغرفة",

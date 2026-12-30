@@ -391,7 +391,13 @@
     "callLostBody": "Girêdana lêgerînê venegeriya. Înterneta xwe kontrol bike û dîsa lê bigere.",
     "callConnecting": "Tê girêdan...",
     "callShareUnsupported": "Parvekirina ekranê hêj li ser telefonê tune ye.",
-    "callCalling": "Tê lêgerîn..."
+    "callCalling": "Tê lêgerîn...",
+    "callOutcomeNoAnswer": "Bersiv tune",
+    "callOutcomeDeclined": "Bang hat redkirin",
+    "callOutcomeBusy": "Di bangeke din de ye",
+    "callAgain": "Dîsa bang bike",
+    "callSendMessage": "Peyam",
+    "callOutcomeCancel": "Betal"
   },
   "userProfile": {
     "historySaveFailed": "Guhertin nehat tomarkirin, dîsa biceribîne.",
@@ -949,6 +955,7 @@
     "attach": "Pelê lê zêde bike",
     "camera": "Kamera",
     "call": "Telefon bike",
+    "videoCall": "Banga vîdyoyî",
     "more": "Vebijarkên din",
     "cancelReply": "Bersivê betal bike",
     "leaveRoom": "Ji odeyê derkeve",

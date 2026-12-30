@@ -391,7 +391,13 @@
     "callLostBody": "Не удалось восстановить звонок. Проверь интернет и позвони ещё раз.",
     "callConnecting": "Соединение...",
     "callShareUnsupported": "Демонстрация экрана пока недоступна на телефоне.",
-    "callCalling": "Вызов..."
+    "callCalling": "Вызов...",
+    "callOutcomeNoAnswer": "Нет ответа",
+    "callOutcomeDeclined": "Вызов отклонён",
+    "callOutcomeBusy": "Занят другим звонком",
+    "callAgain": "Позвонить снова",
+    "callSendMessage": "Сообщение",
+    "callOutcomeCancel": "Отмена"
   },
   "userProfile": {
     "historySaveFailed": "Не удалось сохранить изменение, попробуй ещё раз.",
@@ -949,6 +955,7 @@
     "attach": "Прикрепить",
     "camera": "Камера",
     "call": "Позвонить",
+    "videoCall": "Видеозвонок",
     "more": "Ещё",
     "cancelReply": "Отменить ответ",
     "leaveRoom": "Выйти из комнаты",

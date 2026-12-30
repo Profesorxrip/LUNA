@@ -391,7 +391,13 @@
     "callLostBody": "Η κλήση δεν επανασυνδέθηκε. Έλεγξε το ίντερνετ και κάλεσε ξανά.",
     "callConnecting": "Σύνδεση...",
     "callShareUnsupported": "Η κοινή χρήση οθόνης δεν είναι ακόμη διαθέσιμη στο κινητό.",
-    "callCalling": "Κλήση..."
+    "callCalling": "Κλήση...",
+    "callOutcomeNoAnswer": "Καμία απάντηση",
+    "callOutcomeDeclined": "Η κλήση απορρίφθηκε",
+    "callOutcomeBusy": "Σε άλλη κλήση",
+    "callAgain": "Κλήση ξανά",
+    "callSendMessage": "Μήνυμα",
+    "callOutcomeCancel": "Άκυρο"
   },
   "userProfile": {
     "historySaveFailed": "Δεν ήταν δυνατή η αποθήκευση της αλλαγής, δοκίμασε ξανά.",
@@ -949,6 +955,7 @@
     "attach": "Επισύναψη",
     "camera": "Κάμερα",
     "call": "Κλήση",
+    "videoCall": "Βιντεοκλήση",
     "more": "Περισσότερες επιλογές",
     "cancelReply": "Ακύρωση απάντησης",
     "leaveRoom": "Έξοδος από το δωμάτιο",

@@ -17,6 +17,13 @@ import {
 
 export type CallPhase = "idle" | "ringing-out" | "ringing-in" | "connecting" | "connected" | "ended";
 
+export type CallOutcomeKind = "noAnswer" | "declined" | "busy";
+export interface CallOutcome {
+  kind: CallOutcomeKind;
+  peerUserId: string;
+  isVideo: boolean;
+}
+
 export interface ParticipantInfo {
   userId: string;
   name: string;
@@ -151,6 +158,11 @@ export function useCallEngine() {
   // Giden arama karsi tarafin cihazina ULASTI mi (ulasana kadar "Araniyor...",
   // ulasinca "Caliyor...").
   const [ringDelivered, setRingDelivered] = useState(false);
+  // Giden 1'e 1 arama baglanamadan bittiyse (cevap yok / reddedildi /
+  // mesgul) ekran hemen kapanmaz: arama ekraninda sonuc yazar ve "Tekrar
+  // ara" sunulur (WhatsApp'taki gibi). O bilgi burada tutulur.
+  const [outcome, setOutcome] = useState<CallOutcome | null>(null);
+  const outgoingRef = useRef<{ toUserId: string; isVideo: boolean; isGroup: boolean } | null>(null);
   const isVideoRef = useRef(false);
   const localStreamRef = useRef<MediaStream | null>(null);
   // Ekran paylasimi baslamadan ONCEKI kamera video track'i - paylasim
@@ -183,6 +195,7 @@ export function useCallEngine() {
     remoteDescSetRef.current.clear();
     pendingIceRef.current.clear();
     callIdRef.current = null;
+    outgoingRef.current = null;
     sessionGenRef.current += 1;
     mediaPromiseRef.current = null;
     offererForRef.current.clear();
@@ -210,6 +223,7 @@ export function useCallEngine() {
     lostPeersRef.current.clear();
     setReconnecting(false);
     setRingDelivered(false);
+    setOutcome(null);
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
     localStreamRef.current = null;
     screenTrackRef.current?.stop();
@@ -233,6 +247,25 @@ export function useCallEngine() {
     setElapsedSeconds(0);
   }, []);
   resetAllRef.current = resetAll;
+
+  // Giden 1'e 1 arama baglanamadan bitti: her sey temizlenir ama faz "idle"
+  // yerine "ended" olur - arama ekrani acik kalir ve sonucu gosterir. Grup
+  // aramasinda ya da giden arama degilse eskisi gibi dogrudan kapanir.
+  const finishOutgoing = useCallback((kind: CallOutcomeKind): boolean => {
+    const out = outgoingRef.current;
+    resetAll();
+    if (!out || out.isGroup) return false;
+    setOutcome({ kind, peerUserId: out.toUserId, isVideo: out.isVideo });
+    setPhase("ended");
+    return true;
+  }, [resetAll]);
+  const finishOutgoingRef = useRef(finishOutgoing);
+  finishOutgoingRef.current = finishOutgoing;
+
+  const dismissOutcome = useCallback(() => {
+    setOutcome(null);
+    setPhase((p) => (p === "ended" ? "idle" : p));
+  }, []);
 
   // Arama suresi - "connected" oldugu andan itibaren saniyede bir artar,
   // arama ekrani kucultulup (bkz. RootNavigator.tsx onMinimize) baska bir
@@ -474,6 +507,7 @@ export function useCallEngine() {
       const state = pc.connectionState;
       if (state === "connected") {
         setPhase("connected");
+        outgoingRef.current = null;
         markPeerBack(userId);
       } else if (state === "disconnected" || state === "failed") {
         markPeerLost(userId, state === "failed");
@@ -507,6 +541,7 @@ export function useCallEngine() {
 
   const startCall = useCallback(async (toUserId: string, isVideo: boolean, isGroupCall = false): Promise<boolean> => {
     setError(null);
+    setOutcome(null);
     isVideoRef.current = isVideo;
     setIsVideoCallState(isVideo);
     setIsGroupCallState(isGroupCall);
@@ -526,6 +561,7 @@ export function useCallEngine() {
     // calmaz (eskiden davet once gidiyordu; izin yoksa iki taraf da
     // "baglaniyor"da takili kaliyordu).
     const gen = sessionGenRef.current;
+    outgoingRef.current = { toUserId, isVideo, isGroup: isGroupCall };
     try {
       await ensureLocalMedia(isVideo);
     } catch (err: any) {
@@ -554,8 +590,7 @@ export function useCallEngine() {
       if (res?.ok || inviteErrorKey(res) !== "dm.callErrOffline") break;
       if (Date.now() >= giveUpAt) {
         socket.emit("call:unreached", { toUserId, isVideo });
-        resetAll();
-        showAlert(i18n.t("dm.callNoAnswerTitle"), i18n.t("dm.callNoAnswerBody"));
+        if (!finishOutgoing("noAnswer")) showAlert(i18n.t("dm.callNoAnswerTitle"), i18n.t("dm.callNoAnswerBody"));
         return false;
       }
       await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -563,6 +598,9 @@ export function useCallEngine() {
     }
     if (!res?.ok) {
       setError(res?.error || "Arama baslatilamadi.");
+      // Karsi taraf baska bir aramadaysa uyari kutusu yerine arama
+      // ekraninda "Baska bir aramada" yazar.
+      if (inviteErrorKey(res) === "dm.callErrBusy" && finishOutgoing("busy")) return false;
       resetAll();
       showAlert(i18n.t("dm.callFailedTitle"), i18n.t(inviteErrorKey(res)));
       return false;
@@ -570,7 +608,7 @@ export function useCallEngine() {
     setRingDelivered(true);
     callIdRef.current = res.callId;
     return true;
-  }, [resetAll]);
+  }, [resetAll, finishOutgoing]);
 
   // Gelen GORUNTULU aramada, cevaplamadan once kendi kamerani gorebilmen
   // icin kamera+mikrofonu acar. Karsi tarafa HICBIR SEY gitmez - baglanti
@@ -942,6 +980,7 @@ export function useCallEngine() {
     const socket = getSocket();
 
     function onIncoming(data: IncomingCallInfo) {
+      setOutcome(null);
       setIncomingCall(data);
       setPhase("ringing-in");
     }
@@ -1011,7 +1050,9 @@ export function useCallEngine() {
       });
     }
 
-    function onDeclined({ userId, reason, ended }: { callId: string; userId?: string; reason?: string; ended?: boolean }) {
+    function onDeclined({ callId, userId, reason, ended }: { callId: string; userId?: string; reason?: string; ended?: boolean }) {
+      // Baska (eski) bir aramaya ait gec gelen bildirim bu aramayi kapatmasin.
+      if (callId && callId !== callIdRef.current) return;
       // Grup aramasinda "decline" SADECE o kisinin katilmadigi anlamina
       // gelir - geri kalan arama devam eder. Arama gercekten bitti mi,
       // sunucu "ended" ile soyler (eskiden "bagli kimse yoksa bitti"
@@ -1023,10 +1064,11 @@ export function useCallEngine() {
         removePeer(userId);
         return;
       }
-      resetAll();
-      // Sunucu 30 sn icinde acilmayan aramayi kendisi bitirir (bkz.
-      // server index.ts scheduleRingTimeout) - arayan nedenini bilsin.
-      if (reason === "timeout") showAlert(i18n.t("dm.callNoAnswerTitle"), i18n.t("dm.callNoAnswerBody"));
+      // Sunucu suresi icinde acilmayan aramayi kendisi bitirir (bkz.
+      // server index.ts scheduleRingTimeout). Giden 1'e 1 aramada sonuc
+      // arama ekraninda yazar; degilse (grup) eskisi gibi kapanir.
+      const shown = finishOutgoingRef.current(reason === "timeout" ? "noAnswer" : "declined");
+      if (!shown && reason === "timeout") showAlert(i18n.t("dm.callNoAnswerTitle"), i18n.t("dm.callNoAnswerBody"));
     }
     function onCancelled() {
       resetAll();
@@ -1197,6 +1239,8 @@ export function useCallEngine() {
     peerMedia,
     reconnecting,
     ringDelivered,
+    outcome,
+    dismissOutcome,
     addToCall,
     endCall,
     upgradeToVideo,

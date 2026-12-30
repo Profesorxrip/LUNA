@@ -391,7 +391,13 @@
     "callLostBody": "Arama bağlantısı geri gelmedi. İnternetini kontrol edip tekrar ara.",
     "callConnecting": "Bağlanıyor...",
     "callShareUnsupported": "Ekran paylaşımı telefonda henüz kullanılamıyor.",
-    "callCalling": "Aranıyor..."
+    "callCalling": "Aranıyor...",
+    "callOutcomeNoAnswer": "Cevap yok",
+    "callOutcomeDeclined": "Arama reddedildi",
+    "callOutcomeBusy": "Başka bir aramada",
+    "callAgain": "Tekrar ara",
+    "callSendMessage": "Mesaj",
+    "callOutcomeCancel": "İptal"
   },
   "userProfile": {
     "historySaveFailed": "Değişiklik kaydedilemedi, tekrar dene.",
@@ -949,6 +955,7 @@
     "attach": "Dosya ekle",
     "camera": "Kamera",
     "call": "Ara",
+    "videoCall": "Görüntülü ara",
     "more": "Diğer seçenekler",
     "cancelReply": "Yanıtı iptal et",
     "leaveRoom": "Odadan çık",

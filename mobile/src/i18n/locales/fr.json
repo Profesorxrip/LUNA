@@ -391,7 +391,13 @@
     "callLostBody": "L'appel n'a pas pu se reconnecter. Vérifie ta connexion et rappelle.",
     "callConnecting": "Connexion...",
     "callShareUnsupported": "Le partage d'écran n'est pas encore disponible sur téléphone.",
-    "callCalling": "Appel en cours..."
+    "callCalling": "Appel en cours...",
+    "callOutcomeNoAnswer": "Pas de réponse",
+    "callOutcomeDeclined": "Appel refusé",
+    "callOutcomeBusy": "Déjà en appel",
+    "callAgain": "Rappeler",
+    "callSendMessage": "Message",
+    "callOutcomeCancel": "Annuler"
   },
   "userProfile": {
     "historySaveFailed": "Impossible d'enregistrer la modification, réessaie.",
@@ -949,6 +955,7 @@
     "attach": "Joindre",
     "camera": "Appareil photo",
     "call": "Appeler",
+    "videoCall": "Appel vidéo",
     "more": "Plus d'options",
     "cancelReply": "Annuler la réponse",
     "leaveRoom": "Quitter le salon",
