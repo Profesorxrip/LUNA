@@ -12,9 +12,6 @@ trap kapat EXIT
 
 acik_mi() { (echo > "/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
-if ! command -v cloudflared >/dev/null; then
-  echo "cloudflared kurulu degil. Once sunu yaz:  pkg install cloudflared -y"; exit 1
-fi
 
 # 1) Sunucu (zaten aciksa dokunulmaz)
 if acik_mi 3000; then
@@ -36,25 +33,49 @@ gorunuyor_mu() { # $1 = adres ; en fazla ~40 sn bekler
   done
   return 1
 }
-# Cloudflare hizli tuneli. Cihazda daha once kurulmus bir Cloudflare ayari
-# (~/.cloudflared) varsa hizli tunel CALISMAYAN bir adres veriyor; bu yuzden
-# bos bir ayar dosyasi ve bos bir ev klasoru ile calistirilir.
-tunel() { # $1 = kapi, $2 = ad
-  mkdir -p "$LOG/ev"; : > "$LOG/bos.yml"; : > "$LOG/$2.log"
-  HOME="$LOG/ev" cloudflared tunnel --config "$LOG/bos.yml" --url "http://localhost:$1" > "$LOG/$2.log" 2>&1 &
-  ACILAN+=($!)
+bekle_adres() { # $1 = log, $2 = desen
   ADRES=""
   for i in $(seq 1 60); do
-    ADRES="$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$LOG/$2.log" | head -n 1)"
-    [ -n "$ADRES" ] && break
+    ADRES="$(grep -o "$2" "$1" | head -n 1)"
+    [ -n "$ADRES" ] && return 0
     sleep 1
   done
-  if [ -n "$ADRES" ] && gorunuyor_mu "$ADRES"; then echo "      Calisiyor: $ADRES"; return 0; fi
+  return 1
+}
+# 1. yol: Cloudflare hizli tuneli (bos ayar dosyasiyla - cihazdaki eski
+# Cloudflare ayari karismasin).
+tunel_cf() { # $1 = kapi, $2 = ad
+  command -v cloudflared >/dev/null || return 1
+  mkdir -p "$LOG/ev"; : > "$LOG/bos.yml"; : > "$LOG/$2.log"
+  HOME="$LOG/ev" cloudflared tunnel --config "$LOG/bos.yml" --url "http://localhost:$1" > "$LOG/$2.log" 2>&1 &
+  local p=$!
+  if bekle_adres "$LOG/$2.log" 'https://[a-z0-9-]*\.trycloudflare\.com' && gorunuyor_mu "$ADRES"; then ACILAN+=($p); return 0; fi
+  kill $p 2>/dev/null
+  return 1
+}
+# 2. yol (yedek): localhost.run - ssh ile, hesap gerektirmez.
+tunel_ssh() { # $1 = kapi, $2 = ad
+  if ! command -v ssh >/dev/null; then
+    echo; echo "Yedek tunel icin bir program eksik. Sunu yaz, sonra ayni komutu tekrar calistir:"
+    echo "   pkg install openssh -y"; exit 1
+  fi
+  : > "$LOG/$2.log"
+  ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes \
+    -R "80:localhost:$1" nokey@localhost.run > "$LOG/$2.log" 2>&1 < /dev/null &
+  local p=$!
+  if bekle_adres "$LOG/$2.log" 'https://[a-z0-9-]*\.lhr\.life' && gorunuyor_mu "$ADRES"; then ACILAN+=($p); return 0; fi
+  kill $p 2>/dev/null
+  return 1
+}
+tunel() { # $1 = kapi, $2 = ad
+  if [ -z "$CF_YOK" ] && tunel_cf "$1" "$2"; then echo "      Calisiyor: $ADRES"; return 0; fi
+  CF_YOK=1
+  echo "      Cloudflare adresi calismadi, yedek tunel deneniyor..."
+  if tunel_ssh "$1" "$2"; then echo "      Calisiyor: $ADRES"; return 0; fi
   echo
   echo "TUNEL CALISMADI ($2). Bu ekranin goruntusunu Ajan'a at."
   echo "Adres: ${ADRES:-yok}"
-  grep -o 'Settings: map.*' "$LOG/$2.log" | cut -c1-300
-  grep -i 'ERR\|error\|fail' "$LOG/$2.log" | tail -n 6 | cut -c1-300
+  tail -n 8 "$LOG/$2.log" | cut -c1-300
   exit 1
 }
 echo "[2/4] Sunucu tuneli aciliyor..."
