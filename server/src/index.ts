@@ -2855,9 +2855,11 @@ io.on("connection", (socket: Socket) => {
           .map(([, sid]) => sid);
         const wasOneToOne = call.members.size === 2;
         const isVideo = call.isVideo;
-        removeMember(callId, toUserId);
+        // "ended": arama tamamen bitti mi (grup aramasinda digerleri hala
+        // calarken/icerideyken bitmez) - istemci ekrani buna gore kapatir.
+        const ended = removeMember(callId, toUserId)?.callDeleted ?? true;
         if (targetSocketId) io.to(targetSocketId).emit("call:cancelled", { callId, reason: "timeout" });
-        for (const sid of acceptedSocketIds) io.to(sid).emit("call:declined", { callId, userId: toUserId, reason: "timeout" });
+        for (const sid of acceptedSocketIds) io.to(sid).emit("call:declined", { callId, userId: toUserId, reason: "timeout", ended });
         if (wasOneToOne && myDb && myUserId) logCallMessage(toUserId, isVideo, "missed").catch(() => {});
       } catch (err) {
         console.warn("Arama zaman asimi islenemedi:", (err as Error).message);
@@ -2889,7 +2891,7 @@ io.on("connection", (socket: Socket) => {
     async ({ toUserId, isVideo }: { toUserId: string; isVideo: boolean }, ack) => {
       if (!requireAuth(ack) || !isNonEmptyString(toUserId, 200) || !isBoolean(isVideo)) return ack?.({ ok: false });
       if (toUserId === myUserId) return ack?.({ ok: false, error: "Kendini arayamazsin." });
-      if (isUserBusy(myUserId!)) return ack?.({ ok: false, error: "Zaten bir aramadasin." });
+      if (isUserBusy(myUserId!)) return ack?.({ ok: false, error: "Zaten bir aramadasin.", code: "self_busy" });
       if (!(await canCallUser(toUserId))) return ack?.({ ok: false, error: "Bu kullanıcı aramaları kabul etmiyor.", code: "call_restricted" });
       const peerSocketId = getSocketIdForUser(toUserId);
       if (!peerSocketId) {
@@ -2905,10 +2907,10 @@ io.on("connection", (socket: Socket) => {
           `${myName} seni ${isVideo ? "görüntülü" : "sesli"} aradı`,
           "calls"
         ).catch(() => {});
-        return ack?.({ ok: false, error: "Kullanici su an cevrimdisi." });
+        return ack?.({ ok: false, error: "Kullanici su an cevrimdisi.", code: "offline" });
       }
-      if (isUserBusy(toUserId)) return ack?.({ ok: false, error: "Kullanici su an baska bir aramada." });
-      if (!allow("call:invite", 10, 30_000)) return ack?.({ ok: false, error: "Cok fazla arama denemesi, biraz bekle." });
+      if (isUserBusy(toUserId)) return ack?.({ ok: false, error: "Kullanici su an baska bir aramada.", code: "busy" });
+      if (!allow("call:invite", 10, 30_000)) return ack?.({ ok: false, error: "Cok fazla arama denemesi, biraz bekle.", code: "rate" });
       const callerProfile = await getPublicProfile(myDb!, myUserId!);
       const call = startCall(myUserId!, socket.id, toUserId, peerSocketId, isVideo);
       ack?.({ ok: true, callId: call.callId });
@@ -2943,10 +2945,10 @@ io.on("connection", (socket: Socket) => {
       const peerSocketId = getSocketIdForUser(toUserId);
       if (!peerSocketId) {
         notifyIfOffline(myDb!, toUserId, false, myName, `${myName} seni bir aramaya ekledi`, "calls").catch(() => {});
-        return ack?.({ ok: false, error: "Kullanici su an cevrimdisi." });
+        return ack?.({ ok: false, error: "Kullanici su an cevrimdisi.", code: "offline" });
       }
-      if (isUserBusy(toUserId)) return ack?.({ ok: false, error: "Kullanici su an baska bir aramada." });
-      if (!allow("call:invite", 10, 30_000)) return ack?.({ ok: false, error: "Cok fazla arama denemesi, biraz bekle." });
+      if (isUserBusy(toUserId)) return ack?.({ ok: false, error: "Kullanici su an baska bir aramada.", code: "busy" });
+      if (!allow("call:invite", 10, 30_000)) return ack?.({ ok: false, error: "Cok fazla arama denemesi, biraz bekle.", code: "rate" });
       const inviterProfile = await getPublicProfile(myDb!, myUserId!);
       addMember(callId, toUserId, peerSocketId);
       const existingProfiles = await profilesFor(myDb!, Array.from(call.accepted));
@@ -3015,11 +3017,11 @@ io.on("connection", (socket: Socket) => {
     const otherUserId =
       call.members.size === 2 ? Array.from(call.members.keys()).find((uid) => uid !== myUserId) : undefined;
     const isVideo = call.isVideo;
-    removeMember(callId, myUserId!);
+    const ended = removeMember(callId, myUserId!)?.callDeleted ?? true;
     ack?.({ ok: true });
     // Bir cihazimda reddettim: diger cihazlarimda da zil sussun.
     socket.to(userRoom(myUserId!)).emit("call:cancelled", { callId, reason: "declinedElsewhere" });
-    for (const sid of inviterSocketIds) io.to(sid).emit("call:declined", { callId, userId: myUserId });
+    for (const sid of inviterSocketIds) io.to(sid).emit("call:declined", { callId, userId: myUserId, ended });
     if (otherUserId) logCallMessage(otherUserId, isVideo, "missed").catch(() => {});
   });
 
@@ -3142,14 +3144,26 @@ io.on("connection", (socket: Socket) => {
   // burada hedef yok, cunku grup aramasinda herkesin bilmesi gerekir.
   socket.on(
     "call:state",
-    ({ callId, sharingScreen }: { callId: string; sharingScreen: boolean }, ack) => {
+    (
+      { callId, sharingScreen, micOn, cameraOn }: { callId: string; sharingScreen: boolean; micOn?: boolean; cameraOn?: boolean },
+      ack
+    ) => {
       if (!requireAuth(ack) || !isNonEmptyString(callId, 100) || !isBoolean(sharingScreen)) return ack?.({ ok: false });
       if (!allow("call:state", 20, 10_000)) return ack?.({ ok: false });
       const call = getCall(callId);
       if (!call || !call.members.has(myUserId!)) return ack?.({ ok: false });
       ack?.({ ok: true });
       for (const [uid, sid] of call.members) {
-        if (uid !== myUserId) io.to(sid).emit("call:state", { callId, userId: myUserId, sharingScreen });
+        if (uid !== myUserId) {
+          io.to(sid).emit("call:state", {
+            callId,
+            userId: myUserId,
+            sharingScreen,
+            // Mikrofon/kamera acik mi - sadece gercek true/false ise iletilir.
+            ...(isBoolean(micOn) ? { micOn } : {}),
+            ...(isBoolean(cameraOn) ? { cameraOn } : {}),
+          });
+        }
       }
     }
   );

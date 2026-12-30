@@ -372,7 +372,20 @@
     "callNoAnswerTitle": "Cavab vermədi",
     "callNoAnswerBody": "Zəng açılmadı. Sonra yenidən cəhd edə bilərsən.",
     "cannotMessageTitle": "Mesaj göndərilmədi",
-    "cannotMessageBody": "Bu şəxs hazırda səndən mesaj qəbul etmir."
+    "cannotMessageBody": "Bu şəxs hazırda səndən mesaj qəbul etmir.",
+    "callFailedTitle": "Zəng alınmadı",
+    "callErrOffline": "Zəng etdiyin şəxs hazırda oflayndır.",
+    "callErrBusy": "Zəng etdiyin şəxs hazırda başqa zəngdədir.",
+    "callErrSelfBusy": "Artıq bir zəngdəsən.",
+    "callErrRestricted": "Bu istifadəçi zəngləri qəbul etmir.",
+    "callErrRate": "Çox zəng cəhdi oldu. Bir az gözlə.",
+    "callErrGeneric": "Zəng başladıla bilmədi. Yenidən cəhd et.",
+    "callErrMedia": "Mikrofona və ya kameraya giriş alınmadı. Ayarlardan icazə verib yenidən cəhd et.",
+    "callErrGone": "Bu zəng artıq keçərli deyil.",
+    "acceptWithoutVideo": "Görüntüsüz qəbul etmək üçün sürüşdür",
+    "callPeerMuted": "Səssizdə",
+    "callReconnecting": "Yenidən qoşulur...",
+    "callPeerCameraOff": "Kamerası bağlıdır"
   },
   "userProfile": {
     "historySaveFailed": "Dəyişiklik yadda saxlanılmadı, yenidən cəhd et.",

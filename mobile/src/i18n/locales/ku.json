@@ -372,7 +372,20 @@
     "callNoAnswerTitle": "Bersiv neda",
     "callNoAnswerBody": "Bang nehat vekirin. Tu dikarî paşê dîsa biceribînî.",
     "cannotMessageTitle": "Peyam nehat şandin",
-    "cannotMessageBody": "Ev kes niha ji te peyaman qebûl nake."
+    "cannotMessageBody": "Ev kes niha ji te peyaman qebûl nake.",
+    "callFailedTitle": "Lêgerîn pêk nehat",
+    "callErrOffline": "Kesê ku tu lê digerî niha ne girêdayî ye.",
+    "callErrBusy": "Kesê ku tu lê digerî niha di lêgerîneke din de ye.",
+    "callErrSelfBusy": "Tu jixwe di lêgerînekê de yî.",
+    "callErrRestricted": "Ev bikarhêner lêgerînan qebûl nake.",
+    "callErrRate": "Gelek hewldanên lêgerînê. Hinekî bisekine.",
+    "callErrGeneric": "Lêgerîn dest pê nekir. Dîsa biceribîne.",
+    "callErrMedia": "Gihîştina mîkrofon an kamerayê pêk nehat. Ji Mîhengan destûrê bide û dîsa biceribîne.",
+    "callErrGone": "Ev lêgerîn êdî ne derbasdar e.",
+    "acceptWithoutVideo": "Ji bo qebûlkirina bê vîdyo bikişîne",
+    "callPeerMuted": "Bêdeng e",
+    "callReconnecting": "Ji nû ve tê girêdan...",
+    "callPeerCameraOff": "Kamera girtî ye"
   },
   "userProfile": {
     "historySaveFailed": "Guhertin nehat tomarkirin, dîsa biceribîne.",

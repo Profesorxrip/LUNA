@@ -60,6 +60,13 @@ export default function CallEngineProvider({ children }: { children: React.React
   const engine = useCallEngine();
   const { incomingCall, acceptCall, declineCall, phase, participants, elapsedSeconds, isVideoCall, micEnabled, setMicEnabled, speakerOn, setSpeakerRoute, endCall } = engine;
   const [callMinimized, setCallMinimized] = useState(false);
+  // Gelen GORUNTULU arama: cevaplamadan once kendi kameranin on izlemesi
+  // icin kamerayi ac (karsi tarafa bir sey gitmez, bkz. startIncomingPreview).
+  const incomingVideoCallId = incomingCall?.isVideo ? incomingCall.callId : null;
+  useEffect(() => {
+    if (incomingVideoCallId) engine.startIncomingPreview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingVideoCallId]);
   const [onHiddenRoute, setOnHiddenRoute] = useState(false);
   const [bannerSuppressedByScreen, setBannerSuppressedByScreen] = useState(false);
 
@@ -159,6 +166,19 @@ export default function CallEngineProvider({ children }: { children: React.React
               }
             }}
             onDecline={declineCall}
+            preview={
+              incomingCall.isVideo
+                ? {
+                    stream: engine.localStream,
+                    cameraOn: engine.cameraEnabled,
+                    micOn: micEnabled,
+                    mirrored: engine.cameraFacing === "user",
+                    onToggleCamera: () => engine.setCameraEnabled(!engine.cameraEnabled),
+                    onToggleMic: () => setMicEnabled(!micEnabled),
+                    onFlipCamera: () => engine.flipCamera(),
+                  }
+                : undefined
+            }
           />
         </View>
       )}

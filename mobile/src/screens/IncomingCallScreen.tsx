@@ -3,7 +3,11 @@ import { s as scalePx } from "../utils/screenScale";
 import { View, Text, StyleSheet, Animated, PanResponder, TouchableOpacity, Vibration } from "react-native";
 import { useAudioPlayer } from "expo-audio";
 import { useTranslation } from "react-i18next";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Phone } from "../scaled/lucide";
+import { MicrophoneIcon as MicrophoneOutline } from "../scaled/heroOutline";
+import { VideoLineIcon } from "../components/CustomIcons";
+import { LocalCallVideo } from "./VideoCallScreen";
 import { theme } from "../theme";
 import Avatar from "../components/Avatar";
 import AppBackground from "../components/AppBackground";
@@ -19,6 +23,19 @@ interface Props {
   groupMemberNames?: string[];
   onAccept: () => void;
   onDecline: () => void;
+  // Gelen GORUNTULU aramada, cevaplamadan once kendi kameranin on izlemesi
+  // (WhatsApp'taki gibi). Karsi taraf bu sirada seni GORMEZ - baglanti
+  // ancak kabul edince kurulur. Buradaki tuslarla kamerayi kapatir ya da
+  // sessize alirsan arama o sekilde baslar.
+  preview?: {
+    stream: MediaStream | null;
+    cameraOn: boolean;
+    micOn: boolean;
+    mirrored: boolean;
+    onToggleCamera: () => void;
+    onToggleMic: () => void;
+    onFlipCamera: () => void;
+  };
 }
 
 // Kaydirma mesafeleri - DMScreen.tsx'teki yanitlama (reply) kaydirmasiyla
@@ -36,8 +53,10 @@ const HANDLE_SIZE = 72;
  * (reddet) ya da yesil (kabul et) tarafa kaydirarak yanitlaniyor. Su an
  * sadece GORSEL bir mockup - gercek bir sinyal/WebRTC baglantisi YOK
  * (bkz. VoiceCallScreen.tsx). */
-export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, groupMemberNames, onAccept, onDecline }: Props) {
+export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, groupMemberNames, onAccept, onDecline, preview }: Props) {
   const { t } = useTranslation();
+  // Kamera goruntusu ekrani dolduruyor mu (kamera acik ve akis geldi).
+  const showCamera = !!preview && !!preview.stream && preview.cameraOn;
   const isGroup = !!groupMemberNames && groupMemberNames.length > 0;
   // Zil sesi + titresim: ekran acik kaldigi surece (cevaplanana, reddedilene
   // ya da arama dusene kadar) doner. Telefon sessizdeyse ses calmaz, sadece
@@ -126,6 +145,13 @@ export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, group
   return (
     <View style={styles.screen}>
       <AppBackground />
+      {showCamera && (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <LocalCallVideo stream={preview!.stream!} mirrored={preview!.mirrored} />
+          {/* Yazilar ve tuslar goruntunun ustunde okunakli kalsin */}
+          <View style={styles.cameraShade} />
+        </View>
+      )}
 
       <Text style={styles.statusTop}>{t(isGroup ? "dm.incomingGroupCallStatus" : isVideo ? "dm.incomingVideoCallStatus" : "dm.incomingCallStatus")}</Text>
 
@@ -138,9 +164,41 @@ export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, group
           </Text>
         )}
         <View style={styles.avatarWrap}>
-          <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={128} ring={false} />
+          {!showCamera && <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={128} ring={false} />}
         </View>
       </View>
+
+      {!!preview && (
+        <View style={styles.previewRow}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.cameraToggle")}
+            accessibilityState={{ selected: preview.cameraOn }}
+            style={[styles.previewButton, preview.cameraOn && styles.previewButtonActive]}
+            onPress={preview.onToggleCamera}
+          >
+            <VideoLineIcon size={21} color={preview.cameraOn ? theme.bg : "#FFFFFF"} strokeWidth={2.5} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.microphone")}
+            accessibilityState={{ selected: !preview.micOn }}
+            style={[styles.previewButton, !preview.micOn && styles.previewButtonActive]}
+            onPress={preview.onToggleMic}
+          >
+            <MicrophoneOutline size={22} color={!preview.micOn ? theme.danger : "#FFFFFF"} strokeWidth={2.4} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.flipCamera")}
+            style={[styles.previewButton, !preview.cameraOn && { opacity: 0.4 }]}
+            disabled={!preview.cameraOn}
+            onPress={preview.onFlipCamera}
+          >
+            <MaterialCommunityIcons name="camera-flip-outline" size={scalePx(24)} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View style={styles.swipeWrap}>
         <View style={styles.track}>
@@ -167,7 +225,7 @@ export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, group
             </Animated.View>
           </Animated.View>
         </View>
-        <Text style={styles.swipeHint}>{t("dm.swipeToAnswer")}</Text>
+        <Text style={styles.swipeHint}>{t(preview && !preview.cameraOn ? "dm.acceptWithoutVideo" : "dm.swipeToAnswer")}</Text>
       </View>
     </View>
   );
@@ -205,5 +263,16 @@ const styles = StyleSheet.create({
   },
   trackIcon: { alignItems: "center", justifyContent: "center" },
   groupMembers: { color: theme.textMuted, fontSize: 14, textAlign: "center", marginTop: 8, paddingHorizontal: 32 },
+  cameraShade: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.28)" },
+  previewRow: { flexDirection: "row", justifyContent: "center", gap: 22, paddingBottom: 26 },
+  previewButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  previewButtonActive: { backgroundColor: "#FFFFFF" },
   swipeHint: { color: theme.textMuted, fontSize: 13, fontWeight: "600" },
 });

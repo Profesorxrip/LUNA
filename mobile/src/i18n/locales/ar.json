@@ -372,7 +372,20 @@
     "callNoAnswerTitle": "لا يوجد رد",
     "callNoAnswerBody": "لم يتم الرد على المكالمة. يمكنك المحاولة لاحقًا.",
     "cannotMessageTitle": "لم يتم إرسال الرسالة",
-    "cannotMessageBody": "هذا الشخص لا يقبل رسائل منك حاليًا."
+    "cannotMessageBody": "هذا الشخص لا يقبل رسائل منك حاليًا.",
+    "callFailedTitle": "تعذّر الاتصال",
+    "callErrOffline": "الشخص الذي تتصل به غير متصل الآن.",
+    "callErrBusy": "الشخص الذي تتصل به في مكالمة أخرى الآن.",
+    "callErrSelfBusy": "أنت في مكالمة بالفعل.",
+    "callErrRestricted": "هذا المستخدم لا يقبل المكالمات.",
+    "callErrRate": "محاولات اتصال كثيرة. انتظر قليلاً.",
+    "callErrGeneric": "تعذّر بدء المكالمة. حاول مرة أخرى.",
+    "callErrMedia": "تعذّر الوصول إلى الميكروفون أو الكاميرا. اسمح بالوصول من الإعدادات ثم حاول مرة أخرى.",
+    "callErrGone": "هذه المكالمة لم تعد متاحة.",
+    "acceptWithoutVideo": "اسحب للقبول بدون فيديو",
+    "callPeerMuted": "صامت",
+    "callReconnecting": "جارٍ إعادة الاتصال...",
+    "callPeerCameraOff": "الكاميرا مغلقة"
   },
   "userProfile": {
     "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",

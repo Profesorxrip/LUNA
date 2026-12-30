@@ -372,7 +372,20 @@
     "callNoAnswerTitle": "No answer",
     "callNoAnswerBody": "The call wasn't answered. You can try again later.",
     "cannotMessageTitle": "Message not sent",
-    "cannotMessageBody": "This person isn't accepting messages from you right now."
+    "cannotMessageBody": "This person isn't accepting messages from you right now.",
+    "callFailedTitle": "Call failed",
+    "callErrOffline": "The person you're calling is offline right now.",
+    "callErrBusy": "The person you're calling is on another call.",
+    "callErrSelfBusy": "You're already on a call.",
+    "callErrRestricted": "This user doesn't accept calls.",
+    "callErrRate": "Too many call attempts. Wait a moment.",
+    "callErrGeneric": "Couldn't start the call. Try again.",
+    "callErrMedia": "Couldn't access the microphone or camera. Allow access in Settings and try again.",
+    "callErrGone": "This call is no longer available.",
+    "acceptWithoutVideo": "Swipe to accept without video",
+    "callPeerMuted": "Muted",
+    "callReconnecting": "Reconnecting...",
+    "callPeerCameraOff": "Camera off"
   },
   "userProfile": {
     "historySaveFailed": "Couldn't save the change, try again.",

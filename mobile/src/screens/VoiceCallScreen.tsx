@@ -139,20 +139,17 @@ export default function VoiceCallScreen({
   // RTCPeerConnection.getStats() olcumu (bkz. useCallEngine.ts
   // measureConnectionQuality) kullanilir.
   const connectionQuality = realCall ? realCall.connectionQuality : connectionQualityMock;
-  const muted = mutedProp ?? mutedInternal;
+  // Gercek aramada sessiz durumunun TEK kaynagi arama motoru (micEnabled):
+  // ekran kucultulup geri acilsa da, ustteki serit de AYNI degeri gosterir.
+  const muted = mutedProp ?? (realCall ? !realCall.micEnabled : mutedInternal);
   // Gercek aramada "Sessiz" artik SADECE GORSEL bir ikon degil - yerel
   // mikrofon track'ini GERCEKTEN kapatip aciyor (karsi taraf gercekten
   // duymuyor/duyuyor).
   const toggleMute =
     onToggleMute ??
     (() => {
-      setMutedInternal((m) => {
-        const next = !m;
-        realCall?.localStream?.getAudioTracks().forEach((track) => {
-          track.enabled = !next;
-        });
-        return next;
-      });
+      if (realCall) realCall.setMicEnabled(!realCall.micEnabled);
+      else setMutedInternal((m) => !m);
     });
   const speakerOn = speakerOnProp ?? speakerOnInternal;
   const toggleSpeaker = onToggleSpeaker ?? (() => setSpeakerOnInternal((s) => !s));

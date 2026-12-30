@@ -239,7 +239,7 @@ function RemoteCallVideo({
  * garanti edilir (flip/ac-kapa gercekten AYNI akisi etkiler). Sadece GORSEL
  * olarak (gonderilen veriyi DEGIL) on kamerada aynadaki gibi ters cevrilir -
  * cogu kamera uygulamasindaki tanidik "selfie" hissi icin. */
-function LocalCallVideo({ stream, mirrored }: { stream: MediaStream; mirrored: boolean }) {
+export function LocalCallVideo({ stream, mirrored }: { stream: MediaStream; mirrored: boolean }) {
   const videoRef = useRef<any>(null);
   useEffect(() => {
     const el = videoRef.current;
@@ -423,19 +423,16 @@ export default function VideoCallScreen({
     // ettiriyor (bkz. bu satiri tetikleyen gercek bug: ekran paylasimi kucuk
     // kutuya gecince video donup kaliyordu).
   }, [peerSharingScreen, peerSharingScreenVertical, isSelfMain, peerScreenPlayer, peerScreenPlayerHorizontal, peerScreenPlayerVertical]);
-  const muted = mutedProp ?? mutedInternal;
+  // Gercek aramada sessiz durumunun TEK kaynagi arama motoru (micEnabled):
+  // ekran kucultulup geri acilsa da, ustteki serit de AYNI degeri gosterir.
+  const muted = mutedProp ?? (realCall ? !realCall.micEnabled : mutedInternal);
   // Gercek aramada "Sessiz" yerel mikrofon track'ini GERCEKTEN kapatir/acar
   // (bkz. VoiceCallScreen.tsx'teki AYNI desen).
   const toggleMute =
     onToggleMute ??
     (() => {
-      setMutedInternal((m) => {
-        const next = !m;
-        realCall?.localStream?.getAudioTracks().forEach((track) => {
-          track.enabled = !next;
-        });
-        return next;
-      });
+      if (realCall) realCall.setMicEnabled(!realCall.micEnabled);
+      else setMutedInternal((m) => !m);
     });
   const speakerOn = speakerOnProp ?? speakerOnInternal;
   const toggleSpeaker = onToggleSpeaker ?? (() => setSpeakerOnInternal((s) => !s));
@@ -1142,7 +1139,9 @@ function GroupCallGrid({
   // GERCEK aramada sure motorun kendisinde (bkz. useCallEngine.ts
   // elapsedSeconds) tutuluyor - ekran kucultulup UNMOUNT olsa bile sifirlanmaz.
   const elapsed = realCall ? realCall.elapsedSeconds : elapsedMock;
-  const [muted, setMuted] = useState(false);
+  const [mutedLocal, setMuted] = useState(false);
+  // Gercek aramada tek kaynak arama motoru (bkz. yukaridaki bire bir ekran).
+  const muted = realCall ? !realCall.micEnabled : mutedLocal;
   const [cameraOn, setCameraOn] = useState(true);
   const [speakerOn, setSpeakerOn] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
@@ -1455,15 +1454,10 @@ function GroupCallGrid({
                 <View style={styles.controlItem}>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")}
                     style={[styles.controlButton, muted && styles.controlButtonActive]}
-                    onPress={() =>
-                      setMuted((m) => {
-                        const next = !m;
-                        realCall?.localStream?.getAudioTracks().forEach((track) => {
-                          track.enabled = !next;
-                        });
-                        return next;
-                      })
-                    }
+                    onPress={() => {
+                      if (realCall) realCall.setMicEnabled(!realCall.micEnabled);
+                      else setMuted((m) => !m);
+                    }}
                   >
                     <MicrophoneOutline size={22} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={2.4} />
                   </TouchableOpacity>

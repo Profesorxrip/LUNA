@@ -372,7 +372,20 @@
     "callNoAnswerTitle": "Cevap vermedi",
     "callNoAnswerBody": "Arama açılmadı. Daha sonra tekrar deneyebilirsin.",
     "cannotMessageTitle": "Mesaj gönderilemedi",
-    "cannotMessageBody": "Bu kişi şu an senden mesaj kabul etmiyor."
+    "cannotMessageBody": "Bu kişi şu an senden mesaj kabul etmiyor.",
+    "callFailedTitle": "Arama yapılamadı",
+    "callErrOffline": "Aradığın kişi şu an çevrim dışı.",
+    "callErrBusy": "Aradığın kişi şu an başka bir aramada.",
+    "callErrSelfBusy": "Zaten bir aramadasın.",
+    "callErrRestricted": "Bu kullanıcı aramaları kabul etmiyor.",
+    "callErrRate": "Çok fazla arama denemesi. Biraz bekle.",
+    "callErrGeneric": "Arama başlatılamadı. Tekrar dene.",
+    "callErrMedia": "Mikrofona ya da kameraya erişilemedi. Ayarlardan izin verip tekrar dene.",
+    "callErrGone": "Bu arama artık geçerli değil.",
+    "acceptWithoutVideo": "Görüntüsüz kabul etmek için kaydır",
+    "callPeerMuted": "Sessizde",
+    "callReconnecting": "Yeniden bağlanıyor...",
+    "callPeerCameraOff": "Kamerası kapalı"
   },
   "userProfile": {
     "historySaveFailed": "Değişiklik kaydedilemedi, tekrar dene.",

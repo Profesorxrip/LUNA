@@ -372,7 +372,20 @@
     "callNoAnswerTitle": "Sin respuesta",
     "callNoAnswerBody": "La llamada no fue contestada. Puedes intentarlo más tarde.",
     "cannotMessageTitle": "Mensaje no enviado",
-    "cannotMessageBody": "Esta persona no acepta mensajes tuyos en este momento."
+    "cannotMessageBody": "Esta persona no acepta mensajes tuyos en este momento.",
+    "callFailedTitle": "No se pudo llamar",
+    "callErrOffline": "La persona a la que llamas está desconectada.",
+    "callErrBusy": "La persona a la que llamas está en otra llamada.",
+    "callErrSelfBusy": "Ya estás en una llamada.",
+    "callErrRestricted": "Este usuario no acepta llamadas.",
+    "callErrRate": "Demasiados intentos de llamada. Espera un momento.",
+    "callErrGeneric": "No se pudo iniciar la llamada. Inténtalo de nuevo.",
+    "callErrMedia": "No se pudo acceder al micrófono o a la cámara. Permite el acceso en Ajustes e inténtalo de nuevo.",
+    "callErrGone": "Esta llamada ya no está disponible.",
+    "acceptWithoutVideo": "Desliza para aceptar sin vídeo",
+    "callPeerMuted": "Silenciado",
+    "callReconnecting": "Reconectando...",
+    "callPeerCameraOff": "Cámara apagada"
   },
   "userProfile": {
     "historySaveFailed": "No se pudo guardar el cambio, inténtalo de nuevo.",

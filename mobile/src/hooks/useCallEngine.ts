@@ -53,6 +53,19 @@ export interface IncomingCallInfo {
  * sadece cevap (answer) uretir. Boylece kim kime teklif gonderecegi hicbir
  * zaman belirsiz olmaz.
  */
+// Sunucunun "arama baslatilamadi" yanitini kullaniciya gosterilecek yaziya
+// cevirir. Yeni sunucu "code" yollar; eski sunucu icin metne de bakilir.
+function inviteErrorKey(res: any): string {
+  const code: string = res?.code || "";
+  const text: string = (res?.error || "").toLowerCase();
+  if (code === "call_restricted") return "dm.callErrRestricted";
+  if (code === "offline" || text.includes("cevrimdisi")) return "dm.callErrOffline";
+  if (code === "busy" || text.includes("baska bir aramada")) return "dm.callErrBusy";
+  if (code === "self_busy" || text.includes("zaten bir aramadasin")) return "dm.callErrSelfBusy";
+  if (code === "rate" || text.includes("cok fazla")) return "dm.callErrRate";
+  return "dm.callErrGeneric";
+}
+
 export function useCallEngine() {
   const [incomingCall, setIncomingCall] = useState<IncomingCallInfo | null>(null);
   const [phase, setPhase] = useState<CallPhase>("idle");
@@ -71,6 +84,9 @@ export function useCallEngine() {
   // sunucudan gelen "call:state" sinyaline (bkz. asagidaki dinleyici)
   // dayanir, kesinlikle simule/disaridan verilen bir deger DEGIL.
   const [screenSharingPeers, setScreenSharingPeers] = useState<Set<string>>(new Set());
+  // Aramadaki diger kisilerin mikrofonu/kamerasi acik mi (karsi taraf
+  // sessize alinca ya da kamerasini kapatinca "call:state" ile bildirir).
+  const [peerMedia, setPeerMedia] = useState<Record<string, { micOn: boolean; cameraOn: boolean }>>({});
   // Web'de GERCEK ses cikisi (hoparlor/kulaklik/Bluetooth DAHIL) cihaz
   // listesi - navigator.mediaDevices.enumerateDevices() tarayicinin bildigi
   // TUM cikis cihazlarini (Bluetooth eslenmisse ONU DA) dondurur.
@@ -109,6 +125,10 @@ export function useCallEngine() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const callIdRef = useRef<string | null>(null);
+  // Her resetAll'da artar: bekleyen bir islem (davet yaniti, kamera izni)
+  // geri dondugunde aramanin o arada bitip bitmedigini buradan anlar.
+  const sessionGenRef = useRef(0);
+  const mediaPromiseRef = useRef<Promise<MediaStream> | null>(null);
   const isVideoRef = useRef(false);
   const localStreamRef = useRef<MediaStream | null>(null);
   // Ekran paylasimi baslamadan ONCEKI kamera video track'i - paylasim
@@ -141,6 +161,8 @@ export function useCallEngine() {
     remoteDescSetRef.current.clear();
     pendingIceRef.current.clear();
     callIdRef.current = null;
+    sessionGenRef.current += 1;
+    mediaPromiseRef.current = null;
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
     localStreamRef.current = null;
     screenTrackRef.current?.stop();
@@ -153,6 +175,7 @@ export function useCallEngine() {
     setPhase("idle");
     setIsSharingScreen(false);
     setScreenSharingPeers(new Set());
+    setPeerMedia({});
     setCameraEnabledState(true);
     setMicEnabledState(true);
     setConnectionQuality("good");
@@ -226,18 +249,38 @@ export function useCallEngine() {
     return () => clearInterval(id);
   }, [phase, measureConnectionQuality]);
 
-  async function ensureLocalMedia(isVideo: boolean): Promise<MediaStream> {
-    if (localStreamRef.current) return localStreamRef.current;
+  // Ayni anda iki yerden cagrilabilir (ornek: "kabul et" ile karsi tarafin
+  // teklifi ayni anda gelir). Ikisi de AYNI istegi bekler - yoksa iki ayri
+  // mikrofon/kamera acilir, biri hic kapatilmaz ve sessize alma yanlis
+  // olana uygulanirdi.
+  function ensureLocalMedia(isVideo: boolean): Promise<MediaStream> {
+    if (localStreamRef.current) return Promise.resolve(localStreamRef.current);
+    if (mediaPromiseRef.current) return mediaPromiseRef.current;
     const webrtc = getWebRTCGlobals();
-    if (!webrtc) throw new Error("Bu cihazda gercek zamanli arama (WebRTC) su an desteklenmiyor.");
-    const stream: MediaStream = await webrtc.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: isVideo ? { facingMode: cameraFacing } : false,
-    });
-    localStreamRef.current = stream;
-    cameraTrackRef.current = stream.getVideoTracks()[0] || null;
-    setLocalStream(stream);
-    return stream;
+    if (!webrtc) return Promise.reject(new Error("Bu cihazda gercek zamanli arama (WebRTC) su an desteklenmiyor."));
+    const gen = sessionGenRef.current;
+    const promise: Promise<MediaStream> = webrtc.mediaDevices
+      .getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: isVideo ? { facingMode: cameraFacing } : false,
+      })
+      .then((stream: MediaStream) => {
+        // Izin penceresi acikken arama bittiyse (resetAll) bu akis artik
+        // sahipsiz - hemen kapat, kamera/mikrofon acik kalmasin.
+        if (gen !== sessionGenRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          throw new Error("cancelled");
+        }
+        localStreamRef.current = stream;
+        cameraTrackRef.current = stream.getVideoTracks()[0] || null;
+        setLocalStream(stream);
+        return stream;
+      })
+      .finally(() => {
+        if (mediaPromiseRef.current === promise) mediaPromiseRef.current = null;
+      });
+    mediaPromiseRef.current = promise;
+    return promise;
   }
 
   function getVideoSender(pc: any): any {
@@ -351,20 +394,49 @@ export function useCallEngine() {
     // yoksa sesli aramada kendi kamerasi hic istenmedigi halde "acik"
     // gorunup bos/siyah bir self-preview denemesine yol acardi.
     setCameraEnabledState(isVideo);
-    const socket = getSocket();
-    const res: any = await new Promise((resolve) => socket.emit("call:invite", { toUserId, isVideo }, resolve));
-    if (!res?.ok) {
-      setError(res?.error || "Arama baslatilamadi.");
-      return false;
-    }
-    callIdRef.current = res.callId;
+    // Faz hemen "caliyor" olur: hata olursa resetAll "idle"a cevirir ve
+    // arama ekrani kendiliginden kapanir (bkz. RootNavigator useRealCallWiring).
     setPhase("ringing-out");
+    // ONCE mikrofon/kamera: izin verilmezse karsi tarafin telefonu hic
+    // calmaz (eskiden davet once gidiyordu; izin yoksa iki taraf da
+    // "baglaniyor"da takili kaliyordu).
+    const gen = sessionGenRef.current;
     try {
       await ensureLocalMedia(isVideo);
     } catch (err: any) {
-      setError(err?.message || "Kameraya/mikrofona erisilemedi.");
+      if (gen !== sessionGenRef.current) return false;
+      setError(err?.message || "media");
+      resetAll();
+      showAlert(i18n.t("dm.callFailedTitle"), i18n.t("dm.callErrMedia"));
+      return false;
     }
+    const socket = getSocket();
+    const res: any = await new Promise((resolve) => socket.emit("call:invite", { toUserId, isVideo }, resolve));
+    // Yanit beklenirken kullanici "Kapat"a bastiysa: sunucuda acilmis olan
+    // aramayi geri cek - yoksa ekrani olmayan gizli bir arama kalirdi.
+    if (gen !== sessionGenRef.current) {
+      if (res?.ok && res.callId) socket.emit("call:cancel", { callId: res.callId });
+      return false;
+    }
+    if (!res?.ok) {
+      setError(res?.error || "Arama baslatilamadi.");
+      resetAll();
+      showAlert(i18n.t("dm.callFailedTitle"), i18n.t(inviteErrorKey(res)));
+      return false;
+    }
+    callIdRef.current = res.callId;
     return true;
+  }, [resetAll]);
+
+  // Gelen GORUNTULU aramada, cevaplamadan once kendi kamerani gorebilmen
+  // icin kamera+mikrofonu acar. Karsi tarafa HICBIR SEY gitmez - baglanti
+  // ancak "kabul et"ten sonra kurulur. Burada kamerayi kapatir / sessize
+  // alirsan arama o sekilde baslar (bkz. acceptCall).
+  const startIncomingPreview = useCallback(() => {
+    ensureLocalMedia(true).catch(() => {
+      // izin verilmedi - on izleme yok, profil fotografi gosterilir
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const acceptCall = useCallback(async () => {
@@ -376,36 +448,63 @@ export function useCallEngine() {
     setIsVideoCallState(call.isVideo);
     setPhase("connecting");
     const socket = getSocket();
+    const gen = sessionGenRef.current;
+    // ONCE mikrofon/kamera (on izlemede zaten acildiysa AYNISI kullanilir).
+    // Kamera izni yoksa goruntulu arama yine de sadece sesle acilir;
+    // mikrofon da yoksa arama reddedilir ve kullaniciya nedeni soylenir.
+    let stream: MediaStream | null = null;
+    try {
+      stream = await ensureLocalMedia(call.isVideo);
+    } catch {
+      if (gen !== sessionGenRef.current) return;
+      if (call.isVideo) {
+        try {
+          stream = await ensureLocalMedia(false);
+        } catch {
+          stream = null;
+        }
+      }
+    }
+    if (gen !== sessionGenRef.current) return;
+    if (!stream) {
+      socket.emit("call:decline", { callId: call.callId });
+      resetAll();
+      showAlert(i18n.t("dm.callFailedTitle"), i18n.t("dm.callErrMedia"));
+      return;
+    }
     const res: any = await new Promise((resolve) => socket.emit("call:accept", { callId: call.callId }, resolve));
+    if (gen !== sessionGenRef.current) return;
     if (!res?.ok) {
       setError("Arama artik gecerli degil.");
       resetAll();
+      showAlert(i18n.t("dm.callFailedTitle"), i18n.t("dm.callErrGone"));
       return;
     }
     const existing: ParticipantInfo[] = res.existingMembers || call.existingMembers || [];
     setParticipants(existing);
-    // Zaten ICINDE en az bir kisi olan bir aramaya katiliyorsak (existing
-    // dolu) bu TANIM GEREGI bir grup aramasi - startCall'daki AYNI
-    // isGroupCall/cameraEnabled mantigi (bkz. oradaki yorum).
-    setIsGroupCallState(existing.length > 0);
-    setCameraEnabledState(res.isVideo ?? call.isVideo);
-    try {
-      await ensureLocalMedia(res.isVideo ?? call.isVideo);
-      // Simdi aramada zaten olan herkesin teklifini (offer) bekliyoruz - bkz.
-      // asagidaki "call:webrtc-offer" dinleyicisi. Teklifi HER ZAMAN aramada
-      // ONCE olan taraf gonderir (bkz. dosya basindaki rol aciklamasi).
-    } catch (err: any) {
-      setError(err?.message || "Kameraya/mikrofona erisilemedi.");
-      socket.emit("call:end", { callId: call.callId });
-      resetAll();
-    }
+    // Grup aramasi mi: davet bir GRUP aramasina cagriyorsa (gelen davetteki
+    // existingMembers dolu, bkz. CallEngineContext.tsx) ya da aramada
+    // benden baska birden fazla kisi varsa. Sunucunun kabul yanitindaki
+    // liste ARAYANI da icerdigi icin "> 0" her bire bir aramayi grup
+    // aramasi sayiyordu (goruntulu aramayi acan taraf izgara goruyordu).
+    setIsGroupCallState(call.existingMembers.length > 0 || existing.length > 1);
+    // Kamera/mikrofonun GERCEK durumu: on izlemede kapatildiysa kapali baslar.
+    const camTrack = cameraTrackRef.current;
+    setCameraEnabledState(!!(res.isVideo ?? call.isVideo) && !!camTrack && camTrack.enabled);
+    setMicEnabledState(stream.getAudioTracks().every((t) => t.enabled));
+    // Simdi aramada zaten olan herkesin teklifini (offer) bekliyoruz - bkz.
+    // asagidaki "call:webrtc-offer" dinleyicisi. Teklifi HER ZAMAN aramada
+    // ONCE olan taraf gonderir (bkz. dosya basindaki rol aciklamasi).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomingCall, resetAll]);
 
+  // Reddedince motor TAMAMEN sifirlanir. Eskiden sadece gelen arama
+  // kapatiliyor, faz "ringing-in"de kaliyordu - sonra kimse aranamiyordu.
   const declineCall = useCallback(() => {
     if (!incomingCall) return;
     getSocket().emit("call:decline", { callId: incomingCall.callId });
-    setIncomingCall(null);
-  }, [incomingCall]);
+    resetAll();
+  }, [incomingCall, resetAll]);
 
   const addToCall = useCallback(async (toUserId: string): Promise<boolean> => {
     const callId = callIdRef.current;
@@ -642,6 +741,18 @@ export function useCallEngine() {
     }
   }, []);
 
+  // Kendi mikrofon/kamera durumumu aramadaki herkese bildir: baglaninca,
+  // biri katilinca ve her degistiginde.
+  useEffect(() => {
+    if (phase !== "connected" || !callIdRef.current) return;
+    getSocket().emit("call:state", {
+      callId: callIdRef.current,
+      sharingScreen: isSharingScreen,
+      micOn: micEnabled,
+      cameraOn: cameraEnabled,
+    });
+  }, [phase, micEnabled, cameraEnabled, isSharingScreen, participants.length]);
+
   const endCall = useCallback(() => {
     const callId = callIdRef.current;
     if (callId) {
@@ -696,7 +807,24 @@ export function useCallEngine() {
 
     // Karsi taraf ekran paylasimini ac/kapatti - bkz. dosya basindaki
     // startScreenShare/stopScreenShare (server/src/index.ts call:state).
-    function onCallState({ userId, sharingScreen }: { callId: string; userId: string; sharingScreen: boolean }) {
+    function onCallState({
+      userId,
+      sharingScreen,
+      micOn,
+      cameraOn,
+    }: {
+      callId: string;
+      userId: string;
+      sharingScreen: boolean;
+      micOn?: boolean;
+      cameraOn?: boolean;
+    }) {
+      if (typeof micOn === "boolean" || typeof cameraOn === "boolean") {
+        setPeerMedia((prev) => ({
+          ...prev,
+          [userId]: { micOn: micOn ?? prev[userId]?.micOn ?? true, cameraOn: cameraOn ?? prev[userId]?.cameraOn ?? true },
+        }));
+      }
       setScreenSharingPeers((prev) => {
         const next = new Set(prev);
         if (sharingScreen) next.add(userId);
@@ -705,10 +833,15 @@ export function useCallEngine() {
       });
     }
 
-    function onDeclined({ userId, reason }: { callId: string; userId?: string; reason?: string }) {
+    function onDeclined({ userId, reason, ended }: { callId: string; userId?: string; reason?: string; ended?: boolean }) {
       // Grup aramasinda "decline" SADECE o kisinin katilmadigi anlamina
-      // gelir - geri kalan arama devam eder (bkz. userId varsa onu cikar).
-      if (userId && peersRef.current.size > 0) {
+      // gelir - geri kalan arama devam eder. Arama gercekten bitti mi,
+      // sunucu "ended" ile soyler (eskiden "bagli kimse yoksa bitti"
+      // saniliyordu: ilk davetli reddedince, digerleri hala calarken
+      // aramayi baslatanin ekrani kapaniyordu). Eski sunucu "ended"
+      // yollamaz; o zaman eski kural gecerli.
+      const callContinues = ended === false || (ended === undefined && peersRef.current.size > 0);
+      if (userId && callContinues) {
         removePeer(userId);
         return;
       }
@@ -833,6 +966,8 @@ export function useCallEngine() {
     startCall,
     acceptCall,
     declineCall,
+    startIncomingPreview,
+    peerMedia,
     addToCall,
     endCall,
     upgradeToVideo,
