@@ -107,7 +107,7 @@ export default function CallEngineProvider({ children }: { children: React.React
           <MinimizedCallBanner
             name={minimizedPeer.name}
             avatarUrl={minimizedPeer.avatarUrl}
-            elapsedLabel={engine.reconnecting ? t("dm.callReconnecting") : phase === "connected" ? formatElapsed(elapsedSeconds) : t(phase === "connecting" ? "dm.callConnecting" : "dm.callRinging")}
+            elapsedLabel={engine.reconnecting ? t("dm.callReconnecting") : phase === "connected" ? formatElapsed(elapsedSeconds) : t(phase === "connecting" ? "dm.callConnecting" : !engine.ringDelivered ? "dm.callCalling" : "dm.callRinging")}
             muted={!micEnabled}
             onToggleMute={() => setMicEnabled(!micEnabled)}
             speakerOn={speakerOn}

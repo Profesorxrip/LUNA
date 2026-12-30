@@ -57,6 +57,8 @@ export interface IncomingCallInfo {
 // Kopan baglantinin geri gelmesi icin en fazla bu kadar beklenir (sunucunun
 // bekleme suresinden biraz uzun, bkz. server index.ts CALL_RECONNECT_GRACE_MS).
 const RECONNECT_GIVE_UP_MS = 25_000;
+// Cevrim disi birini aramayi bu kadar sure dener (zil suresiyle ayni).
+const UNREACHED_GIVE_UP_MS = 30_000;
 
 // Sunucunun "arama baslatilamadi" yanitini kullaniciya gosterilecek yaziya
 // cevirir. Yeni sunucu "code" yollar; eski sunucu icin metne de bakilir.
@@ -146,6 +148,9 @@ export function useCallEngine() {
   const resetAllRef = useRef<() => void>(() => {});
   // Ekranda "Yeniden baglaniyor..." gosterilsin mi.
   const [reconnecting, setReconnecting] = useState(false);
+  // Giden arama karsi tarafin cihazina ULASTI mi (ulasana kadar "Araniyor...",
+  // ulasinca "Caliyor...").
+  const [ringDelivered, setRingDelivered] = useState(false);
   const isVideoRef = useRef(false);
   const localStreamRef = useRef<MediaStream | null>(null);
   // Ekran paylasimi baslamadan ONCEKI kamera video track'i - paylasim
@@ -204,6 +209,7 @@ export function useCallEngine() {
     });
     lostPeersRef.current.clear();
     setReconnecting(false);
+    setRingDelivered(false);
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
     localStreamRef.current = null;
     screenTrackRef.current?.stop();
@@ -530,12 +536,30 @@ export function useCallEngine() {
       return false;
     }
     const socket = getSocket();
-    const res: any = await new Promise((resolve) => socket.emit("call:invite", { toUserId, isVideo }, resolve));
-    // Yanit beklenirken kullanici "Kapat"a bastiysa: sunucuda acilmis olan
-    // aramayi geri cek - yoksa ekrani olmayan gizli bir arama kalirdi.
-    if (gen !== sessionGenRef.current) {
-      if (res?.ok && res.callId) socket.emit("call:cancel", { callId: res.callId });
-      return false;
+    // Aranan kisi cevrim disiysa hemen vazgecilmez (WhatsApp'taki gibi):
+    // ekranda "Araniyor..." yazar ve davet araliklarla yeniden denenir. Kisi
+    // cevrim ici olup arama ona ulasinca "Caliyor..." olur. Sure dolana
+    // kadar hic ulasmazsa "Cevap vermedi" denir ve sohbete cevapsiz arama
+    // kaydi duser.
+    const giveUpAt = Date.now() + UNREACHED_GIVE_UP_MS;
+    let res: any = null;
+    for (let attempt = 0; ; attempt++) {
+      res = await new Promise((resolve) => socket.emit("call:invite", { toUserId, isVideo, retry: attempt > 0 }, resolve));
+      // Yanit beklenirken kullanici "Kapat"a bastiysa: sunucuda acilmis
+      // olan aramayi geri cek - yoksa ekrani olmayan gizli bir arama kalirdi.
+      if (gen !== sessionGenRef.current) {
+        if (res?.ok && res.callId) socket.emit("call:cancel", { callId: res.callId });
+        return false;
+      }
+      if (res?.ok || inviteErrorKey(res) !== "dm.callErrOffline") break;
+      if (Date.now() >= giveUpAt) {
+        socket.emit("call:unreached", { toUserId, isVideo });
+        resetAll();
+        showAlert(i18n.t("dm.callNoAnswerTitle"), i18n.t("dm.callNoAnswerBody"));
+        return false;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      if (gen !== sessionGenRef.current) return false;
     }
     if (!res?.ok) {
       setError(res?.error || "Arama baslatilamadi.");
@@ -543,6 +567,7 @@ export function useCallEngine() {
       showAlert(i18n.t("dm.callFailedTitle"), i18n.t(inviteErrorKey(res)));
       return false;
     }
+    setRingDelivered(true);
     callIdRef.current = res.callId;
     return true;
   }, [resetAll]);
@@ -1171,6 +1196,7 @@ export function useCallEngine() {
     startIncomingPreview,
     peerMedia,
     reconnecting,
+    ringDelivered,
     addToCall,
     endCall,
     upgradeToVideo,

@@ -390,7 +390,8 @@
     "callLostTitle": "Bağlantı koptu",
     "callLostBody": "Arama bağlantısı geri gelmedi. İnternetini kontrol edip tekrar ara.",
     "callConnecting": "Bağlanıyor...",
-    "callShareUnsupported": "Ekran paylaşımı telefonda henüz kullanılamıyor."
+    "callShareUnsupported": "Ekran paylaşımı telefonda henüz kullanılamıyor.",
+    "callCalling": "Aranıyor..."
   },
   "userProfile": {
     "historySaveFailed": "Değişiklik kaydedilemedi, tekrar dene.",

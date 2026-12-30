@@ -390,7 +390,8 @@
     "callLostTitle": "Bağlantı kəsildi",
     "callLostBody": "Zəng bağlantısı bərpa olunmadı. İnternetini yoxlayıb yenidən zəng et.",
     "callConnecting": "Qoşulur...",
-    "callShareUnsupported": "Ekran paylaşımı telefonda hələ mövcud deyil."
+    "callShareUnsupported": "Ekran paylaşımı telefonda hələ mövcud deyil.",
+    "callCalling": "Zəng edilir..."
   },
   "userProfile": {
     "historySaveFailed": "Dəyişiklik yadda saxlanılmadı, yenidən cəhd et.",

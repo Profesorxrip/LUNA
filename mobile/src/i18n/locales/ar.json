@@ -390,7 +390,8 @@
     "callLostTitle": "انقطع الاتصال",
     "callLostBody": "تعذّرت إعادة الاتصال بالمكالمة. تحقق من الإنترنت واتصل مرة أخرى.",
     "callConnecting": "جارٍ الاتصال...",
-    "callShareUnsupported": "مشاركة الشاشة غير متاحة على الهاتف بعد."
+    "callShareUnsupported": "مشاركة الشاشة غير متاحة على الهاتف بعد.",
+    "callCalling": "جارٍ الاتصال..."
   },
   "userProfile": {
     "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",

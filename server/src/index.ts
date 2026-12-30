@@ -2892,7 +2892,7 @@ io.on("connection", (socket: Socket) => {
 
   socket.on(
     "call:invite",
-    async ({ toUserId, isVideo }: { toUserId: string; isVideo: boolean }, ack) => {
+    async ({ toUserId, isVideo, retry }: { toUserId: string; isVideo: boolean; retry?: boolean }, ack) => {
       if (!requireAuth(ack) || !isNonEmptyString(toUserId, 200) || !isBoolean(isVideo)) return ack?.({ ok: false });
       if (toUserId === myUserId) return ack?.({ ok: false, error: "Kendini arayamazsin." });
       if (isUserBusy(myUserId!)) return ack?.({ ok: false, error: "Zaten bir aramadasin.", code: "self_busy" });
@@ -2903,14 +2903,18 @@ io.on("connection", (socket: Socket) => {
         // zamanli calma yapamayiz ama en azindan kacirdigi aramadan push
         // bildirimiyle haberdar olsun (bkz. notifications.ts, DM/arkadaslik
         // istegiyle AYNI mekanizma - Expo Push API).
-        notifyIfOffline(
-          myDb!,
-          toUserId,
-          false,
-          myName,
-          `${myName} seni ${isVideo ? "görüntülü" : "sesli"} aradı`,
-          "calls"
-        ).catch(() => {});
+        // Arayan, kisi cevrim ici olana kadar daveti araliklarla yeniden
+        // dener (ekranda "Araniyor..."). Bildirim sadece ILK denemede gider.
+        if (retry !== true) {
+          notifyIfOffline(
+            myDb!,
+            toUserId,
+            false,
+            myName,
+            `${myName} seni ${isVideo ? "görüntülü" : "sesli"} aradı`,
+            "calls"
+          ).catch(() => {});
+        }
         return ack?.({ ok: false, error: "Kullanici su an cevrimdisi.", code: "offline" });
       }
       if (isUserBusy(toUserId)) return ack?.({ ok: false, error: "Kullanici su an baska bir aramada.", code: "busy" });
@@ -2930,6 +2934,15 @@ io.on("connection", (socket: Socket) => {
       });
     }
   );
+
+  // Aranan kisi sure boyunca hic cevrim ici olmadi (arama ona hic ulasmadi):
+  // sohbete "Cevapsiz arama" kaydi duser.
+  socket.on("call:unreached", ({ toUserId, isVideo }: { toUserId: string; isVideo: boolean }, ack) => {
+    if (!requireAuth(ack) || !isNonEmptyString(toUserId, 200) || !isBoolean(isVideo)) return ack?.({ ok: false });
+    if (toUserId === myUserId || !allow("call:unreached", 5, 60_000)) return ack?.({ ok: false });
+    ack?.({ ok: true });
+    logCallMessage(toUserId, isVideo, "missed").catch(() => {});
+  });
 
   // "Arama Ekle" - zaten aramada (kabul etmis) biri yeni bir kisiyi ayni
   // aramaya davet eder. Yeni kisiye, aramada ZATEN KABUL ETMIS olan herkesin

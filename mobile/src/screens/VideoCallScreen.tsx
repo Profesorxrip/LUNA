@@ -858,7 +858,7 @@ export default function VideoCallScreen({
             <Text style={styles.peerNameCompact} numberOfLines={1}>
               {peer.name}
             </Text>
-            <Text style={styles.statusCompact}>{realCall?.reconnecting ? t("dm.callReconnecting") : connected ? formatElapsed(elapsed) : t(realCall?.phase === "connecting" ? "dm.callConnecting" : "dm.callRinging")}</Text>
+            <Text style={styles.statusCompact}>{realCall?.reconnecting ? t("dm.callReconnecting") : connected ? formatElapsed(elapsed) : t(realCall?.phase === "connecting" ? "dm.callConnecting" : realCall && !realCall.ringDelivered ? "dm.callCalling" : "dm.callRinging")}</Text>
           </TouchableOpacity>
         )}
         {controlsVisible && (
@@ -1414,7 +1414,7 @@ function GroupCallGrid({
             <Text style={styles.peerNameCompact} numberOfLines={1}>
               {t("dm.groupCallTitle")}
             </Text>
-            <Text style={styles.statusCompact}>{realCall?.reconnecting ? t("dm.callReconnecting") : connected ? formatElapsed(elapsed) : t(realCall?.phase === "connecting" ? "dm.callConnecting" : "dm.callRinging")}</Text>
+            <Text style={styles.statusCompact}>{realCall?.reconnecting ? t("dm.callReconnecting") : connected ? formatElapsed(elapsed) : t(realCall?.phase === "connecting" ? "dm.callConnecting" : realCall && !realCall.ringDelivered ? "dm.callCalling" : "dm.callRinging")}</Text>
           </View>
         )}
         {controlsVisible && (

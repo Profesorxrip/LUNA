@@ -390,7 +390,8 @@
     "callLostTitle": "Connexion perdue",
     "callLostBody": "L'appel n'a pas pu se reconnecter. Vérifie ta connexion et rappelle.",
     "callConnecting": "Connexion...",
-    "callShareUnsupported": "Le partage d'écran n'est pas encore disponible sur téléphone."
+    "callShareUnsupported": "Le partage d'écran n'est pas encore disponible sur téléphone.",
+    "callCalling": "Appel en cours..."
   },
   "userProfile": {
     "historySaveFailed": "Impossible d'enregistrer la modification, réessaie.",

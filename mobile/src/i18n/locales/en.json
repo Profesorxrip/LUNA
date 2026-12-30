@@ -390,7 +390,8 @@
     "callLostTitle": "Connection lost",
     "callLostBody": "The call couldn't reconnect. Check your internet and call again.",
     "callConnecting": "Connecting...",
-    "callShareUnsupported": "Screen sharing isn't available on phones yet."
+    "callShareUnsupported": "Screen sharing isn't available on phones yet.",
+    "callCalling": "Calling..."
   },
   "userProfile": {
     "historySaveFailed": "Couldn't save the change, try again.",

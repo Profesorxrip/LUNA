@@ -249,7 +249,7 @@ export default function VoiceCallScreen({
         <Minimize2 size={30} color="#FFFFFF" />
       </TouchableOpacity>
 
-      <Text style={styles.statusTop}>{realCall?.reconnecting ? t("dm.callReconnecting") : connected ? formatElapsed(elapsed) : t(realCall?.phase === "connecting" ? "dm.callConnecting" : "dm.callRinging")}</Text>
+      <Text style={styles.statusTop}>{realCall?.reconnecting ? t("dm.callReconnecting") : connected ? formatElapsed(elapsed) : t(realCall?.phase === "connecting" ? "dm.callConnecting" : realCall && !realCall.ringDelivered ? "dm.callCalling" : "dm.callRinging")}</Text>
 
       <View style={styles.center}>
         <Text style={styles.name}>{peer.name}</Text>

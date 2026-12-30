@@ -390,7 +390,8 @@
     "callLostTitle": "Verbindung verloren",
     "callLostBody": "Der Anruf konnte nicht wiederhergestellt werden. Prüfe dein Internet und ruf erneut an.",
     "callConnecting": "Verbinden...",
-    "callShareUnsupported": "Bildschirmfreigabe ist auf dem Handy noch nicht verfügbar."
+    "callShareUnsupported": "Bildschirmfreigabe ist auf dem Handy noch nicht verfügbar.",
+    "callCalling": "Wird angerufen..."
   },
   "userProfile": {
     "historySaveFailed": "Änderung konnte nicht gespeichert werden, versuche es erneut.",

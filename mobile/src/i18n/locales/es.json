@@ -390,7 +390,8 @@
     "callLostTitle": "Conexión perdida",
     "callLostBody": "La llamada no pudo reconectarse. Revisa tu internet y vuelve a llamar.",
     "callConnecting": "Conectando...",
-    "callShareUnsupported": "Compartir pantalla aún no está disponible en el teléfono."
+    "callShareUnsupported": "Compartir pantalla aún no está disponible en el teléfono.",
+    "callCalling": "Llamando..."
   },
   "userProfile": {
     "historySaveFailed": "No se pudo guardar el cambio, inténtalo de nuevo.",
