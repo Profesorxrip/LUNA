@@ -297,6 +297,8 @@
     "callRinging": "Zəng çalır...",
     "incomingCallStatus": "Səsli zəng...",
     "incomingVideoCallStatus": "Görüntülü zəng...",
+    "incomingGroupCallStatus": "Qrup zəngi...",
+    "incomingGroupMembers": "{{names}} zəngdədir",
     "acceptCall": "Qəbul et",
     "declineCall": "Rədd et",
     "swipeToAnswer": "Cavablamaq üçün sürüşdürün",

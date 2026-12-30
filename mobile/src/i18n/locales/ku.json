@@ -297,6 +297,8 @@
     "callRinging": "Lêdan...",
     "incomingCallStatus": "Lêdana dengî...",
     "incomingVideoCallStatus": "Banga vîdyoyî...",
+    "incomingGroupCallStatus": "Banga komê...",
+    "incomingGroupMembers": "{{names}} di bangê de ne",
     "acceptCall": "Qebûl bike",
     "declineCall": "Red bike",
     "swipeToAnswer": "Ji bo bersivdanê bikişîne",

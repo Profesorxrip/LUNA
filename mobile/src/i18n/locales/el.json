@@ -297,6 +297,8 @@
     "callRinging": "Κλήση...",
     "incomingCallStatus": "Φωνητική κλήση...",
     "incomingVideoCallStatus": "Βιντεοκλήση...",
+    "incomingGroupCallStatus": "Ομαδική κλήση...",
+    "incomingGroupMembers": "{{names}} στην κλήση",
     "acceptCall": "Αποδοχή",
     "declineCall": "Απόρριψη",
     "swipeToAnswer": "Σύρετε για απάντηση",

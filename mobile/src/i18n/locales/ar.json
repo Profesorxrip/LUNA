@@ -297,6 +297,8 @@
     "callRinging": "يتصل...",
     "incomingCallStatus": "مكالمة صوتية...",
     "incomingVideoCallStatus": "مكالمة فيديو...",
+    "incomingGroupCallStatus": "مكالمة جماعية...",
+    "incomingGroupMembers": "{{names}} في المكالمة",
     "acceptCall": "قبول",
     "declineCall": "رفض",
     "swipeToAnswer": "اسحب للرد",

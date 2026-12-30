@@ -29,7 +29,9 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - İSTENMEDİ: sohbet arka planı seçeneği.
 - [ ] Sesli ve görüntülü aramaları elden geçirmek – SÜRÜYOR
   - YAPILDI (ekranda görüldü): sesli aramada tuşlar küçültüldü, altı ikon aynı yükseklikte, mikrofon/kamera çizgisi kalın; görüntülü aramada beş tuş kenara dayanmıyor ve sesli aramayla aynı görünüşte; gelen aramada görüntülü arama artık "Görüntülü arama..." yazıyor, taşan kaydırma şeridi ekrana sığdırıldı (sağa/sola kaydırma denendi).
-  - Telefonda denenecek: gerçek ses/görüntü, grup araması ekranı.
+  - YAPILDI (ekranda görüldü): gelen aramada zil sesi + titreşim, arayanın kullanıcı adı, grup araması bilgisi ("Ece, Mert aramada"), dokunarak kabul/ret, profil fotoğrafı sesli aramayla aynı boyda.
+  - Telefonda denenecek: gerçek ses/görüntü, grup araması ekranı, zil sesi ve titreşim (deneme ortamında duyulamaz), kullanıcı adının gelmesi (sunucu yeniden başlatılınca).
+  - YAYIN AŞAMASINA BIRAKILDI: uygulama KAPALIYKEN gelen aramanın telefonun kendi arama ekranıyla çalması. Yeni paket ister ve Expo Go'da çalışmaz; ancak mağaza sürümü hazırlanırken eklenebilir.
 - [ ] Grup bilgilendirme mesajları ve oda ekranı bilgilendirme mesajları (ne yapılacağını sen anlatacaksın)
 - [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması
 - [ ] LUNA için tanıtım sitesi

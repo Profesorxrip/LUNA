@@ -297,6 +297,8 @@
     "callRinging": "Çalıyor...",
     "incomingCallStatus": "Sesli arama...",
     "incomingVideoCallStatus": "Görüntülü arama...",
+    "incomingGroupCallStatus": "Grup araması...",
+    "incomingGroupMembers": "{{names}} aramada",
     "acceptCall": "Kabul Et",
     "declineCall": "Reddet",
     "swipeToAnswer": "Yanıtlamak için kaydır",

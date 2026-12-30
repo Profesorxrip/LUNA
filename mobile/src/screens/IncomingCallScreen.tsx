@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { s as scalePx } from "../utils/screenScale";
-import { View, Text, StyleSheet, Animated, PanResponder } from "react-native";
+import { View, Text, StyleSheet, Animated, PanResponder, TouchableOpacity, Vibration } from "react-native";
+import { useAudioPlayer } from "expo-audio";
 import { useTranslation } from "react-i18next";
 import { Phone } from "../scaled/lucide";
 import { theme } from "../theme";
@@ -13,6 +14,9 @@ interface Props {
   peerAvatarUrl: string | null;
   // Gelen arama goruntulu mu - ustteki yazi buna gore degisir.
   isVideo?: boolean;
+  // Devam eden bir GRUP aramasina cagriliyorsak, aramada zaten olanlarin
+  // adlari (bos ise normal bire bir arama).
+  groupMemberNames?: string[];
   onAccept: () => void;
   onDecline: () => void;
 }
@@ -32,8 +36,30 @@ const HANDLE_SIZE = 72;
  * (reddet) ya da yesil (kabul et) tarafa kaydirarak yanitlaniyor. Su an
  * sadece GORSEL bir mockup - gercek bir sinyal/WebRTC baglantisi YOK
  * (bkz. VoiceCallScreen.tsx). */
-export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, onAccept, onDecline }: Props) {
+export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, groupMemberNames, onAccept, onDecline }: Props) {
   const { t } = useTranslation();
+  const isGroup = !!groupMemberNames && groupMemberNames.length > 0;
+  // Zil sesi + titresim: ekran acik kaldigi surece (cevaplanana, reddedilene
+  // ya da arama dusene kadar) doner. Telefon sessizdeyse ses calmaz, sadece
+  // titrer. Ses dosyasi sifirdan uretildi (assets/sounds/ringtone.wav).
+  const ringPlayer = useAudioPlayer(require("../../assets/sounds/ringtone.wav"));
+  useEffect(() => {
+    try {
+      ringPlayer.loop = true;
+      ringPlayer.play();
+    } catch {
+      // ses calinamadiysa arama yine de cevaplanabilir
+    }
+    Vibration.vibrate([0, 700, 1300], true);
+    return () => {
+      Vibration.cancel();
+      try {
+        ringPlayer.pause();
+      } catch {
+        // oynatici zaten kapanmis olabilir
+      }
+    };
+  }, [ringPlayer]);
   const translateX = useRef(new Animated.Value(0)).current;
   // Tutamacin GERCEK ikon rengi (stroke) - Animated.Value interpolate'i
   // sadece style prop'larini (transform/backgroundColor) animasyonlu
@@ -101,25 +127,36 @@ export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, onAcc
     <View style={styles.screen}>
       <AppBackground />
 
-      <Text style={styles.statusTop}>{t(isVideo ? "dm.incomingVideoCallStatus" : "dm.incomingCallStatus")}</Text>
+      <Text style={styles.statusTop}>{t(isGroup ? "dm.incomingGroupCallStatus" : isVideo ? "dm.incomingVideoCallStatus" : "dm.incomingCallStatus")}</Text>
 
       <View style={styles.center}>
         <Text style={styles.name}>{peer.name}</Text>
         {!!peer.handle && <Text style={styles.handle}>@{peer.handle}</Text>}
+        {isGroup && (
+          <Text style={styles.groupMembers} numberOfLines={2}>
+            {t("dm.incomingGroupMembers", { names: groupMemberNames!.join(", ") })}
+          </Text>
+        )}
         <View style={styles.avatarWrap}>
-          <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={220} ring={false} />
+          <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={128} ring={false} />
         </View>
       </View>
 
       <View style={styles.swipeWrap}>
         <View style={styles.track}>
+          {/* Kaydirmanin YANINDA dokunarak da yanitlanabilir - ekran okuyucu
+              kullananlar ve kaydiramayanlar icin (iki ucu da gercek tus). */}
           <Animated.View style={[styles.trackIcon, { opacity: declineOpacity }]}>
-            <View style={{ transform: [{ rotate: "135deg" }] }}>
-              <Phone size={30} color={theme.danger} />
-            </View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.decline")} onPress={onDecline} hitSlop={14}>
+              <View style={{ transform: [{ rotate: "135deg" }] }}>
+                <Phone size={30} color={theme.danger} />
+              </View>
+            </TouchableOpacity>
           </Animated.View>
           <Animated.View style={[styles.trackIcon, { opacity: acceptOpacity }]}>
-            <Phone size={30} color="#22C55E" />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.accept")} onPress={onAccept} hitSlop={14}>
+              <Phone size={30} color="#22C55E" />
+            </TouchableOpacity>
           </Animated.View>
           <Animated.View
             style={[styles.dragHandle, { transform: [{ translateX }] }]}
@@ -167,5 +204,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
   },
   trackIcon: { alignItems: "center", justifyContent: "center" },
+  groupMembers: { color: theme.textMuted, fontSize: 14, textAlign: "center", marginTop: 8, paddingHorizontal: 32 },
   swipeHint: { color: theme.textMuted, fontSize: 13, fontWeight: "600" },
 });

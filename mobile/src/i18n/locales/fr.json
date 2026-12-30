@@ -297,6 +297,8 @@
     "callRinging": "Appel en cours...",
     "incomingCallStatus": "Appel vocal...",
     "incomingVideoCallStatus": "Appel vidéo...",
+    "incomingGroupCallStatus": "Appel de groupe...",
+    "incomingGroupMembers": "{{names}} dans l'appel",
     "acceptCall": "Accepter",
     "declineCall": "Refuser",
     "swipeToAnswer": "Glissez pour répondre",

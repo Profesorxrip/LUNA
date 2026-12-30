@@ -297,6 +297,8 @@
     "callRinging": "Звонок...",
     "incomingCallStatus": "Голосовой звонок...",
     "incomingVideoCallStatus": "Видеозвонок...",
+    "incomingGroupCallStatus": "Групповой звонок...",
+    "incomingGroupMembers": "В звонке: {{names}}",
     "acceptCall": "Принять",
     "declineCall": "Отклонить",
     "swipeToAnswer": "Проведите, чтобы ответить",

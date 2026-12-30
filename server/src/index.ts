@@ -2918,6 +2918,7 @@ io.on("connection", (socket: Socket) => {
         fromUserId: myUserId,
         fromName: callerProfile?.name || myName,
         fromAvatarUrl: callerProfile?.avatarUrl ?? null,
+        fromHandle: callerProfile?.handle ?? null,
         isVideo,
         existingMembers: [],
       });
@@ -2956,6 +2957,7 @@ io.on("connection", (socket: Socket) => {
         fromUserId: myUserId,
         fromName: inviterProfile?.name || myName,
         fromAvatarUrl: inviterProfile?.avatarUrl ?? null,
+        fromHandle: inviterProfile?.handle ?? null,
         isVideo: call.isVideo,
         existingMembers: Array.from(call.accepted).map((uid) => ({
           userId: uid,

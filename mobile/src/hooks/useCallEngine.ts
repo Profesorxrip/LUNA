@@ -27,6 +27,8 @@ export interface IncomingCallInfo {
   fromUserId: string;
   fromName: string;
   fromAvatarUrl: string | null;
+  // Arayanin kullanici adi (@...) - eski sunucu gondermez, o zaman bos kalir.
+  fromHandle?: string | null;
   isVideo: boolean;
   // Bu arama zaten devam eden bir grup aramasiysa (bkz. "Arama Ekle"),
   // ARAYAN DISINDA aramada zaten kabul etmis olan diger herkes - kabul
