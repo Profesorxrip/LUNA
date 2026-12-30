@@ -123,6 +123,18 @@ Kalanlar:
 - [ ] Arama (sesli/görüntülü) için aktarma sunucusu (TURN)
 - [ ] Önce Google Play'de yayın
 
+### Rave'in App Store'dan kaldırılması – üstünden geçilecek, tedbirler alınacak
+
+Profesör istedi (30 Aralık 2026): iki tarafın açıklaması buraya yazıldı; yayından önce birlikte üstünden geçip tedbirleri sıkı alacağız. Bilgiler haber sitelerinden doğrulandı (Mayıs 2026 haberleri); mahkeme henüz karar vermedi, yani iki taraf da kendi iddiasını söylüyor.
+
+- **Ne oldu:** Apple, Rave'i Ağustos 2025'te App Store'dan kaldırdı. Rave, Mayıs 2026'da Apple'a ABD'de (Kaliforniya) rekabet davası açtı; ayrıca Kanada, Rusya, Hollanda ve Brezilya'da da dava açtı. Rave Android ve Windows'ta hâlâ çalışıyor.
+- **Apple'ın açıklaması:** Rave "tekrarlanan kural ihlalleri" yüzünden kaldırıldı ve bunlar geliştiriciye defalarca bildirildi. Saydığı ihlaller: pornografik ve korsan içeriğin barındırılıp paylaşılması, ve çocuk istismarı içeriğiyle ilgili kullanıcı şikâyetleri. Apple davadaki iddiaları "asılsız" diye reddediyor.
+- **Rave'in açıklaması:** Asıl sebep Apple'ın kendi rakip özelliği SharePlay; ayrıca Rave reklamla kazandığı için Apple'a komisyon ödemiyordu. Çocuk istismarı iddiasını "asılsız" diye reddediyor, "yasa dışı ve istismarcı içeriğe sıfır tolerans" diyor ve adil bir süreç işletilmediğini söylüyor. Rave'e göre Apple 2025'te kaldırma gerekçesi olarak "dürüst olmayan veya hileli faaliyet" demişti. Rave kaldırıldıktan sonra yapay zekâ destekli içerik denetimi eklediğini söylüyor; yeniden mağazaya alınmayı ve yüz milyonlarca dolar tazminat istiyor.
+- **Hollanda kararı:** Amsterdam mahkemesi, Apple'ın Rave'in Mac uygulaması için gösterdiği "zararlı yazılım" uyarısını hukuka aykırı buldu. Bu karar iPhone mağazasından kaldırılmayı kapsamıyor.
+- **LUNA için çıkan ders:** Apple'ın saydığı gerekçe, birlikte izleme yapısı değil; kullanıcıların paylaştığı içeriğin denetlenmemesi.
+- [ ] Üstünden geçilecek tedbirler: şikâyet etme ve engellemenin her yerde çalışması, şikâyetlere hızlı müdahale, uygunsuz içeriği kaldırabilme, yetişkin içeriği ve yaş onayı, korsan içerik paylaşımına karşı kurallar, çocuk güvenliği politikası (mağazalar ayrıca istiyor), kullanım koşullarında bunların yazması.
+- Kaynaklar: macrumors.com/2026/05/07/apple-rave-app-store-lawsuit · appleinsider.com/articles/26/05/07/shareplay-is-not-why-co-streaming-app-rave-was-kicked-off-the-app-store · businesswire.com/news/home/20260506587441/en/Rave-Sues-Apple-in-Five-Countries-Over-App-Store-Removal · thestar.com.my/tech/tech-news/2026/05/08/rave-files-antitrust-lawsuit-against-apple-over-removal-of-video-sharing-app
+
 ## E. Telefonda denenmesi gerekenler
 
 - [ ] Fotoğraf / video izleme ekranı: yanıt kutusu, emoji paneli, klavye açılınca kutunun yeri
