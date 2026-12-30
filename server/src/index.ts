@@ -3570,7 +3570,7 @@ io.on("connection", (socket: Socket) => {
         roomEvent: "hostTransferred",
         targetSocketId: newHostId,
         targetName: newHostName,
-        text: `Lider ayrildi, ${newHostName} artik lider.`,
+        text: `Kurucu ayrildi, ${newHostName} artik kurucu.`,
         ts: Date.now(),
       });
     }
@@ -4607,7 +4607,7 @@ io.on("connection", (socket: Socket) => {
     const ok = transferHost(room, socket.id, targetSocketId);
     if (ok) {
       broadcastRoom(currentRoomCode);
-      emitRoomEvent(currentRoomCode, "hostTransferred", targetSocketId, (n) => `${n} artik lider.`);
+      emitRoomEvent(currentRoomCode, "hostTransferred", targetSocketId, (n) => `${n} artik kurucu.`);
     }
     ack?.({ ok });
   });
@@ -4624,7 +4624,7 @@ io.on("connection", (socket: Socket) => {
     const ok = setModerator(room, socket.id, targetSocketId, value);
     if (ok) {
       broadcastRoom(currentRoomCode);
-      emitRoomEvent(currentRoomCode, value ? "modGranted" : "modRevoked", targetSocketId, (n) => (value ? `${n} artik moderator.` : `${n} artik moderator degil.`));
+      emitRoomEvent(currentRoomCode, value ? "modGranted" : "modRevoked", targetSocketId, (n) => (value ? `${n} artik lider.` : `${n} artik lider degil.`));
     }
     ack?.({ ok });
   });
