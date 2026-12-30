@@ -713,6 +713,8 @@ export default function VideoCallScreen({
 
   const dialingSelfFull = dialing && showSelfCamera && !!realCall?.localStream;
 
+  const showPeerMain = !isSelfMain && !dialingSelfFull && !effectivePeerSharingScreen && !(isSharingScreen && screenStream);
+
   const flipButton = (style: object, iconSize: number) => (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("flipCamera")}
       style={style}
@@ -845,6 +847,21 @@ export default function VideoCallScreen({
         onPress={() => setControlsVisible((v) => (dialing ? true : !v))}
       />
 
+      {/* Karsi tarafin goruntusu EKRANIN TAMAMINI kaplar (ust cubugun ve
+          alttaki tuslarin ARKASINA kadar) - eskiden ust cubukla tuslarin
+          arasinda kalan bolmeye sikisiyor, ustte bos bir serit kaliyordu. */}
+      {showPeerMain && realCall?.remoteStreams[peer.userId] && (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <RemoteVideoOrAvatar
+            stream={realCall.remoteStreams[peer.userId]}
+            realCall={realCall}
+            cameraOff={realCall.peerMedia[peer.userId]?.cameraOn === false}
+          >
+            <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={140} ring={false} />
+          </RemoteVideoOrAvatar>
+        </View>
+      )}
+
       {/* Giden goruntulu aramada karsi taraf acana kadar kendi kameran TAM
           EKRAN gorunur (WhatsApp'taki gibi); baglaninca kucuk kutuya iner. */}
       {dialingSelfFull && realCall?.localStream && (
@@ -890,18 +907,8 @@ export default function VideoCallScreen({
         </View>
       )}
       <View style={styles.remoteStage} pointerEvents="none">
-        {!isSelfMain && !dialingSelfFull && !effectivePeerSharingScreen && !(isSharingScreen && screenStream) && (
-          realCall?.remoteStreams[peer.userId] ? (
-            <RemoteVideoOrAvatar
-              stream={realCall.remoteStreams[peer.userId]}
-              realCall={realCall}
-              cameraOff={realCall.peerMedia[peer.userId]?.cameraOn === false}
-            >
-              <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={140} ring={false} />
-            </RemoteVideoOrAvatar>
-          ) : (
-            <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={140} ring={false} />
-          )
+        {showPeerMain && !realCall?.remoteStreams[peer.userId] && (
+          <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={140} ring={false} />
         )}
       </View>
 
