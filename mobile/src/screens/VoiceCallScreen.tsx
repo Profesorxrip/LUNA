@@ -259,7 +259,7 @@ export default function VoiceCallScreen({
         <View style={[styles.controlRow, styles.controlRowTop]}>
           <View style={styles.controlItem}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addPerson")} style={styles.controlButton} onPress={onAddCall ?? placeholder}>
-              <Plus size={30} color="#FFFFFF" />
+              <Plus size={24} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callAddLabel")}</Text>
           </View>
@@ -268,7 +268,7 @@ export default function VoiceCallScreen({
               style={[styles.controlButton, muted && styles.controlButtonActive]}
               onPress={toggleMute}
             >
-              <MicrophoneOutline size={30} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={1.8} />
+              <MicrophoneOutline size={24} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={1.8} />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callMute")}</Text>
           </View>
@@ -289,7 +289,7 @@ export default function VoiceCallScreen({
               }}
             >
               <View style={{ transform: [{ translateY: 1 }] }}>
-                {cameraOn ? <AppVideoIcon size={28} color={theme.bg} /> : <AppVideoOffIcon size={28} color="#FFFFFF" />}
+                {cameraOn ? <AppVideoIcon size={22} color={theme.bg} /> : <AppVideoOffIcon size={22} color="#FFFFFF" />}
               </View>
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callVideoLabel")}</Text>
@@ -302,22 +302,22 @@ export default function VoiceCallScreen({
               onPress={handleSpeakerPress}
             >
               {showBluetoothIconOnButton ? (
-                <Bluetooth size={30} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
+                <Bluetooth size={24} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
               ) : (
-                <Icon name="sesAcik1" size={30} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
+                <Icon name="sesAcik1" size={24} color={speakerButtonActive ? theme.bg : "#FFFFFF"} />
               )}
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callSpeaker")}</Text>
           </View>
           <View style={styles.controlItem}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("shareScreen")} style={styles.controlButton} onPress={handleSharePress}>
-              <Cast size={30} color="#FFFFFF" />
+              <Cast size={24} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callShareLabel")}</Text>
           </View>
           <View style={styles.controlItem}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.controlButton} onPress={() => setMoreVisible(true)}>
-              <MoreVertical size={30} color="#FFFFFF" />
+              <MoreVertical size={24} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callMoreLabel")}</Text>
           </View>
@@ -327,7 +327,7 @@ export default function VoiceCallScreen({
       <View style={styles.endRow}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("endCall")} style={styles.endButton} onPress={handleEnd}>
           <View style={{ transform: [{ rotate: "135deg" }] }}>
-            <Phone size={30} color="#FFFFFF" />
+            <Phone size={24} color="#FFFFFF" />
           </View>
         </TouchableOpacity>
       </View>
@@ -383,12 +383,15 @@ const styles = StyleSheet.create({
   minimizeButton: { position: "absolute", top: st(54), left: 18, zIndex: 1 },
   bottomButtonsWrap: { transform: [{ translateY: -5 }] },
   controlsGrid: { alignItems: "center", gap: 28, marginBottom: 64, transform: [{ translateY: 30 }] },
-  controlRow: { flexDirection: "row", gap: 36 },
+  controlRow: { flexDirection: "row", gap: 44 },
   controlRowTop: { transform: [{ translateY: -20 }] },
+  // Kullanici: "sesli aramadaki tuslar cok buyuk" - tuslar 80'den 64'e,
+  // icindeki ikonlar 30'dan 24'e ayni oranda kucultuldu; tuslar arasi
+  // bosluk dizilim dagilmasin diye biraz acildi.
   controlButton: {
-    width: 80,
-    height: 80,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 24,
     backgroundColor: "rgba(255,255,255,0.14)",
     alignItems: "center",
     justifyContent: "center",
@@ -416,9 +419,9 @@ const styles = StyleSheet.create({
   controlLabel: { color: theme.textMuted, fontSize: 12, fontWeight: "600" },
   endRow: { alignItems: "center", paddingBottom: 56 },
   endButton: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: theme.danger,
     alignItems: "center",
     justifyContent: "center",
