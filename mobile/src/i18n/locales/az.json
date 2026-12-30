@@ -296,6 +296,7 @@
     "voiceCallAction": "Səsli zəng",
     "callRinging": "Zəng çalır...",
     "incomingCallStatus": "Səsli zəng...",
+    "incomingVideoCallStatus": "Görüntülü zəng...",
     "acceptCall": "Qəbul et",
     "declineCall": "Rədd et",
     "swipeToAnswer": "Cavablamaq üçün sürüşdürün",

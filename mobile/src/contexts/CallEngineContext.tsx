@@ -138,6 +138,7 @@ export default function CallEngineProvider({ children }: { children: React.React
           <IncomingCallScreen
             peer={{ userId: incomingCall.fromUserId, name: incomingCall.fromName }}
             peerAvatarUrl={incomingCall.fromAvatarUrl}
+            isVideo={incomingCall.isVideo}
             onAccept={() => {
               const { fromUserId, fromName, fromAvatarUrl, isVideo, existingMembers } = incomingCall;
               acceptCall();

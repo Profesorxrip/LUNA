@@ -27,7 +27,9 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - YAPILDI: Ayarlar > Platform Hesaplarım (platforma dokununca kendi sayfası LUNA içinde açılır; giriş/çıkış orada yapılır). Liste ekranda görüldü; gerçek giriş/çıkış telefonda denenecek.
   - BEKLİYOR (Supabase aşaması): e-posta değiştirme. Kodla giriş yapanlar için; Supabase'de e-posta şablonu ayarı gerektirir, o yüzden sona bırakıldı.
   - İSTENMEDİ: sohbet arka planı seçeneği.
-- [ ] Sesli ve görüntülü aramaları elden geçirmek
+- [ ] Sesli ve görüntülü aramaları elden geçirmek – SÜRÜYOR
+  - YAPILDI (ekranda görüldü): sesli aramada tuşlar küçültüldü, altı ikon aynı yükseklikte, mikrofon/kamera çizgisi kalın; görüntülü aramada beş tuş kenara dayanmıyor ve sesli aramayla aynı görünüşte; gelen aramada görüntülü arama artık "Görüntülü arama..." yazıyor, taşan kaydırma şeridi ekrana sığdırıldı (sağa/sola kaydırma denendi).
+  - Telefonda denenecek: gerçek ses/görüntü, grup araması ekranı.
 - [ ] Grup bilgilendirme mesajları ve oda ekranı bilgilendirme mesajları (ne yapılacağını sen anlatacaksın)
 - [ ] "Hassas ayar"ın (YouTube ince eşleme) bütün videolara yayılması
 - [ ] LUNA için tanıtım sitesi

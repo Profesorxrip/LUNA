@@ -296,6 +296,7 @@
     "voiceCallAction": "Sprachanruf",
     "callRinging": "Klingelt...",
     "incomingCallStatus": "Sprachanruf...",
+    "incomingVideoCallStatus": "Videoanruf...",
     "acceptCall": "Annehmen",
     "declineCall": "Ablehnen",
     "swipeToAnswer": "Zum Annehmen wischen",

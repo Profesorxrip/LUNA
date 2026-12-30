@@ -296,6 +296,7 @@
     "voiceCallAction": "Φωνητική κλήση",
     "callRinging": "Κλήση...",
     "incomingCallStatus": "Φωνητική κλήση...",
+    "incomingVideoCallStatus": "Βιντεοκλήση...",
     "acceptCall": "Αποδοχή",
     "declineCall": "Απόρριψη",
     "swipeToAnswer": "Σύρετε για απάντηση",

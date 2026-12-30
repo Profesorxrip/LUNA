@@ -11,6 +11,8 @@ import type { DMPeer } from "./DMScreen";
 interface Props {
   peer: DMPeer;
   peerAvatarUrl: string | null;
+  // Gelen arama goruntulu mu - ustteki yazi buna gore degisir.
+  isVideo?: boolean;
   onAccept: () => void;
   onDecline: () => void;
 }
@@ -18,8 +20,11 @@ interface Props {
 // Kaydirma mesafeleri - DMScreen.tsx'teki yanitlama (reply) kaydirmasiyla
 // AYNI mantik: elin ortadaki tutamaci sola/saga ittigi mesafe, tetiklenme
 // esigi ve en fazla gidebilecegi nokta.
-const SWIPE_TRIGGER = scalePx(100);
-const SWIPE_MAX = scalePx(160);
+// Serit 400 genisligindeydi, 390 genisligindeki ekrandan TASIYORDU (iki ucu
+// kesik gorunuyordu). 340 yapildi; tutamacin gidebilecegi en uzak nokta ve
+// esik de seridin icinde kalacak sekilde ayni oranda kisaltildi.
+const SWIPE_TRIGGER = scalePx(85);
+const SWIPE_MAX = scalePx(130);
 const HANDLE_SIZE = 72;
 
 /** Gelen sesli arama ekrani - VoiceCallScreen ile AYNI ust kisim (isim/
@@ -27,7 +32,7 @@ const HANDLE_SIZE = 72;
  * (reddet) ya da yesil (kabul et) tarafa kaydirarak yanitlaniyor. Su an
  * sadece GORSEL bir mockup - gercek bir sinyal/WebRTC baglantisi YOK
  * (bkz. VoiceCallScreen.tsx). */
-export default function IncomingCallScreen({ peer, peerAvatarUrl, onAccept, onDecline }: Props) {
+export default function IncomingCallScreen({ peer, peerAvatarUrl, isVideo, onAccept, onDecline }: Props) {
   const { t } = useTranslation();
   const translateX = useRef(new Animated.Value(0)).current;
   // Tutamacin GERCEK ikon rengi (stroke) - Animated.Value interpolate'i
@@ -96,7 +101,7 @@ export default function IncomingCallScreen({ peer, peerAvatarUrl, onAccept, onDe
     <View style={styles.screen}>
       <AppBackground />
 
-      <Text style={styles.statusTop}>{t("dm.incomingCallStatus")}</Text>
+      <Text style={styles.statusTop}>{t(isVideo ? "dm.incomingVideoCallStatus" : "dm.incomingCallStatus")}</Text>
 
       <View style={styles.center}>
         <Text style={styles.name}>{peer.name}</Text>
@@ -152,7 +157,7 @@ const styles = StyleSheet.create({
   statusTop: { color: theme.textMuted, fontSize: 15, textAlign: "center", paddingTop: 60 },
   swipeWrap: { alignItems: "center", gap: 14, paddingBottom: 72 },
   track: {
-    width: 400,
+    width: 340,
     height: 80,
     borderRadius: 40,
     backgroundColor: "rgba(255,255,255,0.12)",

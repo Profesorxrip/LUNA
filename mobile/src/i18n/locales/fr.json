@@ -296,6 +296,7 @@
     "voiceCallAction": "Appel vocal",
     "callRinging": "Appel en cours...",
     "incomingCallStatus": "Appel vocal...",
+    "incomingVideoCallStatus": "Appel vidéo...",
     "acceptCall": "Accepter",
     "declineCall": "Refuser",
     "swipeToAnswer": "Glissez pour répondre",

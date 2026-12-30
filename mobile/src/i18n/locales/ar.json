@@ -296,6 +296,7 @@
     "voiceCallAction": "مكالمة صوتية",
     "callRinging": "يتصل...",
     "incomingCallStatus": "مكالمة صوتية...",
+    "incomingVideoCallStatus": "مكالمة فيديو...",
     "acceptCall": "قبول",
     "declineCall": "رفض",
     "swipeToAnswer": "اسحب للرد",
