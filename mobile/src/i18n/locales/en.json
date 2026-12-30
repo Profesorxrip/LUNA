@@ -385,7 +385,8 @@
     "acceptWithoutVideo": "Swipe to accept without video",
     "callPeerMuted": "Muted",
     "callReconnecting": "Reconnecting...",
-    "callPeerCameraOff": "Camera off"
+    "callPeerCameraOff": "Camera off",
+    "callPeerMutedNamed": "{{name}} is muted"
   },
   "userProfile": {
     "historySaveFailed": "Couldn't save the change, try again.",

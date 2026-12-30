@@ -385,7 +385,8 @@
     "acceptWithoutVideo": "Σύρε για αποδοχή χωρίς βίντεο",
     "callPeerMuted": "Σε σίγαση",
     "callReconnecting": "Επανασύνδεση...",
-    "callPeerCameraOff": "Κάμερα κλειστή"
+    "callPeerCameraOff": "Κάμερα κλειστή",
+    "callPeerMutedNamed": "{{name}}: σε σίγαση"
   },
   "userProfile": {
     "historySaveFailed": "Δεν ήταν δυνατή η αποθήκευση της αλλαγής, δοκίμασε ξανά.",

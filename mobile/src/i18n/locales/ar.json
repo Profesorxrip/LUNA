@@ -385,7 +385,8 @@
     "acceptWithoutVideo": "اسحب للقبول بدون فيديو",
     "callPeerMuted": "صامت",
     "callReconnecting": "جارٍ إعادة الاتصال...",
-    "callPeerCameraOff": "الكاميرا مغلقة"
+    "callPeerCameraOff": "الكاميرا مغلقة",
+    "callPeerMutedNamed": "{{name}} في وضع الصامت"
   },
   "userProfile": {
     "historySaveFailed": "تعذّر حفظ التغيير، حاول مرة أخرى.",

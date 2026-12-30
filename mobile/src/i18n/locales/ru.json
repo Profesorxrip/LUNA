@@ -385,7 +385,8 @@
     "acceptWithoutVideo": "Проведи, чтобы ответить без видео",
     "callPeerMuted": "Без звука",
     "callReconnecting": "Переподключение...",
-    "callPeerCameraOff": "Камера выключена"
+    "callPeerCameraOff": "Камера выключена",
+    "callPeerMutedNamed": "{{name}}: без звука"
   },
   "userProfile": {
     "historySaveFailed": "Не удалось сохранить изменение, попробуй ещё раз.",

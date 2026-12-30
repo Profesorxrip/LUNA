@@ -385,7 +385,8 @@
     "acceptWithoutVideo": "Glisse pour accepter sans vidéo",
     "callPeerMuted": "Micro coupé",
     "callReconnecting": "Reconnexion...",
-    "callPeerCameraOff": "Caméra coupée"
+    "callPeerCameraOff": "Caméra coupée",
+    "callPeerMutedNamed": "{{name}} a coupé son micro"
   },
   "userProfile": {
     "historySaveFailed": "Impossible d'enregistrer la modification, réessaie.",

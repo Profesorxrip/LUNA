@@ -385,7 +385,8 @@
     "acceptWithoutVideo": "Desliza para aceptar sin vídeo",
     "callPeerMuted": "Silenciado",
     "callReconnecting": "Reconectando...",
-    "callPeerCameraOff": "Cámara apagada"
+    "callPeerCameraOff": "Cámara apagada",
+    "callPeerMutedNamed": "{{name}} está en silencio"
   },
   "userProfile": {
     "historySaveFailed": "No se pudo guardar el cambio, inténtalo de nuevo.",

@@ -385,7 +385,8 @@
     "acceptWithoutVideo": "Görüntüsüz qəbul etmək üçün sürüşdür",
     "callPeerMuted": "Səssizdə",
     "callReconnecting": "Yenidən qoşulur...",
-    "callPeerCameraOff": "Kamerası bağlıdır"
+    "callPeerCameraOff": "Kamerası bağlıdır",
+    "callPeerMutedNamed": "{{name}} səssizdədir"
   },
   "userProfile": {
     "historySaveFailed": "Dəyişiklik yadda saxlanılmadı, yenidən cəhd et.",

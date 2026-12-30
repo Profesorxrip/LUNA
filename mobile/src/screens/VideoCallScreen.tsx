@@ -190,6 +190,40 @@ function ScreenShareVideo({ stream }: { stream: MediaStream }) {
  * deseni, SADECE "muted" burada FALSE: karsi tarafi GERCEKTEN duymamiz
  * gerekiyor (ScreenShareVideo kendi EKRAN PAYLASIMINI sessize alir, bu ise
  * KARSI TARAFIN kamerasi+mikrofonu). */
+/** Karsi tarafin goruntusu - ama goruntusu YOKSA (sesli arama, ya da
+ * kamerasini kapatti) siyah/donuk bir kare yerine profil fotografi
+ * gosterilir. Video elemani yine de altta durur: web'de karsi tarafin SESI
+ * o elemandan calar, kaldirilirsa ses de kesilirdi. */
+function RemoteVideoOrAvatar({
+  stream,
+  realCall,
+  cameraOff,
+  children,
+}: {
+  stream: MediaStream;
+  realCall?: CallEngineApi;
+  cameraOff: boolean;
+  children: React.ReactNode;
+}) {
+  const noVideo = cameraOff || stream.getVideoTracks().length === 0;
+  return (
+    <>
+      <RemoteCallVideo stream={stream} realCall={realCall} />
+      {noVideo && <View style={remoteCoverStyle}>{children}</View>}
+    </>
+  );
+}
+const remoteCoverStyle = {
+  position: "absolute" as const,
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  backgroundColor: theme.bg,
+  alignItems: "center" as const,
+  justifyContent: "center" as const,
+};
+
 function RemoteCallVideo({
   stream,
   fit = "cover",
@@ -836,10 +870,22 @@ export default function VideoCallScreen({
 
       {controlsVisible && isSelfMain && showSelfCamera && flipButton(styles.flipButtonStage, 30)}
 
+      {realCall?.peerMedia[peer.userId]?.micOn === false && (
+        <View style={styles.peerMutedPill} pointerEvents="none">
+          <MicrophoneOutline size={14} color={theme.danger} strokeWidth={2.4} />
+          <Text style={styles.peerMutedText}>{t("dm.callPeerMutedNamed", { name: peer.name })}</Text>
+        </View>
+      )}
       <View style={styles.remoteStage} pointerEvents="none">
         {!isSelfMain && !effectivePeerSharingScreen && !(isSharingScreen && screenStream) && (
           realCall?.remoteStreams[peer.userId] ? (
-            <RemoteCallVideo stream={realCall.remoteStreams[peer.userId]} realCall={realCall} />
+            <RemoteVideoOrAvatar
+              stream={realCall.remoteStreams[peer.userId]}
+              realCall={realCall}
+              cameraOff={realCall.peerMedia[peer.userId]?.cameraOn === false}
+            >
+              <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={140} ring={false} />
+            </RemoteVideoOrAvatar>
           ) : (
             <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={140} ring={false} />
           )
@@ -1298,7 +1344,13 @@ function GroupCallGrid({
     }
     if (tile.isMe && showSelfCamera) return <CameraView style={StyleSheet.absoluteFill} facing="front" />;
     const remoteStream = !tile.isMe ? realCall?.remoteStreams[tile.userId] : undefined;
-    if (remoteStream) return <RemoteCallVideo stream={remoteStream} realCall={realCall} />;
+    if (remoteStream) {
+      return (
+        <RemoteVideoOrAvatar stream={remoteStream} realCall={realCall} cameraOff={realCall?.peerMedia[tile.userId]?.cameraOn === false}>
+          <Avatar name={tile.name} avatarUrl={tile.avatarUrl} size={avatarSize} ring={false} />
+        </RemoteVideoOrAvatar>
+      );
+    }
     return (
       <View style={styles.gridTileAvatarWrap}>
         <Avatar name={tile.name} avatarUrl={tile.avatarUrl} size={avatarSize} ring={false} />
@@ -1309,6 +1361,10 @@ function GroupCallGrid({
   function renderNameLabel(tile: (typeof tiles)[number]) {
     return (
       <View style={styles.gridTileNameWrap} pointerEvents="none">
+        {/* Karsi taraf sessizdeyse adinin yaninda kirmizi mikrofon */}
+        {!tile.isMe && realCall?.peerMedia[tile.userId]?.micOn === false && (
+          <MicrophoneOutline size={12} color={theme.danger} strokeWidth={2.4} />
+        )}
         <Text style={styles.gridTileName} numberOfLines={1}>
           {tile.isMe ? t("dm.you") : tile.name}
         </Text>
@@ -1597,6 +1653,20 @@ const styles = StyleSheet.create({
   peerNameCompact: { color: "#FFFFFF", fontSize: 19, fontWeight: "700", maxWidth: 220 },
   statusCompact: { color: "rgba(255,255,255,0.65)", fontSize: 14, marginTop: 2 },
   remoteStage: { flex: 1, alignItems: "center", justifyContent: "center" },
+  peerMutedPill: {
+    position: "absolute",
+    top: st(58),
+    alignSelf: "center",
+    zIndex: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: "rgba(0,0,0,0.55)",
+  },
+  peerMutedText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
   gridContainer: { flex: 1, padding: 10, gap: 10 },
   gridRow: { flex: 1, flexDirection: "row", gap: 10 },
   gridTile: {

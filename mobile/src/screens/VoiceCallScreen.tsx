@@ -248,6 +248,13 @@ export default function VoiceCallScreen({
         {!!peer.handle && <Text style={styles.handle}>@{peer.handle}</Text>}
         <View style={styles.avatarWrap}>
           <Avatar name={peer.name} avatarUrl={peerAvatarUrl} size={128} ring={false} />
+          {/* Karsi taraf sessize aldiysa fotografin altinda yazar */}
+          {realCall?.peerMedia[peer.userId]?.micOn === false && (
+            <View style={styles.peerMutedRow}>
+              <MicrophoneOutline size={14} color={theme.danger} strokeWidth={2.4} />
+              <Text style={styles.peerMutedText}>{t("dm.callPeerMuted")}</Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -376,6 +383,8 @@ const styles = StyleSheet.create({
   name: { color: theme.text, fontSize: 35, fontWeight: "700", marginBottom: 16, transform: [{ translateY: -50 }] },
   handle: { color: theme.textMuted, fontSize: 14, transform: [{ translateY: -50 }] },
   avatarWrap: { transform: [{ translateY: -10 }] },
+  peerMutedRow: { position: "absolute", top: 142, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6 },
+  peerMutedText: { color: theme.textMuted, fontSize: 13, fontWeight: "600" },
   statusTop: { color: theme.textMuted, fontSize: 15, textAlign: "center", paddingTop: 60 },
   minimizeButton: { position: "absolute", top: st(54), left: 18, zIndex: 1 },
   bottomButtonsWrap: { transform: [{ translateY: -5 }] },

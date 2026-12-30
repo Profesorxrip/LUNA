@@ -385,7 +385,8 @@
     "acceptWithoutVideo": "Wischen, um ohne Video anzunehmen",
     "callPeerMuted": "Stumm",
     "callReconnecting": "Verbindung wird wiederhergestellt...",
-    "callPeerCameraOff": "Kamera aus"
+    "callPeerCameraOff": "Kamera aus",
+    "callPeerMutedNamed": "{{name}} ist stumm"
   },
   "userProfile": {
     "historySaveFailed": "Änderung konnte nicht gespeichert werden, versuche es erneut.",
