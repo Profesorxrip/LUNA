@@ -6,7 +6,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native
 import { useTranslation } from "react-i18next";
 import { Plus, Cast, MoreVertical, Phone, Minimize2, Bluetooth } from "../scaled/lucide";
 import { MicrophoneIcon as MicrophoneOutline } from "../scaled/heroOutline";
-import { VideoIcon as AppVideoIcon, VideoOffIcon as AppVideoOffIcon } from "../components/CustomIcons";
+import { VideoLineIcon } from "../components/CustomIcons";
 import { theme } from "../theme";
 import Avatar from "../components/Avatar";
 import AppBackground from "../components/AppBackground";
@@ -268,7 +268,7 @@ export default function VoiceCallScreen({
               style={[styles.controlButton, muted && styles.controlButtonActive]}
               onPress={toggleMute}
             >
-              <MicrophoneOutline size={25} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={1.8} />
+              <MicrophoneOutline size={25} color={muted ? theme.danger : "#FFFFFF"} strokeWidth={2.4} />
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callMute")}</Text>
           </View>
@@ -289,7 +289,7 @@ export default function VoiceCallScreen({
               }}
             >
               <View style={{ transform: [{ translateY: 1 }] }}>
-                {cameraOn ? <AppVideoIcon size={24} color={theme.bg} /> : <AppVideoOffIcon size={24} color="#FFFFFF" />}
+                <VideoLineIcon size={24} color={cameraOn ? theme.bg : "#FFFFFF"} strokeWidth={2.5} />
               </View>
             </TouchableOpacity>
             <Text style={styles.controlLabel}>{t("dm.callVideoLabel")}</Text>

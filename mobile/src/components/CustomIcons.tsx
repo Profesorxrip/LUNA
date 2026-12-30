@@ -111,6 +111,26 @@ export function VideoIcon({ size = 24, color = "#F5F5F7" }: Props) {
   );
 }
 
+// VideoIcon'un (yukaridaki PNG) AYNI sekli, ama cizgi kalinligi
+// ayarlanabilsin diye vektor olarak cizildi. Kullanici: sesli arama
+// ekraninda "mikrofonun ve kameranin cizgi kalinligini arttir" - PNG'nin
+// cizgisi sabit (~1.7) oldugu icin kalinlastirilamiyordu.
+export function VideoLineIcon({ size = 24, color = "#F5F5F7", strokeWidth = 2.5 }: Props & { strokeWidth?: number }) {
+  const h = strokeWidth / 2;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x={h} y={h} width={17 - 2 * h} height={24 - 2 * h} rx={5.6} stroke={color} strokeWidth={strokeWidth} />
+      <Path
+        d={`M${17 - h} 9.4L${24 - h} 4.6V19.4L${17 - h} 14.6`}
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function VideoOffIcon({ size = 24, color = "#F5F5F7" }: Props) {
   return (
     <Image
