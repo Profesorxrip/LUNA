@@ -1,16 +1,31 @@
-import * as tf from "@tensorflow/tfjs";
-import "@tensorflow/tfjs-backend-cpu";
-import * as nsfwjs from "nsfwjs";
+import type * as TF from "@tensorflow/tfjs";
+import type * as NSFW from "nsfwjs";
 import { Jimp } from "jimp";
+
+// Model ve TensorFlow yuzlerce MB bellek ister. Kucuk bellekli sunucularda
+// (orn. Render'in ucretsiz 512 MB'lik plani) sunucu daha acilirken "bellek
+// doldu" hatasiyla cokuyordu. Bu yuzden:
+//  - kutuphaneler ancak GERCEKTEN gerekince yuklenir (asagida require),
+//  - NSFW_DETECTION=off ise, ya da Render'da calisiliyor ve NSFW_DETECTION=on
+//    denmemisse otomatik tespit KAPALIDIR (fotograflar isaretlenmeden gider -
+//    tespit hata verdiginde zaten olan davranis).
+const NSFW_SETTING = (process.env.NSFW_DETECTION || "").toLowerCase();
+export const NSFW_ENABLED = NSFW_SETTING === "on" || (NSFW_SETTING !== "off" && !process.env.RENDER);
+let tf: typeof TF;
 
 // Sohbette paylasilan fotograflarin "+18 icerik" isaretini artik kullanici
 // MANUEL koymuyor - nsfwjs (MobileNetV2) ile OTOMATIK tespit ediliyor.
 // Model agirliklari pakete GOMULU (base64) - calisma aninda INTERNETE
 // IHTIYAC YOK, baska hicbir servise resim gonderilmiyor.
-let modelPromise: Promise<nsfwjs.NSFWJS> | null = null;
-function getModel(): Promise<nsfwjs.NSFWJS> {
+let modelPromise: Promise<NSFW.NSFWJS> | null = null;
+function getModel(): Promise<NSFW.NSFWJS> {
   if (!modelPromise) {
     modelPromise = (async () => {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      tf = require("@tensorflow/tfjs");
+      require("@tensorflow/tfjs-backend-cpu");
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const nsfwjs: typeof NSFW = require("nsfwjs");
       await tf.setBackend("cpu");
       await tf.ready();
       return nsfwjs.load();
@@ -28,6 +43,10 @@ const ADULT_THRESHOLD = 0.7;
 // Sunucu baslarken modeli ONCEDEN yukler - ilk fotografi gonderen kisinin
 // birkaç saniye beklemesini onlemek icin (bkz. index.ts baslangic).
 export function warmUpNsfwModel(): void {
+  if (!NSFW_ENABLED) {
+    console.log("+18 otomatik tespiti KAPALI (kucuk bellekli sunucu). Acmak icin NSFW_DETECTION=on");
+    return;
+  }
   getModel().catch((err) => console.error("nsfw model yuklenemedi:", err));
 }
 
@@ -36,7 +55,10 @@ export function warmUpNsfwModel(): void {
 // false donuyoruz - yani otomatik tespit basarisiz olursa fotograf +18
 // ISARETLENMEDEN gonderilir (eski manuel anahtarin varsayilani da buydu).
 export async function isImageAdult(buffer: Buffer): Promise<boolean> {
+  if (!NSFW_ENABLED) return false;
   try {
+    // Model once yuklenir ki "tf" hazir olsun.
+    const model = await getModel();
     const image = await Jimp.read(buffer);
     image.resize({ w: 224, h: 224 });
     const { data, width, height } = image.bitmap;
@@ -49,7 +71,6 @@ export async function isImageAdult(buffer: Buffer): Promise<boolean> {
     }
     const tensor = tf.tensor3d(pixels, [height, width, 3], "int32");
     try {
-      const model = await getModel();
       const predictions = await model.classify(tensor);
       return predictions.some((p) => ADULT_CLASSES.has(p.className) && p.probability >= ADULT_THRESHOLD);
     } finally {
