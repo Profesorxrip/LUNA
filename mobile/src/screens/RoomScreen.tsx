@@ -4545,7 +4545,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 <Icon name={settingsCardIcon(item)} size={16} color={theme.textMuted} />
                 <Text style={styles.eventText} numberOfLines={1}>
                   <Text style={styles.eventBold}>{item.settingValue}</Text>{" "}
-                  {t("room.settingChangedBy", { label: item.settingLabel, by: item.byName })}
+                  {item.settingInitial ? item.settingLabel : t("room.settingChangedBy", { label: item.settingLabel, by: item.byName })}
                 </Text>
               </View>
             </View>

@@ -246,6 +246,9 @@ export interface ChatMessage {
   byName?: string; // kicked, settings, nowPlaying
   byAvatarUrl?: string | null; // settings, nowPlaying
   settingLabel?: string; // settings - orn. "Gizlilik"
+  // settings - oda ILK acildiginda dusen kart (kimse degistirmedi, oda bu
+  // ayarla acildi): kartta "... degistirdi" yazilmaz.
+  settingInitial?: boolean;
   settingValue?: string; // settings - orn. "Açık"
   // settings - buyuk ikonu secebilmek icin ham anahtar/deger (settingLabel/
   // settingValue zaten kullanicIya gosterilen Turkce metinler, ikon eslemesi

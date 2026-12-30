@@ -3266,6 +3266,30 @@ io.on("connection", (socket: Socket) => {
         text: `${name || myName || "Host"} odaya katildi.`,
         ts: Date.now(),
       });
+      // Oda ILK acildiginda da ayar kartlari duser (gizlilik, oynatma modu,
+      // sesli sohbet) - sonradan degistirilince cikanlarla AYNI kartlar;
+      // boylece odaya giren, odanin hangi ayarlarla acildigini sohbette
+      // gorur. settingInitial: kartta "... degistirdi" yazilmaz.
+      const initialSettings: Array<[string, string, string, string]> = [
+        ["privacy", "Gizlilik", PRIVACY_LABEL[room.privacy], room.privacy],
+        ["playbackMode", "Oynatma modu", PLAYBACK_MODE_LABEL[room.playbackMode], room.playbackMode],
+        ["micOpenToAll", "Sesli Sohbet", room.micOpenToAll ? "Açık" : "Kapalı", room.micOpenToAll ? "open" : "closed"],
+      ];
+      for (const [settingKey, settingLabel, settingValue, settingRawValue] of initialSettings) {
+        io.to(room.code).emit("room:chat", {
+          system: true,
+          kind: "settings",
+          settingInitial: true,
+          byName: name || myName || "Host",
+          byAvatarUrl: hostProfile?.avatarUrl ?? null,
+          settingLabel,
+          settingValue,
+          settingKey,
+          settingRawValue,
+          text: `${settingLabel}: ${settingValue}`,
+          ts: Date.now(),
+        });
+      }
       io.to(room.code).emit("room:chat", {
         system: true,
         kind: "nowPlaying",
