@@ -348,6 +348,24 @@ app.use(express.json());
 
 app.get("/health", (_req, res) => res.json({ ok: true, supabase: isSupabaseConfigured() }));
 
+// GECICI TANI: gercek uygulama (APK) acilirken cokerse, cokme nedenini
+// buraya gonderir (bkz. mobile/plugins/withCokmeTanisi.js). Son 5 kayit
+// sadece bellekte durur; /tani adresinden okunur. Sebep bulununca kaldirilacak.
+const cokmeKayitlari: { zaman: string; metin: string }[] = [];
+app.post("/tani", express.text({ type: "*/*", limit: "40kb" }), (req, res) => {
+  const metin = typeof req.body === "string" ? req.body.slice(0, 20000) : "";
+  if (metin) {
+    cokmeKayitlari.unshift({ zaman: new Date().toISOString(), metin });
+    cokmeKayitlari.length = Math.min(cokmeKayitlari.length, 5);
+  }
+  res.json({ ok: true });
+});
+app.get("/tani", (_req, res) => {
+  res.type("text/plain; charset=utf-8").send(
+    cokmeKayitlari.length ? cokmeKayitlari.map((k) => `=== ${k.zaman}\n${k.metin}`).join("\n\n") : "Kayit yok."
+  );
+});
+
 // "Web" ile girilip markali bir platformla eslesmeyen genel siteler icin -
 // sitenin kendi favicon'unu ceker, digerleri gibi beyaz "hayalet" siluete
 // cevirip dondurur (bkz. faviconBadge.ts, mobile/src/utils/media.ts).

@@ -76,7 +76,13 @@
         }
       ],
       "expo-asset",
-      "expo-status-bar"
-    ]
+      "expo-status-bar",
+      "./plugins/withCokmeTanisi.js"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e58bd081-30c7-46c9-97a7-8f207d6309fc"
+      }
+    }
   }
 }
