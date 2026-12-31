@@ -4036,7 +4036,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // "voice:hostMicOpen"). Host degilsek hicbir sey yapmiyoruz.
   useEffect(() => {
     if (!isHost) return;
-    socket.emit("voice:hostMicOpen", { open: voice.connected && !voice.muted });
+    // silent: kendi mikrofonumu acip kapatmam sohbete bilgilendirme dusurmez.
+    socket.emit("voice:hostMicOpen", { open: voice.connected && !voice.muted, silent: true });
   }, [isHost, voice.connected, voice.muted]);
 
   // Lider sesli sohbeti kilitlerse (micOpenToAll false olursa) ZATEN

@@ -4831,7 +4831,10 @@ io.on("connection", (socket: Socket) => {
   // HERKES mikrofon acabilir, KAPALIYKEN (Ses: Kapali, ya da hic baglanmamisken)
   // SADECE host acabilir. Ayri bir "ayar" degil, dogrudan host'un canli
   // mikrofon durumunun yansimasi.
-  socket.on("voice:hostMicOpen", ({ open }: { open: boolean }) => {
+  // silent: lider yalnizca KENDI mikrofonunu acip kapattiginda gelir - oda
+  // ayari yine degisir ama sohbete bilgilendirme karti DUSMEZ. Kart yalnizca
+  // Ayarlar'dan "Sesli Sohbet" acilip kapatilinca gosterilir.
+  socket.on("voice:hostMicOpen", ({ open, silent }: { open: boolean; silent?: boolean }) => {
     if (!currentRoomCode || !isBoolean(open)) return;
     const room = getRoom(currentRoomCode);
     if (!room) return;
@@ -4849,6 +4852,7 @@ io.on("connection", (socket: Socket) => {
     // Gizlilik/oynatma modu ile AYNI sekilde: Ayarlar panelindeki "Ses"
     // (mikrofon kilidi) degisince de sohbet akisina bildiri karti dusuyor
     // (bkz. RoomScreen.tsx "settings" render dali).
+    if (silent === true) return;
     const byName = room.participants.get(socket.id)?.name || myName;
     const byAvatarUrl = room.participants.get(socket.id)?.avatarUrl ?? null;
     const micValue = open ? "Açık" : "Kapalı";
