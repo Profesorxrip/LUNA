@@ -51,6 +51,10 @@ interface Props {
   // topBarHeight + videoNaturalHeight) - video gizlendiginde (videoHidden)
   // bu deger topBarHeight'a duser, panel en yukari kadar cikar.
   topOffset: number;
+  // Icerigin boyu HER ZAMAN video gorunurkenki (yarim) kutuya gore
+  // hesaplanir: video gizliyken kutu tam ekran acilsa da icerik uzamaz.
+  // Verilmezse topOffset kullanilir.
+  layoutTopOffset?: number;
   // Panelin "tam ekran" durdugu sabit deger (= topBarHeight, video gizliyse
   // zaten topOffset ile AYNI) - video GORUNURKEN kullanici tutamaci yukari
   // suruklerse panel bu degere kadar genisler (bkz. asagidaki
@@ -310,6 +314,7 @@ export default function RoomSettingsSheet({
   onVideoVolumeChange,
   onVideoVolumeLive,
   topOffset,
+  layoutTopOffset,
   fullTopOffset,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -324,7 +329,7 @@ export default function RoomSettingsSheet({
   // kullanilabilir yukseklik her zaman yarim hale gore hesaplanir.
   const [bodyChrome, setBodyChrome] = useState<number | null>(null);
   const [bodyNatural, setBodyNatural] = useState<number | null>(null);
-  const halfSheetHeight = Math.max(0, (modalHeight ?? windowHeight) - topOffset);
+  const halfSheetHeight = Math.max(0, (modalHeight ?? windowHeight) - (layoutTopOffset ?? topOffset));
   const extraSpace = bodyChrome != null && bodyNatural != null ? Math.max(0, Math.floor(halfSheetHeight - bodyChrome - bodyNatural)) : 0;
 
   // Video gorunurken (topOffset > fullTopOffset, yani "yarim ekran" tabani)

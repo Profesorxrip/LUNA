@@ -60,6 +60,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Kişiye mesaj gitmiyor, ekranda "Henüz mesaj yok" kalıyor – SEBEP AYNI: veritabanındaki mesaj gönderme işlevi eski (yanıt/medya alanları yok); `supabase/eksik_adimlar_0019_0077.sql` çalıştırılınca düzelecek, sonra telefonda denenecek
 - [ ] Kişi mesajında (ve grup, fotoğraf/video izleme, anket, şikâyet ekranlarında) yazı çubuğu klavyenin üstüne çıkmıyor – DÜZELTİLDİ (bu ekranlar Android'de pencerenin kendiliğinden küçülmesine güveniyordu; gerçek uygulamada küçülmüyor); yeni uygulama dosyasında denenecek
 - [ ] Grup oluşturulamıyor – SEBEP AYNI: veritabanında grup tabloları hiç yok (0047 ve sonrası uygulanmamış); `supabase/eksik_adimlar_0019_0077.sql` çalıştırılınca düzelecek, sonra telefonda denenecek
+- [ ] Oda ayarları: video gizliyken açılınca içindekiler (ses çubukları, bölümler) uzuyor; video görünürken tam ekrana çekince uzamıyor (istenen bu) – DÜZELTİLDİ: içerik artık video gizliyken de uzamaz, hep aynı boyda kalır; yeni uygulama dosyasında denenecek
 
 ## A2. Ajan'ın önerileri (Profesör onayladı)
 

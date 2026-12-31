@@ -5274,6 +5274,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         onVideoVolumeChange={handleVideoVolumeChange}
         onVideoVolumeLive={(v) => playerRef.current?.setVolume(v)}
         topOffset={topBarHeight + (videoHidden ? 0 : videoNaturalHeight ?? 0)}
+        layoutTopOffset={topBarHeight + (videoNaturalHeight ?? 0)}
         fullTopOffset={topBarHeight}
       />
 
