@@ -78,7 +78,11 @@ export function formatBirthday(iso: string, lang: string): string {
   const p = parseIso(iso);
   if (!p) return iso;
   try {
-    return new Date(p.y, p.m - 1, p.d).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
+    // Telefonda "20 Mart" girilen tarih "19 Mart" gorunuyordu: yerel gece
+    // yarisi, eski yillarin farkli saat dilimi kuraliyla bir onceki gune
+    // dusuyordu. Tarih gun ortasinda ve saat dilimsiz (UTC) yazdirilir;
+    // boylece hangi yil/ulke olursa olsun gun kaymaz.
+    return new Date(Date.UTC(p.y, p.m - 1, p.d, 12)).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   } catch {
     return isoToBirthdayInput(iso);
   }

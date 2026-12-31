@@ -54,6 +54,13 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 
 ### Gerçek uygulamayla (APK) ilk denemeden çıkanlar
 
+- [x] Oda sohbetinde kurucunun avatarındaki taç kaldırıldı (katılımcılar panelinde duruyor).
+- [x] Yanıt kutusu açıkken çok satırlı yazının yanıt kutusunun üstüne taşması düzeltildi (oda, kişi, grup).
+- [x] Kişi sohbetindeki "Henüz mesaj yok, ilk mesajı sen gönder!" yazısı kaldırıldı.
+- [x] Profili düzenle: başlık satırı sabitlendi, klavye açılınca bildirim çubuğunun altına girmiyor.
+- [x] Doğum günü bir gün eksik görünüyordu (20 Mart → 19 Mart); düzeltildi.
+- [ ] Duraklatılan sesli mesajı göndermeden önce dinleme (kişi, grup, oda): Profesör'ün kararı bekleniyor (dinledikten sonra kayda devam edilemez).
+
 - [x] Mesaj listesi, grup listesi ve arkadaşlar da telefonda saklanıyor (bir kez açıldıktan sonra hemen görünür; yalnızca tip denetiminden geçti).
 - [x] Odadaki sesli mesaj kişi sohbetindekiyle aynı yapıldı: kilitli kayıtta canlı ses dalgası ve duraklat/devam var, balonda süre solda saat sağda. "Bir kez dinlenir" tuşu da eklendi (dinlendi bilgisi her dinleyenin kendi cihazında tutulur).
 

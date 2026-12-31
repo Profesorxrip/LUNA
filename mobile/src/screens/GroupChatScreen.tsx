@@ -2639,7 +2639,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                       </TouchableOpacity>
                     </View>
                   )}
-                  <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal]}>
+                  <View style={[styles.inputIconsRow, replyingTo || editingMessage ? styles.inputIconsRowStacked : styles.inputIconsRowNormal]}>
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.emoji")}
                       onPress={() => {
                         Keyboard.dismiss();
@@ -3212,6 +3212,11 @@ const styles = StyleSheet.create({
   // Cevap/duzenleme yokken ikonlar oda ekranindaki mesaj kutusuyla AYNI
   // yerde dursun: kenar boslugu sadece kutunun kendisinden gelir.
   inputIconsRowNormal: { paddingLeft: 0, paddingRight: 0 },
+  // Yanit/duzenleme kutusu acikken satirlar ALT ALTA dizilir. Bu satir
+  // "flex: 1" ile kalirsa yuksekligi 52'de sabitlenir ve cok satirli yazi
+  // yukari tasip yanit kutusunun ustune biner (kullanici: "cevap blogunda
+  // mesaj tasma problemi"). Burada yukseklik icerige gore buyur.
+  inputIconsRowStacked: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   inputPillIconSlot: { height: 48, justifyContent: "center" },
   inputPillIconsRow: { flexDirection: "row", alignItems: "center", height: 52, gap: 7 },
   // Oda ekranindaki (RoomScreen.tsx) tek parca barla AYNI gorunum: emoji

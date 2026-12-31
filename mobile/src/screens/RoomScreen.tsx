@@ -467,11 +467,8 @@ function ChatAvatar({ name, avatarUrl, isFriend, isHost, isModerator }: { name: 
   return (
     <View style={styles.chatAvatarWrap}>
       <Avatar name={name} avatarUrl={avatarUrl} size={32} isFriend={isFriend} />
-      {isHost && (
-        <View style={styles.chatHostBadge}>
-          <CrownBadge size={16} />
-        </View>
-      )}
+      {/* Kullanici: "o kurucudaki taci da kaldir" - sohbetteki avatarin
+          ustunde tac artik gosterilmiyor (katilimcilar panelinde duruyor). */}
       {isModerator && (
         <View style={styles.chatModeratorBadge}>
           <ModeratorBadge size={10} color="#fff" />
@@ -4905,7 +4902,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               </View>
             </View>
           )}
-          <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal, voiceRecording && recordingLocked && { display: "none" }]}>
+          <View style={[styles.inputIconsRow, replyingTo || editingMessage ? styles.inputIconsRowStacked : styles.inputIconsRowNormal, voiceRecording && recordingLocked && { display: "none" }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("emoji")}
             onPress={() => {
               Keyboard.dismiss();
@@ -6019,6 +6016,11 @@ const styles = StyleSheet.create({
   inputPillWithReply: { flexDirection: "column", alignItems: "stretch", paddingLeft: 0, paddingRight: 0, paddingBottom: 0 },
   inputIconsRow: { flex: 1, minWidth: 0, minHeight: 52, flexDirection: "row", alignItems: "flex-end", gap: 7, paddingLeft: 5, paddingRight: 5 },
   inputIconsRowNormal: { paddingLeft: 0, paddingRight: 0 },
+  // Yanit/duzenleme kutusu acikken satirlar ALT ALTA dizilir. Bu satir
+  // "flex: 1" ile kalirsa yuksekligi 52'de sabitlenir ve cok satirli yazi
+  // yukari tasip yanit kutusunun ustune biner (kullanici: "cevap blogunda
+  // mesaj tasma problemi"). Burada yukseklik icerige gore buyur.
+  inputIconsRowStacked: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   // replyBar ile AYNI desen - secilen fotograflarin alt barin HEMEN
   // UZERINDE uzanan, yatayda kayan onizleme seridi (bkz. pendingImages).
   // "height" SABIT verilmezse ScrollView (horizontal olsa bile) native'de

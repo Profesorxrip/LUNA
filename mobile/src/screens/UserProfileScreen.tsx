@@ -2872,6 +2872,39 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       >
         <View style={styles.editScreen}>
           <AppBackground />
+          {/* Baslik satiri kaydirilan alanin DISINDA: klavye acilip sayfa
+              yukari kayinca baslik bildirim cubugunun altina giriyordu. */}
+          <View style={styles.editHeader}>
+            {mustComplete ? (
+              <View style={styles.editHeaderSideButton} />
+            ) : (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={() => setEditProfileVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
+                <BackIcon color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
+            <Text style={[styles.editHeaderTitle, editHeaderFontLoaded && styles.editHeaderTitleFontLoaded]}>
+              {upper(t("userProfile.editProfile"))}
+            </Text>
+            {/* Zorunlu doldurmada (ilk giris) bu buton "Kaydet ve devam et":
+                alanlar gecerli degilse soluk, basilinca hatalar gosterilir. */}
+            <TouchableOpacity
+              onPress={
+                mustComplete
+                  ? saveRequiredProfile
+                  : () => {
+                      // "Tamam": alanlar kutudan cikinca zaten kaydediliyor -
+                      // klavyeyi kapat (son alan da kaydolsun) ve sayfayi kapat.
+                      Keyboard.dismiss();
+                      setEditProfileVisible(false);
+                    }
+              }
+              hitSlop={10}
+              style={[styles.editHeaderSideButton, mustComplete && !requiredValid && styles.completeSaveButtonDisabled]}
+              accessibilityLabel={mustComplete ? t("userProfile.completeProfileSave") : t("common.ok")}
+            >
+              {completeSaving ? <Spinner place="kaydetButonlari" /> : <CircleArrowDown size={22} color="#FFFFFF" />}
+            </TouchableOpacity>
+          </View>
           <ScrollView
             ref={editScrollRef}
             onScroll={(e) => {
@@ -2881,38 +2914,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             contentContainerStyle={[styles.editScrollContent, editKeyboardHeight > 0 && { paddingBottom: editKeyboardHeight + 24 }]}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.editHeader}>
-              {mustComplete ? (
-                <View style={styles.editHeaderSideButton} />
-              ) : (
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} onPress={() => setEditProfileVisible(false)} hitSlop={10} style={styles.editHeaderSideButton}>
-                  <BackIcon color="#FFFFFF" />
-                </TouchableOpacity>
-              )}
-              <Text style={[styles.editHeaderTitle, editHeaderFontLoaded && styles.editHeaderTitleFontLoaded]}>
-                {upper(t("userProfile.editProfile"))}
-              </Text>
-              {/* Zorunlu doldurmada (ilk giris) bu buton "Kaydet ve devam et":
-                  alanlar gecerli degilse soluk, basilinca hatalar gosterilir. */}
-              <TouchableOpacity
-                onPress={
-                  mustComplete
-                    ? saveRequiredProfile
-                    : () => {
-                        // "Tamam": alanlar kutudan cikinca zaten kaydediliyor -
-                        // klavyeyi kapat (son alan da kaydolsun) ve sayfayi kapat.
-                        Keyboard.dismiss();
-                        setEditProfileVisible(false);
-                      }
-                }
-                hitSlop={10}
-                style={[styles.editHeaderSideButton, mustComplete && !requiredValid && styles.completeSaveButtonDisabled]}
-                accessibilityLabel={mustComplete ? t("userProfile.completeProfileSave") : t("common.ok")}
-              >
-                {completeSaving ? <Spinner place="kaydetButonlari" /> : <CircleArrowDown size={22} color="#FFFFFF" />}
-              </TouchableOpacity>
-            </View>
-
             <View style={[styles.editBannerWrap, !bannerUrl && styles.bannerWrapEmpty]}>
               {!!bannerUrl && <Image source={{ uri: bannerUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
               {uploadingBanner && (
