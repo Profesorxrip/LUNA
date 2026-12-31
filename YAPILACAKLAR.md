@@ -63,6 +63,9 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Oda ayarları: video gizliyken açılınca içindekiler (ses çubukları, bölümler) uzuyor; video görünürken tam ekrana çekince uzamıyor (istenen bu) – DÜZELTİLDİ: içerik artık video gizliyken de uzamaz, hep aynı boyda kalır; yeni uygulama dosyasında denenecek
 - [ ] Uygulama simgesi: LUNA yazısı kutuya tam yayılıyor, yıldızlar kalksın – YAPILDI (yıldızlar kaldırıldı, yazı küçültülüp ortalandı; önizleme gönderildi, onay bekliyor); yeni uygulama dosyasında telefonda görülecek
 - [ ] Açılış (bekleme) ekranı: arka plan uygulamanın kendi arka planı olsun, logoda yıldız olmasın – YAPILDI (telefonun kendi açılış ekranı yalnızca düz renk çizebildiği için bizim ekranımız çizilir çizilmez onun yerini alıyor; önizleme gönderildi, onay bekliyor); yeni uygulama dosyasında telefonda görülecek
+- [ ] Arkadaşlık: iki kişi birbirine istek atınca kendiliğinden arkadaş olsun – YAPILDI (karşı tarafın isteği varken istek atılırsa sunucu onu kabul eder, iki tarafın ekranı güncellenir); iki telefonla denenecek
+- [ ] Arkadaşlık isteği kartı – tasarımı Profesör'le konuşulacak (nerede çıkacak, üstünde ne olacak)
+- [ ] Arkadaşlıkla ilgili diğer sorunlar – Profesör'den ayrıntı bekleniyor
 
 ## A2. Ajan'ın önerileri (Profesör onayladı)
 

@@ -1351,6 +1351,19 @@ io.on("connection", (socket: Socket) => {
   socket.on("friend:request", async ({ toUserId }: { toUserId: string }, ack) => {
     if (!requireAuth(ack) || !isNonEmptyString(toUserId, 200)) return ack?.({ ok: false });
     if (!allow("friend:request", 20, 60_000)) return ack?.({ ok: false, error: "Cok fazla istek, biraz bekle." });
+    // Karsi taraf bana ZATEN istek gondermisse ikinci bir istek acilmaz:
+    // onun istegi kabul edilir, iki taraf hemen arkadas olur.
+    if ((await getFriendStatus(myDb!, toUserId)) === "incoming") {
+      await respondRequest(myDb!, toUserId, true);
+      if ((await getFriendStatus(myDb!, toUserId)) === "friends") {
+        ack?.({ ok: true, accepted: true });
+        const peerSocketId = getSocketIdForUser(toUserId);
+        if (peerSocketId) io.to(peerSocketId).emit("friend:accepted", { byUserId: myUserId, byName: myName });
+        // Benim acik ekranlarim da (profil, arkadaslar) guncellensin.
+        io.to(userRoom(myUserId!)).emit("friend:accepted", { byUserId: toUserId, byName: "" });
+        return;
+      }
+    }
     const ok = await sendRequest(myDb!, toUserId);
     ack?.({ ok });
     if (ok) {

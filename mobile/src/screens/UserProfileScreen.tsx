@@ -779,7 +779,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
 
   function sendFriendRequest() {
     getSocket().emit("friend:request", { toUserId: peerUserId }, (res: any) => {
-      if (res?.ok) setFriendStatus("pending");
+      if (res?.ok) setFriendStatus(res.accepted ? "friends" : "pending");
     });
   }
 

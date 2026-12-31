@@ -163,6 +163,11 @@ export default function DiscoverScreen({
     if (!target.userId) return;
     getSocket().emit("friend:request", { toUserId: target.userId }, (res: any) => {
       if (res?.ok) {
+        // Karsi taraf zaten istek gondermisse sunucu ikisini hemen arkadas yapar.
+        if (res.accepted) {
+          patchProfileOptionsTarget(target.userId, { friendStatus: "friends" });
+          return;
+        }
         showAlert(t("discover.requestSentTitle"), t("discover.requestSentBody", { name: target.name }));
         patchProfileOptionsTarget(target.userId, { friendStatus: "outgoing" });
       }

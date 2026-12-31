@@ -3860,6 +3860,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (!target.userId) return;
     socket.emit("friend:request", { toUserId: target.userId }, (res: any) => {
       if (res?.ok) {
+        // Karsi taraf zaten istek gondermisse sunucu ikisini hemen arkadas yapar.
+        if (res.accepted) {
+          patchProfileOptionsTarget(target.socketId, { friendStatus: "friends" });
+          return;
+        }
         showAlert(t("discover.requestSentTitle"), t("discover.requestSentBody", { name: target.name }));
         patchProfileOptionsTarget(target.socketId, { friendStatus: "outgoing" });
       }
