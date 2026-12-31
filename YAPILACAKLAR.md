@@ -60,6 +60,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] Profili düzenle: başlık satırı sabitlendi, klavye açılınca bildirim çubuğunun altına girmiyor.
 - [x] Doğum günü bir gün eksik görünüyordu (20 Mart → 19 Mart); düzeltildi.
 - [x] Duraklatılan sesli mesajı göndermeden önce dinleme (kişi, grup, oda): duraklatınca çöp kutusunun üstünde oynat/durdur tuşu çıkar, süre tek gönderimlik işaretinin soluna geçer, altta yalnızca "Devam et" kalır; dinledikten sonra kayıt sürer. Parçaları birleştiren kod bilgisayarda gerçek ses dosyalarıyla sınandı; telefondaki kayıt/çalma kısmı çalıştırılarak denenmedi.
+- [x] Biyografide boş satır artık satır sayılmıyor: yazarken boş satır açılamıyor, kaydederken ve gösterirken boş satırlar atılıyor (telefonda denenmedi).
 
 - [x] Mesaj listesi, grup listesi ve arkadaşlar da telefonda saklanıyor (bir kez açıldıktan sonra hemen görünür; yalnızca tip denetiminden geçti).
 - [x] Odadaki sesli mesaj kişi sohbetindekiyle aynı yapıldı: kilitli kayıtta canlı ses dalgası ve duraklat/devam var, balonda süre solda saat sağda. "Bir kez dinlenir" tuşu da eklendi (dinlendi bilgisi her dinleyenin kendi cihazında tutulur).

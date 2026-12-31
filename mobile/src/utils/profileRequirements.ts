@@ -11,6 +11,21 @@ export const MIN_AGE = 15;
 // Biyografi - Instagram/TikTok gibi uygulamalardaki yaygin sinir.
 export const BIO_MAX = 150;
 
+/** Biyografide bos satir olmaz: bos (ya da yalnizca bosluktan olusan) satirlar
+ * atilir, bastaki/sondaki bosluklar silinir. Hem kaydederken hem gosterirken. */
+export function cleanBio(text: string): string {
+  return (text || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .join("\n");
+}
+/** Yazarken: basta bos satir ve art arda bos satir acilamaz (sondaki tek satir
+ * basi kalir ki yeni satira gecilebilsin). */
+export function bioWhileTyping(text: string): string {
+  return text.replace(/^\s+/, "").replace(/\n[ \t]*(?=\n)/g, "");
+}
+
 /** Kullanici adi: sadece kucuk ingilizce harf, rakam, "_" ve "." */
 export function cleanHandle(v: string): string {
   return v.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, HANDLE_MAX);

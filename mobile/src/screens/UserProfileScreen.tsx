@@ -73,6 +73,8 @@ import {
   NAME_MAX,
   HANDLE_MAX,
   BIO_MAX,
+  cleanBio,
+  bioWhileTyping,
   cleanHandle,
   handleError,
   maskBirthdayInput,
@@ -2044,14 +2046,18 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               <TextInput
                 style={styles.bioInputLeft}
                 value={bio}
-                onChangeText={setBio}
+                onChangeText={(v) => setBio(bioWhileTyping(v))}
                 maxLength={BIO_MAX}
                 multiline
                 autoFocus
                 placeholder={t("userProfile.bioPlaceholder")}
                 placeholderTextColor={MUTED}
               />
-              <TouchableOpacity style={styles.bioSaveButton} onPress={() => closeFieldEdit("bio", bio)}>
+              <TouchableOpacity style={styles.bioSaveButton} onPress={() => {
+                const cleaned = cleanBio(bio);
+                if (cleaned !== bio) setBio(cleaned);
+                closeFieldEdit("bio", cleaned);
+              }}>
                 <Text style={styles.bioSaveButtonText}>{t("userProfile.save")}</Text>
               </TouchableOpacity>
             </View>
@@ -2059,7 +2065,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             bio.trim().length > 0 &&
             (own || bioVisible) && (
               <TouchableOpacity disabled onPress={() => toggleFieldEdit("bio")}>
-                <Text style={styles.bioLeft}>{bio}</Text>
+                <Text style={styles.bioLeft}>{cleanBio(bio)}</Text>
               </TouchableOpacity>
             )
           )}
@@ -3010,11 +3016,15 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   onFocus={revealEditInput}
                   style={[styles.editFieldInput, styles.editFieldInputBio]}
                   value={bio}
-                  onChangeText={setBio}
+                  onChangeText={(v) => setBio(bioWhileTyping(v))}
                   maxLength={BIO_MAX}
                   multiline
                   numberOfLines={1}
-                  onBlur={() => persistField("bio", bio)}
+                  onBlur={() => {
+                    const cleaned = cleanBio(bio);
+                    if (cleaned !== bio) setBio(cleaned);
+                    persistField("bio", cleaned);
+                  }}
                   placeholder={t("userProfile.bioPlaceholder")}
                   placeholderTextColor={MUTED}
                 />
