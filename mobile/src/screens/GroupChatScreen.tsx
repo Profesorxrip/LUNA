@@ -2279,7 +2279,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   ];
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <AppBackground />
       <ChatWallpaper top={st(92)} />
       <View style={styles.header}>

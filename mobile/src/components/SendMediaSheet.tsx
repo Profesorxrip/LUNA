@@ -476,7 +476,7 @@ export default function SendMediaSheet({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel} statusBarTranslucent>
-      <KeyboardAvoidingView style={[styles.screen, cropping && styles.screenCropping]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={[styles.screen, cropping && styles.screenCropping]} behavior="padding">
         {!cropping && (
           <View style={styles.header}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.iconTouch} onPress={onCancel} disabled={uploading} hitSlop={10}>

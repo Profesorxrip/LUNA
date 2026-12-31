@@ -110,7 +110,7 @@ export default function ReportSheetHost() {
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={close}>
           <AnimatedSheet activeOpacity={1} style={[styles.card, drag.sheetStyle]} onPress={() => {}}>
             <View {...drag.handleProps}>

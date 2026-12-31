@@ -139,7 +139,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
 
   return (
     <Modal visible={!!uri} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <Animated.View
           style={[styles.topBar, { paddingTop: insets.top + 44, opacity: barsOpacity }]}
           pointerEvents={barsVisible ? "auto" : "none"}

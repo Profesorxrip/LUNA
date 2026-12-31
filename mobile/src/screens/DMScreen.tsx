@@ -2650,7 +2650,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
   });
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <ChatWallpaper top={st(92)} />
       <View style={styles.header}>
         {actionMenuMessage ? (

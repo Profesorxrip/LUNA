@@ -449,7 +449,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
 
   return (
     <Modal visible={!!uri} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior="padding">
         {/* Ust ve alt panel fotografin USTUNDE duran yari seffaf siyah
             seritlerdir (kullanicinin istegi); fotograf tum ekrani kaplar. */}
         <Animated.View

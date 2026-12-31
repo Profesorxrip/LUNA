@@ -147,7 +147,7 @@ export default function PollComposerModal({
   }
 
   const screenContent = (
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <View style={[styles.header, { paddingTop: roomAnchor ? 10 : insets.top + 40 }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.headerBtn} onPress={onCancel} disabled={sending} hitSlop={10}>
             <BackIcon color="#FFFFFF" />
