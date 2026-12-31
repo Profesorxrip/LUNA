@@ -133,43 +133,69 @@ export function RoomSetupCards({
   const privacyOptions = getPrivacyOptions(t);
   const playbackInfo = getPlaybackInfo(t);
   const playbackOptions = (["leader", "playOnly", "autoplay", "vote"] as PlaybackMode[]).map((key) => ({ key, ...playbackInfo[key] }));
+  const privacyLabel = privacyOptions.find((o) => o.key === privacy)?.label ?? "";
+  const playbackLabel = playbackInfo[playbackMode]?.label ?? "";
   return (
-    <View style={[styles.wrap, styles.wrapSetup]}>
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("roomQuickCards.cardPrivacyTitle")}</Text>
-        <View style={styles.privacyRow}>
-          {privacyOptions.map((opt) => {
-            const active = opt.key === privacy;
-            return (
-              <TouchableOpacity key={opt.key} style={[styles.privacyOption, active && styles.privacyOptionActive]} onPress={() => onChangePrivacy(opt.key)}>
-                <Icon name={opt.icon} size={18} color={active ? theme.accent : theme.textMuted} />
-                <Text style={[styles.privacyLabel, active && styles.privacyLabelActive]} numberOfLines={1}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+    <View style={styles.setupWrap}>
+      <View style={styles.strip}>
+        <View style={styles.stripTexts}>
+          <Text style={styles.stripTitle} numberOfLines={1}>
+            {t("roomQuickCards.cardPrivacyTitle")}
+          </Text>
+          <Text style={styles.stripValue} numberOfLines={1}>
+            {privacyLabel}
+          </Text>
         </View>
+        {privacyOptions.map((opt) => {
+          const active = opt.key === privacy;
+          return (
+            <TouchableOpacity
+              key={opt.key}
+              style={[styles.stripDot, active && styles.stripDotOn]}
+              onPress={() => onChangePrivacy(opt.key)}
+              accessibilityRole="button"
+              accessibilityLabel={opt.label}
+              accessibilityState={{ selected: active }}
+              hitSlop={3}
+            >
+              <Icon name={opt.icon} size={19} color={active ? STRIP_ON_ICON : STRIP_OFF_ICON} />
+            </TouchableOpacity>
+          );
+        })}
       </View>
-      <View style={[styles.card, styles.cardStacked]}>
-        <Text style={styles.cardTitle}>{t("roomQuickCards.cardPlaybackTitle")}</Text>
-        <View style={styles.privacyRow}>
-          {playbackOptions.map((opt) => {
-            const active = opt.key === playbackMode;
-            return (
-              <TouchableOpacity key={opt.key} style={[styles.privacyOption, active && styles.privacyOptionActive]} onPress={() => onChangePlaybackMode(opt.key)}>
-                <Icon name={opt.icon} size={18} color={active ? theme.accent : theme.textMuted} />
-                <Text style={[styles.privacyLabel, active && styles.privacyLabelActive]} numberOfLines={2}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+      <View style={styles.strip}>
+        <View style={styles.stripTexts}>
+          <Text style={styles.stripTitle} numberOfLines={1}>
+            {t("roomQuickCards.cardPlaybackTitle")}
+          </Text>
+          <Text style={styles.stripValue} numberOfLines={1}>
+            {playbackLabel}
+          </Text>
         </View>
+        {playbackOptions.map((opt) => {
+          const active = opt.key === playbackMode;
+          return (
+            <TouchableOpacity
+              key={opt.key}
+              style={[styles.stripDot, active && styles.stripDotOn]}
+              onPress={() => onChangePlaybackMode(opt.key)}
+              accessibilityRole="button"
+              accessibilityLabel={opt.label}
+              accessibilityState={{ selected: active }}
+              hitSlop={3}
+            >
+              <Icon name={opt.icon} size={19} color={active ? STRIP_ON_ICON : STRIP_OFF_ICON} />
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
 }
+
+// Secili tus BEYAZ, icindeki ikon gece mavisi (kullanicinin secimi).
+const STRIP_ON_ICON = "#0B1B33";
+const STRIP_OFF_ICON = "#C9D6E6";
 
 const styles = StyleSheet.create({
   // RoomScreen.tsx'teki chatContent'in paddingHorizontal:12'sini negatif
@@ -184,9 +210,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  cardStacked: { borderTopWidth: 0 },
-  // Videoyu gizleme hapinin altinda biraz bosluk kalsin.
-  wrapSetup: { marginTop: 6 },
+  // Kurulum seritleri: arkadaslik istegi seridiyle (FriendRequestStrip) AYNI
+  // gorsel dil - koyu mavi, tam yuvarlak kenar, yuvarlak tuslar.
+  setupWrap: { marginTop: 6, marginBottom: 10, gap: 8 },
+  strip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    borderRadius: 32,
+    paddingVertical: 8,
+    paddingLeft: 18,
+    paddingRight: 10,
+    backgroundColor: "#122238",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+  },
+  stripTexts: { flex: 1 },
+  stripTitle: { color: "#8FA3BD", fontSize: 11, fontWeight: "700" },
+  stripValue: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  stripDot: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.10)" },
+  stripDotOn: { backgroundColor: "#FFFFFF" },
   cardTitle: { color: theme.text, fontSize: 13, fontWeight: "700", marginBottom: 10 },
   privacyRow: { flexDirection: "row", justifyContent: "space-between" },
   privacyOption: {
