@@ -9,6 +9,7 @@ import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
+import { registerBottomBar } from "../utils/bottomBarAnchor";
 import {
   View,
   Text,
@@ -3018,6 +3019,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
       </View>
 
       <View
+        ref={registerBottomBar("DM")}
         style={[
           styles.inputBar,
           (replyingTo || editingMessage) && styles.inputBarWithReply,

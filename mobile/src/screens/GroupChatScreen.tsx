@@ -9,6 +9,7 @@ import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState } from "react";
+import { registerBottomBar } from "../utils/bottomBarAnchor";
 import {
   View,
   Text,
@@ -2542,6 +2543,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
       </View>
 
       <View
+        ref={registerBottomBar("GroupChat")}
         style={[
           styles.inputBar,
           (replyingTo || editingMessage) && styles.inputBarWithReply,

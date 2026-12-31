@@ -1,4 +1,6 @@
 import React from "react";
+import { View } from "react-native";
+import { registerBottomBar } from "../utils/bottomBarAnchor";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import StaticTabBar, { TabKey } from "./StaticTabBar";
 
@@ -16,5 +18,9 @@ export default function TabBar({ state, navigation }: BottomTabBarProps) {
     if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
   }
 
-  return <StaticTabBar activeTab={activeTab} onSelect={onSelect} />;
+  return (
+    <View ref={registerBottomBar("tabs")} collapsable={false}>
+      <StaticTabBar activeTab={activeTab} onSelect={onSelect} />
+    </View>
+  );
 }

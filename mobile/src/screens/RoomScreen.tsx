@@ -13,6 +13,7 @@ import { openReport } from "../components/ReportSheet";
 import { onReconnected } from "../services/connection";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { registerBottomBar } from "../utils/bottomBarAnchor";
 import { Linking,
   View,
   Text,
@@ -4743,7 +4744,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       <View style={styles.mentionAnchor}>
         <MentionSuggestions candidates={mentionCandidates} onPick={pickMention} />
       </View>
-      <View style={styles.bottomBar}>
+      <View ref={registerBottomBar("Room")} style={styles.bottomBar}>
         {/* Kullanici: "en sol alttaki sesli görüşme tuşunu şimdilik kaldır
             ben ona yeni yer yapıcam" - CANLI sesli sohbet mikrofon butonu
             (handleMicPress/handleMicLongPress, "sesli mesaj" ile
