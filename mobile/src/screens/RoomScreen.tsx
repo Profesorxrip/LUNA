@@ -1,4 +1,5 @@
 import PollCountdown, { usePollActive } from "../components/PollCountdown";
+import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import { s as scalePx } from "../utils/screenScale";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
@@ -50,7 +51,7 @@ import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import VoiceMessageBubble from "../components/VoiceMessageBubble";
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
-import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp, Play, Pause } from "../scaled/lucide";
+import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp, Play, Pause, Square, Headphones } from "../scaled/lucide";
 import { LockClosedIcon } from "../scaled/heroOutline";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, DriftFilter, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
@@ -2986,8 +2987,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const VOICE_WAVE_BARS = 40;
   const voiceWaveRef = useRef<number[]>([]);
   const voiceWaveTickRef = useRef(-1);
-  const [recordingPaused, setRecordingPaused] = useState(false);
-  const voicePausedRef = useRef(false);
+  // Duraklat -> dinle -> devam et (bkz. hooks/useVoiceSegments.ts).
+  const voiceSeg = useVoiceSegments(voiceRecorder);
+  const recordingPaused = voiceSeg.paused;
   // "Bir kez dinlenir" anahtari (kilitli kayit cubugunun sag ustunde).
   const [voiceOnceView, setVoiceOnceView] = useState(false);
   const voiceRecorderState = useAudioRecorderState(voiceRecorder, 200);
@@ -3021,41 +3023,37 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       voiceRecorder.record();
       voiceWaveRef.current = [];
       voiceWaveTickRef.current = -1;
-      setRecordingPaused(false);
+      voiceSeg.begin();
       setVoiceOnceView(false);
       setVoiceRecording(true);
     } catch {
       setVoiceRecording(false);
     }
   }
-  async function stopVoiceRecorder() {
-    try {
-      // Duraklatilmis kayitta isRecording false doner; dosya yine de kapatilmali.
-      if (voiceRecorder.isRecording || voicePausedRef.current) await voiceRecorder.stop();
-    } catch {}
-    voicePausedRef.current = false;
+  function endVoiceUi() {
     recordLockedRef.current = false;
     setRecordingLocked(false);
-    setRecordingPaused(false);
     setVoiceRecording(false);
     setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
   }
-  // Kilitli kayitta ara ver / devam et - kayit AYNI dosyada kaldigi yerden surer.
+  async function stopVoiceRecorder() {
+    await voiceSeg.cancel();
+    endVoiceUi();
+  }
+  // Kilitli kayitta ara ver / devam et.
   function pauseResumeVoice() {
-    try {
-      if (recordingPaused) voiceRecorder.record();
-      else voiceRecorder.pause();
-      voicePausedRef.current = !recordingPaused;
-      setRecordingPaused((v) => !v);
-    } catch {}
+    if (voiceSeg.paused) void voiceSeg.resume();
+    else void voiceSeg.pause(voiceRecorderState.durationMillis);
   }
   async function sendVoiceRecording() {
-    const durationMs = voiceRecorderState.durationMillis;
     const viewOnce = voiceOnceView;
-    await stopVoiceRecorder();
-    const uri = voiceRecorder.uri;
-    if (!uri || durationMs < 500) return;
-    void sendLocal({ kind: "voice", text: "🎤 Sesli mesaj", durationMs, viewOnce: viewOnce || undefined }, uri, "m4a", "audio/m4a", "chat:sendVoice", { durationMs, viewOnce: viewOnce || undefined });
+    // Duraklatilip devam edilmis kayitta parcalar tek dosyada birlesir.
+    const parts = await voiceSeg.finish(voiceRecorderState.durationMillis);
+    endVoiceUi();
+    if (parts.reduce((sum, part) => sum + part.durationMs, 0) < 500) return;
+    for (const part of parts) {
+      void sendLocal({ kind: "voice", text: "🎤 Sesli mesaj", durationMs: part.durationMs, viewOnce: viewOnce || undefined }, part.uri, "m4a", "audio/m4a", "chat:sendVoice", { durationMs: part.durationMs, viewOnce: viewOnce || undefined });
+    }
   }
   // PanResponder ilk cizimdeki fonksiyonlari gorur; guncellerini ref'ten cagirir.
   const voiceFnsRef = useRef({ start: startVoiceRecording, send: sendVoiceRecording, cancel: stopVoiceRecorder });
@@ -3103,7 +3101,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     })
   ).current;
   const recordCancelHintOpacity = recordDragX.interpolate({ inputRange: [-VOICE_CANCEL_DRAG, -10, 0], outputRange: [0, 1, 1], extrapolate: "clamp" });
-  const voiceTimeLabel = `${Math.floor(voiceRecorderState.durationMillis / 60000)}:${String(Math.floor((voiceRecorderState.durationMillis % 60000) / 1000)).padStart(2, "0")}`;
+  const voiceShownMs = voiceSeg.totalMs(voiceRecorderState.durationMillis);
+  const voiceTimeLabel = `${Math.floor(voiceShownMs / 60000)}:${String(Math.floor((voiceShownMs % 60000) / 1000)).padStart(2, "0")}`;
   const voiceHolding = voiceRecording && !recordingLocked;
   if (voiceRecording && voiceRecorderState.durationMillis !== voiceWaveTickRef.current) {
     voiceWaveTickRef.current = voiceRecorderState.durationMillis;
@@ -4892,6 +4891,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={stopVoiceRecorder} hitSlop={8} style={styles.voiceDeleteGlass}>
                   <Trash2 size={20} color="#FF6B6D" strokeWidth={1.9} />
                 </TouchableOpacity>
+                {recordingPaused && voiceSeg.canPreview && (
+                  <TouchableOpacity accessibilityRole="button" onPress={voiceSeg.togglePreview} hitSlop={8} style={styles.voicePausePill}>
+                    {voiceSeg.previewPlaying ? <Square size={15} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Headphones size={18} color="#E5E7EB" strokeWidth={1.9} />}
+                    <Text style={styles.voicePausePillText}>{voiceSeg.previewPlaying ? t("dm.recordListenStop") : t("dm.recordListen")}</Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity accessibilityRole="button" onPress={pauseResumeVoice} hitSlop={8} style={styles.voicePausePill}>
                   {recordingPaused ? <Play size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} />}
                   <Text style={styles.voicePausePillText}>{recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}</Text>

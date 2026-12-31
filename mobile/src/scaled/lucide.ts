@@ -122,3 +122,5 @@ export const Vibrate = scaledIcon(L.Vibrate);
 export const Volleyball = scaledIcon(L.Volleyball);
 export const Vote = scaledIcon(L.Vote);
 export const X = scaledIcon(L.X);
+export const Square = scaledIcon(L.Square);
+export const Headphones = scaledIcon(L.Headphones);

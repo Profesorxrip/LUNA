@@ -358,6 +358,8 @@
     "deleteChooseTitle": "Διαγραφή μηνύματος",
     "deleteChooseBody": "Πώς θέλετε να διαγράψετε αυτό το μήνυμα;",
     "recordSlideToCancel": "Σύρετε για ακύρωση",
+    "recordListen": "Ακρόαση",
+    "recordListenStop": "Διακοπή",
     "recordPause": "Παύση",
     "recordResume": "Συνέχεια",
     "voiceOnceConsumed": "Αυτό το φωνητικό μήνυμα έχει ήδη ακουστεί",

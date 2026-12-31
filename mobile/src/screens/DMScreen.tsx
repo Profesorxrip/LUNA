@@ -1,4 +1,5 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
+import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import UploadIndicator from "../components/UploadIndicator";
@@ -26,7 +27,7 @@ import {
   Linking,
 } from "react-native";
 import Spinner from "../components/Spinner";
-import { RotateCw } from "../scaled/lucide";
+import { RotateCw, Square, Headphones } from "../scaled/lucide";
 import { uploadChatImage, uploadChatFile } from "../utils/chatImageUpload";
 import { withOnceSeconds } from "../utils/viewOnce";
 import QuickReactionBar from "../components/QuickReactionBar";
@@ -939,7 +940,9 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
   const [recordingLocked, setRecordingLocked] = useState(false);
   // Kilitli moddayken duraklat/devam et - expo-audio'nun kendi pause()/
   // record() cagrilari (bkz. handlePauseResumeRecording).
-  const [recordingPaused, setRecordingPaused] = useState(false);
+  // Duraklat -> dinle -> devam et (bkz. hooks/useVoiceSegments.ts).
+  const voiceSeg = useVoiceSegments(audioRecorder);
+  const recordingPaused = voiceSeg.paused;
   // "Tek gorunumluk" sesli mesaj anahtari - kilitli kayit cubugundaki "1"
   // rozetiyle acilip kapatiliyor, gonderirken mesaja eklenir.
   const [voiceOnceView, setVoiceOnceView] = useState(false);
@@ -2025,42 +2028,36 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
     lastMeteringTickRef.current = -1;
     setVoiceRecording(true);
     setRecordingLocked(false);
-    setRecordingPaused(false);
+    voiceSeg.begin();
     setVoiceOnceView(false);
   }
 
   async function cancelVoiceRecording() {
-    if (audioRecorder.isRecording) await audioRecorder.stop();
+    await voiceSeg.cancel();
     setVoiceRecording(false);
     setRecordingLocked(false);
-    setRecordingPaused(false);
   }
 
   // Kilitli (elden serbest) moddayken kayda ara ver / devam et - expo-audio
   // sesi diskte TUTUYOR, pause() sonrasi record() ile KALDIGI YERDEN devam
   // ediyor (yeni bir dosya ACMIYOR).
   function pauseResumeRecording() {
-    if (recordingPaused) {
-      audioRecorder.record();
-      setRecordingPaused(false);
-    } else {
-      audioRecorder.pause();
-      setRecordingPaused(true);
-    }
+    if (voiceSeg.paused) void voiceSeg.resume();
+    else void voiceSeg.pause(recorderState.durationMillis);
   }
 
   async function sendVoiceRecording() {
-    const durationMs = recorderState.durationMillis;
     const viewOnce = voiceOnceView;
-    if (audioRecorder.isRecording) await audioRecorder.stop();
+    // Duraklatilip devam edilmis kayitta parcalar tek dosyada birlesir.
+    const parts = await voiceSeg.finish(recorderState.durationMillis);
     setVoiceRecording(false);
     setRecordingLocked(false);
-    setRecordingPaused(false);
-    const uri = audioRecorder.uri;
-    if (!uri || !myUserId) return;
+    if (parts.length === 0 || !myUserId) return;
     setVoiceOnceView(false);
     // Sesli mesaj hemen sohbete duser, yukleme arka planda surer.
-    void sendLocal({ kind: "voice", durationMs, viewOnce: viewOnce || undefined }, uri, "m4a", "audio/m4a", "dm:sendVoice", { durationMs, viewOnce });
+    for (const part of parts) {
+      void sendLocal({ kind: "voice", durationMs: part.durationMs, viewOnce: viewOnce || undefined }, part.uri, "m4a", "audio/m4a", "dm:sendVoice", { durationMs: part.durationMs, viewOnce });
+    }
   }
 
   // Tek-gorunumluk sesli mesaj ilk kez oynatilmaya baslandiginda (bkz.
@@ -3042,7 +3039,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
             <View style={[styles.recordLockedTopRow]}>
               <View style={{ height: scalePx(46), justifyContent: "center", marginLeft: scalePx(12) }}>
                 <Text style={[styles.recordingTimeLocked, { transform: [{ translateY: -1 }] }]}>
-                  {formatRecordingTime(recorderState.durationMillis)}
+                  {formatRecordingTime(voiceSeg.totalMs(recorderState.durationMillis))}
                 </Text>
               </View>
               <View style={styles.recordLiveWave}>
@@ -3073,6 +3070,14 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
                 style={styles.recordDeleteGlass}>
                 <Trash2 size={20} color="#FF6B6D" strokeWidth={1.9} />
               </TouchableOpacity>
+              {recordingPaused && voiceSeg.canPreview && (
+                <TouchableOpacity accessibilityRole="button" onPress={voiceSeg.togglePreview} hitSlop={8} style={styles.recordPausePill}>
+                  {voiceSeg.previewPlaying ? <Square size={15} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Headphones size={18} color="#E5E7EB" strokeWidth={1.9} />}
+                  <Text style={[styles.recordPausePillText, { transform: [{ translateY: 1 }] }]}>
+                    {voiceSeg.previewPlaying ? t("dm.recordListenStop") : t("dm.recordListen")}
+                  </Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity onPress={pauseResumeRecording} hitSlop={8} style={styles.recordPausePill}>
                 {recordingPaused ? <Play size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} />}
                 <Text style={[styles.recordPausePillText, { transform: [{ translateY: 1 }] }]}>
@@ -3107,7 +3112,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
                     <Trash2 size={20} color={MUTED} />
                   </TouchableOpacity>
                   <View style={styles.recordingDot} />
-                  <Text style={styles.recordingTime}>{formatRecordingTime(recorderState.durationMillis)}</Text>
+                  <Text style={styles.recordingTime}>{formatRecordingTime(voiceSeg.totalMs(recorderState.durationMillis))}</Text>
                   <View style={{ flex: 1 }} />
                   {/* GERCEK sebep marginLeft degil - onceki solundaki
                       "flex:1" bosluk dolduruyucu, bu ogeye verilen HER

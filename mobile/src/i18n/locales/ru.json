@@ -358,6 +358,8 @@
     "deleteChooseTitle": "Удалить сообщение",
     "deleteChooseBody": "Как вы хотите удалить это сообщение?",
     "recordSlideToCancel": "Проведите, чтобы отменить",
+    "recordListen": "Слушать",
+    "recordListenStop": "Стоп",
     "recordPause": "Пауза",
     "recordResume": "Продолжить",
     "voiceOnceConsumed": "Это голосовое сообщение уже прослушано",

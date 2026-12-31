@@ -358,6 +358,8 @@
     "deleteChooseTitle": "حذف الرسالة",
     "deleteChooseBody": "كيف تريد حذف هذه الرسالة؟",
     "recordSlideToCancel": "اسحب للإلغاء",
+    "recordListen": "استماع",
+    "recordListenStop": "إيقاف",
     "recordPause": "إيقاف مؤقت",
     "recordResume": "استئناف",
     "voiceOnceConsumed": "تم تشغيل هذه الرسالة الصوتية بالفعل",

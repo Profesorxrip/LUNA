@@ -358,6 +358,8 @@
     "deleteChooseTitle": "Mesajı sil",
     "deleteChooseBody": "Bu mesajı nasıl silmek istiyorsunuz?",
     "recordSlideToCancel": "Kaydırarak iptal et",
+    "recordListen": "Dinle",
+    "recordListenStop": "Durdur",
     "recordPause": "Duraklat",
     "recordResume": "Devam et",
     "voiceOnceConsumed": "Bu sesli mesaj dinlendi",

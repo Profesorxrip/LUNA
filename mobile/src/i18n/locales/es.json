@@ -358,6 +358,8 @@
     "deleteChooseTitle": "Eliminar mensaje",
     "deleteChooseBody": "¿Cómo quieres eliminar este mensaje?",
     "recordSlideToCancel": "Desliza para cancelar",
+    "recordListen": "Escuchar",
+    "recordListenStop": "Detener",
     "recordPause": "Pausar",
     "recordResume": "Reanudar",
     "voiceOnceConsumed": "Este mensaje de voz ya se reprodujo",
