@@ -4183,7 +4183,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         onTouchStart={() => { fsPlusTouchedRef.current = true; }}
         style={[
           styles.voiceSquare,
-          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 40 + ((isHost || isModerator ? 4 : 3) + (ownControls ? 3 : 0)) * 42 + 4] }) },
+          { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [scalePx(40), scalePx(40 + ((isHost || isModerator ? 4 : 3) + (ownControls ? 3 : 0)) * 42 + 4)] }) },
         ]}
       >
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
@@ -4293,11 +4293,17 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   );
 
   return (
+    // Android'de de "padding": eskiden "height" idi; o kip tablette klavye
+    // acilinca ekrani her zaman kisaltmiyor, mesaj bari klavyenin ARKASINDA
+    // kaliyordu (kisi mesajlari ekrani hep "padding" kullaniyor ve calisiyor).
+    // Ekranin olculen yuksekligi eskisi gibi klavyeyle kisalsin diye olcum
+    // Android'de icteki kutudan alinir.
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      onLayout={(e) => setRoomFrameHeight(e.nativeEvent.layout.height)}
+      behavior="padding"
+      onLayout={Platform.OS === "android" ? undefined : (e) => setRoomFrameHeight(e.nativeEvent.layout.height)}
     >
+    <View style={styles.container} onLayout={Platform.OS === "android" ? (e) => setRoomFrameHeight(e.nativeEvent.layout.height) : undefined}>
       {/* Ust bar (Rave'deki X / ayarlar / logo / ara / katilimci duzeni) - medya
           alaninin uzerine binmez, kendi satirinda durur, video tam altinda baslar.
           Tam ekran yatay modda TAMAMEN gizlenir - video butun ekrani kaplar,
@@ -5535,6 +5541,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           </View>
         </View>
       )}
+    </View>
     </KeyboardAvoidingView>
   );
 }
