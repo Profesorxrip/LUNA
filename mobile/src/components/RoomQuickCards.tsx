@@ -212,7 +212,9 @@ const styles = StyleSheet.create({
   },
   // Kurulum seritleri: arkadaslik istegi seridiyle (FriendRequestStrip) AYNI
   // gorsel dil - koyu mavi, tam yuvarlak kenar, yuvarlak tuslar.
-  setupWrap: { marginTop: 6, marginBottom: 10, gap: 8 },
+  // marginTop: sag ustteki "+" karesi (RoomScreen voiceSquare: top 10, 40 px)
+  // ilk seridin son tusunu ortmesin diye seritler karenin ALTINDAN baslar.
+  setupWrap: { marginTop: 46, marginBottom: 10, gap: 8 },
   strip: {
     flexDirection: "row",
     alignItems: "center",
