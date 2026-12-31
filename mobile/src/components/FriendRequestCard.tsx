@@ -1,18 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Animated, PanResponder, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, X } from "lucide-react-native";
-import Avatar from "./Avatar";
-import { s as scalePx } from "../utils/screenScale";
+import FriendRequestStrip from "./FriendRequestStrip";
+import { subscribeCurrentRouteName } from "../navigation/RootNavigator";
 import { getSocket } from "../services/socket";
 
-/** Arkadaslik istegi gelince ekranin USTUNDE cikan kart: profil fotografi,
- * isim ve iki yuvarlak tus (reddet / onayla) olan ince bir serit. Uygulamanin her ekraninda
- * gorunur (bkz. App.tsx). Dokunulmazsa SHOW_MS sonra kendiliginden kapanir;
- * istek Arkadaslar sayfasindaki listede ve kisinin profilinde durmaya devam
- * eder. Arka arkaya gelen istekler sirayla gosterilir. */
-const SHOW_MS = 10000;
+/** Arkadaslik istegi gelince ekranin USTUNDE cikan ince serit. Kendi profil
+ * sekmesi DISINDAKI her ekranda gorunur (profilde istek, tuslarin altinda
+ * kalici olarak durur - bkz. UserProfileScreen). SHOW_MS sonra kendiliginden
+ * kapanir; saga kaydirarak ya da saat tusuyla da kapatilir. Kapatilan istek
+ * silinmez: Arkadaslar sayfasinda ve profilde durmaya devam eder. */
+const SHOW_MS = 5000;
 
 interface Incoming {
   userId: string;
@@ -27,11 +26,40 @@ export default function FriendRequestCard() {
   const [queue, setQueue] = useState<Incoming[]>([]);
   const current = queue[0] ?? null;
   const slide = useRef(new Animated.Value(0)).current;
+  const dragX = useRef(new Animated.Value(0)).current;
+  const routeRef = useRef<string | undefined>(undefined);
+  const currentIdRef = useRef<string | null>(null);
+
+  useEffect(
+    () =>
+      subscribeCurrentRouteName((name) => {
+        routeRef.current = name;
+        // Kendi profilime gectiysem istek orada gorunuyor; ustteki kart kalkar.
+        if (name === "Profile") setQueue([]);
+      }),
+    []
+  );
+
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => g.dx > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_e, g) => dragX.setValue(Math.max(0, g.dx)),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx > 80 || g.vx > 0.8) {
+          const id = currentIdRef.current;
+          Animated.timing(dragX, { toValue: 500, duration: 160, useNativeDriver: true }).start(() => {
+            if (id) setQueue((prev) => prev.filter((q) => q.userId !== id));
+          });
+        } else Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
+      },
+      onPanResponderTerminate: () => Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start(),
+    })
+  ).current;
 
   useEffect(() => {
     const socket = getSocket();
     function onIncoming({ fromUserId, fromName }: { fromUserId: string; fromName: string }) {
-      if (!fromUserId) return;
+      if (!fromUserId || routeRef.current === "Profile") return;
       setQueue((prev) => (prev.some((q) => q.userId === fromUserId) ? prev : [...prev, { userId: fromUserId, name: fromName || "", handle: null, avatarUrl: null }]));
       // Fotograf ve kullanici adi ayrica getirilir; gelmezse kart isimle gorunur.
       socket.emit("user:profile", { userId: fromUserId }, (res: any) => {
@@ -61,8 +89,10 @@ export default function FriendRequestCard() {
 
   const currentId = current?.userId ?? null;
   useEffect(() => {
+    currentIdRef.current = currentId;
     if (!currentId) return;
     slide.setValue(0);
+    dragX.setValue(0);
     Animated.timing(slide, { toValue: 1, duration: 240, useNativeDriver: true }).start();
     const timer = setTimeout(() => dismiss(currentId), SHOW_MS);
     return () => clearTimeout(timer);
@@ -87,56 +117,32 @@ export default function FriendRequestCard() {
     <Animated.View
       style={[
         styles.wrap,
-        { top: insets.top + 8, opacity: slide, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }] },
+        { top: insets.top + 8, opacity: slide, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }, { translateX: dragX }] },
       ]}
       accessibilityLiveRegion="polite"
+      {...pan.panHandlers}
     >
-      <View style={styles.card} accessibilityRole="alert">
-        <Avatar name={current.name || "?"} size={38} avatarUrl={current.avatarUrl} />
-        <View style={styles.texts}>
-          <Text style={styles.name} numberOfLines={1}>
-            {current.name}
-          </Text>
-          <Text style={styles.body} numberOfLines={1}>
-            {t("friends.incomingCardShort")}
-          </Text>
-        </View>
-        <TouchableOpacity style={styles.decline} onPress={() => respond(false)} accessibilityRole="button" accessibilityLabel={t("friends.declineRequest")} hitSlop={6}>
-          <X size={s20} color="#F5F0E6" />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.accept} onPress={() => respond(true)} accessibilityRole="button" accessibilityLabel={t("friends.acceptRequest")} hitSlop={6}>
-          <Check size={s20} color="#FFFFFF" />
-        </TouchableOpacity>
-      </View>
+      <FriendRequestStrip
+        style={styles.card}
+        name={current.name}
+        avatarUrl={current.avatarUrl}
+        onAccept={() => respond(true)}
+        onDecline={() => respond(false)}
+        onLater={() => dismiss(current.userId)}
+      />
     </Animated.View>
   );
 }
-
-const s20 = scalePx(20);
 
 const styles = StyleSheet.create({
   wrap: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 12, zIndex: 50 },
   card: {
     width: "100%",
     maxWidth: 456,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 32,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    backgroundColor: "#122238",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
     shadowColor: "#000000",
     shadowOpacity: 0.45,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 12,
   },
-  texts: { flex: 1 },
-  name: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
-  body: { color: "#8FA3BD", fontSize: 13, marginTop: 1 },
-  accept: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#0EA5E9" },
-  decline: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.10)" },
 });

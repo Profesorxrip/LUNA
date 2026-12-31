@@ -58,6 +58,7 @@ import PostCard from "../components/PostCard";
 import ShareProfileContent from "../components/ShareProfileContent";
 import AppBackground from "../components/AppBackground";
 import PremiumBadge from "../components/PremiumBadge";
+import FriendRequestStrip from "../components/FriendRequestStrip";
 import Avatar, { colorForName } from "../components/Avatar";
 import { uriToArrayBuffer } from "../utils/uriToArrayBuffer";
 import { upper } from "../utils/upper";
@@ -788,6 +789,30 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         );
     });
   }, [own]);
+
+  // Kendi profilimde gosterilen bekleyen arkadaslik istekleri.
+  const [ownIncoming, setOwnIncoming] = useState<{ userId: string; name: string; avatarUrl: string | null }[]>([]);
+  useEffect(() => {
+    if (!own) return;
+    const socket = getSocket();
+    const refresh = () =>
+      socket.emit("friends:list", {}, (res: any) => {
+        if (res?.ok && Array.isArray(res.incoming)) setOwnIncoming(res.incoming);
+      });
+    refresh();
+    socket.on("friend:incoming", refresh);
+    socket.on("friend:cancelled", refresh);
+    socket.on("friend:accepted", refresh);
+    return () => {
+      socket.off("friend:incoming", refresh);
+      socket.off("friend:cancelled", refresh);
+      socket.off("friend:accepted", refresh);
+    };
+  }, [own]);
+  function respondOwnIncoming(fromUserId: string, accept: boolean) {
+    setOwnIncoming((prev) => prev.filter((r) => r.userId !== fromUserId));
+    getSocket().emit("friend:respond", { fromUserId, accept }, () => {});
+  }
 
   function placeholder(label: string) {
     showAlert(label, t("profile.comingSoon"));
@@ -2063,20 +2088,26 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           </View>
         )}
 
-        {/* Bu kisi bana arkadaslik istegi gondermisse: profilinde kabul et /
-            reddet alani. */}
+        {/* Arkadaslik istegi seridi: tuslarin ALTINDA, sekme cubugunun
+            USTUNDE; onaylanana ya da reddedilene kadar kalir. Kendi profilimde
+            bekleyen ilk istek, baskasinin profilinde o kisinin istegi. */}
+        {own && ownIncoming[0] && (
+          <FriendRequestStrip
+            style={styles.incomingStrip}
+            name={ownIncoming[0].name}
+            avatarUrl={ownIncoming[0].avatarUrl}
+            onAccept={() => respondOwnIncoming(ownIncoming[0].userId, true)}
+            onDecline={() => respondOwnIncoming(ownIncoming[0].userId, false)}
+          />
+        )}
         {!own && friendStatus === "incoming" && (
-          <View style={styles.incomingRequestBox}>
-            <Text style={styles.incomingRequestText}>{t("friends.incomingCardBody", { name })}</Text>
-            <View style={styles.incomingRequestButtons}>
-              <TouchableOpacity style={styles.incomingAcceptButton} onPress={() => respondToFriendRequest(true)} accessibilityRole="button">
-                <Text style={styles.incomingAcceptText}>{upper(t("friends.acceptRequest"))}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.incomingDeclineButton} onPress={() => respondToFriendRequest(false)} accessibilityRole="button">
-                <Text style={styles.incomingDeclineText}>{upper(t("friends.declineRequest"))}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+          <FriendRequestStrip
+            style={styles.incomingStrip}
+            name={name}
+            avatarUrl={avatarUrl}
+            onAccept={() => respondToFriendRequest(true)}
+            onDecline={() => respondToFriendRequest(false)}
+          />
         )}
 
         <View
@@ -3370,20 +3401,7 @@ const styles = StyleSheet.create({
   } as any,
   ownActionRow: { flexDirection: "row", gap: 10, marginBottom: 8, marginLeft: -LEFT_SHIFT },
   pillOutlineButton: { flex: 1 },
-  incomingRequestBox: {
-    marginTop: 12,
-    padding: 14,
-    borderRadius: 18,
-    backgroundColor: "rgba(14,165,233,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(14,165,233,0.45)",
-  },
-  incomingRequestText: { color: TEXT, fontSize: 14, fontWeight: "600", textAlign: "center" },
-  incomingRequestButtons: { flexDirection: "row", gap: 10, marginTop: 12 },
-  incomingAcceptButton: { flex: 1, borderRadius: 22, paddingVertical: 10, alignItems: "center", backgroundColor: ACCENT },
-  incomingAcceptText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", letterSpacing: 0.4 },
-  incomingDeclineButton: { flex: 1, borderRadius: 22, paddingVertical: 10, alignItems: "center", borderWidth: 1.5, borderColor: "rgba(245,240,230,0.35)" },
-  incomingDeclineText: { color: TEXT, fontSize: 13, fontWeight: "800", letterSpacing: 0.4 },
+  incomingStrip: { marginLeft: -LEFT_SHIFT, marginTop: 4, marginBottom: 4 },
   // Mavi-beyaz gradyan "cerceve" - gercek bir borderColor degrade
   // olamadigi icin, disi gradyanla dolu bir kutu + icinde 1.5px (border
   // kalinligi) kucuk, govde rengine yakin dolgulu bir ic kutu ile
