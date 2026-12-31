@@ -195,8 +195,19 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
   const barsOpacity = useRef(new Animated.Value(1)).current;
   const { width: screenW, height: screenH } = Dimensions.get("window");
 
+  // Dokunma dinleyicisi BIR KEZ kurulur ve bu fonksiyonun ilk halini tutar;
+  // durum "ref"ten okunmazsa hep "acik" sanilir ve bar bir daha acilmaz.
+  const barsVisibleRef = useRef(true);
+  // Her yeni acilista bar gorunur baslar.
+  useEffect(() => {
+    if (!uri) return;
+    barsVisibleRef.current = true;
+    setBarsVisible(true);
+    barsOpacity.setValue(1);
+  }, [uri, barsOpacity]);
   function toggleBars() {
-    const next = !barsVisible;
+    const next = !barsVisibleRef.current;
+    barsVisibleRef.current = next;
     setBarsVisible(next);
     Animated.timing(barsOpacity, { toValue: next ? 1 : 0, duration: 160, useNativeDriver: true }).start();
   }
@@ -453,7 +464,7 @@ export default function PhotoViewerModal({ uri, onClose, senderName, sentAt, onR
         {/* Ust ve alt panel fotografin USTUNDE duran yari seffaf siyah
             seritlerdir (kullanicinin istegi); fotograf tum ekrani kaplar. */}
         <Animated.View
-          style={[styles.topBar, { paddingTop: insets.top + 44, opacity: barsOpacity }]}
+          style={[styles.topBar, { paddingTop: insets.top + 8, opacity: barsOpacity }]}
           pointerEvents={barsVisible ? "auto" : "none"}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >

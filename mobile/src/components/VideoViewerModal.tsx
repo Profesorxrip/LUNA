@@ -67,8 +67,19 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
     p.timeUpdateEventInterval = 0.5;
   });
 
+  // Dokunma dinleyicisi BIR KEZ kurulur ve bu fonksiyonun ilk halini tutar;
+  // durum "ref"ten okunmazsa hep "acik" sanilir ve bar bir daha acilmaz.
+  const barsVisibleRef = useRef(true);
+  // Her yeni acilista bar gorunur baslar.
+  useEffect(() => {
+    if (!uri) return;
+    barsVisibleRef.current = true;
+    setBarsVisible(true);
+    barsOpacity.setValue(1);
+  }, [uri, barsOpacity]);
   function toggleBars() {
-    const next = !barsVisible;
+    const next = !barsVisibleRef.current;
+    barsVisibleRef.current = next;
     setBarsVisible(next);
     Animated.timing(barsOpacity, { toValue: next ? 1 : 0, duration: 160, useNativeDriver: true }).start();
   }
@@ -141,7 +152,7 @@ export default function VideoViewerModal({ uri, onClose, senderName, sentAt, onR
     <Modal visible={!!uri} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <Animated.View
-          style={[styles.topBar, { paddingTop: insets.top + 44, opacity: barsOpacity }]}
+          style={[styles.topBar, { paddingTop: insets.top + 8, opacity: barsOpacity }]}
           pointerEvents={barsVisible ? "auto" : "none"}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
