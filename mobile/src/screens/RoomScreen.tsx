@@ -1112,7 +1112,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Olculer stillerde ekran olcegiyle carpiliyor (bkz. utils/screenScale.ts);
   // buradaki hesap da ayni oranla yapilmali.
   const [chatTextHeight, setChatTextHeight] = useState(scalePx(CHAT_LINE_HEIGHT));
-  const chatInputHeight = Math.min(CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / scalePx(CHAT_LINE_HEIGHT)))) * scalePx(CHAT_LINE_HEIGHT) + scalePx(CHAT_INPUT_PAD) * 2 - scalePx(CHAT_CLIP_INSET) * 2;
   const chatHasText = chatInput.length > 0;
   const [chatFocused, setChatFocused] = useState(false);
   // Su an yazan katilimcilar: socketId -> isim (bkz. handleTyping/notifyTyping
@@ -1137,6 +1136,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const [replyingTo, setReplyingTo] = useState<DMReply | null>(null);
   // Duzenlenen kendi mesajim (bkz. chat:edit) - ozel mesaj/gruptaki ile ayni akis.
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
+  // Yanit/duzenleme kutusu acikken yazi alani daha az satir buyur: kutu zaten
+  // yer kapladigi icin bar videonun ustune cikmasin (kullanicinin onerisi).
+  const chatInputHeight = Math.min(replyingTo || editingMessage ? CHAT_MAX_LINES_WITH_REPLY : CHAT_MAX_LINES, Math.max(1, Math.round(chatTextHeight / scalePx(CHAT_LINE_HEIGHT)))) * scalePx(CHAT_LINE_HEIGHT) + scalePx(CHAT_INPUT_PAD) * 2 - scalePx(CHAT_CLIP_INSET) * 2;
   const [pickerVisible, setPickerVisible] = useState(false);
   // Gonderilmeyi bekleyen fotograflar - birden fazla secilebilir, her biri
   // kendi "id"siyle tutulur ki ayni dosya iki kere secilse bile BIRBIRINDEN
@@ -5574,6 +5576,7 @@ const CHAT_LINE_HEIGHT = 20;
 const CHAT_INPUT_PAD = 14;
 const CHAT_CLIP_INSET = 8;
 const CHAT_MAX_LINES = 10;
+const CHAT_MAX_LINES_WITH_REPLY = 6;
 
 const styles = StyleSheet.create({
   // Artik App.tsx'teki paylasilan AppBackground (degrade) arkada duruyor.

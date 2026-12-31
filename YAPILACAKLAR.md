@@ -55,7 +55,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 ### Gerçek uygulamayla (APK) ilk denemeden çıkanlar
 
 - [x] Oda sohbetinde kurucunun avatarındaki taç kaldırıldı (katılımcılar panelinde duruyor).
-- [x] Yanıt kutusu açıkken çok satırlı yazının yanıt kutusunun üstüne taşması düzeltildi (oda, kişi, grup).
+- [x] Yanıt kutusu açıkken çok satırlı yazının yanıt kutusunun üstüne taşması düzeltildi (oda, kişi, grup). Odada yanıt kutusu açıkken yazı alanı en çok 6 satır büyür (normalde 10).
 - [x] Kişi sohbetindeki "Henüz mesaj yok, ilk mesajı sen gönder!" yazısı kaldırıldı.
 - [x] Profili düzenle: başlık satırı sabitlendi, klavye açılınca bildirim çubuğunun altına girmiyor.
 - [x] Doğum günü bir gün eksik görünüyordu (20 Mart → 19 Mart); düzeltildi.
