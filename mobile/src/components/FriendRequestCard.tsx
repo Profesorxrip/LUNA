@@ -88,13 +88,19 @@ export default function FriendRequestCard() {
     function onGone({ byUserId }: { byUserId: string }) {
       setQueue((prev) => prev.filter((q) => q.userId !== byUserId));
     }
+    // Istegi baska bir yerden (profil, Arkadaslar sayfasi) yanitladim.
+    function onHandled({ userId }: { userId: string }) {
+      setQueue((prev) => prev.filter((q) => q.userId !== userId));
+    }
     socket.on("friend:incoming", onIncoming);
     socket.on("friend:cancelled", onGone);
     socket.on("friend:accepted", onGone);
+    socket.on("friend:handled", onHandled);
     return () => {
       socket.off("friend:incoming", onIncoming);
       socket.off("friend:cancelled", onGone);
       socket.off("friend:accepted", onGone);
+      socket.off("friend:handled", onHandled);
     };
   }, []);
 

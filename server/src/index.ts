@@ -1387,6 +1387,9 @@ io.on("connection", (socket: Socket) => {
       if (!requireAuth(ack) || !isNonEmptyString(fromUserId, 200) || !isBoolean(accept)) return ack?.({ ok: false });
       await respondRequest(myDb!, fromUserId, accept);
       ack?.({ ok: true });
+      // Istegi yanitladigim yer disindaki kendi acik ekranlarim da (ustteki
+      // serit, profilim, Arkadaslar sayfasi) guncellensin.
+      io.to(userRoom(myUserId!)).emit("friend:handled", { userId: fromUserId, accepted: accept });
       const peerSocketId = getSocketIdForUser(fromUserId);
       if (peerSocketId) {
         io.to(peerSocketId).emit(accept ? "friend:accepted" : "friend:declined", {

@@ -261,12 +261,14 @@ export default function FriendsScreen({
     socket.on("friend:declined", refresh);
     socket.on("friend:cancelled", refresh);
     socket.on("friend:removed", refresh);
+    socket.on("friend:handled", refresh);
     return () => {
       socket.off("friend:incoming", refresh);
       socket.off("friend:accepted", refresh);
       socket.off("friend:declined", refresh);
       socket.off("friend:cancelled", refresh);
       socket.off("friend:removed", refresh);
+      socket.off("friend:handled", refresh);
     };
   }, [refresh]);
 

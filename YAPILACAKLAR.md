@@ -66,6 +66,8 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Arkadaşlık: iki kişi birbirine istek atınca kendiliğinden arkadaş olsun – YAPILDI (karşı tarafın isteği varken istek atılırsa sunucu onu kabul eder, iki tarafın ekranı güncellenir); iki telefonla denenecek
 - [ ] Arkadaşlık isteği kartı – YAPILDI (ince şerit). Profilde: sekme çubuğunun ALTINDA, ilk gönderiymiş gibi durur (gönderilerle birlikte kayar), onaylanana ya da reddedilene kadar kalır. Diğer ekranlarda: ALTTA, alt sekme çubuğunun ya da mesaj çubuğunun hemen üstünde 5 sn durur; sağa kaydırınca kapanır; saat tuşu = gizle (istek Arkadaşlar'daki istekler bölümünden ya da profilden onaylanır). Görüntüleri gönderildi. Telefonda denenecek: sağa kaydırma, klavye açıkken şeridin mesaj çubuğuyla birlikte yükselmesi, kişi/grup mesaj ekranı, iki telefon arası gerçek istek
 - [x] Oda: ilk sohbet satırı ("… odaya katıldı") videoyu gizleme hapının 5 px altından başlıyor (ekran görüntüsünde ölçüldü)
+- [ ] İstek sistemi taraması – DÜZELTİLDİ: (1) isteği bir yerden yanıtlayınca diğer açık ekranlarda (şerit, profil, Arkadaşlar) istek duruyordu; (2) profilden istek gitmezse hiçbir uyarı çıkmıyordu. İki telefonla denenecek.
+- [ ] İstek sistemi – Profesör'ün kararını bekleyen öneriler: (a) Arkadaşlar sayfasında "gönderdiğim istekler" listesi (şu an yalnızca kişinin profilinden geri çekilebiliyor); (b) isteğim onaylanınca uygulama kapalıyken bildirim; (c) reddedilen kişi hemen yeniden istek atabiliyor – bekleme süresi konsun mu; (d) "Kimler davet/istek gönderebilir" ayarı kapalı olan kişiye istek atınca "gönderilemedi" yerine sebebi söyleyen yazı
 - [ ] Arkadaşlıkla ilgili diğer sorunlar – Profesör'den ayrıntı bekleniyor
 
 ## A2. Ajan'ın önerileri (Profesör onayladı)

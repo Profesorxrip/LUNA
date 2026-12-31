@@ -664,11 +664,17 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     socket.on("friend:declined", handleDeclinedOrCancelled);
     socket.on("friend:cancelled", handleDeclinedOrCancelled);
     socket.on("friend:incoming", handleIncoming);
+    // Bu kisinin istegini baska bir yerden (serit, Arkadaslar sayfasi) yanitladim.
+    const handleHandled = ({ userId, accepted }: { userId: string; accepted: boolean }) => {
+      if (userId === peerUserId) setFriendStatus(accepted ? "friends" : "none");
+    };
+    socket.on("friend:handled", handleHandled);
     return () => {
       socket.off("friend:accepted", handleAccepted);
       socket.off("friend:declined", handleDeclinedOrCancelled);
       socket.off("friend:cancelled", handleDeclinedOrCancelled);
       socket.off("friend:incoming", handleIncoming);
+      socket.off("friend:handled", handleHandled);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [own, peerUserId]);
@@ -803,10 +809,12 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     socket.on("friend:incoming", refresh);
     socket.on("friend:cancelled", refresh);
     socket.on("friend:accepted", refresh);
+    socket.on("friend:handled", refresh);
     return () => {
       socket.off("friend:incoming", refresh);
       socket.off("friend:cancelled", refresh);
       socket.off("friend:accepted", refresh);
+      socket.off("friend:handled", refresh);
     };
   }, [own]);
   function respondOwnIncoming(fromUserId: string, accept: boolean) {
@@ -821,6 +829,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   function sendFriendRequest() {
     getSocket().emit("friend:request", { toUserId: peerUserId }, (res: any) => {
       if (res?.ok) setFriendStatus(res.accepted ? "friends" : "pending");
+      // Onceden hicbir sey olmuyordu: tusa basilir, istek gitmez, uyari da cikmazdi.
+      else showAlert(t("friends.requestFailedTitle"), res?.error || t("friends.requestFailedBody"));
     });
   }
 
