@@ -5647,7 +5647,10 @@ const styles = StyleSheet.create({
   voiceSquareMicWrap: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   // Mikrofon ACIKKEN ikonun arkasi acik mavi olur.
   voiceSquareMicLive: { backgroundColor: "#7DD3FC" },
-  chatContent: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8, gap: 6 },
+  // paddingTop: ilk sohbet satiri (orn. "... odaya katildi") videoyu gizleme
+  // hapinin (videoPillTouch: top -5, yukseklik 22, cubuk 5 -> alt kenari 8.5)
+  // tam 5 px ALTINDAN baslar; onceden (4) hapin arkasina giriyordu.
+  chatContent: { paddingHorizontal: 12, paddingTop: 13.5, paddingBottom: 8, gap: 6 },
   // Rave'deki gibi balonsuz, duz metin sohbet: gelen mesajlarda avatar solda,
   // isim+metin tek satirda ic ice ("Isim: metin"); kendi mesajlarimizda
   // isim gosterilmez, metin saga yaslanir, avatar sagda. Satir HER ZAMAN
