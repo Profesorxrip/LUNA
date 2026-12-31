@@ -7,6 +7,7 @@ import { a11y } from "../utils/a11y";
 import { st } from "../utils/safeTop";
 import { openReport } from "../components/ReportSheet";
 import { readMyPrivateColumn } from "../utils/privateSettings";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomFileToken } from "../utils/randomFileToken";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -251,6 +252,8 @@ function PreviewFrame({ radius, style, children }: { radius: number; style?: any
     </LinearGradient>
   );
 }
+
+const OWN_PROFILE_CACHE_KEY = "luna.ownProfileCache.v1";
 
 export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, onOpenRoomPreview, onOpenRoom, onOpenSettings }: Props) {
   const { t, i18n } = useTranslation();
@@ -544,6 +547,56 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   // katilim tarihi/gorunurluk tercihleri) dogrudan supabase'den yukle -
   // eskiden SADECE e-posta on ekinden uydurma bir isim gosteriliyordu,
   // kaydedilmis GERCEK deger (varsa) hic okunmuyordu.
+  // Kendi profilinin telefonda saklanan son hali (kullanici: "her girdigimde
+  // bu bilgiler yeniden yukleniyor, onbellekleme yok mu"). Acilista ONCE bu
+  // gosterilir, ardindan sunucudan gelen guncel bilgi ustune yazilir.
+  const ownCacheReadyRef = useRef(false);
+  function applyOwnProfile(profile: any) {
+    if (profile.name) setName(profile.name);
+    if (profile.handle) setHandle(profile.handle);
+    setBio(profile.bio || "");
+    if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
+    setCountry(profile.country || null);
+    if (profile.created_at) setJoinDateMs(new Date(profile.created_at).getTime());
+    if (profile.stat_visibility) setStatVisibility(profile.stat_visibility);
+    if (profile.bio_visible !== undefined) setBioVisible(profile.bio_visible !== false);
+    if (profile.posts_visibility) setPostsVisibility(profile.posts_visibility);
+    if (profile.tagged_visibility) setTaggedVisibility(profile.tagged_visibility);
+    if (profile.history_visibility) setHistoryVisibility(profile.history_visibility);
+    if (profile.liked_visibility) setLikedVisibility(profile.liked_visibility);
+    setBannerUrl(profile.banner_url || "");
+    setProfileLocation(profile.profile_location || "");
+    setBirthday(profile.birthday || "");
+    setIsPremium(profile.is_premium === true);
+  }
+  useEffect(() => {
+    if (!own) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        // getSession yereldir (aga cikmaz): hesabin kimligi hemen bilinir.
+        const { data } = await supabase.auth.getSession();
+        const userId = data.session?.user?.id;
+        if (!userId || cancelled) return;
+        const raw = await AsyncStorage.getItem(OWN_PROFILE_CACHE_KEY);
+        if (!raw || cancelled || ownCacheReadyRef.current) return;
+        const cached = JSON.parse(raw);
+        // Baska bir hesabin saklanan bilgisi ASLA gosterilmez.
+        if (!cached || cached.userId !== userId) return;
+        setMyUserId(userId);
+        if (cached.profile) {
+          applyOwnProfile(cached.profile);
+          setBirthdayInput(isoToBirthdayInput(cached.profile.birthday || ""));
+        }
+        if (Array.isArray(cached.posts)) setPosts((prev) => (prev.length ? prev : cached.posts));
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [own]);
+
   useEffect(() => {
     if (!own) return;
     supabase.auth.getUser().then(({ data }) => {
@@ -589,25 +642,44 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             setEditProfileVisible(true);
           }
           if (!profile) return;
-          if (profile.name) setName(profile.name);
-          if (profile.handle) setHandle(profile.handle);
-          setBio(profile.bio || "");
-          if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
-          setCountry(profile.country || null);
-          if (profile.created_at) setJoinDateMs(new Date(profile.created_at).getTime());
-          if (profile.stat_visibility) setStatVisibility(profile.stat_visibility);
-          if (profile.bio_visible !== undefined) setBioVisible(profile.bio_visible !== false);
-          if (profile.posts_visibility) setPostsVisibility(profile.posts_visibility);
-          if (profile.tagged_visibility) setTaggedVisibility(profile.tagged_visibility);
-          if (profile.history_visibility) setHistoryVisibility(profile.history_visibility);
-          if (profile.liked_visibility) setLikedVisibility(profile.liked_visibility);
-          setBannerUrl(profile.banner_url || "");
-          setProfileLocation(profile.profile_location || "");
-          setBirthday(profile.birthday || "");
-          setIsPremium(profile.is_premium === true);
+          applyOwnProfile(profile);
+          ownCacheReadyRef.current = true;
+          setOwnCacheTick((n) => n + 1);
         });
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [own]);
+
+  // Sunucudan guncel bilgi geldikten SONRA, ekrandaki her degisiklik
+  // (duzenleme, yeni gonderi, silme) telefona da yazilir.
+  const [ownCacheTick, setOwnCacheTick] = useState(0);
+  const [ownPostsLoaded, setOwnPostsLoaded] = useState(false);
+  useEffect(() => {
+    if (!own || !myUserId || !ownCacheReadyRef.current) return;
+    const payload: any = {
+      userId: myUserId,
+      profile: {
+        name, handle, bio, avatar_url: avatarUrl, country,
+        created_at: joinDateMs ? new Date(joinDateMs).toISOString() : null,
+        stat_visibility: statVisibility, bio_visible: bioVisible, posts_visibility: postsVisibility,
+        tagged_visibility: taggedVisibility, history_visibility: historyVisibility, liked_visibility: likedVisibility,
+        banner_url: bannerUrl, profile_location: profileLocation, birthday, is_premium: isPremium,
+      },
+    };
+    const timer = setTimeout(async () => {
+      try {
+        if (ownPostsLoaded) payload.posts = posts.slice(0, 30);
+        else {
+          const raw = await AsyncStorage.getItem(OWN_PROFILE_CACHE_KEY);
+          const old = raw ? JSON.parse(raw) : null;
+          if (old && old.userId === myUserId && Array.isArray(old.posts)) payload.posts = old.posts;
+        }
+        await AsyncStorage.setItem(OWN_PROFILE_CACHE_KEY, JSON.stringify(payload));
+      } catch {}
+    }, 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [own, myUserId, ownCacheTick, ownPostsLoaded, posts, name, handle, bio, avatarUrl, country, joinDateMs, statVisibility, bioVisible, postsVisibility, taggedVisibility, historyVisibility, likedVisibility, bannerUrl, profileLocation, birthday, isPremium]);
 
   useEffect(() => {
     if (own) return;
@@ -736,9 +808,12 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       .select("id,user_id,text,image_urls,location_name,tagged_user_ids,poll_question,poll_options,poll_option_images,visibility,created_at")
       .eq("user_id", effectiveUserId)
       .order("created_at", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        // Baglanti hatasinda saklanan gonderiler ekranda kalir.
+        if (error) return;
         const rows = data || [];
         setPosts(rows.map(rowToPost));
+        if (own) setOwnPostsLoaded(true);
         resolveProfiles([effectiveUserId, ...rows.flatMap((row: any) => row.tagged_user_ids || [])]);
       });
   }, [effectiveUserId]);

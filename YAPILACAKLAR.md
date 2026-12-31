@@ -54,6 +54,8 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 
 ### Gerçek uygulamayla (APK) ilk denemeden çıkanlar
 
+- [x] Kendi profil bilgileri ve gönderiler telefonda saklanıyor; açılışta önce onlar gösteriliyor, arkadan güncelleniyor (yalnızca tip denetiminden geçti, çalıştırılarak denenmedi).
+
 - [x] Oda içinden açılan platform ekranlarının (YouTube, Web vb.) üst çubuğu çok yüksekti; Oluştur sekmesindekiyle aynı yüksekliğe indirildi.
 - [x] Supabase eksik adımları (0019–0077, 0070 hariç) 6 parça halinde çalıştırıldı (Profesör, 31 Aralık).
 
