@@ -2562,7 +2562,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
                 // Duraklatilinca sure yerine oynat/durdur tusu (cop kutusunun
                 // tam ustunde); sure saga, tek-gonderimlik isaretinin soluna gecer.
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={voiceSeg.previewPlaying ? t("dm.recordListenStop") : t("dm.recordListen")} onPress={voiceSeg.togglePreview} hitSlop={8} style={styles.recordPreviewBtn}>
-                  {voiceSeg.previewPlaying ? <Square size={15} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Play size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} />}
+                  {voiceSeg.previewPlaying ? <Square size={19} color="#FFFFFF" fill="#FFFFFF" strokeWidth={1.9} /> : <Play size={24} color="#FFFFFF" fill="#FFFFFF" strokeWidth={1.9} />}
                 </TouchableOpacity>
               ) : (
                 <View style={{ height: scalePx(46), justifyContent: "center", marginLeft: scalePx(12) }}>
@@ -3268,7 +3268,7 @@ const styles = StyleSheet.create({
   },
   recordDeleteGlass: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,77,79,0.16)", borderWidth: 1, borderColor: "rgba(255,107,109,0.35)", alignItems: "center", justifyContent: "center" },
   recordSendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  recordPreviewBtn: { width: 42, height: 42, borderRadius: 21, marginVertical: 2, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  recordPreviewBtn: { width: 42, height: 42, marginVertical: 2, alignItems: "center", justifyContent: "center" },
   recordPausedTime: { color: TEXT, fontSize: 16, fontWeight: "600" },
   recordLockedTopRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   recordLiveWave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 1.5, height: 18 },
