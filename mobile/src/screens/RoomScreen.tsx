@@ -96,7 +96,7 @@ import { richNodes } from "../components/RichText";
 import { toInAppLink } from "../utils/profileLink";
 import PhotoViewerModal from "../components/PhotoViewerModal";
 import VideoViewerModal from "../components/VideoViewerModal";
-import { VoiceOnceRingIcon } from "../components/CustomIcons";
+import { VoiceOnceRingIcon, VoiceOnceFilledIcon } from "../components/CustomIcons";
 import LocationPickerModal, { type PickedLocation } from "../components/LocationPickerModal";
 import FilePreviewModal from "../components/FilePreviewModal";
 import PollComposerModal from "../components/PollComposerModal";
@@ -574,9 +574,37 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // Sesli mesajin suresi (oynarken kalan sure) - ozel mesajdaki gibi balonun
   // alt satirinda, saatin SOLUNDA gosterilir.
   const [voiceTimeLabel, setVoiceTimeLabel] = useState("0:00");
-  const isVoice = item.kind === "voice" && !!item.mediaUrl;
+  // Bir kez dinlenir sesli mesaj: sonuna kadar dinlenince bu cihazda bir daha
+  // acilamaz (tek seferlik fotograf/videoyla ayni kayit: openedViewOnceIds).
+  const voiceOnceKey = item.id || item.mediaUrl || "";
+  const isVoiceOnce = item.kind === "voice" && !!item.mediaUrl && !!item.viewOnce;
+  const [voiceOnceConsumed, setVoiceOnceConsumed] = useState(() => isVoiceOnce && openedViewOnceIds.has(voiceOnceKey));
+  const voiceOnceDone = isVoiceOnce && voiceOnceConsumed;
+  const isVoice = item.kind === "voice" && !!item.mediaUrl && !voiceOnceDone;
   const mediaContent = isViewOnce ? (
     <RoomViewOnceRow item={item} isOwn={isOwn} timeSpacer={viewOnceTimeSpacer} onReply={onReply} />
+  ) : voiceOnceDone ? (
+    <View style={viewOnceStyles.row}>
+      <View style={viewOnceStyles.iconWrap}>
+        <VoiceOnceRingIcon size={40} color="#9A9A9A" />
+      </View>
+      <Text style={[viewOnceStyles.text, { color: "#9A9A9A" }]}>
+        {t("dm.kindVoice")}
+        <Text style={viewOnceStyles.spacer}>{viewOnceTimeSpacer}</Text>
+      </Text>
+    </View>
+  ) : isVoiceOnce ? (
+    <VoiceMessageBubble
+      uploadId={item.uploadState === "uploading" ? item.localId : undefined}
+      uri={item.mediaUrl!}
+      durationMs={item.durationMs}
+      onTimeLabel={setVoiceTimeLabel}
+      viewOnceUnplayed
+      onPlay={() => {
+        openedViewOnceIds.add(voiceOnceKey);
+        setVoiceOnceConsumed(true);
+      }}
+    />
   ) : (
     renderMediaContent(item, onReply, onVotePoll, setVoiceTimeLabel)
   );
@@ -685,7 +713,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // tepkili mesajda da saat ayni yerde kalir.
   const hasReactions = reactionGroups.length > 0;
   // Tek seferlik satir duz yazi balonu gibi yerlesir (dolgu ve saat ayni).
-  const isPlainText = !mediaContent || isViewOnce;
+  const isPlainText = !mediaContent || isViewOnce || voiceOnceDone;
   const inlineTime = isPlainText;
   const inlineCaptionTime = hasMediaCaption;
   const metaSpacer = "\u00A0\u00A0\u00A0" + (item.editedAt ? t("chat.edited") + "\u00A0" : "") + formatMessageTime(item.ts, i18n.language);
@@ -2961,6 +2989,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const voiceWaveTickRef = useRef(-1);
   const [recordingPaused, setRecordingPaused] = useState(false);
   const voicePausedRef = useRef(false);
+  // "Bir kez dinlenir" anahtari (kilitli kayit cubugunun sag ustunde).
+  const [voiceOnceView, setVoiceOnceView] = useState(false);
   const voiceRecorderState = useAudioRecorderState(voiceRecorder, 200);
   const [voiceRecording, setVoiceRecording] = useState(false);
   // Ozel mesajdaki AYNI davranis: mikrofona BASILI TUTUNCA kayit baslar,
@@ -2993,6 +3023,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       voiceWaveRef.current = [];
       voiceWaveTickRef.current = -1;
       setRecordingPaused(false);
+      setVoiceOnceView(false);
       setVoiceRecording(true);
     } catch {
       setVoiceRecording(false);
@@ -3021,10 +3052,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
   async function sendVoiceRecording() {
     const durationMs = voiceRecorderState.durationMillis;
+    const viewOnce = voiceOnceView;
     await stopVoiceRecorder();
     const uri = voiceRecorder.uri;
     if (!uri || durationMs < 500) return;
-    void sendLocal({ kind: "voice", text: "🎤 Sesli mesaj", durationMs }, uri, "m4a", "audio/m4a", "chat:sendVoice", { durationMs });
+    void sendLocal({ kind: "voice", text: "🎤 Sesli mesaj", durationMs, viewOnce: viewOnce || undefined }, uri, "m4a", "audio/m4a", "chat:sendVoice", { durationMs, viewOnce: viewOnce || undefined });
   }
   // PanResponder ilk cizimdeki fonksiyonlari gorur; guncellerini ref'ten cagirir.
   const voiceFnsRef = useRef({ start: startVoiceRecording, send: sendVoiceRecording, cancel: stopVoiceRecorder });
@@ -4853,6 +4885,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                     <View key={i} style={[styles.voiceLiveWaveBar, { height: h }]} />
                   ))}
                 </View>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")} onPress={() => setVoiceOnceView((v) => !v)} hitSlop={8} style={styles.voiceOnceBtn}>
+                  {voiceOnceView ? <VoiceOnceFilledIcon size={52} color="#FFFFFF" /> : <VoiceOnceRingIcon size={52} color="#9A9A9A" />}
+                </TouchableOpacity>
               </View>
               <View style={styles.voiceLockedBottomRow}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={stopVoiceRecorder} hitSlop={8} style={styles.voiceDeleteGlass}>
@@ -6231,7 +6266,8 @@ const styles = StyleSheet.create({
   mentionTextMe: { color: "#FDE68A" },
   voiceRecRow: { alignItems: "center" },
   voiceLockedCol: { flex: 1, flexDirection: "column", gap: 4, paddingTop: 7, paddingBottom: 5 },
-  voiceLockedTopRow: { flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingLeft: 12, paddingRight: 14 },
+  voiceLockedTopRow: { flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingLeft: 12 },
+  voiceOnceBtn: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
   voiceLockedTime: { color: "#FFFFFF", fontSize: 20, fontWeight: "600" },
   voiceLiveWave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 1.5, height: 18 },
   voiceLiveWaveBar: { flex: 1, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.55)" },

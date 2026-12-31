@@ -4285,8 +4285,9 @@ io.on("connection", (socket: Socket) => {
   );
 
   // Oda sohbetinde sesli mesaj - video ile AYNI desen (kalici degil).
-  socket.on("chat:sendVoice", ({ mediaUrl, durationMs }: { mediaUrl: string; durationMs?: number }, ack) => {
+  socket.on("chat:sendVoice", ({ mediaUrl, durationMs, viewOnce }: { mediaUrl: string; durationMs?: number; viewOnce?: boolean }, ack) => {
     if (!currentRoomCode || !isNonEmptyString(mediaUrl, 2000)) return ack?.({ ok: false });
+    if (viewOnce !== undefined && typeof viewOnce !== "boolean") return ack?.({ ok: false });
     if (durationMs !== undefined && !isFiniteNumber(durationMs, 0, 60 * 60 * 1000)) return ack?.({ ok: false });
     const participant = getRoom(currentRoomCode)?.participants.get(socket.id);
     if (participant?.chatBanned) return ack?.({ ok: false, error: "Lider/moderator sohbete yazmani kapatti." });
@@ -4301,6 +4302,9 @@ io.on("connection", (socket: Socket) => {
       kind: "voice",
       mediaUrl,
       durationMs,
+      // Bir kez dinlenir (ozel mesaj ve gruptaki gibi); "dinlendi" bilgisi
+      // oda mesajlari saklanmadigi icin her dinleyenin kendi cihazinda tutulur.
+      viewOnce: viewOnce || undefined,
       ts: Date.now(),
     });
     ack?.({ ok: true });
