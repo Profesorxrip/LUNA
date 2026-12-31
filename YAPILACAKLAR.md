@@ -65,6 +65,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Açılış (bekleme) ekranı: arka plan uygulamanın kendi arka planı olsun, logoda yıldız olmasın – YAPILDI (telefonun kendi açılış ekranı yalnızca düz renk çizebildiği için bizim ekranımız çizilir çizilmez onun yerini alıyor; önizleme gönderildi, onay bekliyor); yeni uygulama dosyasında telefonda görülecek
 - [ ] Arkadaşlık: iki kişi birbirine istek atınca kendiliğinden arkadaş olsun – YAPILDI (karşı tarafın isteği varken istek atılırsa sunucu onu kabul eder, iki tarafın ekranı güncellenir); iki telefonla denenecek
 - [ ] Arkadaşlık isteği kartı – YAPILDI (ince şerit). Profilde: sekme çubuğunun ALTINDA, ilk gönderiymiş gibi durur (gönderilerle birlikte kayar), onaylanana ya da reddedilene kadar kalır. Diğer ekranlarda: ALTTA, alt sekme çubuğunun ya da mesaj çubuğunun hemen üstünde 5 sn durur; sağa kaydırınca kapanır; saat tuşu = gizle (istek Arkadaşlar'daki istekler bölümünden ya da profilden onaylanır). Görüntüleri gönderildi. Telefonda denenecek: sağa kaydırma, klavye açıkken şeridin mesaj çubuğuyla birlikte yükselmesi, kişi/grup mesaj ekranı, iki telefon arası gerçek istek
+- [x] Oda: ilk sohbet satırı ("… odaya katıldı") videoyu gizleme hapının 5 px altından başlıyor (ekran görüntüsünde ölçüldü)
 - [ ] Arkadaşlıkla ilgili diğer sorunlar – Profesör'den ayrıntı bekleniyor
 
 ## A2. Ajan'ın önerileri (Profesör onayladı)
