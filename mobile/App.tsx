@@ -1,6 +1,7 @@
 import ReportSheetHost from "./src/components/ReportSheet";
 import { setIdentityToken, onAccountBanned } from "./src/services/connection";
 import ConnectionBanner from "./src/components/ConnectionBanner";
+import FriendRequestCard from "./src/components/FriendRequestCard";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, StyleSheet, View } from "react-native";
 import { enableScreens } from "react-native-screens";
@@ -198,6 +199,7 @@ function AppInner() {
               <RootNavigator />
             </CallEngineProvider>
             <ConnectionBanner />
+            <FriendRequestCard />
             <ReportSheetHost />
             <CustomAlertHost />
             <StatusBar style="light" />

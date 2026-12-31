@@ -187,6 +187,8 @@
     "cancelRequestShort": "Cancel",
     "acceptRequest": "Accept",
     "declineRequest": "Decline",
+    "incomingCardBody": "{{name}} sent you a friend request",
+    "incomingCardShort": "Sent you a friend request",
     "undo": "Undo",
     "removedFriendUndoMessage": "{{name}} removed from friends.",
     "declinedUndoMessage": "{{name}}'s request was declined.",

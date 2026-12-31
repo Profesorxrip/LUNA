@@ -187,6 +187,8 @@
     "cancelRequestShort": "إلغاء",
     "acceptRequest": "قبول",
     "declineRequest": "رفض",
+    "incomingCardBody": "أرسل {{name}} إليك طلب صداقة",
+    "incomingCardShort": "أرسل إليك طلب صداقة",
     "undo": "تراجع",
     "removedFriendUndoMessage": "تمت إزالة {{name}} من الأصدقاء.",
     "declinedUndoMessage": "تم رفض طلب {{name}}.",

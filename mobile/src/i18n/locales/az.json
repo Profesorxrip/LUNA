@@ -187,6 +187,8 @@
     "cancelRequestShort": "Ləğv et",
     "acceptRequest": "Qəbul et",
     "declineRequest": "Rədd et",
+    "incomingCardBody": "{{name}} sənə dostluq istəyi göndərdi",
+    "incomingCardShort": "Sənə dostluq istəyi göndərdi",
     "undo": "Geri al",
     "removedFriendUndoMessage": "{{name}} dostluqdan çıxarıldı.",
     "declinedUndoMessage": "{{name}} istifadəçisinin sorğusu rədd edildi.",

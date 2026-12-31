@@ -187,6 +187,8 @@
     "cancelRequestShort": "Ακύρωση",
     "acceptRequest": "Αποδοχή",
     "declineRequest": "Απόρριψη",
+    "incomingCardBody": "Ο χρήστης {{name}} σου έστειλε αίτημα φιλίας",
+    "incomingCardShort": "Σου έστειλε αίτημα φιλίας",
     "undo": "Αναίρεση",
     "removedFriendUndoMessage": "Ο/Η {{name}} αφαιρέθηκε από τους φίλους.",
     "declinedUndoMessage": "Το αίτημα του/της {{name}} απορρίφθηκε.",

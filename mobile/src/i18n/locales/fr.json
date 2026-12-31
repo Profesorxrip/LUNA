@@ -187,6 +187,8 @@
     "cancelRequestShort": "Annuler",
     "acceptRequest": "Accepter",
     "declineRequest": "Refuser",
+    "incomingCardBody": "{{name}} t’a envoyé une demande d’ami",
+    "incomingCardShort": "T’a envoyé une demande d’ami",
     "undo": "Annuler",
     "removedFriendUndoMessage": "{{name}} a été retiré(e) des amis.",
     "declinedUndoMessage": "La demande de {{name}} a été refusée.",

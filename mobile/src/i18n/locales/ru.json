@@ -187,6 +187,8 @@
     "cancelRequestShort": "Отменить",
     "acceptRequest": "Принять",
     "declineRequest": "Отклонить",
+    "incomingCardBody": "{{name}} отправил(а) вам запрос в друзья",
+    "incomingCardShort": "Отправил(а) вам запрос в друзья",
     "undo": "Отменить",
     "removedFriendUndoMessage": "{{name}} удалён(а) из друзей.",
     "declinedUndoMessage": "Запрос от {{name}} отклонён.",

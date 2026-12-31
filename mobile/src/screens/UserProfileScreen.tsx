@@ -345,7 +345,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   >(null);
   const [statVisibility, setStatVisibility] = useState(DEFAULT_STAT_VISIBILITY);
   const [bioVisible, setBioVisible] = useState(true);
-  const [friendStatus, setFriendStatus] = useState<"none" | "pending" | "friends" | "blocked">("none");
+  const [friendStatus, setFriendStatus] = useState<"none" | "pending" | "incoming" | "friends" | "blocked">("none");
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   // supabase/migrations/0018_is_premium.sql - su an herkeste false (henuz
   // gercek bir satin alma akisi yok, bkz. PremiumScreen.tsx) - dolu gelince
@@ -638,7 +638,15 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     socket.emit("friend:status", { withUserId: peerUserId }, (res: any) => {
       if (res?.ok)
         setFriendStatus(
-          res.status === "outgoing" ? "pending" : res.status === "friends" ? "friends" : res.status === "blocked" ? "blocked" : "none"
+          res.status === "outgoing"
+            ? "pending"
+            : res.status === "incoming"
+            ? "incoming"
+            : res.status === "friends"
+            ? "friends"
+            : res.status === "blocked"
+            ? "blocked"
+            : "none"
         );
     });
     function handleAccepted({ byUserId }: { byUserId: string }) {
@@ -647,11 +655,19 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     function handleDeclinedOrCancelled({ byUserId }: { byUserId: string }) {
       if (byUserId === peerUserId) setFriendStatus("none");
     }
+    // Profili acikken bu kisi bana istek gonderirse / istegini geri cekerse.
+    function handleIncoming({ fromUserId }: { fromUserId: string }) {
+      if (fromUserId === peerUserId) setFriendStatus("incoming");
+    }
     socket.on("friend:accepted", handleAccepted);
     socket.on("friend:declined", handleDeclinedOrCancelled);
+    socket.on("friend:cancelled", handleDeclinedOrCancelled);
+    socket.on("friend:incoming", handleIncoming);
     return () => {
       socket.off("friend:accepted", handleAccepted);
       socket.off("friend:declined", handleDeclinedOrCancelled);
+      socket.off("friend:cancelled", handleDeclinedOrCancelled);
+      socket.off("friend:incoming", handleIncoming);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [own, peerUserId]);
@@ -798,6 +814,13 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           }),
       },
     ]);
+  }
+
+  // Bu kisinin BANA gonderdigi istegi profilinden kabul et / reddet.
+  function respondToFriendRequest(accept: boolean) {
+    getSocket().emit("friend:respond", { fromUserId: peerUserId, accept }, (res: any) => {
+      if (res?.ok) setFriendStatus(accept ? "friends" : "none");
+    });
   }
 
   function cancelFriendRequest() {
@@ -2022,7 +2045,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.pillOutlineButton}
-              onPress={friendStatus === "pending" ? cancelFriendRequest : friendStatus === "friends" ? confirmUnfollow : sendFriendRequest}
+              onPress={friendStatus === "pending" ? cancelFriendRequest : friendStatus === "friends" ? confirmUnfollow : friendStatus === "incoming" ? () => respondToFriendRequest(true) : sendFriendRequest}
             >
               <LinearGradient colors={[ACCENT, "#FFFFFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pillGradientBorder}>
                 <View style={styles.pillInner}>
@@ -2037,6 +2060,22 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 </View>
               </LinearGradient>
             </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Bu kisi bana arkadaslik istegi gondermisse: profilinde kabul et /
+            reddet alani. */}
+        {!own && friendStatus === "incoming" && (
+          <View style={styles.incomingRequestBox}>
+            <Text style={styles.incomingRequestText}>{t("friends.incomingCardBody", { name })}</Text>
+            <View style={styles.incomingRequestButtons}>
+              <TouchableOpacity style={styles.incomingAcceptButton} onPress={() => respondToFriendRequest(true)} accessibilityRole="button">
+                <Text style={styles.incomingAcceptText}>{upper(t("friends.acceptRequest"))}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.incomingDeclineButton} onPress={() => respondToFriendRequest(false)} accessibilityRole="button">
+                <Text style={styles.incomingDeclineText}>{upper(t("friends.declineRequest"))}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
 
@@ -3331,6 +3370,20 @@ const styles = StyleSheet.create({
   } as any,
   ownActionRow: { flexDirection: "row", gap: 10, marginBottom: 8, marginLeft: -LEFT_SHIFT },
   pillOutlineButton: { flex: 1 },
+  incomingRequestBox: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: "rgba(14,165,233,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(14,165,233,0.45)",
+  },
+  incomingRequestText: { color: TEXT, fontSize: 14, fontWeight: "600", textAlign: "center" },
+  incomingRequestButtons: { flexDirection: "row", gap: 10, marginTop: 12 },
+  incomingAcceptButton: { flex: 1, borderRadius: 22, paddingVertical: 10, alignItems: "center", backgroundColor: ACCENT },
+  incomingAcceptText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", letterSpacing: 0.4 },
+  incomingDeclineButton: { flex: 1, borderRadius: 22, paddingVertical: 10, alignItems: "center", borderWidth: 1.5, borderColor: "rgba(245,240,230,0.35)" },
+  incomingDeclineText: { color: TEXT, fontSize: 13, fontWeight: "800", letterSpacing: 0.4 },
   // Mavi-beyaz gradyan "cerceve" - gercek bir borderColor degrade
   // olamadigi icin, disi gradyanla dolu bir kutu + icinde 1.5px (border
   // kalinligi) kucuk, govde rengine yakin dolgulu bir ic kutu ile

@@ -187,6 +187,8 @@
     "cancelRequestShort": "İptal et",
     "acceptRequest": "Onayla",
     "declineRequest": "Reddet",
+    "incomingCardBody": "{{name}} sana arkadaşlık isteği gönderdi",
+    "incomingCardShort": "Sana arkadaşlık isteği gönderdi",
     "undo": "Geri Al",
     "removedFriendUndoMessage": "{{name}} arkadaşlıktan çıkarıldı.",
     "declinedUndoMessage": "{{name}} kullanıcısının isteği reddedildi.",

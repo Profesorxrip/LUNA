@@ -64,7 +64,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Uygulama simgesi: LUNA yazısı kutuya tam yayılıyor, yıldızlar kalksın – YAPILDI (yıldızlar kaldırıldı, yazı küçültülüp ortalandı; önizleme gönderildi, onay bekliyor); yeni uygulama dosyasında telefonda görülecek
 - [ ] Açılış (bekleme) ekranı: arka plan uygulamanın kendi arka planı olsun, logoda yıldız olmasın – YAPILDI (telefonun kendi açılış ekranı yalnızca düz renk çizebildiği için bizim ekranımız çizilir çizilmez onun yerini alıyor; önizleme gönderildi, onay bekliyor); yeni uygulama dosyasında telefonda görülecek
 - [ ] Arkadaşlık: iki kişi birbirine istek atınca kendiliğinden arkadaş olsun – YAPILDI (karşı tarafın isteği varken istek atılırsa sunucu onu kabul eder, iki tarafın ekranı güncellenir); iki telefonla denenecek
-- [ ] Arkadaşlık isteği kartı – tasarımı Profesör'le konuşulacak (nerede çıkacak, üstünde ne olacak)
+- [ ] Arkadaşlık isteği kartı – YAPILDI (istek gelince ekranın üstünde: fotoğraf, isim, kullanıcı adı, Onayla / Reddet; 10 sn sonra kendiliğinden kapanır) + isteği gönderenin profilinde Onayla / Reddet alanı; kartın görüntüsü gönderildi, onay bekliyor; yeni uygulama dosyasında iki telefonla denenecek
 - [ ] Arkadaşlıkla ilgili diğer sorunlar – Profesör'den ayrıntı bekleniyor
 
 ## A2. Ajan'ın önerileri (Profesör onayladı)

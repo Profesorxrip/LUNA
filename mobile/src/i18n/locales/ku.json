@@ -187,6 +187,8 @@
     "cancelRequestShort": "Betal bike",
     "acceptRequest": "Qebûl bike",
     "declineRequest": "Red bike",
+    "incomingCardBody": "{{name}} ji te re daxwaza hevaltiyê şand",
+    "incomingCardShort": "Ji te re daxwaza hevaltiyê şand",
     "undo": "Vegerîne",
     "removedFriendUndoMessage": "{{name}} ji hevaltiyê hat derxistin.",
     "declinedUndoMessage": "Daxwaza {{name}} hat red kirin.",
