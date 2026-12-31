@@ -2746,8 +2746,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       // Baskalarinin mikrofonu: sunucunun odadaki herkese yaptigi yayin
       // (roomMics) - biz sesli sohbete girmemis olsak da gelir.
       const micOn = isMe ? voice.connected && !voice.muted : Boolean(voice.roomMics[p.socketId] || voice.remoteMicOn[p.socketId]);
-      // Kendimiz sesli sohbetteysek mikrofon kapaliyken de (soluk) gorunuruz.
-      if (!micOn && !(isMe && voice.connected)) continue;
+      // Mikrofonu kapali olan (kendimiz dahil) ust cubukta GORUNMEZ: sesimi
+      // kapatinca fotografim kalkar, kimse konusmuyorsa LUNA logosu geri gelir
+      // (onceden kendi fotografim soluk halde kaliyordu).
+      if (!micOn) continue;
       list.push({
         id: p.socketId,
         name: p.name,
