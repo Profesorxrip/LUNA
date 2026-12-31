@@ -301,7 +301,8 @@ export function createRoom(
     suggestions: [],
     suggestionsFor: null,
     endedUrl: null,
-    micOpenToAll: defaults?.micOpenToAll === true,
+    // Baslangicta ACIK (kullanicinin karari); yalnizca acikca kapatildiysa kapali.
+    micOpenToAll: defaults?.micOpenToAll !== false,
     adultSkipVotes: new Set(),
     nextVideoVotes: new Set(),
     previousVideoVotes: new Set(),

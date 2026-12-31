@@ -16,7 +16,7 @@ export interface RoomDefaults {
   micOpenToAll: boolean;
 }
 
-export const FALLBACK_ROOM_DEFAULTS: RoomDefaults = { privacy: "open", playbackMode: "leader", micOpenToAll: false };
+export const FALLBACK_ROOM_DEFAULTS: RoomDefaults = { privacy: "open", playbackMode: "leader", micOpenToAll: true };
 
 const PRIVACY_VALUES: PrivacyLevel[] = ["open", "nearby", "friends", "invite"];
 const PLAYBACK_VALUES: PlaybackMode[] = ["leader", "playOnly", "autoplay", "vote"];
@@ -28,7 +28,7 @@ export function parseRoomDefaults(raw: unknown): RoomDefaults {
     playbackMode: PLAYBACK_VALUES.includes(obj.playbackMode as PlaybackMode)
       ? (obj.playbackMode as PlaybackMode)
       : FALLBACK_ROOM_DEFAULTS.playbackMode,
-    micOpenToAll: obj.micOpenToAll === true,
+    micOpenToAll: obj.micOpenToAll !== false,
   };
 }
 

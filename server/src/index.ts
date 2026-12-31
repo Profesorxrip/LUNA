@@ -3263,7 +3263,8 @@ io.on("connection", (socket: Socket) => {
               playbackMode: ["leader", "playOnly", "autoplay", "vote"].includes(raw.playbackMode as string)
                 ? (raw.playbackMode as PlaybackMode)
                 : undefined,
-              micOpenToAll: raw.micOpenToAll === true,
+              // Baslangicta ACIK; yalnizca kullanici Oda Ayarlarinda kapattiysa kapali.
+              micOpenToAll: raw.micOpenToAll !== false,
             };
           }
         } catch {
