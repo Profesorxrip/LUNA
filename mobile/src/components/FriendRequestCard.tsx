@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Check, X } from "lucide-react-native";
 import Avatar from "./Avatar";
+import { s as scalePx } from "../utils/screenScale";
 import { getSocket } from "../services/socket";
-import { upper } from "../utils/upper";
 
 /** Arkadaslik istegi gelince ekranin USTUNDE cikan kart: profil fotografi,
- * isim, kullanici adi ve Onayla / Reddet tuslari. Uygulamanin her ekraninda
+ * isim ve iki yuvarlak tus (reddet / onayla) olan ince bir serit. Uygulamanin her ekraninda
  * gorunur (bkz. App.tsx). Dokunulmazsa SHOW_MS sonra kendiliginden kapanir;
  * istek Arkadaslar sayfasindaki listede ve kisinin profilinde durmaya devam
  * eder. Arka arkaya gelen istekler sirayla gosterilir. */
@@ -91,59 +92,51 @@ export default function FriendRequestCard() {
       accessibilityLiveRegion="polite"
     >
       <View style={styles.card} accessibilityRole="alert">
-        <View style={styles.topRow}>
-          <Avatar name={current.name || "?"} size={46} avatarUrl={current.avatarUrl} />
-          <View style={styles.texts}>
-            <Text style={styles.name} numberOfLines={1}>
-              {current.name}
-            </Text>
-            {!!current.handle && (
-              <Text style={styles.handle} numberOfLines={1}>
-                @{current.handle}
-              </Text>
-            )}
-            <Text style={styles.body} numberOfLines={1}>
-              {t("friends.incomingCardShort")}
-            </Text>
-          </View>
+        <Avatar name={current.name || "?"} size={38} avatarUrl={current.avatarUrl} />
+        <View style={styles.texts}>
+          <Text style={styles.name} numberOfLines={1}>
+            {current.name}
+          </Text>
+          <Text style={styles.body} numberOfLines={1}>
+            {t("friends.incomingCardShort")}
+          </Text>
         </View>
-        <View style={styles.buttons}>
-          <TouchableOpacity style={styles.accept} onPress={() => respond(true)} accessibilityRole="button">
-            <Text style={styles.acceptText}>{upper(t("friends.acceptRequest"))}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.decline} onPress={() => respond(false)} accessibilityRole="button">
-            <Text style={styles.declineText}>{upper(t("friends.declineRequest"))}</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity style={styles.decline} onPress={() => respond(false)} accessibilityRole="button" accessibilityLabel={t("friends.declineRequest")} hitSlop={6}>
+          <X size={s20} color="#F5F0E6" />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.accept} onPress={() => respond(true)} accessibilityRole="button" accessibilityLabel={t("friends.acceptRequest")} hitSlop={6}>
+          <Check size={s20} color="#FFFFFF" />
+        </TouchableOpacity>
       </View>
     </Animated.View>
   );
 }
+
+const s20 = scalePx(20);
 
 const styles = StyleSheet.create({
   wrap: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 12, zIndex: 50 },
   card: {
     width: "100%",
     maxWidth: 456,
-    borderRadius: 20,
-    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderRadius: 32,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     backgroundColor: "#122238",
     borderWidth: 1,
-    borderColor: "rgba(14,165,233,0.45)",
+    borderColor: "rgba(255,255,255,0.10)",
     shadowColor: "#000000",
     shadowOpacity: 0.45,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 12,
   },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   texts: { flex: 1 },
-  name: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
-  handle: { color: "#8FA3BD", fontSize: 13, marginTop: 1 },
-  body: { color: "#C9D6E6", fontSize: 13, marginTop: 3 },
-  buttons: { flexDirection: "row", gap: 10, marginTop: 12 },
-  accept: { flex: 1, borderRadius: 22, paddingVertical: 10, alignItems: "center", backgroundColor: "#0EA5E9" },
-  acceptText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", letterSpacing: 0.4 },
-  decline: { flex: 1, borderRadius: 22, paddingVertical: 10, alignItems: "center", borderWidth: 1.5, borderColor: "rgba(245,240,230,0.35)" },
-  declineText: { color: "#F5F0E6", fontSize: 13, fontWeight: "800", letterSpacing: 0.4 },
+  name: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  body: { color: "#8FA3BD", fontSize: 13, marginTop: 1 },
+  accept: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#0EA5E9" },
+  decline: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.10)" },
 });
