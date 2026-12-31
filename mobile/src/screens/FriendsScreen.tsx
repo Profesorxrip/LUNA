@@ -1,4 +1,5 @@
 import { a11y } from "../utils/a11y";
+import { readListCache, writeListCache } from "../utils/listCache";
 import BackIcon from "../components/BackIcon";
 import { st } from "../utils/safeTop";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -243,14 +244,29 @@ export default function FriendsScreen({
     commit?.();
   }
 
+  // Telefonda saklanan son liste (bkz. utils/listCache.ts): sunucu yaniti
+  // gelene kadar bos ekran/yukleniyor yerine ONCE bu gosterilir.
+  const friendsLoadedRef = useRef(false);
+  useEffect(() => {
+    readListCache<{ friends: FriendUser[]; incoming: FriendUser[]; blocked: FriendUser[]; recentRoommates: RecentRoommate[] }>("friends").then((cached) => {
+      if (!cached || friendsLoadedRef.current) return;
+      setFriends(cached.friends || []);
+      setIncoming(cached.incoming || []);
+      setBlocked(cached.blocked || []);
+      setRecentRoommates(cached.recentRoommates || []);
+      setLoading(false);
+    });
+  }, []);
   const refresh = useCallback(() => {
     socket.emit("friends:list", {}, (res: any) => {
       setLoading(false);
       if (!res?.ok) return;
+      friendsLoadedRef.current = true;
       setFriends(res.friends);
       setIncoming(res.incoming);
       setBlocked(res.blocked);
       setRecentRoommates(res.recentRoommates || []);
+      writeListCache("friends", { friends: res.friends, incoming: res.incoming, blocked: res.blocked, recentRoommates: res.recentRoommates || [] });
     });
   }, []);
 

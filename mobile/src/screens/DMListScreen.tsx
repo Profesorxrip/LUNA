@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { readListCache, writeListCache } from "../utils/listCache";
 import { useAndroidBack } from "../utils/androidBack";
 import BackIcon from "../components/BackIcon";
 import { a11y } from "../utils/a11y";
@@ -336,18 +337,37 @@ export default function DMListScreen({ onOpenDM, onOpenGroup }: Props) {
   // Yarim kalmis mesajlar (bkz. utils/draft.ts) - satirda son mesaj yerine
   // "Taslak: ..." gosterilir.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // Telefonda saklanan son liste (bkz. utils/listCache.ts): sunucu yaniti
+  // gelene kadar bos ekran/yukleniyor yerine ONCE bu gosterilir.
+  const dmLoadedRef = useRef(false);
+  const groupsLoadedRef = useRef(false);
+  useEffect(() => {
+    readListCache<DMConversationSummary[]>("dmList").then((cached) => {
+      if (!cached || dmLoadedRef.current) return;
+      setConversations(cached);
+      setLoading(false);
+    });
+    readListCache<GroupConversationSummary[]>("groupList").then((cached) => {
+      if (!cached || groupsLoadedRef.current) return;
+      setGroups(cached);
+    });
+  }, []);
   const refresh = useCallback(() => {
     loadAllDrafts().then(setDrafts);
     getSocket().emit("dm:list", {}, (res: any) => {
       if (res?.ok) {
+        dmLoadedRef.current = true;
         setConversations(res.conversations || []);
+        writeListCache("dmList", res.conversations || []);
         syncMuteKeys("dm_muted_", (res.conversations || []).map((c: any) => [c.peerId, !!c.muted]));
       }
       setLoading(false);
     });
     getSocket().emit("group:list", {}, (res: any) => {
       if (res?.ok) {
+        groupsLoadedRef.current = true;
         setGroups(res.groups || []);
+        writeListCache("groupList", res.groups || []);
         syncMuteKeys("group_muted_", (res.groups || []).map((g: any) => [g.groupId, !!g.muted]));
       }
     });
