@@ -441,6 +441,47 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   // mevcut alan-bazli duzenleme (editingField/persistField) mantigini AYNEN
   // kullanir, sadece hepsini TEK bir ekranda bir arada gosterir.
   const [editProfileVisible, setEditProfileVisible] = useState(false);
+  // "Profili Duzenle" sayfasinda klavye: gercek uygulamada (kenardan
+  // kenara ekran) pencere klavye icin kendiliginden kuculmuyor, klavye
+  // yazilan kutunun (konum, dogum tarihi) ustune biniyordu. Klavye kadar
+  // alt bosluk eklenir ve yazilan kutu klavyenin ustune kaydirilir.
+  const editScrollRef = useRef<ScrollViewInstance | null>(null);
+  const editScrollYRef = useRef(0);
+  const [editKeyboardHeight, setEditKeyboardHeight] = useState(0);
+  const editKeyboardTopRef = useRef(0);
+  // Yazilan kutu klavyenin altinda kaliyorsa yukari kaydirir. Klavye
+  // acilinca ve klavye acikken baska kutuya gecilince cagrilir.
+  function revealEditInput() {
+    // Alt bosluk cizildikten / odak degistikten sonra olc.
+    setTimeout(() => {
+      const keyboardTop = editKeyboardTopRef.current;
+      if (!keyboardTop) return;
+      const focused = TextInput.State.currentlyFocusedInput() as { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null;
+      focused?.measureInWindow?.((_x, y, _w, h) => {
+        const overflow = y + h + 16 - keyboardTop;
+        if (overflow > 0) editScrollRef.current?.scrollTo({ y: editScrollYRef.current + overflow, animated: true });
+      });
+    }, 60);
+  }
+  useEffect(() => {
+    if (!editProfileVisible) {
+      setEditKeyboardHeight(0);
+      return;
+    }
+    const show = Keyboard.addListener("keyboardDidShow", (e) => {
+      editKeyboardTopRef.current = e.endCoordinates.screenY;
+      setEditKeyboardHeight(e.endCoordinates.height);
+      revealEditInput();
+    });
+    const hide = Keyboard.addListener("keyboardDidHide", () => {
+      editKeyboardTopRef.current = 0;
+      setEditKeyboardHeight(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [editProfileVisible]);
   // Konum gizlilik secimi (Genel/Ozel/Arkadaslar) - henuz backend'de bir
   // sutunu YOK, su an sadece gorsel/yerel bir tercih (bkz. konusma ozeti).
   const [locationVisibility, setLocationVisibility] = useState<"public" | "private" | "friends">("public");
@@ -2676,7 +2717,15 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       >
         <View style={styles.editScreen}>
           <AppBackground />
-          <ScrollView contentContainerStyle={styles.editScrollContent} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            ref={editScrollRef}
+            onScroll={(e) => {
+              editScrollYRef.current = e.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={32}
+            contentContainerStyle={[styles.editScrollContent, editKeyboardHeight > 0 && { paddingBottom: editKeyboardHeight + 24 }]}
+            keyboardShouldPersistTaps="handled"
+          >
             <View style={styles.editHeader}>
               {mustComplete ? (
                 <View style={styles.editHeaderSideButton} />
@@ -2747,6 +2796,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   <Text style={styles.requiredStar}> *</Text>
                 </Text>
                 <TextInput
+                  onFocus={revealEditInput}
                   style={styles.editFieldInput}
                   value={name}
                   onChangeText={setName}
@@ -2770,6 +2820,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 <View style={styles.editHandleRow}>
                   <Text style={styles.editHandleAt}>@</Text>
                   <TextInput
+                    onFocus={revealEditInput}
                     style={[styles.editFieldInput, { flex: 1 }]}
                     value={handle}
                     onChangeText={(v) => {
@@ -2800,6 +2851,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               <View style={styles.editField}>
                 <Text style={styles.editFieldLabel}>{upper(t("userProfile.editProfileBio"))}</Text>
                 <TextInput
+                  onFocus={revealEditInput}
                   style={[styles.editFieldInput, styles.editFieldInputBio]}
                   value={bio}
                   onChangeText={setBio}
@@ -2821,6 +2873,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 <Text style={styles.editFieldLabel}>{upper(t("userProfile.editProfileLocation"))}</Text>
                 <View style={styles.editHandleRow}>
                   <TextInput
+                    onFocus={revealEditInput}
                     style={[styles.editFieldInput, { flex: 1 }]}
                     value={profileLocation}
                     onChangeText={setProfileLocation}
@@ -2880,6 +2933,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 </Text>
                 <View style={styles.editHandleRow}>
                   <TextInput
+                    onFocus={revealEditInput}
                     style={[styles.editFieldInput, { flex: 1 }]}
                     value={birthdayInput}
                     onChangeText={(v) => setBirthdayInput(maskBirthdayInput(v))}
