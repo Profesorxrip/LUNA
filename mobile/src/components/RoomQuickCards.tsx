@@ -193,8 +193,8 @@ export function RoomSetupCards({
   );
 }
 
-// Secili tus BEYAZ, icindeki ikon gece mavisi (kullanicinin secimi).
-const STRIP_ON_ICON = "#0B1B33";
+// Secili tus KOYU MAVI, icindeki ikon beyaz (kullanicinin secimi).
+const STRIP_ON_ICON = "#FFFFFF";
 const STRIP_OFF_ICON = "#C9D6E6";
 
 const styles = StyleSheet.create({
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   stripTitle: { color: "#8FA3BD", fontSize: 11, fontWeight: "700" },
   stripValue: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
   stripDot: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.10)" },
-  stripDotOn: { backgroundColor: "#FFFFFF" },
+  stripDotOn: { backgroundColor: "#075985" },
   cardTitle: { color: theme.text, fontSize: 13, fontWeight: "700", marginBottom: 10 },
   privacyRow: { flexDirection: "row", justifyContent: "space-between" },
   privacyOption: {
