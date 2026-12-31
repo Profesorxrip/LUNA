@@ -1479,7 +1479,12 @@ export default function MediaPickerSheet({
           // Oda icinden acilan (Modal) halde ust bosluk fazlaydi (kullanici:
           // "ustbosluk ne kadar fazla") - durum cubugunun hemen altindan baslar.
           // Platform secme ekrani (grid) eski boslugunda kalir (kullanici: "1 ve 4 iyi").
-          { paddingTop: hideTopBarRow ? 20 : embedded ? embeddedFlatTopPadding : insets.top + (mode === "grid" ? 21 : 2) },
+          // Kullanici (APK denemesi): "oda ekrani icinde acilan platformlarin
+          // ustbari cok buyuktu, normal platform secme ekranindaki gayet
+          // iyiydi" - oda icindeki platform ALT ekranlari (youtube/web/...)
+          // artik "Olustur" sekmesindekiyle BIREBIR AYNI sabit boslugu
+          // kullanir (insets.top eklenince telefonda cubuk cok yuksek kaliyordu).
+          { paddingTop: hideTopBarRow ? 20 : embedded || mode !== "grid" ? embeddedFlatTopPadding : insets.top + 21 },
         ]}
       >
         {/* Grid (ana platform listesi) ekraninda da ayni ustbar - geri
