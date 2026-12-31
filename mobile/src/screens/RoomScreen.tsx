@@ -51,7 +51,7 @@ import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import VoiceMessageBubble from "../components/VoiceMessageBubble";
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
-import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp, Play, Pause, Square, Headphones } from "../scaled/lucide";
+import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp, Play, Pause, Square } from "../scaled/lucide";
 import { LockClosedIcon } from "../scaled/heroOutline";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, DriftFilter, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
@@ -4877,12 +4877,21 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             // canli ses dalgasi, altta sil / duraklat-devam / gonder.
             <View style={styles.voiceLockedCol}>
               <View style={styles.voiceLockedTopRow}>
-                <Text style={styles.voiceLockedTime}>{voiceTimeLabel}</Text>
+{recordingPaused && voiceSeg.canPreview ? (
+                  // Duraklatilinca sure yerine oynat/durdur tusu (cop kutusunun
+                  // tam ustunde); sure saga, tek-gonderimlik isaretinin soluna gecer.
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={voiceSeg.previewPlaying ? t("dm.recordListenStop") : t("dm.recordListen")} onPress={voiceSeg.togglePreview} hitSlop={8} style={styles.voicePreviewBtn}>
+                    {voiceSeg.previewPlaying ? <Square size={15} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Play size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} />}
+                  </TouchableOpacity>
+                ) : (
+                  <Text style={[styles.voiceLockedTime, { marginLeft: 12 }]}>{voiceTimeLabel}</Text>
+                )}
                 <View style={styles.voiceLiveWave}>
                   {voiceWaveHeights.map((h, i) => (
                     <View key={i} style={[styles.voiceLiveWaveBar, { height: h }]} />
                   ))}
                 </View>
+                {recordingPaused && voiceSeg.canPreview && <Text style={styles.voicePausedTime}>{voiceTimeLabel}</Text>}
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")} onPress={() => setVoiceOnceView((v) => !v)} hitSlop={8} style={styles.voiceOnceBtn}>
                   {voiceOnceView ? <VoiceOnceFilledIcon size={52} color="#FFFFFF" /> : <VoiceOnceRingIcon size={52} color="#9A9A9A" />}
                 </TouchableOpacity>
@@ -4891,12 +4900,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={stopVoiceRecorder} hitSlop={8} style={styles.voiceDeleteGlass}>
                   <Trash2 size={20} color="#FF6B6D" strokeWidth={1.9} />
                 </TouchableOpacity>
-                {recordingPaused && voiceSeg.canPreview && (
-                  <TouchableOpacity accessibilityRole="button" onPress={voiceSeg.togglePreview} hitSlop={8} style={styles.voicePausePill}>
-                    {voiceSeg.previewPlaying ? <Square size={15} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Headphones size={18} color="#E5E7EB" strokeWidth={1.9} />}
-                    <Text style={styles.voicePausePillText}>{voiceSeg.previewPlaying ? t("dm.recordListenStop") : t("dm.recordListen")}</Text>
-                  </TouchableOpacity>
-                )}
                 <TouchableOpacity accessibilityRole="button" onPress={pauseResumeVoice} hitSlop={8} style={styles.voicePausePill}>
                   {recordingPaused ? <Play size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} />}
                   <Text style={styles.voicePausePillText}>{recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}</Text>
@@ -6276,7 +6279,9 @@ const styles = StyleSheet.create({
   mentionTextMe: { color: "#FDE68A" },
   voiceRecRow: { alignItems: "center" },
   voiceLockedCol: { flex: 1, flexDirection: "column", gap: 4, paddingTop: 7, paddingBottom: 5 },
-  voiceLockedTopRow: { flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingLeft: 12 },
+  voiceLockedTopRow: { flexDirection: "row", alignItems: "center", gap: 10, height: 46 },
+  voicePreviewBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  voicePausedTime: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
   voiceOnceBtn: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
   voiceLockedTime: { color: "#FFFFFF", fontSize: 20, fontWeight: "600" },
   voiceLiveWave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 1.5, height: 18 },
