@@ -55,7 +55,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 ### Gerçek uygulamayla (APK) ilk denemeden çıkanlar
 
 - [ ] Kapak fotoğrafı yüklenemiyor – DÜZELTİLDİ (kırpma oranı küsuratlıydı, Android tam sayı istiyor); yeni uygulama dosyasında denenecek
-- [ ] Doğum tarihi kaydedilemiyor – sebep aranıyor (çıkan hata yazısı Profesör'den bekleniyor)
+- [ ] Doğum tarihi kaydedilemiyor, isim / kullanıcı adı / biyografi sonradan kayboluyor – SEBEP BULUNDU: veritabanında 0019–0077 adımları hiç uygulanmamış (kapak, doğum tarihi, gönderiler, gruplar, sabitleme, tepkiler vb. tabloları yok). Çözüm: `supabase/eksik_adimlar_0019_0077.sql` dosyası Supabase'de çalıştırılacak (burada deneme veritabanında hatasız çalıştı; 0070 sunucu anahtarından sonra)
 
 ## A2. Ajan'ın önerileri (Profesör onayladı)
 
@@ -135,7 +135,7 @@ Kalanlar:
 - [ ] Odada mesaj çubuğunun altına reklam alanı
 - [ ] Netflix / Prime tuşlarını kapatma konusunda karar
 - [ ] YouTube kurallarına uyum kontrolü (arka planda oynatma yok, reklam engelleme yok)
-- [ ] Veritabanı adımları 0056–0077 (+ sunucu anahtarı)
+- [ ] Veritabanı adımları 0019–0077 (tek dosya: supabase/eksik_adimlar_0019_0077.sql; 0070 sunucu anahtarından sonra)
 - [ ] Sunucunun güvenli (https) adrese kurulması
 - [ ] Google ile giriş / Drive ayarları, Apple ile giriş
 - [ ] Bildirimler
