@@ -1359,6 +1359,7 @@ io.on("connection", (socket: Socket) => {
         ack?.({ ok: true, accepted: true });
         const peerSocketId = getSocketIdForUser(toUserId);
         if (peerSocketId) io.to(peerSocketId).emit("friend:accepted", { byUserId: myUserId, byName: myName });
+        notifyIfOffline(myDb!, toUserId, Boolean(peerSocketId), "Arkadaşlık isteği kabul edildi", `${myName} arkadaşlık isteğini kabul etti`, "friendRequests").catch(() => {});
         // Benim acik ekranlarim da (profil, arkadaslar) guncellensin.
         io.to(userRoom(myUserId!)).emit("friend:accepted", { byUserId: toUserId, byName: "" });
         return;
@@ -1396,6 +1397,11 @@ io.on("connection", (socket: Socket) => {
           byUserId: myUserId,
           byName: myName,
         });
+      }
+      // Istegi gonderen uygulamada degilse onaylandigini bildirimle ogrenir.
+      // Reddedilince bildirim GITMEZ.
+      if (accept) {
+        notifyIfOffline(myDb!, fromUserId, Boolean(peerSocketId), "Arkadaşlık isteği kabul edildi", `${myName} arkadaşlık isteğini kabul etti`, "friendRequests").catch(() => {});
       }
     }
   );
