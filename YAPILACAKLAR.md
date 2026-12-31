@@ -59,6 +59,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Profili düzenlerken klavye yazılan kutunun (konum, doğum tarihi) üstüne biniyor – DÜZELTİLDİ (klavye kadar alt boşluk + yazılan kutu klavyenin üstüne kayar); yeni uygulama dosyasında denenecek
 - [ ] Kişiye mesaj gitmiyor, ekranda "Henüz mesaj yok" kalıyor – SEBEP AYNI: veritabanındaki mesaj gönderme işlevi eski (yanıt/medya alanları yok); `supabase/eksik_adimlar_0019_0077.sql` çalıştırılınca düzelecek, sonra telefonda denenecek
 - [ ] Kişi mesajında (ve grup, fotoğraf/video izleme, anket, şikâyet ekranlarında) yazı çubuğu klavyenin üstüne çıkmıyor – DÜZELTİLDİ (bu ekranlar Android'de pencerenin kendiliğinden küçülmesine güveniyordu; gerçek uygulamada küçülmüyor); yeni uygulama dosyasında denenecek
+- [ ] Grup oluşturulamıyor – SEBEP AYNI: veritabanında grup tabloları hiç yok (0047 ve sonrası uygulanmamış); `supabase/eksik_adimlar_0019_0077.sql` çalıştırılınca düzelecek, sonra telefonda denenecek
 
 ## A2. Ajan'ın önerileri (Profesör onayladı)
 
