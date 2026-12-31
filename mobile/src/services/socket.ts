@@ -132,6 +132,8 @@ export interface Poll {
 export interface RoomState {
   // Mesaj gonderilirken sunucunun saati (bkz. utils/playbackSync.ts ClockOffset).
   serverNowMs?: number;
+  // Oda kurulum suresinin bitecegi an (sunucu saati) - bkz. server rooms.ts ROOM_SETUP_MS.
+  setupEndsAtMs?: number;
   code: string;
   title: string;
   isPublic: boolean;

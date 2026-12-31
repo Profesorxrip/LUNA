@@ -110,7 +110,7 @@ import { getRecentFiles, addRecentFile, type PickedFileAsset, type RecentFileEnt
 import { getRecentMusic, addRecentMusic } from "../utils/recentMusic";
 import { uploadWithProgress } from "../utils/uploadWithProgress";
 import RoomMapSheet from "../components/RoomMapSheet";
-import { getPrivacyOptions, getPlaybackInfo } from "../components/RoomQuickCards";
+import { getPrivacyOptions, getPlaybackInfo, RoomSetupCards } from "../components/RoomQuickCards";
 import Avatar, { colorForName } from "../components/Avatar";
 import Svg, { Path } from "../scaled/svg";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -2760,7 +2760,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     }
     return list;
   }, [voice.connected, voice.muted, voice.remoteMicOn, voice.roomMics, voice.speakingLevels, voice.roomLevels, room.participants]);
-  const topBarCenterKey = voicePeople.length > 0 ? "voice" : pollActive && room.poll ? "clock" : "logo";
+  // Oda kurulum suresi (ilk 10 sn, bkz. server rooms.ts ROOM_SETUP_MS): SADECE
+  // kurucuda ust cubukta geri sayim doner ve sohbetin ustunde hizli ayar
+  // kartlari cikar; bu surede oda Kesif'te kimseye gorunmez. Bitis ani sunucu
+  // saatinden telefonun saatine cevrilir (oda acilirken bir kez).
+  const [setupDeadline] = useState<number | null>(() =>
+    room.setupEndsAtMs && room.serverNowMs && room.setupEndsAtMs > room.serverNowMs ? Date.now() + (room.setupEndsAtMs - room.serverNowMs) : null
+  );
+  const setupActive = usePollActive(setupDeadline) && isHost;
+  const topBarCenterKey = voicePeople.length > 0 ? "voice" : setupActive ? "setup" : pollActive && room.poll ? "clock" : "logo";
 
   function removePendingImage(id: string) {
     setPendingImages((prev) => prev.filter((img) => img.id !== id));
@@ -4239,7 +4247,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         {/* Deneme: logo geri geldi. */}
         <View style={styles.topBarLogoSlot}>
           <TopBarFlipSwap swapKey={topBarCenterKey}>
-            {topBarCenterKey === "clock" && room.poll ? (
+            {topBarCenterKey === "setup" && setupDeadline ? (
+              <PollCountdown deadlineMs={setupDeadline} />
+            ) : topBarCenterKey === "clock" && room.poll ? (
               <PollCountdown deadlineMs={room.poll.deadlineMs ?? 0} />
             ) : topBarCenterKey === "voice" ? (
               <VoiceAvatarStack people={voicePeople} />
@@ -4571,6 +4581,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         onContentSizeChange={() => chatListRef.current?.scrollToEnd({ animated: false })}
         style={styles.chatList}
         contentContainerStyle={styles.chatContent}
+        ListHeaderComponent={
+          setupActive ? (
+            <RoomSetupCards privacy={room.privacy} playbackMode={room.playbackMode} onChangePrivacy={changePrivacy} onChangePlaybackMode={changePlaybackMode} />
+          ) : undefined
+        }
         data={visibleMessages}
         keyExtractor={(_, i) => String(i)}
         renderItem={({ item, index }) => {

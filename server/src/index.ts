@@ -62,6 +62,8 @@ import {
   PlaybackMode,
   POLL_DURATION_MS,
   Room,
+  ROOM_SETUP_MS,
+  inRoomSetup,
 } from "./rooms";
 // Oda ici sesli sohbet: bkz. "voice:*" olaylari ve mobile/src/hooks/useVoiceChat.ts.
 
@@ -3311,6 +3313,15 @@ io.on("connection", (socket: Socket) => {
       // sesli sohbet) - sonradan degistirilince cikanlarla AYNI kartlar;
       // boylece odaya giren, odanin hangi ayarlarla acildigini sohbette
       // gorur. settingInitial: kartta "... degistirdi" yazilmaz.
+      // Kartlar kurulum suresi (ROOM_SETUP_MS) BITINCE duser: o surede kurucu
+      // gizliligi/komutayi hizli kartlardan degistirir, sohbete her dokunusta
+      // ayri kart dusmez; sure bitince SON haliyle bir kez yazilir. Sure
+      // bitince oda Kesif'te de gorunur olur (bkz. rooms.ts inRoomSetup).
+      const setupCode = room.code;
+      setTimeout(() => {
+      const room = getRoom(setupCode);
+      if (!room) return;
+      broadcastRoomsList();
       const initialSettings: Array<[string, string, string, string]> = [
         ["privacy", "Gizlilik", PRIVACY_LABEL[room.privacy], room.privacy],
         ["playbackMode", "Oynatma modu", PLAYBACK_MODE_LABEL[room.playbackMode], room.playbackMode],
@@ -3331,6 +3342,7 @@ io.on("connection", (socket: Socket) => {
           ts: Date.now(),
         });
       }
+      }, ROOM_SETUP_MS + 50);
       io.to(room.code).emit("room:chat", {
         system: true,
         kind: "nowPlaying",
@@ -3827,6 +3839,8 @@ io.on("connection", (socket: Socket) => {
       broadcastRoomsList();
       // Rave'deki gibi: bir ayar degistiginde sohbet akisina ozel ikonlu
       // (disli) bir sistem mesaji dusuyor (bkz. RoomScreen.tsx "settings" render dali).
+      // Kurulum suresinde sohbete kart DUSMEZ (bkz. room:create).
+      if (inRoomSetup(room)) return;
       const byName = room.participants.get(socket.id)?.name || myName;
       const byAvatarUrl = room.participants.get(socket.id)?.avatarUrl ?? null;
       if (updates.privacy) {

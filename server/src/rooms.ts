@@ -455,6 +455,15 @@ export interface DiscoverSections {
  *    GIRDIGI ana gore, en yeni en ustte), sonra arkadassiz odalar
  *    (katilimci sayisina gore, en kalabalik en ustte).
  */
+/** Oda acildiktan sonraki "kurulum" suresi: bu surede oda Kesif'te KIMSEYE
+ * gorunmez (kurucu gizliligi ve komutayi rahatca secsin diye); kurucunun
+ * ekraninda ust cubukta geri sayim ve sohbette hizli ayar kartlari cikar.
+ * Davet edilen kisi ve oda kodunu bilen yine girebilir. */
+export const ROOM_SETUP_MS = 10_000;
+export function inRoomSetup(room: Room): boolean {
+  return Date.now() < room.createdAtMs + ROOM_SETUP_MS;
+}
+
 export function listPublicRooms(viewer: DiscoverViewer): DiscoverSections {
   const invited: Room[] = [];
   const friends: Room[] = [];
@@ -469,6 +478,7 @@ export function listPublicRooms(viewer: DiscoverViewer): DiscoverSections {
       invited.push(room);
       continue;
     }
+    if (inRoomSetup(room)) continue;
     if (!visibleToViewer(room, viewer)) continue;
     if (room.privacy === "friends") friends.push(room);
     else if (room.privacy === "nearby") nearby.push(room);
@@ -1270,6 +1280,8 @@ export function roomToPublicState(room: Room) {
     suggestions: room.suggestions,
     videoEnded: Boolean(room.playback.source && room.endedUrl === room.playback.source.url),
     micOpenToAll: room.micOpenToAll,
+    // Kurulum suresinin bitecegi an (sunucu saati) - bkz. ROOM_SETUP_MS.
+    setupEndsAtMs: room.createdAtMs + ROOM_SETUP_MS,
     // "+18 icerik" icin "Atla" oy sayisi - kimlerin oy verdigini DEGIL,
     // sadece sayiyi paylasiyoruz (bkz. RoomScreen.tsx, voteSkipAdultContent).
     adultSkipVoteCount: room.adultSkipVotes.size,
