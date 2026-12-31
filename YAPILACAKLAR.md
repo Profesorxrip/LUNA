@@ -55,7 +55,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 ### Gerçek uygulamayla (APK) ilk denemeden çıkanlar
 
 - [x] Mesaj listesi, grup listesi ve arkadaşlar da telefonda saklanıyor (bir kez açıldıktan sonra hemen görünür; yalnızca tip denetiminden geçti).
-- [ ] Odadaki sesli mesaj kişi sohbetindekinden farklı: kilitli kayıtta canlı ses dalgası ve duraklat/devam yok, balonda süre yazmıyor ve saat dalganın üstüne biniyor. Profesör onaylarsa kişi sohbetindekiyle aynı yapılacak.
+- [x] Odadaki sesli mesaj kişi sohbetindekiyle aynı yapıldı: kilitli kayıtta canlı ses dalgası ve duraklat/devam var, balonda süre solda saat sağda. "Bir kez dinlenir" tuşu odada yok (ayrı iş).
 
 - [x] Kendi profil bilgileri ve gönderiler telefonda saklanıyor; açılışta önce onlar gösteriliyor, arkadan güncelleniyor (yalnızca tip denetiminden geçti, çalıştırılarak denenmedi).
 

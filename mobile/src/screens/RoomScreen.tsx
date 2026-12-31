@@ -50,7 +50,7 @@ import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import VoiceMessageBubble from "../components/VoiceMessageBubble";
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
-import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp } from "../scaled/lucide";
+import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp, Play, Pause } from "../scaled/lucide";
 import { LockClosedIcon } from "../scaled/heroOutline";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, DriftFilter, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
@@ -269,7 +269,7 @@ function formatRecordingTime(ms: number): string {
 // aynısı olsun" - GroupChatScreen.tsx'teki AYNI "kind" bazli medya
 // gosterimi (sesli mesaj HARIC). Hem kendi hem baskasinin balonunda
 // tekrar kullanilsin diye ortak bir fonksiyona cikarildi.
-function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: (messageId: string, optionIndex: number) => void) {
+function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: (messageId: string, optionIndex: number) => void, onVoiceTimeLabel?: (label: string) => void) {
   if (item.kind === "location" && item.latitude != null && item.longitude != null) {
     return <LocationMessageBubble latitude={item.latitude} longitude={item.longitude} />;
   }
@@ -292,7 +292,7 @@ function renderMediaContent(item: ChatMessage, onReply: () => void, onVotePoll: 
     );
   }
   if (item.kind === "voice" && item.mediaUrl) {
-    return <VoiceMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} durationMs={item.durationMs} />;
+    return <VoiceMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} durationMs={item.durationMs} onTimeLabel={onVoiceTimeLabel} />;
   }
   if (item.kind === "music" && item.mediaUrl) {
     return <MusicMessageBubble uploadId={item.uploadState === "uploading" ? item.localId : undefined} uri={item.mediaUrl} title={item.fileName || item.text} />;
@@ -571,10 +571,14 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // Gonderilirken/yuklenemediginde saatin yaninda kucuk bir simge de var:
   // yazi ona degmesin diye ayrilan bosluk o kadar uzatilir.
   const viewOnceTimeSpacer = (item.uploadState ? "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0" : "\u00A0\u00A0\u00A0") + formatMessageTime(item.ts, i18n.language);
+  // Sesli mesajin suresi (oynarken kalan sure) - ozel mesajdaki gibi balonun
+  // alt satirinda, saatin SOLUNDA gosterilir.
+  const [voiceTimeLabel, setVoiceTimeLabel] = useState("0:00");
+  const isVoice = item.kind === "voice" && !!item.mediaUrl;
   const mediaContent = isViewOnce ? (
     <RoomViewOnceRow item={item} isOwn={isOwn} timeSpacer={viewOnceTimeSpacer} onReply={onReply} />
   ) : (
-    renderMediaContent(item, onReply, onVotePoll)
+    renderMediaContent(item, onReply, onVotePoll, setVoiceTimeLabel)
   );
   const reactionGroups = item.reactions && item.reactions.length > 0 ? topReactionGroups(groupReactionsByEmoji(item.reactions)) : [];
   const allReactionGroups = item.reactions && item.reactions.length > 0 ? groupReactionsByEmoji(item.reactions) : [];
@@ -633,7 +637,9 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
               ? styles.bubbleMusicPad
               : isPhotoLike || isGifSticker
                 ? styles.bubblePhotoPad
-                : undefined;
+                : isVoice
+                  ? styles.bubbleVoicePad
+                  : undefined;
   const replyQuote = item.replyTo && (
     <View style={[styles.bubbleReplyQuote, !bubblePad && styles.bubbleReplyQuoteTextGap]}>
       <ReplyPreviewContent
@@ -652,7 +658,9 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
   // chat:sendVideo/sendImage - sadece video "caption"i gercekten alir).
   const hasMediaCaption = !isViewOnce && item.kind === "video" && !!item.mediaUrl && !!item.text && item.text !== "🎥 Video";
   const metaOverlayStyle =
-    !isViewOnce && item.kind !== "location" && item.kind !== "file" && item.kind !== "music" && item.kind !== "poll" && item.kind !== "contact" && (item.kind !== "sticker" || isGifSticker) && (item.mediaUrl || isGifSticker) && !hasMediaCaption
+    isVoice
+      ? styles.metaRowVoice
+      : !isViewOnce && item.kind !== "location" && item.kind !== "file" && item.kind !== "music" && item.kind !== "poll" && item.kind !== "contact" && (item.kind !== "sticker" || isGifSticker) && (item.mediaUrl || isGifSticker) && !hasMediaCaption
       ? styles.metaRowPhotoOverlay
       : item.kind === "music"
         ? styles.metaRowMusicOverlay
@@ -775,6 +783,8 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
           {/* Dosya/muzik gibi kisa balonlarda yukleme durumu saatin yaninda:
               gonderiliyor = saat simgesi, gonderilemedi = unlem (dokununca
               yeniden dener). Fotograf/videoda kosedeki isaret gorunur. */}
+          {isVoice && <Text style={styles.voiceMetaTime}>{voiceTimeLabel}</Text>}
+          {isVoice && <View style={{ flex: 1 }} />}
           {!!item.uploadState && !isWideMedia && (item.uploadState === "failed" ? <CircleAlert size={12} color="#F87171" strokeWidth={2.4} /> : <Clock size={12} color="rgba(255,255,255,0.65)" strokeWidth={2.4} />)}
           {!!item.editedAt && <Text style={styles.metaTime}>{t("chat.edited")}</Text>}
           <Text style={styles.metaTime}>{formatMessageTime(item.ts, i18n.language)}</Text>
@@ -2943,7 +2953,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Sesli mesaj: mikrofon tusuna DOKUNUNCA kayit baslar; cubukta sure,
   // cop (iptal) ve gonder tusu gorunur. Kayit bitince ses modu geri alinir
   // (video/arama sesi etkilenmesin).
-  const voiceRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  // isMeteringEnabled: kilitli kayit cubugundaki canli ses dalgasi icin
+  // gercek mikrofon seviyesi (ozel mesajdaki AYNI yontem).
+  const voiceRecorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
+  const VOICE_WAVE_BARS = 40;
+  const voiceWaveRef = useRef<number[]>([]);
+  const voiceWaveTickRef = useRef(-1);
+  const [recordingPaused, setRecordingPaused] = useState(false);
+  const voicePausedRef = useRef(false);
   const voiceRecorderState = useAudioRecorderState(voiceRecorder, 200);
   const [voiceRecording, setVoiceRecording] = useState(false);
   // Ozel mesajdaki AYNI davranis: mikrofona BASILI TUTUNCA kayit baslar,
@@ -2973,6 +2990,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         return;
       }
       voiceRecorder.record();
+      voiceWaveRef.current = [];
+      voiceWaveTickRef.current = -1;
+      setRecordingPaused(false);
       setVoiceRecording(true);
     } catch {
       setVoiceRecording(false);
@@ -2980,12 +3000,24 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }
   async function stopVoiceRecorder() {
     try {
-      if (voiceRecorder.isRecording) await voiceRecorder.stop();
+      // Duraklatilmis kayitta isRecording false doner; dosya yine de kapatilmali.
+      if (voiceRecorder.isRecording || voicePausedRef.current) await voiceRecorder.stop();
     } catch {}
+    voicePausedRef.current = false;
     recordLockedRef.current = false;
     setRecordingLocked(false);
+    setRecordingPaused(false);
     setVoiceRecording(false);
     setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  }
+  // Kilitli kayitta ara ver / devam et - kayit AYNI dosyada kaldigi yerden surer.
+  function pauseResumeVoice() {
+    try {
+      if (recordingPaused) voiceRecorder.record();
+      else voiceRecorder.pause();
+      voicePausedRef.current = !recordingPaused;
+      setRecordingPaused((v) => !v);
+    } catch {}
   }
   async function sendVoiceRecording() {
     const durationMs = voiceRecorderState.durationMillis;
@@ -3042,6 +3074,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const recordCancelHintOpacity = recordDragX.interpolate({ inputRange: [-VOICE_CANCEL_DRAG, -10, 0], outputRange: [0, 1, 1], extrapolate: "clamp" });
   const voiceTimeLabel = `${Math.floor(voiceRecorderState.durationMillis / 60000)}:${String(Math.floor((voiceRecorderState.durationMillis % 60000) / 1000)).padStart(2, "0")}`;
   const voiceHolding = voiceRecording && !recordingLocked;
+  if (voiceRecording && voiceRecorderState.durationMillis !== voiceWaveTickRef.current) {
+    voiceWaveTickRef.current = voiceRecorderState.durationMillis;
+    const db = typeof voiceRecorderState.metering === "number" ? voiceRecorderState.metering : -60;
+    voiceWaveRef.current = [...voiceWaveRef.current, Math.max(0, Math.min(1, (db + 60) / 60))].slice(-VOICE_WAVE_BARS);
+  }
+  const voiceWaveHeights = Array.from({ length: VOICE_WAVE_BARS }, (_, i) => {
+    const idx = voiceWaveRef.current.length - VOICE_WAVE_BARS + i;
+    return 4 + (idx >= 0 ? voiceWaveRef.current[idx] : 0) * 14;
+  });
 
   const activeMentionQuery = voiceRecording ? null : mentionQuery(chatInput);
   const mentionCandidates: MentionCandidate[] =
@@ -4802,21 +4843,31 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             </View>
           )}
           {voiceRecording && recordingLocked && (
-            <View style={[styles.inputIconsRow, styles.inputIconsRowNormal, styles.voiceRecRow]}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("common.cancel")} onPress={stopVoiceRecorder} hitSlop={8} style={styles.barSlot}>
-                <View style={styles.barGlassBig}>
-                  <Trash2 size={22} color="#FF4D4F" strokeWidth={1.9} />
+            // Ozel mesajdaki kilitli kayit cubuguyla AYNI duzen: ustte sure +
+            // canli ses dalgasi, altta sil / duraklat-devam / gonder.
+            <View style={styles.voiceLockedCol}>
+              <View style={styles.voiceLockedTopRow}>
+                <Text style={styles.voiceLockedTime}>{voiceTimeLabel}</Text>
+                <View style={styles.voiceLiveWave}>
+                  {voiceWaveHeights.map((h, i) => (
+                    <View key={i} style={[styles.voiceLiveWaveBar, { height: h }]} />
+                  ))}
                 </View>
-              </TouchableOpacity>
-              <View style={styles.voiceRecInfo}>
-                <View style={styles.voiceRecDot} />
-                <Text style={styles.voiceRecTime}>{voiceTimeLabel}</Text>
               </View>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.barSendBtn} onPress={sendVoiceRecording} hitSlop={8}>
-                <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
-                  <Send size={22} color="#141210" strokeWidth={2.1} />
-                </View>
-              </TouchableOpacity>
+              <View style={styles.voiceLockedBottomRow}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("deleteRecording")} onPress={stopVoiceRecorder} hitSlop={8} style={styles.voiceDeleteGlass}>
+                  <Trash2 size={20} color="#FF6B6D" strokeWidth={1.9} />
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" onPress={pauseResumeVoice} hitSlop={8} style={styles.voicePausePill}>
+                  {recordingPaused ? <Play size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} /> : <Pause size={18} color="#E5E7EB" fill="#E5E7EB" strokeWidth={1.9} />}
+                  <Text style={styles.voicePausePillText}>{recordingPaused ? t("dm.recordResume") : t("dm.recordPause")}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("send")} style={styles.barSendBtn} onPress={sendVoiceRecording} hitSlop={8}>
+                  <View style={{ transform: [{ translateX: -1 }, { translateY: 1 }] }}>
+                    <Send size={22} color="#141210" strokeWidth={2.1} />
+                  </View>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
           <View style={[styles.inputIconsRow, !replyingTo && !editingMessage && styles.inputIconsRowNormal, voiceRecording && recordingLocked && { display: "none" }]}>
@@ -5744,6 +5795,11 @@ const styles = StyleSheet.create({
   mediaCaption: { color: ROOM_BUBBLE_TEXT_COLOR, fontSize: 15, lineHeight: 20, marginTop: 5, marginBottom: 4, marginHorizontal: 8, maxWidth: 264 },
   // GroupChatScreen.tsx'teki AYNI isimli stillerle BIREBIR ayni (satir ici
   // saat duzeni - bkz. ChatBubbleRow'daki inlineTime).
+  // Sesli mesaj (ozel mesajdaki AYNI olculer): satir tum genisligi kaplar,
+  // sure solda (dalganin basladigi hizada), saat sagda.
+  metaRowVoice: { alignSelf: "stretch", marginTop: -4, marginRight: 0 },
+  voiceMetaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11, marginLeft: 38 },
+  bubbleVoicePad: { paddingTop: 13, paddingBottom: 10 },
   metaRowInline: { position: "absolute", right: 0, bottom: -2, marginTop: 0, marginRight: 0 },
   metaRowInlineCaption: { position: "absolute", right: 6, bottom: 4, marginTop: 0, marginRight: 0 },
   // Tam "transparent" yeni React Native surumunde ic ice Text'te yok sayilip
@@ -6174,6 +6230,15 @@ const styles = StyleSheet.create({
   mentionText: { color: "#7DD3FC", fontWeight: "700" },
   mentionTextMe: { color: "#FDE68A" },
   voiceRecRow: { alignItems: "center" },
+  voiceLockedCol: { flex: 1, flexDirection: "column", gap: 4, paddingTop: 7, paddingBottom: 5 },
+  voiceLockedTopRow: { flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingLeft: 12, paddingRight: 14 },
+  voiceLockedTime: { color: "#FFFFFF", fontSize: 20, fontWeight: "600" },
+  voiceLiveWave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 1.5, height: 18 },
+  voiceLiveWaveBar: { flex: 1, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.55)" },
+  voiceLockedBottomRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  voiceDeleteGlass: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,77,79,0.16)", borderWidth: 1, borderColor: "rgba(255,107,109,0.35)", alignItems: "center", justifyContent: "center" },
+  voicePausePill: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)" },
+  voicePausePillText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
   voiceHoldInfo: { flex: 1, height: 42, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 16, overflow: "hidden" },
   voiceCancelHint: { flex: 1, color: "#9CA3AF", fontSize: 14, textAlign: "center" },
   voiceLockHint: { position: "absolute", right: 14, bottom: 8, width: 48, height: 48, borderRadius: 24, backgroundColor: "#1E293B", alignItems: "center", justifyContent: "center" },
