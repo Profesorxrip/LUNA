@@ -3997,13 +3997,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     onLeave();
   }
 
-  // Ayri bir ayar YOK - "Ses" zaten var olan host'un kendi mikrofon
-  // durumudur: host mikrofonunu acarsa (Ses: Acik) HERKES mikrofon acabilir,
-  // host kapatirsa/sesli sohbetten ayrilirsa (Ses: Kapali) SADECE host
-  // acabilir (bkz. useVoiceChat.ts join'in startMuted parametresi,
-  // server/src/index.ts "voice:micState"). Mikrofonu KAPATMAK her zaman serbest, sadece
-  // ACMAK kisitlanir. AYRICA host beni Katilimcilar panelinden ozel olarak
-  // susturmus olabilir (me?.muted) - bu, oda geneli acik olsa bile gecerli.
+  // Oda mikrofonu acikken (room.micOpenToAll, Ayarlar'dan degisir) HERKES
+  // mikrofon acabilir; kapaliyken SADECE kurucu acabilir. Mikrofonu KAPATMAK
+  // her zaman serbest, sadece ACMAK kisitlanir. AYRICA host beni Katilimcilar
+  // panelinden ozel olarak susturmus olabilir (me?.muted) - bu, oda geneli
+  // acik olsa bile gecerli.
   const canOpenMic = isHost || (room.micOpenToAll && !me?.muted);
   function handleMicPress() {
     if (!voice.connected) {
@@ -4030,15 +4028,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     socket.emit("voice:hostMicOpen", { open });
   }
 
-  // Host'un mikrofonu su an acik mi (baglanmis VE susturulmamis) - bu deger
-  // degistikce sunucuya bildiriyoruz, sunucu da odanin mikrofon politikasini
-  // (room.micOpenToAll) buna gore gunceller (bkz. server/src/index.ts
-  // "voice:hostMicOpen"). Host degilsek hicbir sey yapmiyoruz.
-  useEffect(() => {
-    if (!isHost) return;
-    // silent: kendi mikrofonumu acip kapatmam sohbete bilgilendirme dusurmez.
-    socket.emit("voice:hostMicOpen", { open: voice.connected && !voice.muted, silent: true });
-  }, [isHost, voice.connected, voice.muted]);
+  // Oda mikrofonu (room.micOpenToAll) YALNIZCA Ayarlar'dan degisir (bkz.
+  // yukarida setRoomMicLock). Onceden kurucunun kendi mikrofonunu acip
+  // kapatmasi oda ayarini da degistiriyordu - kullanicinin karariyla kaldirildi.
 
   // Lider sesli sohbeti kilitlerse (micOpenToAll false olursa) ZATEN
   // baglanmis ve mikrofonu acik olan misafirleri otomatik susturuyoruz -
