@@ -1,0 +1,820 @@
+begin;
+alter table public.group_messages
+  add column if not exists latitude double precision,
+  add column if not exists longitude double precision,
+  add column if not exists file_name text,
+  add column if not exists file_size bigint,
+  add column if not exists mime_type text,
+  add column if not exists shared_user_id uuid references public.profiles(id) on delete set null,
+  add column if not exists shared_user_name text,
+  add column if not exists shared_user_handle text,
+  add column if not exists shared_user_avatar_url text,
+  add column if not exists poll_question text,
+  add column if not exists poll_options text[],
+  add column if not exists poll_option_images text[],
+  add column if not exists sticker_id text;
+alter table public.group_messages drop constraint if exists group_messages_kind_check;
+alter table public.group_messages
+  add constraint group_messages_kind_check
+  check (kind in ('text', 'photo', 'voice', 'location', 'file', 'video', 'contact', 'poll', 'music', 'sticker'));
+create table if not exists public.group_poll_votes (
+  message_id uuid not null references public.group_messages(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  option_index int not null,
+  created_at timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+alter table public.group_poll_votes enable row level security;
+drop policy if exists "group_poll_votes_select_member" on "public"."group_poll_votes";
+create policy "group_poll_votes_select_member" on public.group_poll_votes
+  for select using (
+    exists (
+      select 1 from public.group_messages m
+      where m.id = group_poll_votes.message_id and public.is_group_member(m.group_id, auth.uid())
+    )
+  );
+create or replace function public.send_group_location(gid uuid, latitude double precision, longitude double precision)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  result public.group_messages;
+begin
+  if me is null or latitude is null or longitude is null then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  insert into public.group_messages (group_id, from_user, from_name, text, kind, latitude, longitude)
+  values (gid, me, coalesce(my_name, 'Kullanici'), '📍 Konum', 'location', latitude, longitude)
+  returning * into result;
+  return result;
+end;
+$$;
+create or replace function public.send_group_file(
+  gid uuid,
+  media_url text,
+  file_name text,
+  file_size bigint default null,
+  mime_type text default null,
+  caption text default null
+)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  message_text text;
+  result public.group_messages;
+begin
+  if me is null or media_url is null or trim(media_url) = '' or file_name is null or trim(file_name) = '' then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  message_text := coalesce(nullif(trim(caption), ''), '📎 ' || file_name);
+  insert into public.group_messages (group_id, from_user, from_name, text, media_url, kind, file_name, file_size, mime_type)
+  values (gid, me, coalesce(my_name, 'Kullanici'), message_text, media_url, 'file', file_name, file_size, mime_type)
+  returning * into result;
+  return result;
+end;
+$$;
+create or replace function public.send_group_music(
+  gid uuid,
+  media_url text,
+  file_name text,
+  file_size bigint default null,
+  mime_type text default null,
+  caption text default null
+)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  message_text text;
+  result public.group_messages;
+begin
+  if me is null or media_url is null or trim(media_url) = '' or file_name is null or trim(file_name) = '' then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  message_text := coalesce(nullif(trim(caption), ''), '🎵 ' || file_name);
+  insert into public.group_messages (group_id, from_user, from_name, text, media_url, kind, file_name, file_size, mime_type)
+  values (gid, me, coalesce(my_name, 'Kullanici'), message_text, media_url, 'music', file_name, file_size, mime_type)
+  returning * into result;
+  return result;
+end;
+$$;
+create or replace function public.send_group_contact(gid uuid, shared_user_id uuid)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  shared_name text;
+  shared_handle text;
+  shared_avatar_url text;
+  result public.group_messages;
+begin
+  if me is null or shared_user_id is null then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name, handle, avatar_url into shared_name, shared_handle, shared_avatar_url
+  from public.profiles where id = shared_user_id;
+  if shared_name is null then
+    raise exception 'invalid_request';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  insert into public.group_messages (
+    group_id, from_user, from_name, text, kind,
+    shared_user_id, shared_user_name, shared_user_handle, shared_user_avatar_url
+  )
+  values (
+    gid, me, coalesce(my_name, 'Kullanici'), '👤 ' || shared_name, 'contact',
+    shared_user_id, shared_name, shared_handle, shared_avatar_url
+  )
+  returning * into result;
+  return result;
+end;
+$$;
+create or replace function public.send_group_poll(
+  gid uuid,
+  question text,
+  options text[],
+  option_images text[] default null
+)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  result public.group_messages;
+begin
+  if me is null or question is null or trim(question) = '' then
+    raise exception 'invalid_request';
+  end if;
+  if options is null or array_length(options, 1) is null or array_length(options, 1) < 2 or array_length(options, 1) > 10 then
+    raise exception 'invalid_request';
+  end if;
+  if option_images is not null and array_length(option_images, 1) is distinct from array_length(options, 1) then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  insert into public.group_messages (group_id, from_user, from_name, text, kind, poll_question, poll_options, poll_option_images)
+  values (gid, me, coalesce(my_name, 'Kullanici'), '📊 ' || question, 'poll', question, options, option_images)
+  returning * into result;
+  return result;
+end;
+$$;
+create or replace function public.vote_group_poll(message_id uuid, option_index int)
+returns jsonb
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  options text[];
+  n int;
+  tally jsonb;
+begin
+  if me is null then raise exception 'unauthorized'; end if;
+  select m.poll_options into options
+    from public.group_messages m
+    where m.id = vote_group_poll.message_id and m.kind = 'poll' and public.is_group_member(m.group_id, me);
+  if options is null then raise exception 'not_found'; end if;
+  n := coalesce(array_length(options, 1), 0);
+  if option_index < 0 or option_index >= n then raise exception 'invalid_request'; end if;
+  insert into public.group_poll_votes (message_id, user_id, option_index)
+  values (vote_group_poll.message_id, me, option_index)
+  on conflict (message_id, user_id) do update set option_index = excluded.option_index, created_at = now();
+  select jsonb_agg(cnt order by idx) into tally
+  from (
+    select gs.idx, count(v.user_id) as cnt
+    from generate_series(0, n - 1) as gs(idx)
+    left join public.group_poll_votes v on v.message_id = vote_group_poll.message_id and v.option_index = gs.idx
+    group by gs.idx
+  ) t;
+  return jsonb_build_object('votes', coalesce(tally, '[]'::jsonb));
+end;
+$$;
+create or replace function public.send_group_sticker(
+  gid uuid,
+  sticker_id text default null,
+  media_url text default null
+)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  result public.group_messages;
+begin
+  if me is null then
+    raise exception 'invalid_request';
+  end if;
+  if (sticker_id is null or trim(sticker_id) = '') and (media_url is null or trim(media_url) = '') then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  insert into public.group_messages (group_id, from_user, from_name, text, kind, sticker_id, media_url)
+  values (gid, me, coalesce(my_name, 'Kullanici'), '🏷️ Çıkartma', 'sticker', sticker_id, media_url)
+  returning * into result;
+  return result;
+end;
+$$;
+create or replace function public.send_group_video(
+  gid uuid,
+  media_url text,
+  duration_ms integer default null,
+  caption text default null,
+  view_once boolean default false
+)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  message_text text;
+  result public.group_messages;
+begin
+  if me is null or media_url is null or trim(media_url) = '' then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  message_text := coalesce(nullif(trim(caption), ''), '🎥 Video');
+  insert into public.group_messages (group_id, from_user, from_name, text, media_url, kind, duration_ms, view_once)
+  values (gid, me, coalesce(my_name, 'Kullanici'), message_text, media_url, 'video', duration_ms, view_once)
+  returning * into result;
+  return result;
+end;
+$$;
+alter table public.group_messages
+  add column if not exists reply_to_text text,
+  add column if not exists reply_to_from_name text,
+  add column if not exists reply_to_kind text,
+  add column if not exists reply_to_media_url text,
+  add column if not exists deleted_for_everyone boolean not null default false,
+  add column if not exists deleted_for uuid[] not null default '{}';
+create table if not exists public.group_pinned_messages (
+  group_id uuid not null references public.group_conversations(id) on delete cascade,
+  message_id uuid not null references public.group_messages(id) on delete cascade,
+  pinned_by uuid not null references auth.users(id) on delete cascade,
+  pinned_at timestamptz not null default now(),
+  primary key (group_id, message_id)
+);
+alter table public.group_pinned_messages enable row level security;
+drop policy if exists "group_pinned_messages_select_member" on "public"."group_pinned_messages";
+create policy "group_pinned_messages_select_member" on public.group_pinned_messages
+  for select using (public.is_group_member(group_id, auth.uid()));
+create or replace function public.send_group_message(
+  gid uuid,
+  body text,
+  reply_text text default null,
+  reply_from_name text default null,
+  reply_kind text default null,
+  reply_media_url text default null
+)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  result public.group_messages;
+begin
+  if me is null or trim(body) = '' then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  insert into public.group_messages (group_id, from_user, from_name, text, reply_to_text, reply_to_from_name, reply_to_kind, reply_to_media_url)
+  values (gid, me, coalesce(my_name, 'Kullanici'), left(trim(body), 1000), reply_text, reply_from_name, reply_kind, reply_media_url)
+  returning * into result;
+  return result;
+end;
+$$;
+create or replace function public.delete_group_message_for_everyone(message_id uuid)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  owner uuid;
+begin
+  if me is null then raise exception 'unauthorized'; end if;
+  select from_user into owner from public.group_messages where id = message_id;
+  if owner is null then raise exception 'not_found'; end if;
+  if owner <> me then raise exception 'forbidden'; end if;
+  update public.group_messages set deleted_for_everyone = true where id = message_id;
+end;
+$$;
+create or replace function public.delete_group_message_for_me(message_id uuid)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  gid uuid;
+begin
+  if me is null then raise exception 'unauthorized'; end if;
+  select m.group_id into gid
+    from public.group_messages m
+    where m.id = message_id and public.is_group_member(m.group_id, me);
+  if gid is null then raise exception 'not_found'; end if;
+  update public.group_messages
+    set deleted_for = array_append(deleted_for, me)
+    where id = message_id and not (me = any(deleted_for));
+end;
+$$;
+create or replace function public.pin_group_message(message_id uuid)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  gid uuid;
+begin
+  if me is null then raise exception 'unauthorized'; end if;
+  select m.group_id into gid
+    from public.group_messages m
+    where m.id = message_id and public.is_group_member(m.group_id, me);
+  if gid is null then raise exception 'not_found'; end if;
+  insert into public.group_pinned_messages (group_id, message_id, pinned_by)
+    values (gid, message_id, me)
+    on conflict (group_id, message_id) do nothing;
+end;
+$$;
+create or replace function public.unpin_group_message(message_id uuid)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then raise exception 'unauthorized'; end if;
+  delete from public.group_pinned_messages pm
+    where pm.message_id = unpin_group_message.message_id
+      and public.is_group_member(pm.group_id, me);
+end;
+$$;
+create or replace function public.consume_group_media_once(message_id uuid)
+returns public.group_messages
+language plpgsql security definer set search_path = public
+as $$
+declare me uuid := auth.uid(); result public.group_messages;
+begin
+  if me is null then raise exception 'unauthorized'; end if;
+  select m.* into result from public.group_messages m
+    where m.id = message_id and public.is_group_member(m.group_id, me)
+      and m.kind in ('voice', 'photo', 'video') and m.view_once = true and m.from_user <> me;
+  if result.id is null then raise exception 'not_found'; end if;
+  if result.view_once_consumed_at is null then
+    update public.group_messages set view_once_consumed_at = now(), media_url = null
+      where id = message_id returning * into result;
+  end if;
+  return result;
+end;
+$$;
+alter table public.group_messages
+  add column if not exists reply_to_view_once boolean not null default false,
+  add column if not exists reply_to_sticker_id text;
+create or replace function public.send_group_message(
+  gid uuid,
+  body text,
+  reply_text text default null,
+  reply_from_name text default null,
+  reply_kind text default null,
+  reply_media_url text default null,
+  reply_view_once boolean default false,
+  reply_sticker_id text default null
+)
+returns public.group_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  my_name text;
+  result public.group_messages;
+begin
+  if me is null or trim(body) = '' then
+    raise exception 'invalid_request';
+  end if;
+  if not public.is_group_member(gid, me) then
+    raise exception 'not_member';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  insert into public.group_messages (group_id, from_user, from_name, text, reply_to_text, reply_to_from_name, reply_to_kind, reply_to_media_url, reply_to_view_once, reply_to_sticker_id)
+  values (gid, me, coalesce(my_name, 'Kullanici'), left(trim(body), 1000), reply_text, reply_from_name, reply_kind, reply_media_url, coalesce(reply_view_once, false), reply_sticker_id)
+  returning * into result;
+  return result;
+end;
+$$;
+alter table public.dm_messages
+  add column if not exists reply_to_view_once boolean not null default false,
+  add column if not exists reply_to_sticker_id text;
+create or replace function public.send_dm(
+  to_user uuid,
+  body text,
+  reply_text text default null,
+  reply_from_name text default null,
+  reply_kind text default null,
+  reply_media_url text default null,
+  reply_view_once boolean default false,
+  reply_sticker_id text default null
+)
+returns public.dm_messages
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  a uuid; b uuid;
+  convo_id uuid;
+  expiry_ms bigint;
+  new_expires_at timestamptz;
+  my_name text;
+  result public.dm_messages;
+  target_restriction text;
+  are_friends boolean;
+begin
+  if me is null or to_user is null or trim(body) = '' then
+    raise exception 'invalid_request';
+  end if;
+  if public.is_blocked_either(me, to_user) then
+    raise exception 'blocked';
+  end if;
+  a := least(me, to_user); b := greatest(me, to_user);
+  are_friends := exists (select 1 from public.friendships where user_a = a and user_b = b);
+  select invite_restriction into target_restriction from public.profiles where id = to_user;
+  if target_restriction = 'none' then
+    raise exception 'blocked';
+  end if;
+  if target_restriction = 'friends' and not are_friends then
+    raise exception 'blocked';
+  end if;
+  select name into my_name from public.profiles where id = me;
+  select id, expires_after_ms into convo_id, expiry_ms from public.dm_conversations where user_a = a and user_b = b;
+  if convo_id is null then
+    insert into public.dm_conversations (user_a, user_b) values (a, b) returning id, expires_after_ms into convo_id, expiry_ms;
+  end if;
+  if expiry_ms is not null then
+    new_expires_at := now() + (expiry_ms || ' milliseconds')::interval;
+  else
+    new_expires_at := null;
+  end if;
+  insert into public.dm_messages (conversation_id, from_user, from_name, text, reply_to_text, reply_to_from_name, reply_to_kind, reply_to_media_url, reply_to_view_once, reply_to_sticker_id, expires_at)
+  values (convo_id, me, coalesce(my_name, 'Kullanici'), left(trim(body), 1000), reply_text, reply_from_name, reply_kind, reply_media_url, coalesce(reply_view_once, false), reply_sticker_id, new_expires_at)
+  returning * into result;
+  return result;
+end;
+$$;
+create or replace function public.rename_group(gid uuid, new_name text)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if trim(new_name) = '' then
+    raise exception 'invalid_request';
+  end if;
+  update public.group_conversations set name = left(trim(new_name), 60)
+  where id = gid and created_by = auth.uid();
+end;
+$$;
+alter table public.group_members add column if not exists is_admin boolean not null default false;
+create or replace function public.is_group_admin(gid uuid, uid uuid)
+returns boolean
+language sql
+security definer set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.group_conversations gc where gc.id = gid and gc.created_by = uid
+  ) or exists (
+    select 1 from public.group_members gm where gm.group_id = gid and gm.user_id = uid and gm.is_admin
+  );
+$$;
+create or replace function public.set_group_member_admin(gid uuid, target_user uuid, admin boolean)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  creator uuid;
+begin
+  select created_by into creator from public.group_conversations where id = gid;
+  if creator is null then
+    raise exception 'not_found';
+  end if;
+  if target_user = creator then
+    raise exception 'cannot_modify_creator';
+  end if;
+  if admin then
+    if not public.is_group_admin(gid, me) then
+      raise exception 'not_authorized';
+    end if;
+  else
+    if me <> creator then
+      raise exception 'not_authorized';
+    end if;
+  end if;
+  update public.group_members set is_admin = admin where group_id = gid and user_id = target_user;
+end;
+$$;
+create or replace function public.remove_group_member(gid uuid, target_user uuid)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  creator uuid;
+  target_is_admin boolean;
+begin
+  select created_by into creator from public.group_conversations where id = gid;
+  if creator is null then
+    raise exception 'not_found';
+  end if;
+  if target_user = creator then
+    raise exception 'cannot_remove_creator';
+  end if;
+  if not public.is_group_admin(gid, me) then
+    raise exception 'not_authorized';
+  end if;
+  select is_admin into target_is_admin from public.group_members where group_id = gid and user_id = target_user;
+  if target_is_admin and me <> creator then
+    raise exception 'not_authorized';
+  end if;
+  delete from public.group_members where group_id = gid and user_id = target_user;
+end;
+$$;
+create or replace function public.enforce_profile_name_handle_limits()
+returns trigger
+language plpgsql
+as $$
+begin
+  if tg_op = 'INSERT' or new.name is distinct from old.name then
+    if char_length(new.name) > 30 then
+      raise exception 'name_too_long' using errcode = 'check_violation';
+    end if;
+  end if;
+  if new.handle is not null and (tg_op = 'INSERT' or new.handle is distinct from old.handle) then
+    if new.handle !~ '^[a-z0-9_.]{3,20}$' then
+      raise exception 'invalid_handle' using errcode = 'check_violation';
+    end if;
+  end if;
+  if new.birthday is not null and (tg_op = 'INSERT' or new.birthday is distinct from old.birthday) then
+    if new.birthday !~ '^\d{4}-\d{2}-\d{2}$'
+       or to_char(to_date(new.birthday, 'YYYY-MM-DD'), 'YYYY-MM-DD') <> new.birthday
+       or to_date(new.birthday, 'YYYY-MM-DD') > current_date
+       or to_date(new.birthday, 'YYYY-MM-DD') < date '1900-01-01' then
+      raise exception 'invalid_birthday' using errcode = 'check_violation';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_name_handle_limits on public.profiles;
+drop trigger if exists "profiles_name_handle_limits" on "public"."profiles";
+create trigger profiles_name_handle_limits
+  before insert or update on public.profiles
+  for each row execute procedure public.enforce_profile_name_handle_limits();
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, name)
+  values (new.id, left(coalesce(split_part(new.email, '@', 1), 'Kullanici'), 30))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+update public.profiles p
+set handle = null
+where p.handle is not null
+  and exists (
+    select 1 from public.profiles q
+    where lower(q.handle) = lower(p.handle)
+      and (q.created_at < p.created_at or (q.created_at = p.created_at and q.id < p.id))
+  );
+create unique index if not exists profiles_handle_unique
+  on public.profiles (lower(handle))
+  where handle is not null;
+create or replace function public.search_users(q text)
+returns table (id uuid, name text, handle text, avatar_url text)
+language plpgsql
+stable
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  term text := lower(trim(both from coalesce(q, '')));
+  pattern text;
+begin
+  if me is null then return; end if;
+  term := regexp_replace(term, '^@', '');
+  if char_length(term) < 2 then return; end if;
+  pattern := replace(replace(replace(term, '\', '\\'), '%', '\%'), '_', '\_');
+  return query
+    select p.id, p.name, p.handle, p.avatar_url
+    from public.profiles p
+    where p.id <> me
+      and not public.is_blocked_either(me, p.id)
+      and (
+        lower(p.handle) like pattern || '%'
+        or lower(p.name) like '%' || pattern || '%'
+      )
+    order by
+      (lower(p.handle) = term) desc,
+      (lower(p.handle) like pattern || '%') desc,
+      p.name asc
+    limit 20;
+end;
+$$;
+grant execute on function public.search_users(text) to authenticated;
+create or replace function public.enforce_profile_bio_limit()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.bio is not null and (tg_op = 'INSERT' or new.bio is distinct from old.bio) then
+    if char_length(new.bio) > 150 then
+      raise exception 'bio_too_long' using errcode = 'check_violation';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_bio_limit on public.profiles;
+drop trigger if exists "profiles_bio_limit" on "public"."profiles";
+create trigger profiles_bio_limit
+  before insert or update on public.profiles
+  for each row execute procedure public.enforce_profile_bio_limit();
+alter table public.room_events
+  add column if not exists visibility text not null default 'public'
+    check (visibility in ('public', 'private', 'friends')),
+  add column if not exists hidden_from_history boolean not null default false;
+alter table public.room_event_likes
+  add column if not exists visibility text not null default 'public'
+    check (visibility in ('public', 'private', 'friends'));
+drop function if exists public.get_user_room_history(uuid, integer);
+drop function if exists public.get_user_liked_history(uuid, integer);
+create function public.get_user_room_history(target uuid, max_rows integer default 12)
+returns table (
+  event_id uuid,
+  room_code text,
+  media_label text,
+  media_cover_url text,
+  media_type text,
+  media_url text,
+  participant_count integer,
+  created_at timestamptz,
+  visibility text
+)
+language plpgsql
+security definer set search_path = public
+stable
+as $$
+declare
+  section_visibility text;
+begin
+  select history_visibility into section_visibility from public.profiles where id = target;
+  if not public.can_view_section(target, section_visibility) then
+    return;
+  end if;
+  return query
+    select re.id, re.room_code, re.media_label, re.media_cover_url, re.media_type, re.media_url, re.participant_count, re.created_at, re.visibility
+    from public.room_events re
+    where re.user_id = target
+      and re.event_type in ('create', 'join')
+      and re.media_label is not null
+      and not re.hidden_from_history
+      and public.can_view_section(target, re.visibility)
+    order by re.created_at desc
+    limit max_rows;
+end;
+$$;
+create function public.get_user_liked_history(target uuid, max_rows integer default 12)
+returns table (
+  event_id uuid,
+  room_code text,
+  media_label text,
+  media_cover_url text,
+  media_type text,
+  media_url text,
+  participant_count integer,
+  created_at timestamptz,
+  visibility text
+)
+language plpgsql
+security definer set search_path = public
+stable
+as $$
+declare
+  section_visibility text;
+begin
+  select liked_visibility into section_visibility from public.profiles where id = target;
+  if not public.can_view_section(target, section_visibility) then
+    return;
+  end if;
+  return query
+    select re.id, re.room_code, re.media_label, re.media_cover_url, re.media_type, re.media_url, re.participant_count, rel.created_at, rel.visibility
+    from public.room_event_likes rel
+    join public.room_events re on re.id = rel.event_id
+    where rel.user_id = target
+      and public.can_view_section(target, rel.visibility)
+    order by rel.created_at desc
+    limit max_rows;
+end;
+$$;
+grant execute on function public.get_user_room_history(uuid, integer) to anon, authenticated;
+grant execute on function public.get_user_liked_history(uuid, integer) to anon, authenticated;
+create or replace function public.set_history_item_visibility(event uuid, new_visibility text)
+returns boolean
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if new_visibility not in ('public', 'private', 'friends') then
+    return false;
+  end if;
+  update public.room_events set visibility = new_visibility
+  where id = event and user_id = auth.uid();
+  return found;
+end;
+$$;
+create or replace function public.hide_history_item(event uuid)
+returns boolean
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  update public.room_events set hidden_from_history = true
+  where id = event and user_id = auth.uid();
+  return found;
+end;
+$$;
+create or replace function public.set_liked_item_visibility(event uuid, new_visibility text)
+returns boolean
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if new_visibility not in ('public', 'private', 'friends') then
+    return false;
+  end if;
+  update public.room_event_likes set visibility = new_visibility
+  where event_id = event and user_id = auth.uid();
+  return found;
+end;
+$$;
+grant execute on function public.set_history_item_visibility(uuid, text) to authenticated;
+grant execute on function public.hide_history_item(uuid) to authenticated;
+grant execute on function public.set_liked_item_visibility(uuid, text) to authenticated;
+commit;
