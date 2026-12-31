@@ -134,9 +134,10 @@ function AppInner() {
     });
   }, []);
 
-  // Telefonun kendi acilis ekrani (LUNA logosu, bkz. app.json expo-splash-screen)
-  // oturum kontrolu bitene kadar ekranda kalir; boylece bos ekran gorunmez.
-  // Kontrol bir sebeple takilirsa 6 sn sonra yine de kaldirilir.
+  // Telefonun kendi acilis ekrani (bkz. app.json expo-splash-screen) yalnizca
+  // duz renk cizebilir. Bizim acilis ekranimiz (uygulamanin arka plani +
+  // ayni logo, bkz. SplashScreen) cizilir cizilmez telefonunki kaldirilir.
+  // Bir sebeple cizilemezse 6 sn sonra yine de kaldirilir.
   useEffect(() => {
     if (!checkingSession) {
       NativeSplash.hideAsync().catch(() => {});
@@ -150,7 +151,7 @@ function AppInner() {
     return (
       <View style={{ flex: 1 }}>
         <AppBackground />
-        <SplashScreen />
+        <SplashScreen onReady={() => NativeSplash.hideAsync().catch(() => {})} />
         <CustomAlertHost />
         <StatusBar style="light" />
       </View>
