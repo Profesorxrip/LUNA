@@ -2088,28 +2088,6 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
           </View>
         )}
 
-        {/* Arkadaslik istegi seridi: tuslarin ALTINDA, sekme cubugunun
-            USTUNDE; onaylanana ya da reddedilene kadar kalir. Kendi profilimde
-            bekleyen ilk istek, baskasinin profilinde o kisinin istegi. */}
-        {own && ownIncoming[0] && (
-          <FriendRequestStrip
-            style={styles.incomingStrip}
-            name={ownIncoming[0].name}
-            avatarUrl={ownIncoming[0].avatarUrl}
-            onAccept={() => respondOwnIncoming(ownIncoming[0].userId, true)}
-            onDecline={() => respondOwnIncoming(ownIncoming[0].userId, false)}
-          />
-        )}
-        {!own && friendStatus === "incoming" && (
-          <FriendRequestStrip
-            style={styles.incomingStrip}
-            name={name}
-            avatarUrl={avatarUrl}
-            onAccept={() => respondToFriendRequest(true)}
-            onDecline={() => respondToFriendRequest(false)}
-          />
-        )}
-
         <View
           style={[styles.topTabsRow, sectionVisibilityMenuOpen && { zIndex: 20 }]}
           onLayout={(e) => {
@@ -2185,6 +2163,28 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         {/* Icerigi az olan bir sekmeye (orn. bos Begeniler) bardan gecince
             sayfa kisalip bar kaybolmasin diye govde en az bir ekran boyu. */}
         <View style={[styles.bodyContent, { minHeight: windowHeight - stickyBarHeight }]}>
+        {/* Arkadaslik istegi seridi: sekme cubugunun ALTINDA, ilk
+            gonderiymis gibi (icerikle birlikte kayar); onaylanana ya da reddedilene kadar kalir. Kendi profilimde
+            bekleyen ilk istek, baskasinin profilinde o kisinin istegi. */}
+        {own && ownIncoming[0] && (
+          <FriendRequestStrip
+            style={styles.incomingStrip}
+            name={ownIncoming[0].name}
+            avatarUrl={ownIncoming[0].avatarUrl}
+            onAccept={() => respondOwnIncoming(ownIncoming[0].userId, true)}
+            onDecline={() => respondOwnIncoming(ownIncoming[0].userId, false)}
+          />
+        )}
+        {!own && friendStatus === "incoming" && (
+          <FriendRequestStrip
+            style={styles.incomingStrip}
+            name={name}
+            avatarUrl={avatarUrl}
+            onAccept={() => respondToFriendRequest(true)}
+            onDecline={() => respondToFriendRequest(false)}
+          />
+        )}
+
         {topTab === "posts" && (
           <>
             {canViewSection(postsVisibility) ? (
@@ -3401,7 +3401,7 @@ const styles = StyleSheet.create({
   } as any,
   ownActionRow: { flexDirection: "row", gap: 10, marginBottom: 8, marginLeft: -LEFT_SHIFT },
   pillOutlineButton: { flex: 1 },
-  incomingStrip: { marginLeft: -LEFT_SHIFT, marginTop: 4, marginBottom: 4 },
+  incomingStrip: { marginTop: 12, marginBottom: 4 },
   // Mavi-beyaz gradyan "cerceve" - gercek bir borderColor degrade
   // olamadigi icin, disi gradyanla dolu bir kutu + icinde 1.5px (border
   // kalinligi) kucuk, govde rengine yakin dolgulu bir ic kutu ile
