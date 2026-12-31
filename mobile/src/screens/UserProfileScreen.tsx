@@ -152,6 +152,10 @@ const TEXT = "#F5F0E6";
 const MUTED = "#9A8F80";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
+// Kapak fotografi kirpma orani. Android'in kirpma ekrani SADECE tam sayi
+// kabul ediyor; ekran genisligi cogu telefonda kusuratli (orn. 384,7)
+// oldugu icin kapak secimi hata veriyordu.
+const BANNER_ASPECT: [number, number] = [Math.round(SCREEN_WIDTH), Math.round(s(150))];
 const SCREEN_HEIGHT = Dimensions.get("window").height;
 // Avatar'in EKRANDAKI (scroll=0 haliyle) sabit konumu - topBlock'un sol
 // dolgusu (24) ve banner yuksekligi (150) eksi tasma miktari (23) - bu
@@ -1024,7 +1028,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
-      aspect: [SCREEN_WIDTH, s(BANNER_HEIGHT)],
+      aspect: BANNER_ASPECT,
       quality: 0.8,
     });
     if (result.canceled || !result.assets?.[0]) return;
@@ -1039,7 +1043,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     }
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
-      aspect: [SCREEN_WIDTH, s(BANNER_HEIGHT)],
+      aspect: BANNER_ASPECT,
       quality: 0.8,
     });
     if (result.canceled || !result.assets?.[0]) return;

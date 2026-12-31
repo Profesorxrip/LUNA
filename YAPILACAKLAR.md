@@ -52,6 +52,11 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - KALAN: Profesör ile birlikte ince ayar (kaç saniyede hızlanarak, kaç saniyede atlayarak eşlensin).
 - [ ] LUNA için tanıtım sitesi
 
+### Gerçek uygulamayla (APK) ilk denemeden çıkanlar
+
+- [ ] Kapak fotoğrafı yüklenemiyor – DÜZELTİLDİ (kırpma oranı küsuratlıydı, Android tam sayı istiyor); yeni uygulama dosyasında denenecek
+- [ ] Doğum tarihi kaydedilemiyor – sebep aranıyor (çıkan hata yazısı Profesör'den bekleniyor)
+
 ## A2. Ajan'ın önerileri (Profesör onayladı)
 
 Yayın için gerekli olabilecekler:
