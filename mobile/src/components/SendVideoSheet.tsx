@@ -156,6 +156,8 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
     getVideoThumbnails(uri, THUMBNAIL_COUNT, duration).then(setThumbnails);
   }, [uri, duration]);
 
+  const trimRef = useRef({ start: 0, end: 0 });
+  trimRef.current = { start: trimStart, end: trimEnd };
   useEffect(() => {
     const statusSub = player.addListener("statusChange", (e) => {
       if (e.status === "readyToPlay" && player.duration > 0) {
@@ -170,8 +172,8 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
       setCurrentTime(t);
       // Kullanici: kirpma penceresinin GERCEKTEN uygulanmasi - oynatma
       // bitis noktasina ulasinca basa (trimStart'a) donuyor.
-      if (trimEnd > 0 && t >= trimEnd - 0.05) {
-        player.currentTime = trimStart;
+      if (trimRef.current.end > 0 && t >= trimRef.current.end - 0.05) {
+        player.currentTime = trimRef.current.start;
       }
     });
     return () => {
@@ -179,12 +181,18 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
       playingSub.remove();
       timeSub.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player, trimStart, trimEnd]);
+    // Dinleyiciler BIR KEZ kurulur (kirpma degerleri trimRef'ten okunur).
+    // Eskiden kirpma her degistiginde sokulup yeniden takiliyordu; tam o arada
+    // gelen "durdu" haberi kaciyor, ekran videoyu hala oynuyor saniyor ve
+    // kirpmadan sonra oynat tusu ise yaramiyordu.
+  }, [player]);
 
   function togglePlay() {
-    if (playing) player.pause();
-    else {
+    // Gercek durum oynaticidan okunur (ekrandaki bilgi gecikmis olabilir).
+    if (player.playing) {
+      player.pause();
+      setPlaying(false);
+    } else {
       if (player.currentTime < trimStart || player.currentTime >= trimEnd) player.currentTime = trimStart;
       player.play();
     }
@@ -222,34 +230,58 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
     return duration > 0 ? (time / duration) * trackWidth : 0;
   }
 
-  // Tek bir PanResponder, tum kirpma cubugunun uzerinde - dokunulan ANDA
-  // hangi tutamaca (baslangic/bitis) daha yakinsa O suruklenmeye baslaniyor,
-  // SimpleSlider ile AYNI "locationX dogrudan konuma cevrilir" deseni
-  // (dx/artis TABANLI degil - boylece re-render'larda referans kaymasi
-  // sorunu olmaz).
+  // Kirpma: YALNIZCA bir uca (tutamaca) basilirsa O uc suruklenir; cubugun
+  // baska bir yerine basmak hicbir seyi oynatmaz (eskiden nereye basilirsa
+  // basilsin en yakin uc oraya ZIPLIYORDU). Uc, parmagin bastigi noktaya
+  // ziplamaz: basilan yer ile ucun arasindaki fark (grabOffset) korunur.
+  const TRIM_GRAB_RADIUS = 30;
+  const trimGrabOffsetRef = useRef(0);
+  function pickTrimHandle(x: number): "start" | "end" | null {
+    const startX = timeToX(trimStart);
+    const endX = timeToX(trimEnd || duration);
+    const dStart = Math.abs(x - startX);
+    const dEnd = Math.abs(x - endX);
+    if (Math.min(dStart, dEnd) > TRIM_GRAB_RADIUS) return null;
+    // Iki uc birbirine cok yakinsa: parmak ortanin solundaysa baslangic.
+    if (dStart === dEnd) return x < (startX + endX) / 2 ? "start" : "end";
+    return dStart < dEnd ? "start" : "end";
+  }
   const trimResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponder: (evt) => pickTrimHandle(evt.nativeEvent.locationX) !== null,
+    onMoveShouldSetPanResponder: () => draggingHandleRef.current !== null,
     onPanResponderGrant: (evt) => {
-      seekingRef.current = true;
       const x = evt.nativeEvent.locationX;
-      const startX = timeToX(trimStart);
-      const endX = timeToX(trimEnd);
-      draggingHandleRef.current = Math.abs(x - startX) <= Math.abs(x - endX) ? "start" : "end";
+      const which = pickTrimHandle(x);
+      draggingHandleRef.current = which;
+      if (!which) return;
+      seekingRef.current = true;
+      trimGrabOffsetRef.current = x - timeToX(which === "start" ? trimStart : trimEnd || duration);
       player.pause();
     },
     onPanResponderMove: (evt) => {
-      const t = xToTime(evt.nativeEvent.locationX);
+      if (!draggingHandleRef.current) return;
+      const t = xToTime(evt.nativeEvent.locationX - trimGrabOffsetRef.current);
+      // Suruklerken onizleme, tutulan ucun oldugu kareyi gosterir.
       if (draggingHandleRef.current === "start") {
-        setTrimStart(Math.min(t, trimEnd - TRIM_MIN_GAP));
+        const next = Math.max(0, Math.min(t, (trimEnd || duration) - TRIM_MIN_GAP));
+        setTrimStart(next);
+        player.currentTime = next;
       } else {
-        setTrimEnd(Math.max(t, trimStart + TRIM_MIN_GAP));
+        const next = Math.min(duration, Math.max(t, trimStart + TRIM_MIN_GAP));
+        setTrimEnd(next);
+        player.currentTime = next;
       }
     },
     onPanResponderRelease: () => {
       seekingRef.current = false;
       draggingHandleRef.current = null;
       player.currentTime = trimStart;
+      setCurrentTime(trimStart);
+      setPlaying(player.playing);
+    },
+    onPanResponderTerminate: () => {
+      seekingRef.current = false;
+      draggingHandleRef.current = null;
     },
   });
 
