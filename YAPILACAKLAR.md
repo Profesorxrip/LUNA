@@ -80,6 +80,8 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] İki kutunun (oda kurulum şeritleri) silinişi animasyonlu: tek harekette (0,4 sn) solarken aynı anda yeri de kapanıyor; alttaki şerit bir tık önce gidiyor. Videosu çekilip Profesör'e gönderildi; telefonda denenmedi.
 - [x] Odada boşluklar eşit: iki şeridin arası ve şeritle ilk mesajın arası, mesajların arasıyla aynı (6). Mesaj barıyla son mesaj arasına dokunulmadı.
 - [ ] Üyeler kutusu
+  - [x] Fotoğraflar büyütüldü (40 → 48), fotoğrafla isim arası açıldı, ismin altında kullanıcı adı (@...), mikrofon tuşları büyütüldü (20 → 25). Mikrofon işlevleri zaten vardı: kendi satırında kendi mikrofonunu açıp kapatma; kurucu/lider başkasının mikrofonunu kapatıp açma. Telefonda denenmedi.
+  - [ ] Sağ üstteki ikon: Profesör konuşacak.
 - [ ] Profilde paylaşımda fotoğraf ve gönderi düzenleme
   - [x] Gönderi düzenleme eklendi: gönderinin üç nokta menüsünde "Düzenle"; yazı, fotoğraf/video (çıkar/ekle), konum, etiket ve görünürlük değişiyor. Anket ve paylaşım tarihi değişmiyor. Deneme ekranında menü ve dolu düzenleme ekranı görüldü; kaydetme gerçek hesapla telefonda denenmedi.
   - [ ] "Fotoğraf" kısmı: Profesör ne istediğini anlatınca yapılacak.

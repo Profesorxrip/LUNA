@@ -282,7 +282,7 @@ export default function ParticipantsModal({
                     <Avatar
                       name={item.name}
                       avatarUrl={item.avatarUrl}
-                      size={40}
+                      size={48}
                       isFriend={Boolean(item.userId && friendIds.has(item.userId))}
                     />
                   </View>
@@ -328,9 +328,9 @@ export default function ParticipantsModal({
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("microphone")} style={styles.micBtn} onPress={onToggleOwnMic} hitSlop={8}>
                       <View style={styles.micIconStack}>
                         {mic.speaking ? (
-                          <WaveFillIcon size={20} source={MIC_ICON_SOURCE} filledSource={MIC_ICON_FILLED_SOURCE} />
+                          <WaveFillIcon size={25} source={MIC_ICON_SOURCE} filledSource={MIC_ICON_FILLED_SOURCE} />
                         ) : (
-                          <Icon name={mic.name} size={20} color={mic.color} />
+                          <Icon name={mic.name} size={25} color={mic.color} />
                         )}
                       </View>
                     </TouchableOpacity>
@@ -343,9 +343,9 @@ export default function ParticipantsModal({
                     >
                       <View style={styles.micIconStack}>
                         {mic.speaking ? (
-                          <WaveFillIcon size={20} source={MIC_ICON_SOURCE} filledSource={MIC_ICON_FILLED_SOURCE} />
+                          <WaveFillIcon size={25} source={MIC_ICON_SOURCE} filledSource={MIC_ICON_FILLED_SOURCE} />
                         ) : (
-                          <Icon name={mic.name} size={20} color={mic.color} />
+                          <Icon name={mic.name} size={25} color={mic.color} />
                         )}
                       </View>
                     </TouchableOpacity>
@@ -403,18 +403,20 @@ const styles = StyleSheet.create({
   listContent: { paddingTop: 2 },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", marginBottom: 4 },
   titleActions: { flexDirection: "row", alignItems: "center", gap: 18 },
+  // Kullanici: "profil fotograflarini buyutelim, isimle arasindaki boslugu
+  // hafif arttiralim, isimlerin altina handle, mikrofonlari biraz buyutelim".
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
-  identityWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
+  identityWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 13 },
   avatarWrap: { position: "relative" },
-  nameWrap: { flex: 1, transform: [{ translateX: -8 }] },
-  name: { color: theme.text, fontSize: 14 },
+  nameWrap: { flex: 1 },
+  name: { color: theme.text, fontSize: 15, fontWeight: "600" },
   trailingGroup: { flexDirection: "row", alignItems: "center", gap: 10, transform: [{ translateX: 8 }] },
   // GroupInfoScreen.tsx'teki rowRole ile AYNI stil.
   roleLabel: { color: theme.textMuted, fontSize: 12, fontWeight: "600", letterSpacing: 0.4 },
-  handle: { color: theme.textMuted, fontSize: 12, marginTop: 1 },
+  handle: { color: theme.textMuted, fontSize: 13, marginTop: 2 },
   micBtn: { padding: 4 },
   // Mikrofon ikonuyla AYNI boyutta - SpeakingPulse (dalgalanma) bunu tam
   // dolduracak sekilde cizilir, boylece merkezleme icin ayri bir hesap
   // gerekmiyor (bkz. SpeakingPulse yorumu).
-  micIconStack: { width: 20, height: 20, alignItems: "center", justifyContent: "center" },
+  micIconStack: { width: 25, height: 25, alignItems: "center", justifyContent: "center" },
 });
