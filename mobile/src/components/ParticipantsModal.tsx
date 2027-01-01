@@ -359,7 +359,8 @@ export default function ParticipantsModal({
                       RoomScreen.tsx'teki ProfileOptionsSheet kablamasinda
                       ayiklanir, menu sadece gercekten anlamli olanlari gosterir. */}
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("more")} style={styles.micBtn} onPress={() => onLongPressParticipant(item)} hitSlop={8}>
-                    <MoreVertical size={18} color={theme.textMuted} />
+                    {/* 31: uc noktanin GORUNEN yuksekligi mikrofon ikonununkiyle ayni olsun diye (kullanici istegi). */}
+                    <MoreVertical size={31} color={theme.textMuted} />
                   </TouchableOpacity>
                   </View>
                 </View>
