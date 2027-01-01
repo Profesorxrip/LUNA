@@ -74,7 +74,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] Mesaj barına basınca (klavye açılınca) son mesaj barın arkasında kalıyordu: liste artık en alta kayıyor (kişi, grup, oda). Telefonda denenmedi.
 - [ ] Arka plana geçince / internet düşünce tek kişilik oda hemen kapanmasın, bir süre beklesin (Profesör: şimdilik kenarda).
 
-### Profesör'ün kalan notları (1 Ocak, ne kastettiği tek tek sorulacak)
+### Profesör'ün kalan notları (1 Ocak) - Profesör söyleyene kadar DOKUNULMAYACAK
 - [ ] Fotoğraf üstündeki isim
 - [ ] Yetkiler / ayarlar elden geçirilecek
 - [ ] İki kutunun (oda kurulum şeritleri) silinişi animasyonlu olacak
