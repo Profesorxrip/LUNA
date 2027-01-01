@@ -119,30 +119,28 @@ export default function RoomQuickCards({ isHost, privacy, onChangePrivacy, frien
  * hizli ayar karti: oda gizliligi (oda kimlere acik) ve komuta (videoyu kim
  * yonetir). Sure bitince kartlar kalkar; ayni ayarlar oda ayarlarindan her
  * zaman degistirilebilir. */
-/** Kurulum seritlerinin ANIMASYONLU silinen hali: "visible" false olunca
- * seritler once solup hafifce yukari kayar, sonra kapladiklari yer
- * yumusakca kapanir (altindaki mesajlar ziplamadan yukari gelir); ancak
- * bundan sonra ekrandan kaldirilir. */
-export function RoomSetupCardsFading({ visible, ...rest }: { visible: boolean } & Parameters<typeof RoomSetupCards>[0]) {
+/** Kurulum seritlerinin ANIMASYONLU silinen hali.
+ *
+ * Tek bir hareket (420 ms, yumusak baslayip yumusak biten): seritler solarken
+ * AYNI ANDA kapladiklari yer de kapanir - arada bos bir aralik kalmaz (ilk
+ * surumde once soluyor, sonra yer kapaniyordu; kullanici: "hic profesyonel
+ * durmuyor"). Alttaki serit bir tik once, ustteki ardindan gider; ikisi de
+ * hafifce kuculup yukari cekilir. */
+export function RoomSetupCardsFading({ visible, ...rest }: { visible: boolean } & Omit<Parameters<typeof RoomSetupCards>[0], "progress">) {
   const [mounted, setMounted] = useState(visible);
-  const fade = useRef(new Animated.Value(visible ? 1 : 0)).current; // 1 gorunur, 0 solmus
-  const space = useRef(new Animated.Value(1)).current; // 1 tam yer, 0 kapanmis
+  const progress = useRef(new Animated.Value(visible ? 1 : 0)).current; // 1 gorunur, 0 gitmis
   const heightRef = useRef(0);
-  const [collapsing, setCollapsing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (visible) {
       setMounted(true);
-      setCollapsing(false);
-      space.setValue(1);
-      Animated.timing(fade, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+      setLeaving(false);
+      Animated.timing(progress, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
       return;
     }
     if (!mounted) return;
-    setCollapsing(true);
-    Animated.sequence([
-      Animated.timing(fade, { toValue: 0, duration: 240, easing: Easing.in(Easing.quad), useNativeDriver: false }),
-      Animated.timing(space, { toValue: 0, duration: 260, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
-    ]).start(({ finished }) => {
+    setLeaving(true);
+    Animated.timing(progress, { toValue: 0, duration: 420, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: false }).start(({ finished }) => {
       if (finished) setMounted(false);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,16 +148,13 @@ export function RoomSetupCardsFading({ visible, ...rest }: { visible: boolean } 
   if (!mounted) return null;
   return (
     <Animated.View
-      style={[
-        { overflow: "hidden", opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }] },
-        collapsing && heightRef.current > 0 ? { height: space.interpolate({ inputRange: [0, 1], outputRange: [0, heightRef.current] }) } : null,
-      ]}
+      style={[{ overflow: "hidden" }, leaving && heightRef.current > 0 ? { height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, heightRef.current] }) } : null]}
       pointerEvents={visible ? "auto" : "none"}
       onLayout={(e) => {
-        if (!collapsing) heightRef.current = e.nativeEvent.layout.height;
+        if (!leaving) heightRef.current = e.nativeEvent.layout.height;
       }}
     >
-      <RoomSetupCards {...rest} />
+      <RoomSetupCards {...rest} progress={progress} />
     </Animated.View>
   );
 }
@@ -169,21 +164,35 @@ export function RoomSetupCards({
   playbackMode,
   onChangePrivacy,
   onChangePlaybackMode,
+  progress,
 }: {
   privacy: PrivacyLevel;
   playbackMode: PlaybackMode;
   onChangePrivacy: (p: PrivacyLevel) => void;
   onChangePlaybackMode: (m: PlaybackMode) => void;
+  /** Silinis animasyonu (1 gorunur -> 0 gitmis); bkz. RoomSetupCardsFading. */
+  progress?: Animated.Value;
 }) {
   const { t } = useTranslation();
   const privacyOptions = getPrivacyOptions(t);
   const playbackInfo = getPlaybackInfo(t);
   const playbackOptions = (["leader", "playOnly", "autoplay", "vote"] as PlaybackMode[]).map((key) => ({ key, ...playbackInfo[key] }));
+  // Serit basina hareket: "from..to" araliginda solar, kuculur, yukari cekilir.
+  const leave = (from: number, to: number) =>
+    progress
+      ? {
+          opacity: progress.interpolate({ inputRange: [from, to], outputRange: [0, 1], extrapolate: "clamp" as const }),
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) },
+            { scale: progress.interpolate({ inputRange: [from, to], outputRange: [0.96, 1], extrapolate: "clamp" as const }) },
+          ],
+        }
+      : null;
   const privacyLabel = privacyOptions.find((o) => o.key === privacy)?.label ?? "";
   const playbackLabel = playbackInfo[playbackMode]?.label ?? "";
   return (
     <View style={styles.setupWrap}>
-      <View style={styles.strip}>
+      <Animated.View style={[styles.strip, leave(0.3, 0.85)]}>
         <View style={styles.stripTexts}>
           <Text style={styles.stripTitle} numberOfLines={1}>
             {t("roomQuickCards.cardPrivacyTitle")}
@@ -208,8 +217,8 @@ export function RoomSetupCards({
             </TouchableOpacity>
           );
         })}
-      </View>
-      <View style={styles.strip}>
+      </Animated.View>
+      <Animated.View style={[styles.strip, leave(0.5, 1)]}>
         <View style={styles.stripTexts}>
           <Text style={styles.stripTitle} numberOfLines={1}>
             {t("roomQuickCards.cardPlaybackTitle")}
@@ -234,7 +243,7 @@ export function RoomSetupCards({
             </TouchableOpacity>
           );
         })}
-      </View>
+      </Animated.View>
     </View>
   );
 }

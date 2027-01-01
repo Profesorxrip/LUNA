@@ -77,7 +77,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 ### Profesör'ün kalan notları (1 Ocak) - Profesör söyleyene kadar DOKUNULMAYACAK
 - [x] Fotoğraf üstündeki isim: odada fotoğraf/dosya gibi mesajlarda içerik ismin altına indi, isim artık kesilmiyor; telefonun yazı boyutu ayarı bu ismi büyütmüyor. Dosya mesajıyla bakıldı; fotoğrafla ve telefonda denenmedi.
 - [ ] Yetkiler / ayarlar elden geçirilecek
-- [x] İki kutunun (oda kurulum şeritleri) silinişi animasyonlu: önce solup hafifçe yukarı kayıyor, sonra yeri yumuşakça kapanıyor. Çalışırken görülmedi, telefonda bakılacak.
+- [x] İki kutunun (oda kurulum şeritleri) silinişi animasyonlu: tek harekette (0,4 sn) solarken aynı anda yeri de kapanıyor; alttaki şerit bir tık önce gidiyor. Videosu çekilip Profesör'e gönderildi; telefonda denenmedi.
 - [ ] Üyeler kutusu
 - [ ] Profilde paylaşımda fotoğraf ve gönderi düzenleme
 - [ ] Sesli mesaj animasyonları elden geçirilecek
