@@ -1021,6 +1021,15 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
   const [peerAvatarUrl, setPeerAvatarUrl] = useState<string | null>(null);
   const lastTapRef = useRef<Record<string, number>>({});
   const listRef = useRef<FlatList<DMDisplayItem>>(null);
+  // Klavye acilinca liste kisalir; son mesaj mesaj barinin ARKASINDA kalmasin
+  // diye liste en alta kaydirilir (eskiden oldugu yerde kaliyordu).
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", () => {
+      setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 60);
+      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 300);
+    });
+    return () => sub.remove();
+  }, []);
   // "Yaziyor..." (bkz. utils/typing.ts) - gonderen ve alan taraf.
   const typingEmitter = useTypingEmitter((isTyping) => getSocket().emit("dm:typing", { withUserId: peer.userId, isTyping }));
   const { typing: typingUsers, setTyping: setTypingUser, clearTyping: clearTypingUser } = useTypingUsers(peer.userId);

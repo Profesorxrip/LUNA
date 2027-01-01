@@ -1134,6 +1134,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // hala "odakli" kalabiliyor) - bu da gonder ikonunun kalici gorunmesine yol
   // aciyordu. Klavyenin GERCEKTEN kapandigini dogrudan dinleyip chatFocused'i
   // orada da sifirliyoruz, sadece onBlur'a guvenmiyoruz.
+  // Klavye acilinca liste kisalir; son mesaj mesaj barinin ARKASINDA kalmasin
+  // diye liste en alta kaydirilir (eskiden oldugu yerde kaliyordu).
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", () => {
+      setTimeout(() => chatListRef.current?.scrollToEnd({ animated: false }), 60);
+      setTimeout(() => chatListRef.current?.scrollToEnd({ animated: true }), 300);
+    });
+    return () => sub.remove();
+  }, []);
   useEffect(() => {
     const sub = Keyboard.addListener("keyboardDidHide", () => setChatFocused(false));
     return () => sub.remove();

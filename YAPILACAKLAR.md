@@ -71,6 +71,8 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] Kurucu odadan çıkıp/düşüp geri gelince kuruculuk ona geri dönüyor (kendi eliyle devretmediyse). Kural sunucuda örnek odayla sınandı; telefonda denenmedi.
 - [x] Odada mesaj listesinin kenarındaki kaydırma çubuğu inceltildi (2 px, yalnızca kaydırırken görünüp soluyor). Çalışır halde görülmedi, telefonda bakılacak.
 - [ ] Üyeler kutusu baştan düzenlenecek (Profesör: sonraki iş, şimdi değil).
+- [x] Mesaj barına basınca (klavye açılınca) son mesaj barın arkasında kalıyordu: liste artık en alta kayıyor (kişi, grup, oda). Telefonda denenmedi.
+- [ ] Arka plana geçince / internet düşünce tek kişilik oda hemen kapanmasın, bir süre beklesin (Profesör: şimdilik kenarda).
 
 - [x] Mesaj listesi, grup listesi ve arkadaşlar da telefonda saklanıyor (bir kez açıldıktan sonra hemen görünür; yalnızca tip denetiminden geçti).
 - [x] Odadaki sesli mesaj kişi sohbetindekiyle aynı yapıldı: kilitli kayıtta canlı ses dalgası ve duraklat/devam var, balonda süre solda saat sağda. "Bir kez dinlenir" tuşu da eklendi (dinlendi bilgisi her dinleyenin kendi cihazında tutulur).

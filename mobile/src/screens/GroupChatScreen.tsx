@@ -748,6 +748,15 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
     if (firstId) setUnreadDivider({ id: firstId, count: seen });
   }, [messages, myUserId]);
   const listRef = useRef<FlatList<GroupMessage>>(null);
+  // Klavye acilinca liste kisalir; son mesaj mesaj barinin ARKASINDA kalmasin
+  // diye liste en alta kaydirilir (eskiden oldugu yerde kaliyordu).
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", () => {
+      setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 60);
+      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 300);
+    });
+    return () => sub.remove();
+  }, []);
   const pendingScrollMessageId = useRef<string | null>(null);
   const socket = getSocket();
 
