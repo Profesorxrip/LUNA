@@ -854,6 +854,10 @@
     "addGif": "Ajoute ton propre GIF",
     "gifEmpty": "Pas encore de GIF. Choisis un GIF ou une courte vidéo dans ta galerie et il apparaîtra ici.",
     "gifTooLongTitle": "Vidéo trop longue",
+    "gifTrimInfoTitle": "Un GIF dure {{seconds}} secondes maximum",
+    "gifTrimInfoBody": "Cette vidéo est plus longue. Fais glisser les deux extrémités de la barre ci-dessous pour choisir la partie du GIF.",
+    "gifTrimTooLongTitle": "La partie choisie est trop longue",
+    "gifTrimTooLongBody": "Tu as choisi {{selected}} secondes. Un GIF dure {{seconds}} secondes maximum ; fais glisser les extrémités pour raccourcir.",
     "gifTooLongBody": "Pour un GIF, tu peux choisir une vidéo de {{seconds}} secondes maximum."
   },
   "messageOptions": {

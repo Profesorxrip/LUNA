@@ -854,6 +854,10 @@
     "addGif": "GIFê xwe yê taybet lê zêde bike",
     "gifEmpty": "Hê GIFa te tune ye. Ji galeriya xwe GIFek an vîdyoyeke kurt hilbijêre, ew ê li vir xuya bibe.",
     "gifTooLongTitle": "Vîdyo pir dirêj e",
+    "gifTrimInfoTitle": "GIF herî zêde {{seconds}} çirke ye",
+    "gifTrimInfoBody": "Ev vîdyo dirêjtir e. Her du seriyên darikê jêrîn bikişîne û beşa ku bibe GIF hilbijêre.",
+    "gifTrimTooLongTitle": "Beşa hilbijartî pir dirêj e",
+    "gifTrimTooLongBody": "Te {{selected}} çirke hilbijart. GIF herî zêde {{seconds}} çirke dibe; seriyan bikişîne û kurt bike.",
     "gifTooLongBody": "Ji bo GIFê tu dikarî vîdyoyeke herî zêde {{seconds}} çirkeyî hilbijêrî."
   },
   "messageOptions": {

@@ -22,7 +22,13 @@ export interface VideoToGifOptions {
   speed: number;
   rotationDeg: number;
   cropRegion: { x: number; y: number; width: number; height: number } | null;
+  /** Secili bolumun TAMAMI GIF olsun (emoji panelinden "GIF olustur"):
+   * bolum 6 saniyeden uzunsa kareler seyreltilir (kesilip atilmaz). */
+  wholeSelection?: boolean;
 }
+
+/** wholeSelection icin en fazla kare (sunucu siniri 64). */
+const MAX_FRAMES_WHOLE = 60;
 
 async function nativeFrames(uri: string, times: number[], onFrame: (done: number) => void): Promise<string[]> {
   const VideoThumbnails = await import("expo-video-thumbnails");
@@ -96,11 +102,15 @@ function webFrames(uri: string, times: number[], onFrame: (done: number) => void
 export async function videoToGif(uri: string, opts: VideoToGifOptions, onProgress: (pct: number) => void): Promise<string> {
   const start = Math.max(0, opts.trimStartMs);
   const end = Math.max(start + FRAME_STEP_MS, opts.trimEndMs);
-  const count = Math.max(2, Math.min(MAX_FRAMES, Math.floor((end - start) / FRAME_STEP_MS) + 1));
+  const maxFrames = opts.wholeSelection ? MAX_FRAMES_WHOLE : MAX_FRAMES;
+  const count = Math.max(2, Math.min(maxFrames, Math.floor((end - start) / FRAME_STEP_MS) + 1));
+  // Kareler arasi sure: normalde 125 ms; bolumun tamami isteniyor ve kare
+  // siniri doluyorsa bolum kare sayisina esit bolunur.
+  const stepMs = opts.wholeSelection ? Math.max(FRAME_STEP_MS, (end - start) / count) : FRAME_STEP_MS;
   const times: number[] = [];
   // Son kare videonun tam bitisine denk gelirse bazi cihazlar kare
   // veremiyor - bitisten biraz once durulur.
-  for (let i = 0; i < count; i++) times.push(Math.min(start + i * FRAME_STEP_MS, Math.max(start, end - 40)));
+  for (let i = 0; i < count; i++) times.push(Math.round(Math.min(start + i * stepMs, Math.max(start, end - 40))));
   const onFrame = (done: number) => onProgress(Math.round((done / count) * 70));
   const frames = Platform.OS === "web" ? await webFrames(uri, times, onFrame) : await nativeFrames(uri, times, onFrame);
 
@@ -113,7 +123,7 @@ export async function videoToGif(uri: string, opts: VideoToGifOptions, onProgres
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({
       frames,
-      delayMs: Math.max(20, Math.round(FRAME_STEP_MS / (opts.speed > 0 ? opts.speed : 1))),
+      delayMs: Math.max(20, Math.round(stepMs / (opts.speed > 0 ? opts.speed : 1))),
       crop: opts.cropRegion,
       rotationDeg: ((Math.round(opts.rotationDeg / 90) * 90) % 360 + 360) % 360,
     }),

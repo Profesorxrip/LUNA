@@ -1,4 +1,5 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
+import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
@@ -937,6 +938,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   const [customGifs, setCustomGifs] = useState<CustomGif[]>([]);
   const [creatingSticker, setCreatingSticker] = useState(false);
   const [creatingGif, setCreatingGif] = useState(false);
+  const [gifVideoUri, setGifVideoUri] = useState<string | null>(null);
 
   // Sesli mesaj kaydi - DMScreen.tsx'teki ile BIREBIR AYNI.
   const audioRecorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
@@ -1669,8 +1671,10 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
   }
   // Videodan GIF: kisa video sessiz ve surekli donen bir klip olarak eklenir.
   function addGifFromPick(uri: string, isVideo: boolean, durationSeconds: number) {
+    // Uzun video reddedilmez: onizleme ekrani acilir, kullanici en fazla
+    // 15 saniyelik bolumu secer (bkz. components/GifFromVideoSheet.tsx).
     if (isVideo && durationSeconds > GIF_MAX_VIDEO_SECONDS) {
-      showAlert(t("emoji.gifTooLongTitle"), t("emoji.gifTooLongBody", { seconds: GIF_MAX_VIDEO_SECONDS }));
+      setGifVideoUri(uri);
       return;
     }
     uploadCustomGif(uri, isVideo);
@@ -2858,6 +2862,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
         onSend={sendPickedImage}
       />
 
+      <GifFromVideoSheet uri={gifVideoUri} onClose={() => setGifVideoUri(null)} onCreated={async (gifUrl) => setCustomGifs(await addCustomGif(gifUrl))} />
       <SendVideoSheet
         visible={videoQueue.length > 0}
         uri={videoQueue[0]?.uri ?? null}

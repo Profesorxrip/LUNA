@@ -64,6 +64,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] Tablette oda: klavye açılınca mesaj barı video gizlenmeden görünmüyordu (klavye kipi kişi mesajlarındakiyle aynı yapıldı); "+" tuşu yamuktu (yüksekliği ekran oranıyla büyümüyordu). Tablette denenmedi, yeni uygulama dosyasıyla bakılacak.
 - [x] Fotoğraf/video izleme: ekrana basınca üst bar bir kapanıp bir daha açılmıyordu (düzeltildi); üst bar bildirim çubuğunun çok altındaydı (yukarı alındı). Telefonda denenmedi.
 - [x] Video önizleme, süre kırpma: yalnızca tutulan uç sürüklenir (eskiden nereye basılsa en yakın uç oraya zıplıyordu); sürüklerken önizleme o kareyi gösterir; kırpmadan sonra oynat tuşu çalışmıyordu (düzeltildi). Telefonda denenmedi.
+- [x] GIF oluştur: 15 saniyeden uzun video artık reddedilmiyor; video önizleme açılıyor, bilgi mesajı çıkıyor, uçlardan bölüm seçiliyor; seçim 15 saniyeden uzunsa uyarı çıkıp GIF yapılmıyor (kişi, grup, oda). Telefonda denenmedi.
 
 - [x] Mesaj listesi, grup listesi ve arkadaşlar da telefonda saklanıyor (bir kez açıldıktan sonra hemen görünür; yalnızca tip denetiminden geçti).
 - [x] Odadaki sesli mesaj kişi sohbetindekiyle aynı yapıldı: kilitli kayıtta canlı ses dalgası ve duraklat/devam var, balonda süre solda saat sağda. "Bir kez dinlenir" tuşu da eklendi (dinlendi bilgisi her dinleyenin kendi cihazında tutulur).

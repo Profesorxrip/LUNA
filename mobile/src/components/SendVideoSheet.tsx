@@ -21,6 +21,7 @@ import { STICKER_FONTS, useStickerFonts } from "../utils/stickerFonts";
 import type { StrokePath, TextSticker } from "../utils/mediaEditorTypes";
 import StickerView from "./StickerView";
 import ColorPalettePickerModal from "./ColorPalettePickerModal";
+import { showAlert } from "./CustomAlert";
 
 export interface VideoSendMeta {
   muted: boolean;
@@ -43,6 +44,9 @@ interface Props {
   uploadProgress: number;
   onCancel: () => void;
   onSend: (caption: string, meta: VideoSendMeta) => void;
+  /** "GIF olustur" kipi: verilirse ekran yalnizca GIF icindir. Uzun video da
+   * acilir; secili bolum bu sureden (saniye) uzunsa gonderilmez, uyari cikar. */
+  gifMaxSeconds?: number;
 }
 
 const TRIM_MIN_GAP = 0.5; // saniye - kirpma penceresi en az bu kadar genis olmali
@@ -66,7 +70,7 @@ const EMOJI_QUICK = ["😀", "😂", "😍", "😎", "🥳", "😢", "😮", "�
  *   dosyasina "yakilamaz" - fotografin aksine burada captureRef/flatten
  *   islemi anlamli degildir), gonderilen videoya dahil edilmezler.
  */
-export default function SendVideoSheet({ visible, uri, uploading, uploadProgress, onCancel, onSend }: Props) {
+export default function SendVideoSheet({ visible, uri, uploading, uploadProgress, onCancel, onSend, gifMaxSeconds }: Props) {
   const { t } = useTranslation();
   useStickerFonts();
   const [caption, setCaption] = useState("");
@@ -139,6 +143,11 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
       player.muted = false;
       return;
     }
+    if (gifMaxSeconds) {
+      setIsGif(true);
+      setMuted(true);
+      player.muted = true;
+    }
     if (uri) player.play();
   }, [visible, uri]);
 
@@ -156,13 +165,27 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
     getVideoThumbnails(uri, THUMBNAIL_COUNT, duration).then(setThumbnails);
   }, [uri, duration]);
 
+  // "GIF olustur" kipi (bkz. Props.gifMaxSeconds).
+  const uriRef = useRef<string | null>(uri);
+  uriRef.current = uri;
+  const gifMaxRef = useRef<number | undefined>(gifMaxSeconds);
+  gifMaxRef.current = gifMaxSeconds;
+  const gifInfoShownForRef = useRef<string | null>(null);
   const trimRef = useRef({ start: 0, end: 0 });
   trimRef.current = { start: trimStart, end: trimEnd };
   useEffect(() => {
     const statusSub = player.addListener("statusChange", (e) => {
       if (e.status === "readyToPlay" && player.duration > 0) {
         setDuration(player.duration);
-        setTrimEnd((prev) => (prev > 0 ? prev : player.duration));
+        // GIF kipinde uzun video: secim bastaki izin verilen sureyle baslar ve
+        // bir kez bilgi verilir; kullanici uclardan istedigi bolumu secer.
+        const gifMax = gifMaxRef.current;
+        const total = player.duration;
+        setTrimEnd((prev) => (prev > 0 ? prev : gifMax ? Math.min(total, gifMax) : total));
+        if (gifMax && total > gifMax && gifInfoShownForRef.current !== uriRef.current) {
+          gifInfoShownForRef.current = uriRef.current;
+          showAlert(t("emoji.gifTrimInfoTitle"), t("emoji.gifTrimInfoBody", { seconds: gifMax }));
+        }
       }
     });
     const playingSub = player.addListener("playingChange", (e) => setPlaying(e.isPlaying));
@@ -208,6 +231,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
   // GIF'ler sessiz olur - acilinca sesi otomatik kapatir (bkz. asagida
   // mute dugmesinin isGif acikken disabled olmasi).
   function toggleGif() {
+    if (gifMaxSeconds) return; // GIF kipinde hep acik
     setIsGif((g) => {
       const next = !g;
       if (next) {
@@ -436,6 +460,10 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
   });
 
   function handleSend() {
+    if (gifMaxSeconds && (trimEnd || duration) - trimStart > gifMaxSeconds + 0.05) {
+      showAlert(t("emoji.gifTrimTooLongTitle"), t("emoji.gifTrimTooLongBody", { seconds: gifMaxSeconds, selected: Math.ceil((trimEnd || duration) - trimStart) }));
+      return;
+    }
     onSend(caption.trim(), {
       muted: isGif ? true : muted,
       speed,

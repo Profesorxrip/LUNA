@@ -854,6 +854,10 @@
     "addGif": "Добавить свой GIF",
     "gifEmpty": "GIF пока нет. Выбери GIF или короткое видео из галереи, и оно появится здесь.",
     "gifTooLongTitle": "Видео слишком длинное",
+    "gifTrimInfoTitle": "GIF может длиться не более {{seconds}} сек.",
+    "gifTrimInfoBody": "Это видео длиннее. Перетащи оба края полосы внизу, чтобы выбрать часть для GIF.",
+    "gifTrimTooLongTitle": "Выбранная часть слишком длинная",
+    "gifTrimTooLongBody": "Выбрано {{selected}} сек. GIF может длиться не более {{seconds}} сек.; перетащи края, чтобы сократить.",
     "gifTooLongBody": "Для GIF можно выбрать видео не длиннее {{seconds}} сек."
   },
   "messageOptions": {

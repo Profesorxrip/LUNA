@@ -1,4 +1,5 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
+import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
@@ -873,6 +874,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
   const [creatingSticker, setCreatingSticker] = useState(false);
   const [customGifs, setCustomGifs] = useState<CustomGif[]>([]);
   const [creatingGif, setCreatingGif] = useState(false);
+  const [gifVideoUri, setGifVideoUri] = useState<string | null>(null);
   const [galleryPickerVisible, setGalleryPickerVisible] = useState(false);
   // Kullanici: "Cihazın galerisi niye açılsın galeriden seç sayfamız var
   // bizim" - "Çıkartma oluştur"/"Kendi GIF'ini ekle" de ("Galeriden Seç"
@@ -2201,8 +2203,10 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
   }
   // Videodan GIF: kisa video sessiz ve surekli donen bir klip olarak eklenir.
   function addGifFromPick(uri: string, isVideo: boolean, durationSeconds: number) {
+    // Uzun video reddedilmez: onizleme ekrani acilir, kullanici en fazla
+    // 15 saniyelik bolumu secer (bkz. components/GifFromVideoSheet.tsx).
     if (isVideo && durationSeconds > GIF_MAX_VIDEO_SECONDS) {
-      showAlert(t("emoji.gifTooLongTitle"), t("emoji.gifTooLongBody", { seconds: GIF_MAX_VIDEO_SECONDS }));
+      setGifVideoUri(uri);
       return;
     }
     uploadCustomGif(uri, isVideo);
@@ -3576,6 +3580,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
         onSend={sendPickedImage}
       />
 
+      <GifFromVideoSheet uri={gifVideoUri} onClose={() => setGifVideoUri(null)} onCreated={async (gifUrl) => setCustomGifs(await addCustomGif(gifUrl))} />
       <SendVideoSheet
         visible={videoQueue.length > 0}
         uri={videoQueue[0]?.uri || null}

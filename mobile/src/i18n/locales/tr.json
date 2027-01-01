@@ -854,6 +854,10 @@
     "addGif": "Kendi GIF'ini ekle",
     "gifEmpty": "Henüz GIF'in yok. Galerinden bir GIF ya da kısa bir video seç, burada görünsün.",
     "gifTooLongTitle": "Video çok uzun",
+    "gifTrimInfoTitle": "GIF en fazla {{seconds}} saniye",
+    "gifTrimInfoBody": "Bu video daha uzun. Alttaki çubuğun iki ucunu sürükleyerek GIF olacak bölümü seç.",
+    "gifTrimTooLongTitle": "Seçtiğin bölüm çok uzun",
+    "gifTrimTooLongBody": "{{selected}} saniye seçtin. GIF en fazla {{seconds}} saniye olabilir; uçları sürükleyip kısalt.",
     "gifTooLongBody": "GIF için en fazla {{seconds}} saniyelik bir video seçebilirsin."
   },
   "messageOptions": {
