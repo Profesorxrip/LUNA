@@ -1,4 +1,5 @@
 import PollCountdown, { usePollActive } from "../components/PollCountdown";
+import { useThinScrollIndicator } from "../components/ThinScrollIndicator";
 import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import { s as scalePx } from "../utils/screenScale";
@@ -1116,6 +1117,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const [chatTextHeight, setChatTextHeight] = useState(scalePx(CHAT_LINE_HEIGHT));
   const chatHasText = chatInput.length > 0;
   const [chatFocused, setChatFocused] = useState(false);
+  // Mesaj listesinin ince kaydirma cubugu (bkz. components/ThinScrollIndicator.tsx).
+  const thinScroll = useThinScrollIndicator();
   // Su an yazan katilimcilar: socketId -> isim (bkz. handleTyping/notifyTyping
   // asagida). Sunucu HICBIR STATE tutmadigi icin (room:typing sadece
   // anlik iletilir), kullanicinin "durdu" olayi kacirilirsa (uygulama
@@ -4663,7 +4666,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       {quickMenuEl}
       <FlatList
         ref={chatListRef}
-        onContentSizeChange={() => chatListRef.current?.scrollToEnd({ animated: false })}
+        {...thinScroll.listProps}
+        onContentSizeChange={(w, h) => {
+          thinScroll.onContentSizeChange(w, h);
+          chatListRef.current?.scrollToEnd({ animated: false });
+        }}
         style={styles.chatList}
         contentContainerStyle={styles.chatContent}
         ListHeaderComponent={
@@ -4801,6 +4808,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           Object.keys(typingUsers).length > 0 ? <TypingBubble names={Object.values(typingUsers)} /> : undefined
         }
       />
+      {thinScroll.indicator}
 
       {/* Cevap blogu artik burada DEGIL: gruptaki gibi mesaj kutusunun
           ICINDE, ustte bir kart olarak duruyor (bkz. replyPreviewCard). */}
