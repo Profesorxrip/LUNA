@@ -74,6 +74,15 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] Mesaj barına basınca (klavye açılınca) son mesaj barın arkasında kalıyordu: liste artık en alta kayıyor (kişi, grup, oda). Telefonda denenmedi.
 - [ ] Arka plana geçince / internet düşünce tek kişilik oda hemen kapanmasın, bir süre beklesin (Profesör: şimdilik kenarda).
 
+### Profesör'ün kalan notları (1 Ocak, ne kastettiği tek tek sorulacak)
+- [ ] Fotoğraf üstündeki isim
+- [ ] Yetkiler / ayarlar elden geçirilecek
+- [ ] İki kutunun (oda kurulum şeritleri) silinişi animasyonlu olacak
+- [ ] Üyeler kutusu
+- [ ] Profilde paylaşımda fotoğraf ve gönderi düzenleme
+- [ ] Sesli mesaj animasyonları elden geçirilecek
+- [ ] Mesaj barının alt bar ve navigasyon çubuğunun üstünde kalması düzenlenecek
+
 - [x] Mesaj listesi, grup listesi ve arkadaşlar da telefonda saklanıyor (bir kez açıldıktan sonra hemen görünür; yalnızca tip denetiminden geçti).
 - [x] Odadaki sesli mesaj kişi sohbetindekiyle aynı yapıldı: kilitli kayıtta canlı ses dalgası ve duraklat/devam var, balonda süre solda saat sağda. "Bir kez dinlenir" tuşu da eklendi (dinlendi bilgisi her dinleyenin kendi cihazında tutulur).
 
