@@ -3,6 +3,7 @@ import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
+import { useMessageBarBottomPad } from "../hooks/useMessageBarBottomPad";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import { useAndroidBack } from "../utils/androidBack";
@@ -870,6 +871,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [attachSheetVisible, setAttachSheetVisible] = useState(false);
   const [emojiPanelVisible, setEmojiPanelVisible] = useState(false);
+  const messageBarBottomPad = useMessageBarBottomPad(emojiPanelVisible);
   const [customStickers, setCustomStickers] = useState<CustomSticker[]>([]);
   const [creatingSticker, setCreatingSticker] = useState(false);
   const [customGifs, setCustomGifs] = useState<CustomGif[]>([]);
@@ -3034,6 +3036,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
           styles.inputBar,
           (replyingTo || editingMessage) && styles.inputBarWithReply,
           voiceRecording && recordingLocked && styles.inputBarLockedWrap,
+          { paddingBottom: messageBarBottomPad },
         ]}
       >
         {voiceRecording && !recordingLocked && (

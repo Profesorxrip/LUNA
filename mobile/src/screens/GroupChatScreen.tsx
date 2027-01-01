@@ -3,6 +3,7 @@ import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
+import { useMessageBarBottomPad } from "../hooks/useMessageBarBottomPad";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import { useAndroidBack } from "../utils/androidBack";
@@ -762,6 +763,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
 
   const [attachSheetVisible, setAttachSheetVisible] = useState(false);
   const [emojiPanelVisible, setEmojiPanelVisible] = useState(false);
+  const messageBarBottomPad = useMessageBarBottomPad(emojiPanelVisible);
   const [replyingTo, setReplyingTo] = useState<GroupReply | null>(null);
   // Yanitlarken medya gonderme: medya gonderilirken o anki yanit alinir
   // (mesaj cubugundaki yanit seridi kapanir) ve mesaj gittikten hemen sonra
@@ -2558,6 +2560,7 @@ export default function GroupChatScreen({ group, onBack, onOpenInfo, onStartVoic
           styles.inputBar,
           (replyingTo || editingMessage) && styles.inputBarWithReply,
           voiceRecording && recordingLocked && styles.inputBarLockedWrap,
+          { paddingBottom: messageBarBottomPad },
         ]}
       >
         {voiceRecording && !recordingLocked && (

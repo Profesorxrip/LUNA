@@ -85,6 +85,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - [ ] "Fotoğraf" kısmı: Profesör ne istediğini anlatınca yapılacak.
 - [ ] Sesli mesaj animasyonları elden geçirilecek
 - [ ] Mesaj barının alt bar ve navigasyon çubuğunun üstünde kalması düzenlenecek
+  - [x] Mesaj barının altındaki boşluk da 10 (kişi, grup, oda): bar telefonun alt tuşlarının (geri / ana ekran) hemen üstünde, arada 10 boşlukla duruyor. Alt tuş çubuğu saydam yapıldı: arkasında siyah şerit değil uygulamanın kendi arka planı görünüyor, tuşlar beyaz. Yeni uygulama dosyası gerekli; telefonda denenmedi.
   - [x] Son mesajla mesaj barı arasındaki boşluk kişi, grup ve odada 10 yapıldı (önce 11 / 11 / 13). Telefonda denenmedi.
 
 - [x] Mesaj listesi, grup listesi ve arkadaşlar da telefonda saklanıyor (bir kez açıldıktan sonra hemen görünür; yalnızca tip denetiminden geçti).

@@ -3,6 +3,7 @@ import { useThinScrollIndicator } from "../components/ThinScrollIndicator";
 import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import { s as scalePx } from "../utils/screenScale";
+import { useMessageBarBottomPad } from "../hooks/useMessageBarBottomPad";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import PollVideoOverlay, { POLL_GRID_GAP } from "../components/PollVideoOverlay";
@@ -1171,6 +1172,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [attachSheetVisible, setAttachSheetVisible] = useState(false);
   const [emojiPanelVisible, setEmojiPanelVisible] = useState(false);
+  const messageBarBottomPad = useMessageBarBottomPad(emojiPanelVisible);
   const [contactPickerVisible, setContactPickerVisible] = useState(false);
   const [galleryPickerVisible, setGalleryPickerVisible] = useState(false);
   const [galleryPickerMode, setGalleryPickerMode] = useState<"default" | "sticker" | "gif">("default");
@@ -4864,7 +4866,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       <View style={styles.mentionAnchor}>
         <MentionSuggestions candidates={mentionCandidates} onPick={pickMention} />
       </View>
-      <View ref={registerBottomBar("Room")} style={styles.bottomBar}>
+      <View ref={registerBottomBar("Room")} style={[styles.bottomBar, { paddingBottom: messageBarBottomPad }]}>
         {/* Kullanici: "en sol alttaki sesli görüşme tuşunu şimdilik kaldır
             ben ona yeni yer yapıcam" - CANLI sesli sohbet mikrofon butonu
             (handleMicPress/handleMicLongPress, "sesli mesaj" ile
