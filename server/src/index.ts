@@ -957,6 +957,14 @@ io.on("connection", (socket: Socket) => {
   // isteklerini yonetebilirdi (roadmap AŞAMA 4, IDOR).
   // Kullanicinin oda sohbetine yazdigi mesaji yayinlar ve sikayet kaniti
   // icin kopyasini saklar (bkz. rememberRoomMessage).
+  // Odada gorunecek isim: giris yapmis kullanicida HER ZAMAN profildeki isim.
+  // Uygulamanin gonderdigi isim ("Misafir" varsayilani olabilir) yalnizca
+  // profil ismi yoksa kullanilir.
+  function roomDisplayName(clientName: unknown, fallback: string): string {
+    const sent = typeof clientName === "string" ? clientName.trim() : "";
+    if (myUserId && myName && myName !== "Misafir" && myName !== "Kullanici") return myName;
+    return sent || myName || fallback;
+  }
   function emitRoomUserChat(code: string, payload: Record<string, any>): void {
     // Gonderenin hesabi da eklenir: baglanti kopup yeniden kurulunca socket.id
     // degisir; uygulama kendi eski mesajlarini bu bilgiyle tanir (yoksa kendi
@@ -3281,7 +3289,7 @@ io.on("connection", (socket: Socket) => {
       // icerigin ismi (source.label) oluyor, ayri bir oda basligi girilmiyor.
       const room = createRoom(
         socket.id,
-        name || myName || "Host",
+        roomDisplayName(name, "Host"),
         { isPublic, source },
         myUserId,
         myCountry,
@@ -3444,7 +3452,8 @@ io.on("connection", (socket: Socket) => {
 
     const joinProfile = myUserId && myDb ? await getPublicProfile(myDb, myUserId) : null;
     const joinAvatarUrl = joinProfile?.avatarUrl ?? null;
-    const room = joinRoom(code, socket.id, name || myName || "Misafir", myUserId, joinAvatarUrl, joinProfile?.handle ?? null, myCountry, myCity);
+    const joinName = roomDisplayName(name, "Misafir");
+    const room = joinRoom(code, socket.id, joinName, myUserId, joinAvatarUrl, joinProfile?.handle ?? null, myCountry, myCity);
     if (!room) {
       ack?.({ ok: false, error: "Oda bulunamadi. Kodu kontrol et." });
       return;
@@ -3496,9 +3505,11 @@ io.on("connection", (socket: Socket) => {
       system: true,
       kind: "joined",
       targetSocketId: socket.id,
-      targetName: name || "Misafir",
+      // Eskiden uygulamanin gonderdigi isim (cogu zaman bos) kullaniliyor ve
+      // giris yapmis kisi icin bile "Misafir odaya katildi" yaziyordu.
+      targetName: joinName,
       targetAvatarUrl: joinAvatarUrl,
-      text: `${name || "Misafir"} odaya katildi.`,
+      text: `${joinName} odaya katildi.`,
       ts: Date.now(),
     });
     if (myDb && myUserId)

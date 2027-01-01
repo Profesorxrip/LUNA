@@ -87,7 +87,7 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
   const [trackWidth, setTrackWidth] = useState(1);
   const [thumbnails, setThumbnails] = useState<string[]>([]);
   const [fileSizeBytes, setFileSizeBytes] = useState<number | null>(null);
-  const draggingHandleRef = useRef<"start" | "end" | null>(null);
+  const draggingHandleRef = useRef<"start" | "end" | "move" | null>(null);
   const seekingRef = useRef(false);
   const thumbsLoadedForRef = useRef<string | null>(null);
 
@@ -260,12 +260,16 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
   // ziplamaz: basilan yer ile ucun arasindaki fark (grabOffset) korunur.
   const TRIM_GRAB_RADIUS = 30;
   const trimGrabOffsetRef = useRef(0);
-  function pickTrimHandle(x: number): "start" | "end" | null {
+  function pickTrimHandle(x: number): "start" | "end" | "move" | null {
     const startX = timeToX(trimStart);
     const endX = timeToX(trimEnd || duration);
     const dStart = Math.abs(x - startX);
     const dEnd = Math.abs(x - endX);
-    if (Math.min(dStart, dEnd) > TRIM_GRAB_RADIUS) return null;
+    // Iki ucun ARASINDAN tutulursa secili bolum oldugu gibi saga sola kayar
+    // (suresi degismez). Bolum dar ise uclara ayrilan pay kuculur ki ortasi
+    // da tutulabilsin.
+    const grab = Math.min(TRIM_GRAB_RADIUS, Math.max(12, (endX - startX) / 3));
+    if (Math.min(dStart, dEnd) > grab) return x > startX && x < endX ? "move" : null;
     // Iki uc birbirine cok yakinsa: parmak ortanin solundaysa baslangic.
     if (dStart === dEnd) return x < (startX + endX) / 2 ? "start" : "end";
     return dStart < dEnd ? "start" : "end";
@@ -279,14 +283,20 @@ export default function SendVideoSheet({ visible, uri, uploading, uploadProgress
       draggingHandleRef.current = which;
       if (!which) return;
       seekingRef.current = true;
-      trimGrabOffsetRef.current = x - timeToX(which === "start" ? trimStart : trimEnd || duration);
+      trimGrabOffsetRef.current = x - timeToX(which === "end" ? trimEnd || duration : trimStart);
       player.pause();
     },
     onPanResponderMove: (evt) => {
       if (!draggingHandleRef.current) return;
       const t = xToTime(evt.nativeEvent.locationX - trimGrabOffsetRef.current);
       // Suruklerken onizleme, tutulan ucun oldugu kareyi gosterir.
-      if (draggingHandleRef.current === "start") {
+      if (draggingHandleRef.current === "move") {
+        const length = (trimEnd || duration) - trimStart;
+        const nextStart = Math.max(0, Math.min(t, duration - length));
+        setTrimStart(nextStart);
+        setTrimEnd(nextStart + length);
+        player.currentTime = nextStart;
+      } else if (draggingHandleRef.current === "start") {
         const next = Math.max(0, Math.min(t, (trimEnd || duration) - TRIM_MIN_GAP));
         setTrimStart(next);
         player.currentTime = next;
