@@ -5,6 +5,7 @@ import type { PrivacyLevel, PlaybackMode, FriendUser } from "../services/socket"
 import Avatar from "./Avatar";
 import Icon, { IconName } from "./Icon";
 import { theme } from "../theme";
+import { s as scalePx } from "../utils/screenScale";
 
 interface Props {
   privacy: PrivacyLevel;
@@ -126,7 +127,7 @@ export default function RoomQuickCards({ isHost, privacy, onChangePrivacy, frien
  * surumde once soluyor, sonra yer kapaniyordu; kullanici: "hic profesyonel
  * durmuyor"). Alttaki serit bir tik once, ustteki ardindan gider; ikisi de
  * hafifce kuculup yukari cekilir. */
-export function RoomSetupCardsFading({ visible, ...rest }: { visible: boolean } & Omit<Parameters<typeof RoomSetupCards>[0], "progress">) {
+export function RoomSetupCardsFading({ visible, onGone, ...rest }: { visible: boolean; onGone?: () => void } & Omit<Parameters<typeof RoomSetupCards>[0], "progress">) {
   const [mounted, setMounted] = useState(visible);
   const progress = useRef(new Animated.Value(visible ? 1 : 0)).current; // 1 gorunur, 0 gitmis
   const heightRef = useRef(0);
@@ -141,14 +142,23 @@ export function RoomSetupCardsFading({ visible, ...rest }: { visible: boolean } 
     if (!mounted) return;
     setLeaving(true);
     Animated.timing(progress, { toValue: 0, duration: 420, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: false }).start(({ finished }) => {
-      if (finished) setMounted(false);
+      if (!finished) return;
+      setMounted(false);
+      onGone?.();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   if (!mounted) return null;
   return (
     <Animated.View
-      style={[{ overflow: "hidden" }, leaving && heightRef.current > 0 ? { height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, heightRef.current] }) } : null]}
+      style={[
+        { overflow: "hidden" },
+        // Yukseklikle birlikte listenin bu kutudan sonraki araligi (6) da
+        // kapanir; boylece kutu kaldirildigi anda mesajlar 6 px ZIPLAMAZ.
+        leaving && heightRef.current > 0
+          ? { height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, heightRef.current] }), marginBottom: progress.interpolate({ inputRange: [0, 1], outputRange: [-scalePx(6), 0] }) }
+          : null,
+      ]}
       pointerEvents={visible ? "auto" : "none"}
       onLayout={(e) => {
         if (!leaving) heightRef.current = e.nativeEvent.layout.height;
@@ -269,7 +279,11 @@ const styles = StyleSheet.create({
   // gorsel dil - koyu mavi, tam yuvarlak kenar, yuvarlak tuslar.
   // marginTop: sag ustteki "+" karesi (RoomScreen voiceSquare: top 10, 40 px)
   // ilk seridin son tusunu ortmesin diye seritler karenin ALTINDAN baslar.
-  setupWrap: { marginTop: 46, marginBottom: 10, gap: 8 },
+  // gap 6 ve alt bosluk 0: seritlerin arasi ve seritle ilk mesajin arasi,
+  // mesaj listesindeki diger her seyin arasiyla AYNI (listenin kendi 6'lik
+  // araligi, bkz. RoomScreen chatContent.gap) - kullanici: "her seyin
+  // arasindaki bosluk ayni olmali".
+  setupWrap: { marginTop: 46, gap: 6 },
   strip: {
     flexDirection: "row",
     alignItems: "center",

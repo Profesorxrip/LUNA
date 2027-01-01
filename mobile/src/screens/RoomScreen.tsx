@@ -2820,6 +2820,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     room.setupEndsAtMs && room.serverNowMs && room.setupEndsAtMs > room.serverNowMs ? Date.now() + (room.setupEndsAtMs - room.serverNowMs) : null
   );
   const setupActive = usePollActive(setupDeadline) && isHost;
+  // Seritler silinirken (animasyon surerken) de ekranda kalsin diye.
+  const [setupLeaving, setSetupLeaving] = useState(false);
+  useEffect(() => {
+    if (setupActive) setSetupLeaving(true);
+  }, [setupActive]);
   const topBarCenterKey = voicePeople.length > 0 ? "voice" : setupActive ? "setup" : pollActive && room.poll ? "clock" : "logo";
 
   function removePendingImage(id: string) {
@@ -4683,8 +4688,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         style={styles.chatList}
         contentContainerStyle={styles.chatContent}
         ListHeaderComponent={
-          // Sure bitince seritler animasyonla silinir (bkz. RoomSetupCardsFading).
-          <RoomSetupCardsFading visible={setupActive} privacy={room.privacy} playbackMode={room.playbackMode} onChangePrivacy={changePrivacy} onChangePlaybackMode={changePlaybackMode} />
+          // Sure bitince seritler animasyonla silinir (bkz. RoomSetupCardsFading);
+          // silinis bitince baslik tamamen kaldirilir ki listenin ustunde
+          // fazladan bir aralik kalmasin.
+          setupActive || setupLeaving ? (
+            <RoomSetupCardsFading visible={setupActive} onGone={() => setSetupLeaving(false)} privacy={room.privacy} playbackMode={room.playbackMode} onChangePrivacy={changePrivacy} onChangePlaybackMode={changePlaybackMode} />
+          ) : undefined
         }
         data={visibleMessages}
         keyExtractor={(_, i) => String(i)}
