@@ -3734,7 +3734,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   function isMyMessage(m: { fromSocketId?: string; fromUserId?: string | null }): boolean {
     return m.fromSocketId === socket.id || (!!myUserId && m.fromUserId === myUserId);
   }
-  const optionsMessageIsMine = !!optionsMessage?.id && optionsMessage.fromSocketId === socket.id;
+  const optionsMessageIsMine = !!optionsMessage?.id && isMyMessage(optionsMessage);
   const optionsMessageEditable =
     optionsMessageIsMine && !optionsMessage!.kind && !optionsMessage!.mediaUrl && !!optionsMessage!.text && Date.now() - optionsMessage!.ts < 15 * 60 * 1000;
   function editOptionsMessage() {
