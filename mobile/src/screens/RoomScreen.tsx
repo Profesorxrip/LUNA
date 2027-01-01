@@ -5896,8 +5896,9 @@ const styles = StyleSheet.create({
   // sarmalayici akisin ILK cocugu oluyor, paddingTop ile ismin ALTINDA
   // kalsin + aralarinda 7px boşluk olsun diye bubble'in kendi paddingTop'una
   // (5) EK OLARAK bu kadar daha iniyor (deneme/olcumle kalibre edildi).
-  // 22: balonun ust boslugu (3) + 22 = 25 -> ismin alt kenarindan (22) 3 px asagi.
-  bubbleContentBelowSenderName: { paddingTop: 22 },
+  // 19: balonun ust boslugu (3) + 19 = 22 -> icerik tam ismin alt kenarinda
+  // (22) baslar; ustune binmez ama arada fazladan bosluk da kalmaz.
+  bubbleContentBelowSenderName: { paddingTop: 19 },
   bubbleLocationPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
   bubbleFilePad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
   bubblePollPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
