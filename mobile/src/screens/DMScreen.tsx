@@ -4,6 +4,7 @@ import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import BackIcon from "../components/BackIcon";
 import { s as scalePx } from "../utils/screenScale";
 import { useMessageBarBottomPad } from "../hooks/useMessageBarBottomPad";
+import LiveRecordWave, { RECORD_WAVE_KEEP } from "../components/LiveRecordWave";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import { useAndroidBack } from "../utils/androidBack";
@@ -936,6 +937,8 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
   const WAVE_BAR_COUNT = 40;
   const waveHistoryRef = useRef<number[]>([]);
   const lastMeteringTickRef = useRef(-1);
+  // Eklenen toplam ornek sayisi - dalga akici kaysin diye (bkz. LiveRecordWave).
+  const waveSeqRef = useRef(0);
   const [voiceRecording, setVoiceRecording] = useState(false);
   const [sendingVoice, setSendingVoice] = useState(false);
   // WhatsApp tarzi "basili tutarak kaydet" - parmak YUKARI kaydirilinca
@@ -2038,6 +2041,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
     await audioRecorder.prepareToRecordAsync();
     audioRecorder.record();
     waveHistoryRef.current = [];
+    waveSeqRef.current = 0;
     lastMeteringTickRef.current = -1;
     setVoiceRecording(true);
     setRecordingLocked(false);
@@ -2654,7 +2658,8 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
     lastMeteringTickRef.current = recorderState.durationMillis;
     const db = typeof recorderState.metering === "number" ? recorderState.metering : -60;
     const norm = Math.max(0, Math.min(1, (db + 60) / 60));
-    waveHistoryRef.current = [...waveHistoryRef.current, norm].slice(-WAVE_BAR_COUNT);
+    waveHistoryRef.current = [...waveHistoryRef.current, norm].slice(-RECORD_WAVE_KEEP);
+    waveSeqRef.current += 1;
   }
   const waveHeights = Array.from({ length: WAVE_BAR_COUNT }, (_, i) => {
     const idx = waveHistoryRef.current.length - WAVE_BAR_COUNT + i;
@@ -3066,11 +3071,7 @@ export default function DMScreen({ peer, onBack, onOpenInfo, onStartVoiceCall, o
                 </Text>
               </View>
               )}
-              <View style={styles.recordLiveWave}>
-                {waveHeights.map((h, i) => (
-                  <View key={i} style={[styles.recordLiveWaveBar, { height: h }]} />
-                ))}
-              </View>
+              <LiveRecordWave samples={waveHistoryRef.current} seq={waveSeqRef.current} color={MUTED} />
               {recordingPaused && voiceSeg.canPreview && (
                 <Text style={styles.recordPausedTime}>{formatRecordingTime(voiceSeg.totalMs(recorderState.durationMillis))}</Text>
               )}

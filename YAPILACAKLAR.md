@@ -83,7 +83,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Profilde paylaşımda fotoğraf ve gönderi düzenleme
   - [x] Gönderi düzenleme eklendi: gönderinin üç nokta menüsünde "Düzenle"; yazı, fotoğraf/video (çıkar/ekle), konum, etiket ve görünürlük değişiyor. Anket ve paylaşım tarihi değişmiyor. Deneme ekranında menü ve dolu düzenleme ekranı görüldü; kaydetme gerçek hesapla telefonda denenmedi.
   - [ ] "Fotoğraf" kısmı: Profesör ne istediğini anlatınca yapılacak.
-- [ ] Sesli mesaj animasyonları elden geçirilecek
+- [x] Sesli mesaj animasyonları elden geçirildi (kişi, grup, oda): kayıt sırasındaki kutular ve gönderilmiş sesli mesajdaki kutular aynı ve köşeli (oval değil); kayıtta yeni kutu sağdan büyüyerek giriyor, sıra kesintisiz sola kayıyor; oynatırken doluş takılmadan ilerliyor. Kayıt önizleme videosu Profesör'e gönderildi; gerçek sesle telefonda denenmedi.
 - [ ] Mesaj barının alt bar ve navigasyon çubuğunun üstünde kalması düzenlenecek
   - [x] Mesaj barının altındaki boşluk da 10 (kişi, grup, oda): bar telefonun alt tuşlarının (geri / ana ekran) hemen üstünde, arada 10 boşlukla duruyor. Alt tuş çubuğu saydam yapıldı: arkasında siyah şerit değil uygulamanın kendi arka planı görünüyor, tuşlar beyaz. Yeni uygulama dosyası gerekli; telefonda denenmedi.
   - [x] Son mesajla mesaj barı arasındaki boşluk kişi, grup ve odada 10 yapıldı (önce 11 / 11 / 13). Telefonda denenmedi.

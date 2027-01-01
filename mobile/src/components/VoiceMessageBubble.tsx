@@ -76,15 +76,29 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
   // hizla ilerletilir; duraklatinca oldugu yerde kalir.
   const [waveWidth, setWaveWidth] = useState(0);
   const fillAnim = useRef(new Animated.Value(0)).current;
+  // Kullanici: "oynatirken o kutu akiciligini hissetmiyoruz". Eskiden her
+  // konum bildiriminde dolus durdurulup yeniden baslatiliyordu (gozle gorulur
+  // takilma). Artik calarken TEK kesintisiz animasyon surer; yalnizca
+  // oynat/duraklat, hiz degisimi ya da gercek konumdan belirgin sapma
+  // (ileri/geri sarma, takilma) olunca yeniden hizalanir. Animasyon yerel
+  // surucude kosar, uygulama mesgulken de takilmaz.
+  const runRef = useRef<{ startedAt: number; from: number; playing: boolean; rate: number; duration: number } | null>(null);
   useEffect(() => {
+    const run = runRef.current;
+    const playing = status.playing && duration > 0 && progress < 1;
+    if (playing && run && run.playing && run.rate === rate && run.duration === duration) {
+      const expected = run.from + (((Date.now() - run.startedAt) / 1000) * rate) / duration;
+      if (Math.abs(expected - progress) * duration < 0.35) return;
+    }
     fillAnim.stopAnimation();
     fillAnim.setValue(progress);
-    if (status.playing && duration > 0 && progress < 1) {
+    runRef.current = { startedAt: Date.now(), from: progress, playing, rate, duration };
+    if (playing) {
       Animated.timing(fillAnim, {
         toValue: 1,
         duration: Math.max(0, ((duration - status.currentTime) * 1000) / rate),
         easing: Easing.linear,
-        useNativeDriver: false,
+        useNativeDriver: true,
       }).start();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -160,13 +174,13 @@ export default function VoiceMessageBubble({ uri, durationMs, onTimeLabel, onPla
         {waveWidth > 0 && (
           <Animated.View
             pointerEvents="none"
-            style={[styles.waveFillClip, { width: fillAnim.interpolate({ inputRange: [0, 1], outputRange: [0, waveWidth] }) }]}
+            style={[styles.waveFillClip, { width: waveWidth, transform: [{ translateX: fillAnim.interpolate({ inputRange: [0, 1], outputRange: [-waveWidth, 0] }) }] }]}
           >
-            <View style={[styles.waveFillRow, { width: waveWidth }]}>
+            <Animated.View style={[styles.waveFillRow, { width: waveWidth, transform: [{ translateX: fillAnim.interpolate({ inputRange: [0, 1], outputRange: [waveWidth, 0] }) }] }]}>
               {heights.map((barHeight, i) => (
                 <View key={i} style={[styles.bar, styles.barActive, { height: barHeight }]} />
               ))}
-            </View>
+            </Animated.View>
           </Animated.View>
         )}
       </View>
@@ -206,8 +220,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  wave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 2.5, height: 18 },
-  bar: { flex: 1, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.3)" },
+  wave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 2.5, height: 18, overflow: "hidden" },
+  // Kose yuvarlatmasi YOK (kullanici: "oval olmayacak, daha karemsi") -
+  // kayit sirasindaki dalgayla (LiveRecordWave) ayni kutu.
+  bar: { flex: 1, backgroundColor: "rgba(255,255,255,0.3)" },
   rateChip: { minWidth: 34, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
   rateText: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
   barActive: { backgroundColor: "#FFFFFF" },

@@ -4,6 +4,7 @@ import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import { s as scalePx } from "../utils/screenScale";
 import { useMessageBarBottomPad } from "../hooks/useMessageBarBottomPad";
+import LiveRecordWave, { RECORD_WAVE_KEEP } from "../components/LiveRecordWave";
 import UploadIndicator from "../components/UploadIndicator";
 import { setUploadProgress as setMsgUploadProgress, clearUploadProgress, isUploadCancelled, subscribeUploadCancel, cancelUpload } from "../utils/uploadProgress";
 import PollVideoOverlay, { POLL_GRID_GAP } from "../components/PollVideoOverlay";
@@ -3008,6 +3009,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const VOICE_WAVE_BARS = 40;
   const voiceWaveRef = useRef<number[]>([]);
   const voiceWaveTickRef = useRef(-1);
+  // Eklenen toplam ornek sayisi - dalga akici kaysin diye (bkz. LiveRecordWave).
+  const voiceWaveSeqRef = useRef(0);
   // Duraklat -> dinle -> devam et (bkz. hooks/useVoiceSegments.ts).
   const voiceSeg = useVoiceSegments(voiceRecorder);
   const recordingPaused = voiceSeg.paused;
@@ -3043,6 +3046,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       }
       voiceRecorder.record();
       voiceWaveRef.current = [];
+      voiceWaveSeqRef.current = 0;
       voiceWaveTickRef.current = -1;
       voiceSeg.begin();
       setVoiceOnceView(false);
@@ -3128,7 +3132,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   if (voiceRecording && voiceRecorderState.durationMillis !== voiceWaveTickRef.current) {
     voiceWaveTickRef.current = voiceRecorderState.durationMillis;
     const db = typeof voiceRecorderState.metering === "number" ? voiceRecorderState.metering : -60;
-    voiceWaveRef.current = [...voiceWaveRef.current, Math.max(0, Math.min(1, (db + 60) / 60))].slice(-VOICE_WAVE_BARS);
+    voiceWaveRef.current = [...voiceWaveRef.current, Math.max(0, Math.min(1, (db + 60) / 60))].slice(-RECORD_WAVE_KEEP);
+    voiceWaveSeqRef.current += 1;
   }
   const voiceWaveHeights = Array.from({ length: VOICE_WAVE_BARS }, (_, i) => {
     const idx = voiceWaveRef.current.length - VOICE_WAVE_BARS + i;
@@ -4927,11 +4932,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                 ) : (
                   <Text style={[styles.voiceLockedTime, { marginLeft: 12 }]}>{voiceTimeLabel}</Text>
                 )}
-                <View style={styles.voiceLiveWave}>
-                  {voiceWaveHeights.map((h, i) => (
-                    <View key={i} style={[styles.voiceLiveWaveBar, { height: h }]} />
-                  ))}
-                </View>
+                <LiveRecordWave samples={voiceWaveRef.current} seq={voiceWaveSeqRef.current} color="rgba(255,255,255,0.55)" />
                 {recordingPaused && voiceSeg.canPreview && <Text style={styles.voicePausedTime}>{voiceTimeLabel}</Text>}
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("viewOnce")} onPress={() => setVoiceOnceView((v) => !v)} hitSlop={8} style={styles.voiceOnceBtn}>
                   {voiceOnceView ? <VoiceOnceFilledIcon size={52} color="#FFFFFF" /> : <VoiceOnceRingIcon size={52} color="#9A9A9A" />}
