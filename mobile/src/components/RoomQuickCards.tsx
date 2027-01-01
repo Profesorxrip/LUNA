@@ -1,4 +1,5 @@
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, Easing } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { PrivacyLevel, PlaybackMode, FriendUser } from "../services/socket";
 import Avatar from "./Avatar";
@@ -118,6 +119,51 @@ export default function RoomQuickCards({ isHost, privacy, onChangePrivacy, frien
  * hizli ayar karti: oda gizliligi (oda kimlere acik) ve komuta (videoyu kim
  * yonetir). Sure bitince kartlar kalkar; ayni ayarlar oda ayarlarindan her
  * zaman degistirilebilir. */
+/** Kurulum seritlerinin ANIMASYONLU silinen hali: "visible" false olunca
+ * seritler once solup hafifce yukari kayar, sonra kapladiklari yer
+ * yumusakca kapanir (altindaki mesajlar ziplamadan yukari gelir); ancak
+ * bundan sonra ekrandan kaldirilir. */
+export function RoomSetupCardsFading({ visible, ...rest }: { visible: boolean } & Parameters<typeof RoomSetupCards>[0]) {
+  const [mounted, setMounted] = useState(visible);
+  const fade = useRef(new Animated.Value(visible ? 1 : 0)).current; // 1 gorunur, 0 solmus
+  const space = useRef(new Animated.Value(1)).current; // 1 tam yer, 0 kapanmis
+  const heightRef = useRef(0);
+  const [collapsing, setCollapsing] = useState(false);
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      setCollapsing(false);
+      space.setValue(1);
+      Animated.timing(fade, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+      return;
+    }
+    if (!mounted) return;
+    setCollapsing(true);
+    Animated.sequence([
+      Animated.timing(fade, { toValue: 0, duration: 240, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(space, { toValue: 0, duration: 260, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+    ]).start(({ finished }) => {
+      if (finished) setMounted(false);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+  if (!mounted) return null;
+  return (
+    <Animated.View
+      style={[
+        { overflow: "hidden", opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }] },
+        collapsing && heightRef.current > 0 ? { height: space.interpolate({ inputRange: [0, 1], outputRange: [0, heightRef.current] }) } : null,
+      ]}
+      pointerEvents={visible ? "auto" : "none"}
+      onLayout={(e) => {
+        if (!collapsing) heightRef.current = e.nativeEvent.layout.height;
+      }}
+    >
+      <RoomSetupCards {...rest} />
+    </Animated.View>
+  );
+}
+
 export function RoomSetupCards({
   privacy,
   playbackMode,

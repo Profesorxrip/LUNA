@@ -113,7 +113,7 @@ import { getRecentFiles, addRecentFile, type PickedFileAsset, type RecentFileEnt
 import { getRecentMusic, addRecentMusic } from "../utils/recentMusic";
 import { uploadWithProgress } from "../utils/uploadWithProgress";
 import RoomMapSheet from "../components/RoomMapSheet";
-import { getPrivacyOptions, getPlaybackInfo, RoomSetupCards } from "../components/RoomQuickCards";
+import { getPrivacyOptions, getPlaybackInfo, RoomSetupCardsFading } from "../components/RoomQuickCards";
 import Avatar, { colorForName } from "../components/Avatar";
 import Svg, { Path } from "../scaled/svg";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -4683,9 +4683,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         style={styles.chatList}
         contentContainerStyle={styles.chatContent}
         ListHeaderComponent={
-          setupActive ? (
-            <RoomSetupCards privacy={room.privacy} playbackMode={room.playbackMode} onChangePrivacy={changePrivacy} onChangePlaybackMode={changePlaybackMode} />
-          ) : undefined
+          // Sure bitince seritler animasyonla silinir (bkz. RoomSetupCardsFading).
+          <RoomSetupCardsFading visible={setupActive} privacy={room.privacy} playbackMode={room.playbackMode} onChangePrivacy={changePrivacy} onChangePlaybackMode={changePlaybackMode} />
         }
         data={visibleMessages}
         keyExtractor={(_, i) => String(i)}
