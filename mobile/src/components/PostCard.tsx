@@ -5,7 +5,7 @@ import FitText from "./FitText";
 import PremiumBadge from "./PremiumBadge";
 import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { PinOff, Users, MapPin, Eye, Pin, Trash2 } from "../scaled/lucide";
+import { PinOff, Users, MapPin, Eye, Pin, Trash2, Pencil } from "../scaled/lucide";
 import { LockClosedIcon } from "../scaled/heroOutline";
 import { LinearGradient } from "expo-linear-gradient";
 import Icon from "./Icon";
@@ -40,6 +40,8 @@ interface Props {
   isPinned?: boolean;
   onTogglePin?: () => void;
   onChangeVisibility?: (value: "public" | "private" | "friends") => void;
+  /** Kendi gonderim: duzenleme ekranini acar. */
+  onEdit?: () => void;
   onRemove?: () => void;
   isBlocked?: boolean;
   onToggleBlock?: () => void;
@@ -72,6 +74,7 @@ export default function PostCard({
   isPinned = false,
   onTogglePin,
   onChangeVisibility,
+  onEdit,
   onRemove,
   isBlocked = false,
   onToggleBlock,
@@ -85,7 +88,7 @@ export default function PostCard({
   const [pollVoting, setPollVoting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuShowVisibility, setMenuShowVisibility] = useState(false);
-  const menuInteractive = !!(onTogglePin || onChangeVisibility || onRemove || onToggleBlock || onReport);
+  const menuInteractive = !!(onTogglePin || onChangeVisibility || onEdit || onRemove || onToggleBlock || onReport);
 
   useEffect(() => {
     if (!pollOptions || !postId) return;
@@ -213,6 +216,19 @@ export default function PostCard({
                       >
                         {isPinned ? <PinOff size={16} color="#FFFFFF" /> : <Pin size={16} color="#FFFFFF" />}
                         <Text style={styles.actionMenuRowText}>{isPinned ? t("userProfile.unpinRoom") : t("userProfile.pinRoom")}</Text>
+                      </TouchableOpacity>
+                    )}
+                    {!!onEdit && (
+                      <TouchableOpacity
+                        style={styles.actionMenuRow}
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          setMenuOpen(false);
+                          onEdit();
+                        }}
+                      >
+                        <Pencil size={16} color="#FFFFFF" />
+                        <Text style={styles.actionMenuRowText}>{t("userProfile.editPost")}</Text>
                       </TouchableOpacity>
                     )}
                     {!!onRemove && (

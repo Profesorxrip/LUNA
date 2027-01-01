@@ -475,6 +475,8 @@
     "avatarRemove": "Retirer la photo",
     "sectionPosts": "PUBLICATIONS",
     "noPosts": "Tu n'as encore rien publié.",
+    "editPostTitle": "Modifier la publication",
+    "editPost": "Modifier",
     "newPost": "Nouvelle publication",
     "postTextPlaceholder": "À quoi penses-tu ?",
     "addPhoto": "Ajouter une photo",

@@ -475,6 +475,8 @@
     "avatarRemove": "Remove Photo",
     "sectionPosts": "POSTS",
     "noPosts": "You haven't posted anything yet.",
+    "editPostTitle": "Edit Post",
+    "editPost": "Edit",
     "newPost": "New Post",
     "postTextPlaceholder": "What's on your mind?",
     "addPhoto": "Add Photo",

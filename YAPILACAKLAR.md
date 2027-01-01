@@ -81,6 +81,8 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] Odada boşluklar eşit: iki şeridin arası ve şeritle ilk mesajın arası, mesajların arasıyla aynı (6). Mesaj barıyla son mesaj arasına dokunulmadı.
 - [ ] Üyeler kutusu
 - [ ] Profilde paylaşımda fotoğraf ve gönderi düzenleme
+  - [x] Gönderi düzenleme eklendi: gönderinin üç nokta menüsünde "Düzenle"; yazı, fotoğraf/video (çıkar/ekle), konum, etiket ve görünürlük değişiyor. Anket ve paylaşım tarihi değişmiyor. Deneme ekranında menü ve dolu düzenleme ekranı görüldü; kaydetme gerçek hesapla telefonda denenmedi.
+  - [ ] "Fotoğraf" kısmı: Profesör ne istediğini anlatınca yapılacak.
 - [ ] Sesli mesaj animasyonları elden geçirilecek
 - [ ] Mesaj barının alt bar ve navigasyon çubuğunun üstünde kalması düzenlenecek
 

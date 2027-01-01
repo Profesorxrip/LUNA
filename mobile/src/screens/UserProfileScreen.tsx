@@ -363,6 +363,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   const [posts, setPosts] = useState<Post[]>([]);
   const [profileCache, setProfileCache] = useState<Record<string, { name: string; handle: string; avatarUrl: string; isPremium?: boolean }>>({});
   const [composerVisible, setComposerVisible] = useState(false);
+  const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [composerText, setComposerText] = useState("");
   // Gonderiye eklenen fotograf/videolar (en fazla 2). Video da ayni
   // image_urls listesine yuklenir, uzantisindan taninir (bkz. utils/postMedia.ts).
@@ -1308,7 +1309,26 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
       .eq("id", myUserId);
   }
 
+  // Duzenlenen gonderi (null = yeni gonderi yaziliyor).
+  function openEditPost(post: Post) {
+    setEditingPost(post);
+    setComposerText(post.text || "");
+    setComposerImages(post.imageUrls.map((url) => ({ uri: url, type: isVideoUrl(url) ? ("video" as const) : ("image" as const) })));
+    setComposerLocation(post.locationName || "");
+    setComposerTaggedIds(post.taggedUserIds);
+    setComposerVisibility(post.visibility);
+    setComposerVisibilityMenuOpen(false);
+    setComposerLocationFieldVisible(!!post.locationName);
+    // Anket duzenlenmez (verilmis oylar bozulmasin); gonderide oldugu gibi kalir.
+    setComposerPollBuilderVisible(false);
+    setComposerPollQuestion("");
+    setComposerPollOptions(["", ""]);
+    setComposerPollOptionImages([null, null]);
+    setComposerVisible(true);
+  }
+
   function openComposer() {
+    setEditingPost(null);
     setComposerText("");
     setComposerImages([]);
     setComposerLocation("");
@@ -1465,7 +1485,8 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   }
 
   function composerHasContent() {
-    return Boolean(composerText.trim()) || composerImages.length > 0 || composerHasValidPoll();
+    // Duzenlemede gonderinin kendi anketi de icerik sayilir.
+    return Boolean(composerText.trim()) || composerImages.length > 0 || composerHasValidPoll() || Boolean(editingPost?.pollQuestion);
   }
 
   async function uploadComposerImage(uri: string, type: "image" | "video" = "image", mimeType?: string | null): Promise<string> {
@@ -1484,6 +1505,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
     const pollEntries = composerValidPollEntries();
     const hasValidPoll = composerHasValidPoll();
     if (!composerHasContent()) return;
+    if (editingPost) return saveEditedPost(editingPost);
     setPostingBusy(true);
     try {
       const imageUrls: string[] = [];
@@ -1524,6 +1546,46 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
         });
       }
       setComposerVisible(false);
+    } catch (err: any) {
+      showAlert(t("userProfile.postFailedTitle"), err?.message || t("userProfile.postFailedBody"));
+    } finally {
+      setPostingBusy(false);
+    }
+  }
+
+  // Gonderi duzenleme: yazi, fotograf/video, konum, etiket ve gorunurluk
+  // guncellenir. Zaten yuklu olan fotograflar yeniden yuklenmez; cikarilanlar
+  // depodan silinir. Anket ve paylasim tarihi degismez.
+  async function saveEditedPost(post: Post) {
+    if (!myUserId) return;
+    setPostingBusy(true);
+    try {
+      const imageUrls: string[] = [];
+      for (const media of composerImages) {
+        imageUrls.push(/^https?:\/\//.test(media.uri) && post.imageUrls.includes(media.uri) ? media.uri : await uploadComposerImage(media.uri, media.type, media.mimeType));
+      }
+      const { data: row, error } = await supabase
+        .from("posts")
+        .update({
+          text: composerText.trim() || null,
+          image_urls: imageUrls,
+          location_name: composerLocation.trim() || null,
+          tagged_user_ids: composerTaggedIds,
+          visibility: composerVisibility,
+        })
+        .eq("id", post.id)
+        .select("id,user_id,text,image_urls,location_name,tagged_user_ids,poll_question,poll_options,poll_option_images,visibility,created_at")
+        .single();
+      if (error) throw error;
+      const updated = rowToPost(row);
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, ...updated } : p)));
+      for (const url of post.imageUrls) {
+        if (imageUrls.includes(url)) continue;
+        const path = url.split("/post-images/")[1]?.split("?")[0];
+        if (path) supabase.storage.from("post-images").remove([path]).then(() => {}, () => {});
+      }
+      setComposerVisible(false);
+      setEditingPost(null);
     } catch (err: any) {
       showAlert(t("userProfile.postFailedTitle"), err?.message || t("userProfile.postFailedBody"));
     } finally {
@@ -2306,6 +2368,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                         isPinned={pinnedPostIds.has(post.id)}
                         onTogglePin={own ? () => togglePinPost(post.id) : undefined}
                         onChangeVisibility={own ? (value) => setPostVisibility(post.id, value) : undefined}
+                        onEdit={own ? () => openEditPost(post) : undefined}
                         onRemove={own ? () => confirmDeletePost(post) : undefined}
                         isBlocked={friendStatus === "blocked"}
                         onToggleBlock={!own ? (friendStatus === "blocked" ? unblockPeer : blockPeer) : undefined}
@@ -2557,7 +2620,7 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
               <BackIcon color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={[styles.editHeaderTitle, editHeaderFontLoaded && styles.editHeaderTitleFontLoaded]}>
-              {upper(t("userProfile.newPost"))}
+              {upper(t(editingPost ? "userProfile.editPostTitle" : "userProfile.newPost"))}
             </Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("share")}
               onPress={submitPost}
@@ -2727,7 +2790,10 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                   </PreviewFrame>
                 )}
                 {composerTaggedIds.map((id) => {
-                  const friend = composerFriends.find((f) => f.userId === id);
+                  // Duzenlemede etiketli kisi artik arkadas listesinde olmayabilir;
+                  // o zaman gonderiden bilinen adi/fotografi kullanilir.
+                  const cached = profileCache[id];
+                  const friend = composerFriends.find((f) => f.userId === id) ?? (cached?.name ? { name: cached.name, avatarUrl: cached.avatarUrl || "" } : null);
                   if (!friend) return null;
                   return (
                     <PreviewFrame key={id} radius={20}>
@@ -2758,9 +2824,11 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("gallery")} onPress={openComposerGallery} disabled={composerImages.length >= 2} hitSlop={8}>
               <ImageIcon size={26} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addPoll")} onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
-              <BarChart2 size={26} color="#FFFFFF" />
-            </TouchableOpacity>
+            {!editingPost && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addPoll")} onPress={() => setComposerPollBuilderVisible(true)} hitSlop={8}>
+                <BarChart2 size={26} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("addLocation")} onPress={openComposerLocationPicker} hitSlop={8}>
               <MapPin size={24} color="#FFFFFF" />
             </TouchableOpacity>
