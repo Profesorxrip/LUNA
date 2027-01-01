@@ -237,7 +237,7 @@ export default function Icon({ name, size = 24, color = "#F5F5F7", strokeWidth }
   // Alt sekme cubugundaki "Profil" ikonuyla (bkz. TabGlowIcon.tsx) AYNI
   // cizgisel (lucide) stil - eskiden dolu/custom PersonIcon'du.
   if (name === "person") return <User size={size} color={color} strokeWidth={1.8} />;
-  if (name === "personAdd") return <UserPlus size={size} color={color} strokeWidth={1.8} />;
+  if (name === "personAdd") return <UserPlus size={size} color={color} strokeWidth={strokeWidth ?? 1.8} />;
   if (name === "personRemove") return <UserX size={size} color={color} strokeWidth={1.8} />;
   if (name === "personMinus") return <UserMinus size={size} color={color} strokeWidth={1.8} />;
   if (name === "personCheck") return <UserCheck size={size} color={color} strokeWidth={1.8} />;

@@ -251,7 +251,8 @@ export default function ParticipantsModal({
             <View style={styles.titleRow}>
               <View style={styles.titleActions}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("invite")} onPress={onInvite} hitSlop={8}>
-                  <Icon name="personAdd" size={22} color={theme.text} />
+                  {/* Cizgi kalinligi yandaki harita ikonuyla ayni (2.2) - kullanici istegi. */}
+                  <Icon name="personAdd" size={22} color={theme.text} strokeWidth={2.2} />
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("showMap")} onPress={onShowMap} hitSlop={8}>
                   <Icon name="locate" size={22} color={theme.text} />
