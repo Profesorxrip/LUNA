@@ -188,6 +188,8 @@ export interface ChatMessage {
   system: boolean;
   from?: string;
   fromSocketId?: string;
+  /** Gonderenin hesabi (baglanti yenilenince socket.id degisir, bu degismez). */
+  fromUserId?: string | null;
   fromAvatarUrl?: string | null;
   text: string;
   // Gercek fotograf mesaji - verilmisse "text" sadece yedek ozet ("📷 Fotograf").

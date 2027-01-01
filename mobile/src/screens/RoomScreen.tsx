@@ -2906,7 +2906,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       if (!res?.ok) throw new Error(res?.error || "send-failed");
       return res.message;
     });
-    setMessages((prev) => [...prev, { localId, uploadState: "uploading", system: false, from: "", fromSocketId: socket.id, text: "", ts: Date.now(), mediaUrl: uri, ...fields } as (typeof prev)[number]]);
+    setMessages((prev) => [...prev, { localId, uploadState: "uploading", system: false, from: "", fromSocketId: socket.id, fromUserId: myUserId, text: "", ts: Date.now(), mediaUrl: uri, ...fields } as (typeof prev)[number]]);
     setTimeout(() => chatListRef.current?.scrollToEnd({ animated: false }), 60);
     setTimeout(() => chatListRef.current?.scrollToEnd({ animated: true }), 350);
     return runLocalJob(localId);
@@ -3673,7 +3673,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           : undefined;
     const reply = {
       text: item.text,
-      fromName: item.fromSocketId === socket.id ? t("dm.you") : item.from || "?",
+      fromName: isMyMessage(item) ? t("dm.you") : item.from || "?",
       kind,
       // Tek seferlik icerigin kucuk resmi cevap kartinda GORUNMESIN.
       mediaUrl: item.viewOnce ? null : item.mediaUrl ?? null,
@@ -3730,6 +3730,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     closeMessageOptions();
   }
   // Yalnizca kendi mesajim: duz yazi ise ilk 15 dakika duzenlenebilir.
+  // Mesaj benim mi: baglanti yenilenince socket.id degistigi icin hesapla da bakilir.
+  function isMyMessage(m: { fromSocketId?: string; fromUserId?: string | null }): boolean {
+    return m.fromSocketId === socket.id || (!!myUserId && m.fromUserId === myUserId);
+  }
   const optionsMessageIsMine = !!optionsMessage?.id && optionsMessage.fromSocketId === socket.id;
   const optionsMessageEditable =
     optionsMessageIsMine && !optionsMessage!.kind && !optionsMessage!.mediaUrl && !!optionsMessage!.text && Date.now() - optionsMessage!.ts < 15 * 60 * 1000;
@@ -4674,12 +4678,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           // gondericinin avatari/ismi sadece grubun ilkinde gosteriliyor,
           // devaminda sadece metin aliniyor.
           const prev = visibleMessages[index - 1];
-          const groupedWithPrev = !!prev && !prev.system && !item.system && prev.fromSocketId === item.fromSocketId;
-          const sender = room.participants.find((p) => p.socketId === item.fromSocketId);
+          const groupedWithPrev = !!prev && !prev.system && !item.system && (prev.fromSocketId === item.fromSocketId || (!!item.fromUserId && prev.fromUserId === item.fromUserId));
+          const sender = room.participants.find((p) => p.socketId === item.fromSocketId) ?? (item.fromUserId ? room.participants.find((p) => p.userId === item.fromUserId) : undefined);
           return !item.system ? (
             <ChatBubbleRow
               item={item}
-              isOwn={item.fromSocketId === socket.id}
+              isOwn={isMyMessage(item)}
               groupedWithPrev={groupedWithPrev}
               onReply={(text?: string) => startReply(item, text)}
               onDoubleTap={() => reactToMessage(item)}

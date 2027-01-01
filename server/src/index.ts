@@ -958,6 +958,10 @@ io.on("connection", (socket: Socket) => {
   // Kullanicinin oda sohbetine yazdigi mesaji yayinlar ve sikayet kaniti
   // icin kopyasini saklar (bkz. rememberRoomMessage).
   function emitRoomUserChat(code: string, payload: Record<string, any>): void {
+    // Gonderenin hesabi da eklenir: baglanti kopup yeniden kurulunca socket.id
+    // degisir; uygulama kendi eski mesajlarini bu bilgiyle tanir (yoksa kendi
+    // mesajin karsi tarafin mesaji gibi solda gorunuyordu).
+    if (myUserId && payload.fromUserId === undefined) payload.fromUserId = myUserId;
     rememberRoomMessage(code, myUserId, payload);
     io.to(code).emit("room:chat", payload);
   }
