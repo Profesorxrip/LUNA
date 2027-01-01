@@ -1462,6 +1462,19 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
   }
 
 
+  // Gonderi olusturma / duzenleme ekranindaki onizlemeye basinca: fotograf
+  // izleme ekrani (birden fazlaysa kaydirmali), video ise video ekrani.
+  function openComposerMedia(uri: string, type: "image" | "video") {
+    const sentAt = editingPost?.createdAt ?? Date.now();
+    const caption = composerText.trim() || undefined;
+    if (type === "video") {
+      setPostVideoViewer({ uri, senderName: name, sentAt, caption });
+      return;
+    }
+    const photos = composerImages.filter((m) => m.type === "image").map((m) => m.uri);
+    setPostPhotoViewer({ photos, index: Math.max(0, photos.indexOf(uri)), senderName: name, sentAt, caption });
+  }
+
   function toggleComposerTag(userId: string) {
     setComposerTaggedIds((prev) => (prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]));
   }
@@ -2730,11 +2743,14 @@ export default function UserProfileScreen({ own = true, peer, onBack, onOpenDM, 
                 {composerImages.map(({ uri, type }) => (
                   <PreviewFrame key={uri} radius={14}>
                     <View style={styles.pvImageWrap}>
-                      {type === "video" ? (
-                        <PostVideoThumb uri={uri} style={styles.pvImage} badgeSize={30} />
-                      ) : (
-                        <Image source={{ uri }} style={styles.pvImage} />
-                      )}
+                      {/* Basinca gonderideki fotograflar gibi izleme ekraninda acilir. */}
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("openPhoto")} activeOpacity={0.9} style={styles.pvImage} onPress={() => openComposerMedia(uri, type)}>
+                        {type === "video" ? (
+                          <PostVideoThumb uri={uri} style={styles.pvImage} badgeSize={30} />
+                        ) : (
+                          <Image source={{ uri }} style={styles.pvImage} />
+                        )}
+                      </TouchableOpacity>
                       <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("remove")} style={[styles.pvRemove, styles.pvRemoveOnImage]} onPress={() => removeComposerImage(uri)} hitSlop={8}>
                         <X size={12} color="#FFFFFF" strokeWidth={3} />
                       </TouchableOpacity>

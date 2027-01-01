@@ -81,10 +81,10 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [x] Odada boşluklar eşit: iki şeridin arası ve şeritle ilk mesajın arası, mesajların arasıyla aynı (6). Mesaj barıyla son mesaj arasına dokunulmadı.
 - [ ] Üyeler kutusu
   - [x] Fotoğraflar büyütüldü (40 → 48), fotoğrafla isim arası açıldı, ismin altında kullanıcı adı (@...), mikrofon tuşları büyütüldü (20 → 25), üç nokta ikonu mikrofonla aynı yükseklikte. Mikrofon işlevleri zaten vardı: kendi satırında kendi mikrofonunu açıp kapatma; kurucu/lider başkasının mikrofonunu kapatıp açma. Telefonda denenmedi.
-  - [ ] Sağ üstteki ikon: Profesör konuşacak.
+  - [x] Sağ üstteki davet ikonunun çizgisi harita ikonuyla aynı kalınlıkta (Profesör: "onu ayarladık").
 - [ ] Profilde paylaşımda fotoğraf ve gönderi düzenleme
   - [x] Gönderi düzenleme eklendi: gönderinin üç nokta menüsünde "Düzenle"; yazı, fotoğraf/video (çıkar/ekle), konum, etiket ve görünürlük değişiyor. Anket ve paylaşım tarihi değişmiyor. Deneme ekranında menü ve dolu düzenleme ekranı görüldü; kaydetme gerçek hesapla telefonda denenmedi.
-  - [ ] "Fotoğraf" kısmı: Profesör ne istediğini anlatınca yapılacak.
+  - [x] Gönderi oluştur / düzenle ekranındaki fotoğrafa basınca fotoğraf izleme ekranı açılıyor (video ise video ekranı). Deneme ekranında görüldü; telefonda denenmedi.
 - [x] Sesli mesaj animasyonları elden geçirildi (kişi, grup, oda): kayıt sırasındaki kutular ve gönderilmiş sesli mesajdaki kutular aynı ve köşeli (oval değil); kayıtta sıra hiç durmadan sola kayıyor, yeni kutu sağ kenarın altından kayarak giriyor; oynatırken doluş takılmadan ilerliyor. Kayıt önizleme videosu Profesör'e gönderildi; gerçek sesle telefonda denenmedi.
 - [ ] Mesaj barının alt bar ve navigasyon çubuğunun üstünde kalması düzenlenecek
   - [x] Mesaj barının altındaki boşluk da 10 (kişi, grup, oda): bar telefonun alt tuşlarının (geri / ana ekran) hemen üstünde, arada 10 boşlukla duruyor. Alt tuş çubuğu saydam yapıldı: arkasında siyah şerit değil uygulamanın kendi arka planı görünüyor, tuşlar beyaz. Yeni uygulama dosyası gerekli; telefonda denenmedi.
