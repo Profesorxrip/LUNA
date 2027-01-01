@@ -153,6 +153,11 @@ export interface Room {
   autoTranslateChat: boolean;
   poll: Poll | null;
   hostSocketId: string;
+  // Odanin ASIL kurucusu (hesap). Kurucu odadan cikinca/dusunce kuruculuk
+  // gecici olarak baskasina gecer; kurucu geri donunce kendiliginden ona
+  // doner (bkz. restoreFounder). Kurucu kuruculugu KENDI eliyle devrederse
+  // asil kurucu artik devralan kisidir (bkz. transferHost).
+  founderUserId: string | null;
   participants: Map<string, Participant>;
   playback: PlaybackState;
   createdAtMs: number;
@@ -264,6 +269,7 @@ export function createRoom(
     autoTranslateChat: defaultAutoTranslate ?? false,
     poll: null,
     hostSocketId,
+    founderUserId: hostUserId ?? null,
     participants: new Map([
       [
         hostSocketId,
@@ -646,6 +652,21 @@ export function transferHost(room: Room, requesterId: string, targetId: string):
   current.isHost = false;
   target.isHost = true;
   room.hostSocketId = targetId;
+  room.founderUserId = target.userId ?? null;
+  return true;
+}
+
+/** Asil kurucu odaya geri dondugunde kuruculugu ona geri verir. Kuruculuk
+ * degistiyse true doner. */
+export function restoreFounder(room: Room, socketId: string): boolean {
+  const me = room.participants.get(socketId);
+  if (!me || !me.userId || room.founderUserId !== me.userId) return false;
+  if (room.hostSocketId === socketId) return false;
+  const current = room.participants.get(room.hostSocketId);
+  if (current) current.isHost = false;
+  me.isHost = true;
+  me.isModerator = false;
+  room.hostSocketId = socketId;
   return true;
 }
 

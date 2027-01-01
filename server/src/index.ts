@@ -18,6 +18,7 @@ import {
   kickParticipant,
   isBannedFromRoom,
   transferHost,
+  restoreFounder,
   setModerator,
   updatePlayback,
   updateRoomSettings,
@@ -3495,6 +3496,9 @@ io.on("connection", (socket: Socket) => {
         tookOverSeat = true;
       }
     }
+    // Asil kurucu geri donduyse (cikmis ya da baglantisi dusmus, kuruculugu
+    // kimseye kendi eliyle vermemis) kuruculuk ona geri doner.
+    const founderRestored = restoreFounder(room, socket.id);
     voiceLeave();
     currentRoomCode = room.code;
     socket.join(room.code);
@@ -3510,6 +3514,15 @@ io.on("connection", (socket: Socket) => {
       targetName: joinName,
       targetAvatarUrl: joinAvatarUrl,
       text: `${joinName} odaya katildi.`,
+      ts: Date.now(),
+    });
+    if (founderRestored) io.to(room.code).emit("room:chat", {
+      system: true,
+      kind: "roomEvent",
+      roomEvent: "hostTransferred",
+      targetSocketId: socket.id,
+      targetName: joinName,
+      text: `${joinName} geri dondu, yeniden kurucu.`,
       ts: Date.now(),
     });
     if (myDb && myUserId)
