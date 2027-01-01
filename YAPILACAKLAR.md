@@ -75,7 +75,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
 - [ ] Arka plana geçince / internet düşünce tek kişilik oda hemen kapanmasın, bir süre beklesin (Profesör: şimdilik kenarda).
 
 ### Profesör'ün kalan notları (1 Ocak) - Profesör söyleyene kadar DOKUNULMAYACAK
-- [ ] Fotoğraf üstündeki isim
+- [x] Fotoğraf üstündeki isim: odada fotoğraf/dosya gibi mesajlarda içerik ismin altına indi, isim artık kesilmiyor; telefonun yazı boyutu ayarı bu ismi büyütmüyor. Dosya mesajıyla bakıldı; fotoğrafla ve telefonda denenmedi.
 - [ ] Yetkiler / ayarlar elden geçirilecek
 - [ ] İki kutunun (oda kurulum şeritleri) silinişi animasyonlu olacak
 - [ ] Üyeler kutusu

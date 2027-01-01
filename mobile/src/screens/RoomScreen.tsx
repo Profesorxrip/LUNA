@@ -734,7 +734,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
       {!groupedWithPrev && (item.kind !== "sticker" || isGifSticker) && (
         <RoomBubbleTail color={isOwn ? ROOM_BUBBLE_MINE_COLOR : ROOM_BUBBLE_THEIRS_COLOR} mine={isOwn} />
       )}
-      {!isOwn && !groupedWithPrev && <Text style={[styles.senderName, { color: colorForName(item.from || "?") }]}>{item.from}</Text>}
+      {!isOwn && !groupedWithPrev && <Text allowFontScaling={false} style={[styles.senderName, { color: colorForName(item.from || "?") }]}>{item.from}</Text>}
       <View style={!isOwn && !groupedWithPrev ? [styles.bubbleContentBelowSenderName, isPlainText && styles.bubbleContentBelowSenderNamePlain] : undefined}>
         {replyQuote}
         {mediaContent ? (
@@ -5887,12 +5887,17 @@ const styles = StyleSheet.create({
   // bubble'in kendi paddingLeft'inden (5 metin / 3 medya) FARKLI/DAHA FAZLA -
   // kasitli: isim, altindaki icerikten (metin/medya) biraz daha ice cekilmis
   // duruyor, hizalama hilesi GEREKMIYOR (bkz. bubbleContentBelowSenderName).
-  senderName: { position: "absolute", top: 5, left: 7, fontSize: 13, fontWeight: "700", zIndex: 2 },
+  // lineHeight SABIT (17) ve telefonun "yazi boyutu" ayari bu isme uygulanmaz
+  // (allowFontScaling=false): ismin alt kenari hep top(5)+17 = 22'de biter,
+  // altindaki fotograf/dosya ismin ustune BINEMEZ (eskiden fotograf ismin
+  // alt yarisini kapatiyordu).
+  senderName: { position: "absolute", top: 5, left: 7, fontSize: 13, lineHeight: 17, fontWeight: "700", zIndex: 2 },
   // Isim mutlak konumlandigi (yukarisi) icin akistan tamamen cikiyor - bu
   // sarmalayici akisin ILK cocugu oluyor, paddingTop ile ismin ALTINDA
   // kalsin + aralarinda 7px boşluk olsun diye bubble'in kendi paddingTop'una
   // (5) EK OLARAK bu kadar daha iniyor (deneme/olcumle kalibre edildi).
-  bubbleContentBelowSenderName: { paddingTop: 17 },
+  // 22: balonun ust boslugu (3) + 22 = 25 -> ismin alt kenarindan (22) 3 px asagi.
+  bubbleContentBelowSenderName: { paddingTop: 22 },
   bubbleLocationPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
   bubbleFilePad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
   bubblePollPad: { paddingLeft: 3, paddingRight: 3, paddingTop: 5, paddingBottom: 5 },
