@@ -4025,7 +4025,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: 8,
     paddingHorizontal: 10,
-    paddingTop: 10,
+    // Son mesajla mesaj bari arasi toplam 10 (kullanici istegi; kisi, grup, oda ayni).
+    paddingTop: 9,
     paddingBottom: 15,
   },
   inputBarWithReply: { alignItems: "flex-end" },

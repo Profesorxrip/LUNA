@@ -5795,7 +5795,8 @@ const styles = StyleSheet.create({
   // paddingTop: ilk sohbet satiri (orn. "... odaya katildi") videoyu gizleme
   // hapinin (videoPillTouch; ekranda olculdu: cubugun alt kenari listenin 4.5 px icinde)
   // tam 5 px ALTINDAN baslar; onceden (4) hapin arkasina giriyordu.
-  chatContent: { paddingHorizontal: 12, paddingTop: 9.5, paddingBottom: 8, gap: 6 },
+  // Son mesajla mesaj bari arasi toplam 10 (kullanici istegi; kisi, grup, oda ayni).
+  chatContent: { paddingHorizontal: 12, paddingTop: 9.5, paddingBottom: 5, gap: 6 },
   // Rave'deki gibi balonsuz, duz metin sohbet: gelen mesajlarda avatar solda,
   // isim+metin tek satirda ic ice ("Isim: metin"); kendi mesajlarimizda
   // isim gosterilmez, metin saga yaslanir, avatar sagda. Satir HER ZAMAN

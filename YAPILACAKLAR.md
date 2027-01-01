@@ -85,6 +85,7 @@ Aklına gelen her şeyi buraya ekleriz, sırayla gideriz. Biten işin başına `
   - [ ] "Fotoğraf" kısmı: Profesör ne istediğini anlatınca yapılacak.
 - [ ] Sesli mesaj animasyonları elden geçirilecek
 - [ ] Mesaj barının alt bar ve navigasyon çubuğunun üstünde kalması düzenlenecek
+  - [x] Son mesajla mesaj barı arasındaki boşluk kişi, grup ve odada 10 yapıldı (önce 11 / 11 / 13). Telefonda denenmedi.
 
 - [x] Mesaj listesi, grup listesi ve arkadaşlar da telefonda saklanıyor (bir kez açıldıktan sonra hemen görünür; yalnızca tip denetiminden geçti).
 - [x] Odadaki sesli mesaj kişi sohbetindekiyle aynı yapıldı: kilitli kayıtta canlı ses dalgası ve duraklat/devam var, balonda süre solda saat sağda. "Bir kez dinlenir" tuşu da eklendi (dinlendi bilgisi her dinleyenin kendi cihazında tutulur).

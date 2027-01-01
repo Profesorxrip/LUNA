@@ -3224,7 +3224,8 @@ const styles = StyleSheet.create({
   editingCardText: { color: "rgba(255,255,255,0.75)", fontSize: 13 },
   listWrap: { flex: 1 },
   voiceMetaTime: { color: "rgba(255,255,255,0.65)", fontSize: 11, marginLeft: 38 },
-  inputBar: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 15 },
+  // Son mesajla mesaj bari arasi toplam 10 (kullanici istegi; kisi, grup, oda ayni).
+  inputBar: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 10, paddingTop: 9, paddingBottom: 15 },
   inputBarWithReply: { alignItems: "flex-end" },
   // Kilitli kayit cubugu artik normal barla AYNI yerde ve bosluklarla durur.
   inputBarLockedWrap: {},
