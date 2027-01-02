@@ -976,14 +976,7 @@ function RoomRoute() {
     <RoomScreen
       initialRoom={params.room}
       isFocused={isFocused}
-      onLeave={() => {
-        // Kullanici: "sola kayarak kapansa" - odaya GIRIS solarak kalir,
-        // CIKISTA ekran sola kayar. Kapanis animasyonu ekranin o anki
-        // "animation" secenegine baktigi icin once secenek degistirilir,
-        // bir kare sonra geri gidilir.
-        navigation.setOptions({ animation: navAnimation("slide_from_left") });
-        requestAnimationFrame(() => navigation.goBack());
-      }}
+      onLeave={() => navigation.goBack()}
       onOpenParticipant={(peer) => navigation.navigate("UserProfile", { own: false, peer })}
     />
   );
@@ -1057,7 +1050,9 @@ export default function RootNavigator() {
         <Stack.Screen name="VoiceCall" component={VoiceCallRoute} options={{ animation: navAnimation("fade"), gestureEnabled: false }} />
         <Stack.Screen name="VideoCall" component={VideoCallRoute} options={{ animation: navAnimation("fade"), gestureEnabled: false }} />
         <Stack.Screen name="RoomPreview" component={RoomPreviewRoute} />
-        <Stack.Screen name="Room" component={RoomRoute} options={{ animation: navAnimation("fade"), gestureEnabled: false }} />
+        {/* Kullanici: oda SOLDAN saga kayarak acilsin, cikista SOLA kayarak
+            kapansin - "slide_from_left" ikisini birden verir. */}
+        <Stack.Screen name="Room" component={RoomRoute} options={{ animation: navAnimation("slide_from_left"), gestureEnabled: false }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
