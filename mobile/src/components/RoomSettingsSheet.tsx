@@ -175,7 +175,7 @@ export function RoomSettingsBody({
           {PLAYBACK_OPTIONS.map((opt) => (
             <TouchableOpacity
               key={opt.key}
-              style={[styles.optionItem, !isHost && styles.optionItemDisabled]}
+              style={styles.optionItem}
               onPress={() => {
                 onChangePlaybackMode(opt.key);
               }}
@@ -202,7 +202,7 @@ export function RoomSettingsBody({
           <View style={styles.optionItem} />
           <View style={styles.optionItem} />
           <TouchableOpacity
-            style={[styles.optionItem, !isHost && styles.optionItemDisabled]}
+            style={styles.optionItem}
             disabled={!isHost}
             onPress={() => {
               if (!micOpen) onSetMicOpenToAll(true);
@@ -212,7 +212,7 @@ export function RoomSettingsBody({
             <Text style={[styles.optionLabel, !micOpen && { color: theme.textMuted }]}>{t("roomSettings.micOnOptionLabel")}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.optionItem, !isHost && styles.optionItemDisabled]}
+            style={styles.optionItem}
             disabled={!isHost}
             onPress={() => {
               if (micOpen) onSetMicOpenToAll(false);
@@ -250,7 +250,7 @@ export function RoomSettingsBody({
         </View>
         {/* Deneme: iki toggle küçültülüp ses çubuklarının yanına sıkıştırıldı. */}
         <View style={[styles.compactToggles, { marginTop: scalePx(70) }]}>
-          <View style={[styles.compactToggleRow, { marginTop: scalePx(10) }, !isHost && styles.optionItemDisabled]}>
+          <View style={[styles.compactToggleRow, { marginTop: scalePx(10) }]}>
             <View style={styles.compactToggleIcon}>
               <Icon name="language" size={18} color={autoTranslateChat ? theme.text : theme.textMuted} />
             </View>
@@ -261,7 +261,7 @@ export function RoomSettingsBody({
               {upper(t("roomSettings.autoTranslateLabel"))}
             </Text>
             <View style={styles.compactToggleSwitch}>
-              <Toggle value={autoTranslateChat} onValueChange={onToggleAutoTranslate} disabled={!isHost} />
+              <Toggle value={autoTranslateChat} onValueChange={onToggleAutoTranslate} />
             </View>
           </View>
           <View style={[styles.compactToggleRow, { marginTop: scalePx(5) }]}>

@@ -438,6 +438,9 @@ interface ConnMeta {
   // acikken bir mesaji KIME hangi dile cevirecegimizi bulmak icin (bkz.
   // "chat:send"). Misafirler de (giris yapmamis) bildirebilir.
   language: string;
+  // Oda sohbetini KENDISI icin otomatik cevirsin mi (kisisel tercih -
+  // oda ayarlarindaki anahtar artik herkesin kendi anahtari).
+  autoTranslate?: boolean;
 }
 const connectionMeta = new Map<string, ConnMeta>();
 
@@ -1025,7 +1028,7 @@ io.on("connection", (socket: Socket) => {
     // olarak profile YAZILIYORDU: kullanicinin sectigi isim siliniyor ve
     // e-posta adresinin bir parcasi herkese gorunuyordu.
     myName = (await getProfileName(myDb, myUserId).catch(() => null)) || "Kullanici";
-    connectionMeta.set(socket.id, { userId: myUserId, country: myCountry, city: myCity, db: myDb, hideAdultContent: myHideAdultContent, language: myLanguage });
+    connectionMeta.set(socket.id, { userId: myUserId, country: myCountry, city: myCity, db: myDb, hideAdultContent: myHideAdultContent, language: myLanguage, autoTranslate: connectionMeta.get(socket.id)?.autoTranslate });
     setOnline(myUserId, socket.id);
     // Ayni hesabin tum cihazlari ayni odada: mesajlar hepsine ulasir.
     socket.join(userRoom(myUserId));
@@ -1110,6 +1113,15 @@ io.on("connection", (socket: Socket) => {
   // Ayarlar ekranindaki "Yetiskin Icerigini Gizle" - GERCEK deger hem
   // kaydediliyor hem de bu baglantinin Discover listesini ANINDA
   // kisisellestirmek icin bellekte guncelleniyor (bkz. broadcastRoomsList).
+  // Oda ayarlarindaki kisisel "Sohbeti otomatik cevir" anahtari - misafir
+  // dahil herkes KENDISI icin acip kapatir (bkz. "chat:send").
+  socket.on("room:myAutoTranslate", ({ enabled }: { enabled: boolean }, ack) => {
+    if (!isBoolean(enabled)) return ack?.({ ok: false });
+    const meta = connectionMeta.get(socket.id);
+    if (meta) meta.autoTranslate = enabled;
+    ack?.({ ok: true });
+  });
+
   socket.on("profile:hideAdultContent", async ({ enabled }: { enabled: boolean }, ack) => {
     if (!requireAuth(ack) || !isBoolean(enabled)) return ack?.({ ok: false });
     myHideAdultContent = enabled;
@@ -4179,17 +4191,23 @@ io.on("connection", (socket: Socket) => {
     // (room:chatTranslation) mesaja SONRADAN eklenir (bkz. message:react ile
     // ayni "id ile sonradan guncelle" deseni). Odadaki her FARKLI dil icin
     // TEK istek atilir, gonderenin kendi dili disinda.
-    if (room?.autoTranslateChat) {
+    // Ceviri artik KISISEL: yalnizca "Sohbeti otomatik cevir"i KENDISI
+    // icin acmis katilimcilarin dillerine cevrilir ve yalnizca onlara
+    // gonderilir (kullanici: "herkesin kendi icin acabilecegi bir bolum").
+    const wantTranslation = room
+      ? Array.from(room.participants.keys()).filter((sid) => sid !== socket.id && connectionMeta.get(sid)?.autoTranslate)
+      : [];
+    if (wantTranslation.length > 0) {
       const fromLang = connectionMeta.get(socket.id)?.language ?? "tr";
       const targetLangs = new Set(
-        Array.from(room.participants.keys())
+        wantTranslation
           .map((sid) => connectionMeta.get(sid)?.language)
           .filter((lang): lang is string => Boolean(lang))
       );
       translateToLanguages(trimmedText, fromLang, targetLangs)
         .then((translations) => {
           if (Object.keys(translations).length === 0) return;
-          io.to(currentRoomCode!).emit("room:chatTranslation", { messageId, translations });
+          for (const sid of wantTranslation) io.to(sid).emit("room:chatTranslation", { messageId, translations });
         })
         .catch(() => {});
     }

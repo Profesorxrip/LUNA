@@ -1339,6 +1339,17 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // ile baslarsak, oda +18 isaretliyse ve gercek tercihim "gizli" olsa
   // bile veri yuklenene kadar video kisa bir an bulaniksiz goruntulenirdi.
   const [myHideAdultContent, setMyHideAdultContent] = useState(true);
+  // "Sohbeti otomatik cevir" artik KISISEL: herkes (uye/misafir dahil)
+  // kendisi icin acar. Ilk deger Ayarlar > Oda Ayarlari'ndaki tercihim.
+  const [myAutoTranslate, setMyAutoTranslate] = useState(false);
+  useEffect(() => {
+    const tell = () => socket.emit("room:myAutoTranslate", { enabled: myAutoTranslate }, () => {});
+    tell();
+    socket.on("connect", tell);
+    return () => {
+      socket.off("connect", tell);
+    };
+  }, [myAutoTranslate]);
 
   // Video Ayarlari panelindeki "Başka ses çalarken sessize al" kisayolu -
   // ProfileScreen.tsx'teki ile AYNI cihaz-bazli AsyncStorage tercihi (bkz.
@@ -1486,12 +1497,13 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
       if (!userId) return;
       supabase
         .from("profiles")
-        .select("default_reaction_emoji,hide_adult_content")
+        .select("default_reaction_emoji,hide_adult_content,default_auto_translate")
         .eq("id", userId)
         .maybeSingle()
         .then(({ data: profile }) => {
           if (profile?.default_reaction_emoji) setQuickReactionEmoji(profile.default_reaction_emoji);
           setMyHideAdultContent(profile?.hide_adult_content === true);
+          if (profile?.default_auto_translate === true) setMyAutoTranslate(true);
         });
     });
   }, []);
@@ -2686,8 +2698,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     socket.emit("room:settings", { playbackMode }, () => {});
   }
 
-  function toggleAutoTranslate(autoTranslateChat: boolean) {
-    socket.emit("room:settings", { autoTranslateChat }, () => {});
+  function toggleAutoTranslate(enabled: boolean) {
+    setMyAutoTranslate(enabled);
   }
 
   function toggleAdult(isAdult: boolean) {
@@ -5415,7 +5427,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         isHost={isHost}
         privacy={room.privacy}
         playbackMode={room.playbackMode}
-        autoTranslateChat={room.autoTranslateChat}
+        autoTranslateChat={myAutoTranslate}
         onChangePrivacy={changePrivacy}
         onChangePlaybackMode={changePlaybackMode}
         onToggleAutoTranslate={toggleAutoTranslate}
