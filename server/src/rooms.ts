@@ -932,7 +932,8 @@ export function voteSkipToNext(room: Room, voterSocketId: string): SkipVoteResul
   room.nextVideoVotes.add(voterSocketId);
   const count = room.nextVideoVotes.size;
   const total = room.participants.size;
-  return { count, total, passed: count > total / 2 };
+  // "Herkes" modunda tek kisinin istegi yeter (kullanici) - cogunluk beklenmez.
+  return { count, total, passed: room.playbackMode === "playOnly" || count > total / 2 };
 }
 
 /** "Onceki video" - AYNI cogunluk oyu mantigi, ters yonde. Donulecek bir
@@ -944,7 +945,8 @@ export function voteGoToPrevious(room: Room, voterSocketId: string): SkipVoteRes
   room.previousVideoVotes.add(voterSocketId);
   const count = room.previousVideoVotes.size;
   const total = room.participants.size;
-  return { count, total, passed: count > total / 2 };
+  // "Herkes" modunda tek kisinin istegi yeter (kullanici) - cogunluk beklenmez.
+  return { count, total, passed: room.playbackMode === "playOnly" || count > total / 2 };
 }
 
 /** Cogunluk oyu gecince (bkz. voteGoToPrevious) yetki kontrolu OLMADAN
