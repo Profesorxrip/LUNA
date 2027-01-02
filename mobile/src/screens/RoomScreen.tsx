@@ -5381,6 +5381,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         isModerator={isModerator}
         onMuteParticipant={muteParticipant}
         onLongPressParticipant={openProfileOptions}
+        onPressParticipant={(p) => openParticipantProfile({ userId: p.userId, socketId: p.socketId, name: p.name, handle: p.handle })}
         onToggleOwnMic={handleMicPress}
         micOnBySocket={socket.id ? { ...voice.remoteMicOn, [socket.id]: voice.connected && !voice.muted } : voice.remoteMicOn}
         speakingSocketIds={voice.speakingIds}

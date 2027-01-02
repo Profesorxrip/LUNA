@@ -35,6 +35,8 @@ interface Props {
   // Bir katilimciya BASILI TUTUNCA (bkz. ProfileOptionsSheet.tsx) - Rave'deki
   // gibi Profil/Liderlik/Engelle/Bildir vb. iceren panel acilir.
   onLongPressParticipant: (participant: Participant) => void;
+  // Satira TEK basinca o kisinin profili acilir (kendi satirim haric).
+  onPressParticipant?: (participant: Participant) => void;
   // Kendi mikrofonumu acip/kapatmak - rol FARK ETMEKSIZIN HERKESE ait:
   // lider/moderator/uye, kendi satirinda HER ZAMAN bunu tetikler (acmak
   // izne tabi olabilir - bkz. RoomScreen.tsx handleMicPress - ama kapatmak
@@ -112,6 +114,7 @@ export default function ParticipantsModal({
   isModerator,
   onMuteParticipant,
   onLongPressParticipant,
+  onPressParticipant,
   onToggleOwnMic,
   micOnBySocket,
   speakingSocketIds,
@@ -280,6 +283,7 @@ export default function ParticipantsModal({
                   <TouchableOpacity
                     style={styles.identityWrap}
                     activeOpacity={isSelf ? 1 : 0.7}
+                    onPress={() => !isSelf && onPressParticipant?.(item)}
                     onLongPress={() => !isSelf && onLongPressParticipant(item)}
                   >
                   <View style={styles.avatarWrap}>
