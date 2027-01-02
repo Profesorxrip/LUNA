@@ -67,12 +67,13 @@ interface Props {
 // durumda tetiklemek icin kucuk bir esik kullaniyoruz.
 const VOLUME_MUTE_THRESHOLD = 0.02;
 
+// Metinler Kesif ekranindaki bolum basliklariyla AYNI (kullanici istegi).
 function getPrivacyOptions(t: (key: string) => string): { key: PrivacyLevel; icon: IconName; label: string }[] {
   return [
-    { key: "open", icon: "worldOpen", label: t("roomSettings.privacyOpen") },
-    { key: "nearby", icon: "radar", label: t("roomSettings.privacyNearby") },
-    { key: "friends", icon: "friendsUsers", label: t("roomSettings.privacyFriends") },
-    { key: "invite", icon: "inviteKey", label: t("roomSettings.privacyInvite") },
+    { key: "open", icon: "worldOpen", label: upper(t("discover.sectionOpen")) },
+    { key: "nearby", icon: "radar", label: upper(t("discover.sectionNearby")) },
+    { key: "friends", icon: "friendsUsers", label: upper(t("discover.sectionFriends")) },
+    { key: "invite", icon: "inviteKey", label: upper(t("discover.sectionInvited")) },
   ];
 }
 
