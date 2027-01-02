@@ -56,7 +56,7 @@ import * as Clipboard from "expo-clipboard";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import VoiceMessageBubble from "../components/VoiceMessageBubble";
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
-import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp, Play, Pause, Square } from "../scaled/lucide";
+import { Laugh, Smile, Camera, Send, Paperclip, MapPin, FileText as FileTextIcon, BarChart2, Music, User as UserIcon, Image as ImageIcon, Plus, ListVideo, Check, Clapperboard, LogOut, Cog, Users, Heart, Maximize, Minimize, RotateCw, Clock, CircleAlert, Trash2, ChevronUp, ChevronLeft, Play, Pause, Square } from "../scaled/lucide";
 import { LockClosedIcon } from "../scaled/heroOutline";
 import { SimpleLineIcons, Ionicons, MaterialCommunityIcons, FontAwesome6 } from "@expo/vector-icons";
 import { ClockOffset, DriftFilter, expectedPosition, decideSync, nextSeekLead } from "../utils/playbackSync";
@@ -1408,6 +1408,30 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // Yukseklik animasyonu native surucuyle calismaz.
     Animated.timing(quickMenuAnim, { toValue: next ? 1 : 0, duration: isReduceMotion() ? 0 : 220, useNativeDriver: false }).start();
   }
+
+  // "+" kutusu saga kaydirilinca ekranin sag kenarinda KUCUK bir serit olarak
+  // kalir (kullanici istegi); serite dokununca ya da sola kaydirinca geri gelir.
+  const [quickCollapsed, setQuickCollapsed] = useState(false);
+  const quickEdgeAnim = useRef(new Animated.Value(0)).current;
+  function setQuickEdge(collapsed: boolean) {
+    if (collapsed && quickMenuOpen) toggleQuickMenu();
+    setQuickCollapsed(collapsed);
+    Animated.timing(quickEdgeAnim, { toValue: collapsed ? 1 : 0, duration: isReduceMotion() ? 0 : 200, useNativeDriver: false }).start();
+  }
+  const setQuickEdgeRef = useRef(setQuickEdge);
+  setQuickEdgeRef.current = setQuickEdge;
+  const quickEdgePan = useRef(
+    PanResponder.create({
+      // Kutu ekranin kenarina cok yakin (parmak en fazla ~30 px saga gidebilir),
+      // o yuzden esikler kucuk; "Capture": icindeki dugmeler hareketi kapmasin.
+      onMoveShouldSetPanResponderCapture: (_evt, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderRelease: (_evt, g) => {
+        if (g.dx > 12) setQuickEdgeRef.current(true);
+        else if (g.dx < -12) setQuickEdgeRef.current(false);
+      },
+    })
+  ).current;
 
   const me = room.participants.find((p) => p.socketId === socket.id);
   // "@" ile etiketleme: kullanici adi olan katilimcilar onerilir.
@@ -4232,11 +4256,25 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const quickMenuEl = (
       <Animated.View
         onTouchStart={() => { fsPlusTouchedRef.current = true; }}
+        {...(fullscreenVideo ? {} : quickEdgePan.panHandlers)}
         style={[
           styles.voiceSquare,
+          !fullscreenVideo && { transform: [{ translateX: quickEdgeAnim.interpolate({ inputRange: [0, 1], outputRange: [0, scalePx(36)] }) }] },
           { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [scalePx(40), scalePx(40 + ((isHost || isModerator ? 4 : 3) + (ownControls ? 3 : 0)) * 42 + 4)] }) },
         ]}
       >
+        {quickCollapsed && !fullscreenVideo && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.quickSettings")}
+            style={styles.voiceSquareEdgeTab}
+            onPress={() => setQuickEdge(false)}
+            activeOpacity={0.8}
+            hitSlop={{ top: 10, bottom: 10, left: 16, right: 0 }}
+          >
+            <ChevronLeft size={15} color="#0B1B33" strokeWidth={3} />
+          </TouchableOpacity>
+        )}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
           {/* Kapaliyken "+" (25 px). Acilinca donerek carpiya donusur; carpi
               capraz durdugu icin ayni boyutta KUCUK gorunuyordu - acikken
@@ -5800,6 +5838,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   voiceSquareItem: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  // Kenara kuculmus halde kutunun gorunen serit kismi (dokununca geri acilir).
+  voiceSquareEdgeTab: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 2, backgroundColor: "#FFFFFF", justifyContent: "center", paddingLeft: 0 },
   voiceSquareItemBelow: { marginTop: 2 },
   voiceSquareMicWrap: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   // Mikrofon ACIKKEN ikonun arkasi acik mavi olur.
