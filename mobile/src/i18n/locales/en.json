@@ -635,6 +635,7 @@
     "participantsRoleHost": "FOUNDER",
     "participantsRoleModerator": "LEADER",
     "participantsRoleMember": "MEMBER",
+    "attachGallery": "Gallery",
     "inviteScreenTitle": "Invite",
     "nearbyLocationTitle": "Location required",
     "nearbyLocationBody": "To open a Nearby room, turn on your phone's location and allow LUNA to use it.",

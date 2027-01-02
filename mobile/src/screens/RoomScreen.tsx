@@ -5178,37 +5178,49 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
               <View style={styles.attachIconWrap}>
                 <ImageIcon size={26} color="#FFFFFF" />
               </View>
-              <Text style={styles.attachGridText}>{t("dm.attachGallery")}</Text>
+              <Text style={styles.attachGridText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("room.attachGallery")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.attachGridItem} onPress={openLocationPicker}>
               <View style={styles.attachIconWrap}>
                 <MapPin size={26} color="#FFFFFF" />
               </View>
-              <Text style={styles.attachGridText}>{t("dm.attachLocation")}</Text>
+              <Text style={styles.attachGridText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("dm.attachLocation")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.attachGridItem} onPress={openFilePreview}>
               <View style={styles.attachIconWrap}>
                 <FileTextIcon size={26} color="#FFFFFF" />
               </View>
-              <Text style={styles.attachGridText}>{t("dm.attachFile")}</Text>
+              <Text style={styles.attachGridText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("dm.attachFile")}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.attachGridItem} onPress={() => setInviteFriendsVisible(true)}>
+              <View style={styles.attachIconWrap}>
+                <Icon name="personAdd" size={26} color="#FFFFFF" strokeWidth={2.2} />
+              </View>
+              <Text style={styles.attachGridText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("room.inviteScreenTitle")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.attachGridItem} onPress={openPollComposer}>
               <View style={styles.attachIconWrap}>
                 <BarChart2 size={26} color="#FFFFFF" />
               </View>
-              <Text style={styles.attachGridText}>{t("dm.attachPoll")}</Text>
+              <Text style={styles.attachGridText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("dm.attachPoll")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.attachGridItem} onPress={openMusicPicker}>
               <View style={styles.attachIconWrap}>
                 <Music size={26} color="#FFFFFF" />
               </View>
-              <Text style={styles.attachGridText}>{t("dm.attachMusic")}</Text>
+              <Text style={styles.attachGridText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("dm.attachMusic")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.attachGridItem} onPress={openContactPicker}>
               <View style={styles.attachIconWrap}>
                 <UserIcon size={26} color="#FFFFFF" />
               </View>
-              <Text style={styles.attachGridText}>{t("dm.attachContact")}</Text>
+              <Text style={styles.attachGridText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("dm.attachContact")}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.attachGridItem} onPress={showMap}>
+              <View style={styles.attachIconWrap}>
+                <Icon name="locate" size={26} color="#FFFFFF" />
+              </View>
+              <Text style={styles.attachGridText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("roomMap.title")}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -6465,7 +6477,7 @@ const styles = StyleSheet.create({
   },
   attachSheet: { backgroundColor: theme.surface, height: 300, paddingTop: 18, paddingHorizontal: 20, alignItems: "center" },
   attachGrid: { width: "100%", flexDirection: "row", flexWrap: "wrap" },
-  attachGridItem: { width: "33.33%", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 16 },
+  attachGridItem: { width: "25%", alignItems: "center", justifyContent: "flex-start", gap: 8, paddingVertical: 16, paddingHorizontal: 2 },
   attachIconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: "rgba(14,165,233,0.12)", alignItems: "center", justifyContent: "center" },
   attachGridText: { color: theme.text, fontSize: 13, fontWeight: "600" },
   // "top" burada SABIT degil - yukarida render sirasinda dinamik olarak

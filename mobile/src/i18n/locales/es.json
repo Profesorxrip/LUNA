@@ -635,6 +635,7 @@
     "participantsRoleHost": "CREADOR",
     "participantsRoleModerator": "LÍDER",
     "participantsRoleMember": "MIEMBRO",
+    "attachGallery": "Galería",
     "inviteScreenTitle": "Invitar",
     "nearbyLocationTitle": "Se necesita ubicación",
     "nearbyLocationBody": "Para abrir una sala Cercana, activa la ubicación de tu teléfono y permite que LUNA la use.",
