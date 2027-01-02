@@ -1,4 +1,5 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
+import AnimatedEmoji from "../components/AnimatedEmoji";
 import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import BackIcon from "../components/BackIcon";
@@ -636,7 +637,7 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
                   <LinearGradient colors={["#2C5478", "#152F42"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
                   {/* Sayi YOK (kullanici istegi) - kac kisinin / kimin tepki
                       verdigi basili tutunca acilan panelde gorunur. */}
-                  <Text style={styles.reactionBadgeEmoji}>{r.emoji}</Text>
+                  <AnimatedEmoji emoji={r.emoji} size={15} />
                 </TouchableOpacity>
               ))}
             </View>

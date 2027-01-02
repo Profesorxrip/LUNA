@@ -1,4 +1,5 @@
 import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
+import AnimatedEmoji from "./AnimatedEmoji";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Avatar from "./Avatar";
@@ -48,7 +49,7 @@ export default function ReactionDetailsSheet({ visible, groups, onClose }: Props
               <Text style={styles.name} numberOfLines={1}>
                 {r.fromName}
               </Text>
-              <Text style={styles.emoji}>{r.emoji}</Text>
+              <AnimatedEmoji emoji={r.emoji} size={24} />
             </View>
           ))}
         </AnimatedSheet>

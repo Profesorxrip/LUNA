@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AnimatedEmoji from "./AnimatedEmoji";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { Plus } from "../scaled/lucide";
 import EmojiPickerSheet from "./EmojiPickerSheet";
@@ -34,7 +35,7 @@ export default function QuickReactionBar({ mine, current, onPick }: Props) {
               style={[styles.cell, current === emoji && styles.cellOn]}
               onPress={() => onPick(emoji)}
             >
-              <Text style={styles.emoji}>{emoji}</Text>
+              <AnimatedEmoji emoji={emoji} size={26} />
             </TouchableOpacity>
           ))}
         </ScrollView>

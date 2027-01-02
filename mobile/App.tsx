@@ -21,6 +21,9 @@ import { registerForPushNotifications } from "./src/services/notifications";
 import { syncHideLocationFromServer } from "./src/utils/locationSettings";
 import i18n, { loadStoredLanguage } from "./src/i18n";
 import { loadAppearance } from "./src/utils/appearance";
+import { prewarmEmojis } from "./src/utils/animatedEmoji";
+import { DEFAULT_QUICK_REACTIONS } from "./src/utils/quickReactions";
+import { getEmojiCategories } from "./src/data/emojiCategories";
 
 // Yazi buyuklugu / hareketi azalt tercihleri (bkz. utils/appearance.ts).
 loadAppearance();
@@ -73,6 +76,18 @@ function AppInner() {
   // ise gecis yok, SADECE displayedAuthed (sabit alt katman) gosteriliyor.
   const [incomingAuthed, setIncomingAuthed] = useState<boolean | null>(null);
   const slide = useRef(new Animated.Value(0)).current;
+
+  // En cok kullanilan hareketli emojiler acilista arka planda telefona iner
+  // (hizli tepkiler + panelin ilk 60 emojisi); acilisi yavaslatmasin diye 4 sn sonra.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const first = getEmojiCategories()[0]?.emojis.slice(0, 60) ?? [];
+        prewarmEmojis([...DEFAULT_QUICK_REACTIONS, ...first]);
+      } catch {}
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     loadStoredLanguage();

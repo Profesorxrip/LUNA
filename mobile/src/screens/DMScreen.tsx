@@ -1,4 +1,5 @@
 import DragToCloseSheet from "../components/DragToCloseSheet";
+import AnimatedEmoji from "../components/AnimatedEmoji";
 import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
 import BackIcon from "../components/BackIcon";
@@ -735,13 +736,13 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
               {item.peerReaction && (
                 <TouchableOpacity activeOpacity={0.7} style={styles.reactionBadgeChip} onLongPress={() => setReactionSheetVisible(true)}>
                   <LinearGradient colors={["#2C5478", "#152F42"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                  <Text style={styles.reactionBadgeEmoji}>{item.peerReaction}</Text>
+                  <AnimatedEmoji emoji={item.peerReaction} size={15} />
                 </TouchableOpacity>
               )}
               {item.myReaction && (
                 <TouchableOpacity activeOpacity={0.7} style={styles.reactionBadgeChip} onLongPress={() => setReactionSheetVisible(true)}>
                   <LinearGradient colors={["#2C5478", "#152F42"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                  <Text style={styles.reactionBadgeEmoji}>{item.myReaction}</Text>
+                  <AnimatedEmoji emoji={item.myReaction} size={15} />
                 </TouchableOpacity>
               )}
             </View>

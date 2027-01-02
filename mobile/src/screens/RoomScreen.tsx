@@ -1,4 +1,5 @@
 import PollCountdown, { usePollActive } from "../components/PollCountdown";
+import AnimatedEmoji from "../components/AnimatedEmoji";
 import { useThinScrollIndicator } from "../components/ThinScrollIndicator";
 import GifFromVideoSheet from "../components/GifFromVideoSheet";
 import { useVoiceSegments } from "../hooks/useVoiceSegments";
@@ -377,7 +378,7 @@ function ReactionBox({
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
           />
-          <Text style={styles.reactionBoxEmoji}>{g.emoji}</Text>
+          <AnimatedEmoji emoji={g.emoji} size={15} />
         </TouchableOpacity>
       ))}
     </View>

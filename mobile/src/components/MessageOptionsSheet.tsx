@@ -1,4 +1,5 @@
 import { AnimatedSheet, useSheetDragToClose } from "../utils/useSheetDragToClose";
+import AnimatedEmoji from "./AnimatedEmoji";
 import { useMemo, useState } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -123,7 +124,7 @@ export default function MessageOptionsSheet({ visible, message, onClose, onCopy,
               <View style={styles.quickRow}>
                 {QUICK_EMOJIS.map((emoji) => (
                   <TouchableOpacity key={emoji} style={styles.quickEmoji} onPress={() => onSelectEmoji(emoji)}>
-                    <Text style={styles.quickEmojiText}>{emoji}</Text>
+                    <AnimatedEmoji emoji={emoji} size={26} />
                   </TouchableOpacity>
                 ))}
                 <TouchableOpacity
