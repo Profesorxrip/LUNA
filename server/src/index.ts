@@ -569,6 +569,12 @@ function clearPollTimer(code: string) {
 
 /** "Haydi Oylayalım" suresi dolunca (ya da herkes oy kullaninca) cagrilir -
  * en cok oyu alan aday uygulanir ve oda/Discover'a yayinlanir. */
+// Video bitince 10 sn'lik SURELI oylama yapilan modlar: "Oylama" ve
+// (kullanici karari) "Herkes". "Kesintisiz"de bekleme yoktur.
+function isTimedVoteMode(room: Room): boolean {
+  return room.playbackMode === "vote" || room.playbackMode === "playOnly";
+}
+
 function resolvePollAndBroadcast(code: string) {
   clearPollTimer(code);
   const room = getRoom(code);
@@ -664,7 +670,7 @@ async function roomSyncTick(now = Date.now()): Promise<void> {
       void refreshSuggestions(room);
       // Geri sayimi BASLAMIS oylama varken bekle; suresiz (video oynarken
       // toplanan) oylama video bitisinin algilanmasini engellemez.
-      if (room.playbackMode === "vote" && room.poll && room.poll.deadlineMs != null) continue;
+      if (isTimedVoteMode(room) && room.poll && room.poll.deadlineMs != null) continue;
       const url = room.playback.source?.url ?? null;
       if (!playbackShouldHaveEnded(room, END_GRACE_SECONDS, now)) {
         // Baska videoya gecildi ya da geri sarildi: "bitirildi" isaretini sil.
@@ -707,7 +713,7 @@ async function advancePastCurrentVideo(room: Room, roomCode: string, waitForChoi
     broadcastRoom(roomCode);
     return;
   }
-  if (room.playbackMode === "vote") {
+  if (isTimedVoteMode(room)) {
     if (room.poll && room.poll.deadlineMs != null) return;
     // Video oynarken oneri toplandiysa: simdi 10 sn'lik geri sayim baslar,
     // sure bitince en cok oy alan oynar (bkz. resolvePollAndBroadcast).
@@ -3956,7 +3962,7 @@ io.on("connection", (socket: Socket) => {
     // (bkz. advancePastCurrentVideo). Video bitmisse/yoksa oylama dogrudan
     // 10 sn'lik sureyle acilir. "Akis Durmaz"da oylama hep suresizdir.
     let timed = false;
-    if (room.playbackMode === "vote") {
+    if (isTimedVoteMode(room)) {
       const p = room.playback;
       timed =
         !p.source ||
@@ -3979,10 +3985,10 @@ io.on("connection", (socket: Socket) => {
     // Odadaki HERKES zaten secim/oy kullandiysa suresi dolmasini beklemeden
     // hemen sonuclandir - SADECE "vote" modunda (poll orada video bittikten
     // SONRA acilir, "autoplay"da ise video OYNARKEN acik olabilir).
-    if (room.playbackMode === "vote" && room.poll && room.poll.deadlineMs != null && room.poll.votes.size >= room.participants.size) {
+    if (isTimedVoteMode(room) && room.poll && room.poll.deadlineMs != null && room.poll.votes.size >= room.participants.size) {
       resolvePollAndBroadcast(currentRoomCode);
     } else if (
-      (room.playbackMode === "autoplay" || room.playbackMode === "playOnly") &&
+      room.playbackMode === "autoplay" &&
       room.poll &&
       room.playback.source &&
       room.endedUrl === room.playback.source.url
@@ -4062,7 +4068,7 @@ io.on("connection", (socket: Socket) => {
     // Odadaki HERKES oy kullandiysa suresi dolmasini beklemeden hemen
     // sonuclandir - SADECE "vote" modunda ("autoplay"da oylama video oynarken
     // acik durur, video bitince sonuclanir; erken sonuclanip videoyu kesmesin).
-    if (room.playbackMode === "vote" && room.poll && room.poll.deadlineMs != null && room.poll.votes.size >= room.participants.size) {
+    if (isTimedVoteMode(room) && room.poll && room.poll.deadlineMs != null && room.poll.votes.size >= room.participants.size) {
       resolvePollAndBroadcast(currentRoomCode);
     } else {
       broadcastRoom(currentRoomCode);

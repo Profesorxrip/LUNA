@@ -2011,7 +2011,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // kimin telefonunda biterse o haber verir (sunucu ilkini kabul eder).
     const src = room.playback.source;
     if (!isHost && src?.type !== "external") return;
-    if (room.playbackMode === "vote" && room.poll) return;
+    if ((room.playbackMode === "vote" || room.playbackMode === "playOnly") && room.poll?.deadlineMs != null) return;
     socket.emit("playback:ended", { url: src?.url });
   }, [isHost, room.playbackMode, room.poll, room.playback.source]);
 
@@ -2789,7 +2789,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // geri sayim, odada biri mikrofonunu acinca yerine mikrofonu acik
   // olanlarin profil resimleri gelir - gecisler TopBarFlipSwap'te.
   // "Akis Durmaz"da da video bitince 10 sn'lik secme suresi var (geri sayim gorunur).
-  const pollActive = usePollActive(room.poll && (room.playbackMode === "vote" || room.playbackMode === "autoplay") ? room.poll.deadlineMs : null);
+  const pollActive = usePollActive(room.poll && room.playbackMode !== "leader" ? room.poll.deadlineMs : null);
   // Oneriler paneli video kutusunu kapliyor mu (geri sayim suruyor YA DA
   // kullanici capraz kaydirip acti) - aciksa video kontrolleri gizlenir.
   // YouTube disi platformda (Prime vb.) herkes KENDI hesabiyla gordugu
