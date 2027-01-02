@@ -307,8 +307,8 @@ export default function ProfileOptionsSheet({
               dondurulmus hali - TEK bir dikey kapsul, fotograf da butonlar da
               bunun ICINDE/ONUNDE, ayri ayri cakisan iki parca degil. */}
           <LinearGradient
-            // Kullanici: mavi-beyaz gradyan cerceve kaldirildi (yerlesim ayni kalsin diye sarmalayici duruyor).
-            colors={["transparent", "transparent"]}
+            // Kullanici: mavi-beyaz gradyan yerine INCE GRI cerceve.
+            colors={["#5B6573", "#5B6573"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.cardBorder}
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   // degistirilmedi; kartin TAMAMI (cerceve, fotograf, yazilar, tuslar)
   // ayni oranda kucultuldu, boylece ic oranlar birebir ayni kaldi.
   card: { width: CARD_WIDTH, marginTop: 70, transform: [{ scale: 0.9 }] },
-  cardBorder: { borderRadius: CARD_WIDTH / 2, padding: 2 },
+  cardBorder: { borderRadius: CARD_WIDTH / 2, padding: 1 },
   // NowPlayingBar.tsx'teki yatay "hap" cercevesinin (borderRadius = kendi
   // yuksekliginin yarisi) 90 derece dondurulmus hali - burada DIKEY oldugu
   // icin yaricap GENISLIGIN yarisina (CARD_WIDTH/2) esitlendi. Fotograf da
