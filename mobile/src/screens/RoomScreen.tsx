@@ -4295,7 +4295,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         {...(fullscreenVideo ? {} : quickEdgePan.panHandlers)}
         style={[
           styles.voiceSquare,
-          !fullscreenVideo && { transform: [{ translateX: quickEdgeAnim.interpolate({ inputRange: [0, 1], outputRange: [0, scalePx(36)] }) }] },
+          !fullscreenVideo && { transform: [{ translateX: quickEdgeAnim.interpolate({ inputRange: [0, 1], outputRange: [0, scalePx(30)] }) }] },
           { height: quickMenuAnim.interpolate({ inputRange: [0, 1], outputRange: [scalePx(40), scalePx(40 + ((isHost || isModerator ? 4 : 3) + (ownControls ? 3 : 0)) * 42 + 4)] }) },
         ]}
       >
@@ -4308,7 +4308,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             activeOpacity={0.8}
             hitSlop={{ top: 10, bottom: 10, left: 16, right: 0 }}
           >
-            <ChevronLeft size={15} color="#0B1B33" strokeWidth={3} />
+            <ChevronLeft size={24} color="#0B1B33" strokeWidth={3} />
           </TouchableOpacity>
         )}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.quickSettings")} style={styles.voiceSquareItem} onPress={toggleQuickMenu} activeOpacity={0.7} hitSlop={6}>
