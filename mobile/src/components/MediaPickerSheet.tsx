@@ -1484,7 +1484,10 @@ export default function MediaPickerSheet({
           // iyiydi" - oda icindeki platform ALT ekranlari (youtube/web/...)
           // artik "Olustur" sekmesindekiyle BIREBIR AYNI sabit boslugu
           // kullanir (insets.top eklenince telefonda cubuk cok yuksek kaliyordu).
-          { paddingTop: hideTopBarRow ? 20 : embedded || mode !== "grid" ? embeddedFlatTopPadding : insets.top + 21 },
+          // Kullanici (APK, 2 Ocak): "oda ekranindan acilan platform secme
+          // bolumundeki ustbar cok buyuk" - oda icindeki grid'de ust bosluk
+          // 21'den 2'ye indirildi (durum cubugunun hemen alti).
+          { paddingTop: hideTopBarRow ? 20 : embedded || mode !== "grid" ? embeddedFlatTopPadding : insets.top + 2 },
         ]}
       >
         {/* Grid (ana platform listesi) ekraninda da ayni ustbar - geri
@@ -1497,6 +1500,7 @@ export default function MediaPickerSheet({
             style={[
               styles.topBar,
               mode !== "grid" && styles.topBarTallEmbedded,
+              mode === "grid" && styles.topBarGridModal,
             ]}
           >
             {showBackButton ? (
@@ -1505,7 +1509,7 @@ export default function MediaPickerSheet({
               // DMScreen.tsx/GroupChatScreen.tsx onBack) CircleArrowDown'in
               // 90 derece dondurulmus hali - duz ChevronLeft yerine ONA
               // uyumlu hale getirildi.
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={styles.backButton} onPress={mode === "grid" ? handleClose : handleBack} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("back")} style={[styles.backButton, mode === "grid" && styles.backButtonGridModal]} onPress={mode === "grid" ? handleClose : handleBack} hitSlop={10}>
                 <BackIcon color="#FFFFFF" />
               </TouchableOpacity>
             ) : (
@@ -2170,6 +2174,9 @@ const styles = StyleSheet.create({
   // yani bir sonraki icerigin baslangic noktasi) TIPATIP AYNI (14) kaliyor,
   // sadece ikonun KENDI konumu asagi kayiyor.
   topBarTallEmbedded: { paddingTop: 12, paddingBottom: 0, marginBottom: 2 },
+  // Oda icinden acilan platform secme (grid) ekraninda daha alcak ustbar.
+  topBarGridModal: { marginBottom: 6 },
+  backButtonGridModal: { marginTop: 4 },
   backButton: { width: 38, height: 38, justifyContent: "center", alignItems: "center", marginTop: 10 },
   webToolbar: { flex: 1, flexDirection: "row", alignItems: "center", height: 38, marginLeft: 6, gap: 2 },
   webAddressPill: { flex: 1, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.10)", justifyContent: "center", paddingHorizontal: 14, marginRight: 4 },
