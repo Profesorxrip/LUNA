@@ -3446,7 +3446,13 @@ io.on("connection", (socket: Socket) => {
     // kendi odasi) - "host === ben" kontrolu SADECE gercek (dolu) bir id
     // eslesmesiyle gecerli olmali, iki null'u birbirine esit SAYMAMALI.
     const isHostIdentity = Boolean(myUserId) && myUserId === hostId;
-    if (target.privacy === "friends" && !isHostIdentity) {
+    // Odadaki biri beni OZEL olarak davet ettiyse gizlilik kapisi bana
+    // uygulanmaz (kullanici: "davetle herkes girebilsin") - arkadas olmasam
+    // ya da uzakta olsam da girerim. Atilma yasagi yukarida zaten kontrol edildi.
+    const isInvited = Boolean(myUserId) && Boolean(pendingInvites.get(myUserId!)?.has(target.code));
+    if (isInvited) {
+      // davetli: kapi kontrolu yok
+    } else if (target.privacy === "friends" && !isHostIdentity) {
       if (!myUserId || !myDb) return ack?.({ ok: false, error: "Bu odaya katilmak icin giris yapmalisin." });
       // Discover'daki "Arkadas Cemberi" gorunurlugu artik SADECE host'un degil
       // odadaki HERHANGI bir katilimcinin arkadasiysa izin veriyor (bkz.
