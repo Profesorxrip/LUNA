@@ -144,6 +144,9 @@ export function RoomSettingsBody({
   const barExtra = Math.min(220, Math.max(0, extraSpace) * 0.5);
   const sectionGap = (Math.max(0, extraSpace) - barExtra) / 2;
   const barHeight = 200 + barExtra;
+  // Ikon satiri, ustundeki baslik ile altindaki baslik arasinda TAM ortada
+  // dursun: bosluk ust ve alta esit bolunur (toplam yukseklik degismez).
+  const centeredRow = { marginTop: sectionGap / 2 + scalePx(4), marginBottom: sectionGap / 2 - scalePx(4) };
   const PRIVACY_OPTIONS = getPrivacyOptions(t);
   const PLAYBACK_OPTIONS = getPlaybackOptions(t);
   const micOpen = micOpenToAll;
@@ -153,7 +156,7 @@ export function RoomSettingsBody({
 
       {/* Deneme: Erişim kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
       {true && (
-        <View style={[styles.optionsRow, { marginBottom: sectionGap }]}>
+        <View style={[styles.optionsRow, centeredRow]}>
           {PRIVACY_OPTIONS.map((opt) => (
             <TouchableOpacity
               key={opt.key}
@@ -172,7 +175,7 @@ export function RoomSettingsBody({
       {/* Deneme: Kontrol kutusu (başlık satırı) gizlendi, seçenekler sürekli açık duruyor. */}
       <Text style={styles.header}>KONTROL</Text>
       {true && (
-        <View style={[styles.optionsRow, { marginBottom: sectionGap }]}>
+        <View style={[styles.optionsRow, centeredRow]}>
           {PLAYBACK_OPTIONS.map((opt) => (
             <TouchableOpacity
               key={opt.key}
