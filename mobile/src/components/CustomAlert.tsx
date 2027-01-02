@@ -53,7 +53,7 @@ export default function CustomAlertHost() {
     <Modal visible transparent animationType="fade" onRequestClose={() => setState(null)} statusBarTranslucent>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>{state.title}</Text>
+          <Text style={[styles.title, !state.message && styles.titleOnly]}>{state.title}</Text>
           {state.message ? <Text style={styles.message}>{state.message}</Text> : null}
           <View style={[styles.buttonGroup, stacked ? styles.buttonGroupCol : styles.buttonGroupRow]}>
             {state.buttons.map((btn, i) => (
@@ -90,6 +90,8 @@ const styles = StyleSheet.create({
   // paylasiliyor, burayi degistirmek onlari da etkilerdi).
   card: { width: "100%", maxWidth: 320, backgroundColor: "#15202B", borderRadius: 18, overflow: "hidden" },
   title: { color: theme.text, fontSize: 16, fontWeight: "700", textAlign: "center", paddingTop: 20, paddingHorizontal: 20 },
+  // Aciklama yoksa baslik dugme cizgisine yapismasin.
+  titleOnly: { paddingBottom: 20 },
   message: { color: theme.textMuted, fontSize: 14, textAlign: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20, lineHeight: 19 },
   buttonGroup: { borderTopWidth: 1, borderColor: theme.border },
   buttonGroupRow: { flexDirection: "row" },

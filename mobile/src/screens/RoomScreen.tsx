@@ -1242,7 +1242,14 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const [friends, setFriends] = useState<FriendUser[]>([]);
   // Hizli davet kartinda tik SADECE sunucu "room:invite" ack'inde basarili
   // dedikten sonra isaretlensin diye (bkz. RoomQuickCards.tsx sentIds).
-  const [leaveConfirmVisible, setLeaveConfirmVisible] = useState(false);
+  // Cikis onayi artik uygulamadaki diger uyari kutulariyla AYNI kutu
+  // (CustomAlert) - kullanici: "diger uyari kutularimiz gibi olmali".
+  function confirmLeave() {
+    showAlert(t("room.leaveConfirmText"), undefined, [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("room.exit"), style: "destructive", onPress: () => leave() },
+    ]);
+  }
   const [settingsVisible, setSettingsVisible] = useState(false);
   // Video kontrol panelinin SAG USTUNDEKI cark (üst bardakinden AYRI) - bu
   // tercihlerin COGU (gizle/ayrintilar/kalite/altyazi) sadece BENIM kisisel
@@ -4099,7 +4106,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     else if (contactPickerVisible) setContactPickerVisible(false);
     else if (attachSheetVisible) setAttachSheetVisible(false);
     else if (quickMenuOpen) setQuickMenuOpen(false);
-    else setLeaveConfirmVisible((visible) => !visible);
+    else confirmLeave();
   });
 
   function leave() {
@@ -4371,7 +4378,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           <Icon name="search" size={26.8} color={theme.text} strokeWidth={(2.8 * 24) / 26.8} />
         </TouchableOpacity>
         {/* Deneme: grup ikonu mikrofonun eski yerinde. */}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.leaveRoom")} style={[styles.iconTouch, styles.iconTouchNudge]} onPress={() => setLeaveConfirmVisible(true)} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.leaveRoom")} style={[styles.iconTouch, styles.iconTouchNudge]} onPress={confirmLeave} hitSlop={8}>
           <LogOut size={26.8} color={theme.text} strokeWidth={(2.8 * 24) / 26.8} />
         </TouchableOpacity>
       </View>
@@ -5563,21 +5570,6 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         </Pressable>
       )}
 
-      {leaveConfirmVisible && (
-        <View style={styles.leaveOverlay}>
-          <View style={styles.leaveCard}>
-            <Text style={styles.leaveCardText}>{t("room.leaveConfirmText")}</Text>
-            <View style={styles.leaveCardButtons}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("cancel")} style={styles.leaveCardButton} onPress={() => setLeaveConfirmVisible(false)}>
-                <Icon name="close" size={20} color={theme.text} />
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("leaveRoom")} style={styles.leaveCardButton} onPress={leave}>
-                <Icon name="check" size={20} color={theme.text} />
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      )}
     </View>
     </KeyboardAvoidingView>
   );
