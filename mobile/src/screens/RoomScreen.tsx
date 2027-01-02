@@ -1965,11 +1965,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (
       room.playbackMode === "vote" ||
       ((room.playbackMode === "autoplay" || room.playbackMode === "playOnly") && room.playback.source) ||
-      (room.playbackMode === "leader" && !canLead) ||
-      // Kullanici: HICBIR modda, video oynarken secilen baska bir video
-      // kendiliginden oynamaya baslamaz - odada tek kisi olsa bile secme
-      // (oylama) ekranina duser. "Lider"de lider de buna dahil.
-      (room.playbackMode === "leader" && canLead && !fromPanel && Boolean(room.playback.source) && !room.videoEnded)
+      // "Kurucu" modu da oylama gibi calisir (kullanici): uyenin secimi
+      // yalnizca oneridir; kurucu/liderin secimi oydur, video bitince 10 sn
+      // sayilir. Odada hic video yokken kurucu/liderin sectigi dogrudan oynar.
+      (room.playbackMode === "leader" && (!canLead || Boolean(room.playback.source)))
     ) {
       // "Akis Durmaz"ta da AYNI oneri/oy mekanizmasi (bkz. server/src/
       // index.ts "room:proposeSource") - tek fark, SURESI YOK: video oynarken
@@ -2011,7 +2010,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // kimin telefonunda biterse o haber verir (sunucu ilkini kabul eder).
     const src = room.playback.source;
     if (!isHost && src?.type !== "external") return;
-    if ((room.playbackMode === "vote" || room.playbackMode === "playOnly") && room.poll?.deadlineMs != null) return;
+    if (room.playbackMode !== "autoplay" && room.poll?.deadlineMs != null) return;
     socket.emit("playback:ended", { url: src?.url });
   }, [isHost, room.playbackMode, room.poll, room.playback.source]);
 
@@ -2766,30 +2765,21 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   }, [room.playback.source?.url]);
 
   function castVote(proposalId: string) {
-    // "Lider" modunda oy yok: lider dokundugu oneriyi dogrudan oynatir.
-    if (room.playbackMode === "leader") {
-      const proposal = room.poll?.proposals.find((x) => x.id === proposalId);
-      if (proposal && canLead) pickPollSuggestion(proposal.source);
-      return;
-    }
+    // "Kurucu" modunda yalnizca kurucu ve liderler oy verir.
+    if (room.playbackMode === "leader" && !canLead) return;
     socket.emit("room:vote", { proposalId }, () => {});
   }
   // Secme ekraninda bir platform onerisine dokunuldu: moda gore oneri/oy
   // olarak gonderilir ya da (lider / oynayan video yokken) dogrudan oynar.
   function pickPollSuggestion(source: MediaSource) {
     selectSource(source, true);
-    if (room.playbackMode === "leader") {
-      setPollPanelOpen(false);
-      setPollDragging(false);
-      pollOpenAnim.setValue(0);
-    }
   }
 
   // Ust cubugun ortasi: normalde LUNA logosu. Sureli oylama surerken yerine
   // geri sayim, odada biri mikrofonunu acinca yerine mikrofonu acik
   // olanlarin profil resimleri gelir - gecisler TopBarFlipSwap'te.
   // "Akis Durmaz"da da video bitince 10 sn'lik secme suresi var (geri sayim gorunur).
-  const pollActive = usePollActive(room.poll && room.playbackMode !== "leader" ? room.poll.deadlineMs : null);
+  const pollActive = usePollActive(room.poll ? room.poll.deadlineMs : null);
   // Oneriler paneli video kutusunu kapliyor mu (geri sayim suruyor YA DA
   // kullanici capraz kaydirip acti) - aciksa video kontrolleri gizlenir.
   // YouTube disi platformda (Prime vb.) herkes KENDI hesabiyla gordugu
@@ -4141,7 +4131,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // her zaman serbest, sadece ACMAK kisitlanir. AYRICA host beni Katilimcilar
   // panelinden ozel olarak susturmus olabilir (me?.muted) - bu, oda geneli
   // acik olsa bile gecerli.
-  const canOpenMic = isHost || (room.micOpenToAll && !me?.muted);
+  const canOpenMic = isHost || ((room.micOpenToAll || isModerator) && !me?.muted);
   function handleMicPress() {
     if (!voice.connected) {
       voice.join(!canOpenMic);
@@ -4163,7 +4153,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Sunucu zaten sadece lider ise izin veriyor (bkz. rooms.ts
   // setHostMicOpen), burada da ekstra guvenlik icin ayni kontrol var.
   function setRoomMicLock(open: boolean) {
-    if (!isHost) return;
+    if (!isHost && !isModerator) return;
     socket.emit("voice:hostMicOpen", { open });
   }
 
@@ -4185,7 +4175,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // "voice:micState" kontroluyle AYNI kural. Ses artik cihazlar arasi
   // dogrudan gittigi icin bu kisilerin sesi BENIM cihazimda da kisilir.
   const blockedPublisherKey = room.participants
-    .filter((p) => !p.isHost && (!room.micOpenToAll || p.muted))
+    .filter((p) => !p.isHost && ((!room.micOpenToAll && !p.isModerator) || p.muted))
     .map((p) => p.socketId)
     .sort()
     .join(",");
@@ -5434,6 +5424,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         visible={settingsVisible}
         onClose={() => setSettingsVisible(false)}
         isHost={isHost}
+        canManageMic={isHost || isModerator}
         privacy={room.privacy}
         playbackMode={room.playbackMode}
         autoTranslateChat={myAutoTranslate}

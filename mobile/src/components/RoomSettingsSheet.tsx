@@ -15,6 +15,8 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   isHost: boolean;
+  // Mikrofon iznini degistirebilir mi (kurucu VE liderler). Verilmezse isHost.
+  canManageMic?: boolean;
   privacy: PrivacyLevel;
   playbackMode: PlaybackMode;
   autoTranslateChat: boolean;
@@ -94,6 +96,8 @@ function getPlaybackOptions(t: (key: string) => string): { key: PlaybackMode; ic
 
 export interface RoomSettingsBodyProps {
   isHost: boolean;
+  // Mikrofon iznini degistirebilir mi (kurucu VE liderler). Verilmezse isHost.
+  canManageMic?: boolean;
   privacy: PrivacyLevel;
   playbackMode: PlaybackMode;
   autoTranslateChat: boolean;
@@ -124,6 +128,7 @@ export interface RoomSettingsBodyProps {
  * (bkz. RoomDefaultsScreen.tsx) - ikisi BIREBIR ayni gorunsun diye. */
 export function RoomSettingsBody({
   isHost,
+  canManageMic,
   privacy,
   playbackMode,
   autoTranslateChat,
@@ -211,7 +216,7 @@ export function RoomSettingsBody({
           <View style={styles.optionItem} />
           <TouchableOpacity
             style={styles.optionItem}
-            disabled={!isHost}
+            disabled={!(canManageMic ?? isHost)}
             onPress={() => {
               if (!micOpen) onSetMicOpenToAll(true);
             }}
@@ -221,7 +226,7 @@ export function RoomSettingsBody({
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.optionItem}
-            disabled={!isHost}
+            disabled={!(canManageMic ?? isHost)}
             onPress={() => {
               if (micOpen) onSetMicOpenToAll(false);
             }}
@@ -298,6 +303,7 @@ export default function RoomSettingsSheet({
   visible,
   onClose,
   isHost,
+  canManageMic,
   privacy,
   playbackMode,
   autoTranslateChat,
@@ -482,6 +488,7 @@ export default function RoomSettingsSheet({
             <RoomSettingsBodyMemo
               extraSpace={extraSpace}
               isHost={isHost}
+              canManageMic={canManageMic}
               privacy={privacy}
               playbackMode={playbackMode}
               autoTranslateChat={autoTranslateChat}

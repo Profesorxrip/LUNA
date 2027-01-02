@@ -1072,7 +1072,8 @@ export function updateRoomSettings(
  * disinda kimse bunu degistiremez. Deger zaten ayniysa false doner (gereksiz
  * broadcast/LiveKit senkronu onlenir, bkz. index.ts cagiran taraf). */
 export function setHostMicOpen(room: Room, requesterId: string, open: boolean): boolean {
-  if (!isHost(room, requesterId)) return false;
+  // Mikrofon iznini kurucu VE liderler (moderator) degistirebilir.
+  if (!isHost(room, requesterId) && !isModerator(room, requesterId)) return false;
   if (room.micOpenToAll === open) return false;
   room.micOpenToAll = open;
   return true;
@@ -1174,7 +1175,9 @@ export function proposeSource(
   voterSocketId: string,
   // true: yeni acilan oylama 10 sn'lik geri sayimla baslar (video bitmis).
   // false: suresiz acilir (video oynarken toplanan oneriler).
-  timed = true
+  timed = true,
+  // false: oneri eklenir ama oy SAYILMAZ ("Kurucu" modunda uyelerin onerisi).
+  countVote = true
 ): Poll | null {
   if (!room.poll) {
     room.poll = { proposals: [], votes: new Map(), deadlineMs: timed ? Date.now() + POLL_DURATION_MS : null };
@@ -1188,7 +1191,7 @@ export function proposeSource(
     proposal = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, source, proposedByName };
     room.poll.proposals.push(proposal);
   }
-  room.poll.votes.set(voterSocketId, proposal.id);
+  if (countVote) room.poll.votes.set(voterSocketId, proposal.id);
   return room.poll;
 }
 
