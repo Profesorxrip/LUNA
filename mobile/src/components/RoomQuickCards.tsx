@@ -129,18 +129,17 @@ export default function RoomQuickCards({ isHost, privacy, onChangePrivacy, frien
  * hafifce kuculup yukari cekilir. */
 export function RoomSetupCardsFading({ visible, onGone, ...rest }: { visible: boolean; onGone?: () => void } & Omit<Parameters<typeof RoomSetupCards>[0], "progress">) {
   const [mounted, setMounted] = useState(visible);
-  const progress = useRef(new Animated.Value(visible ? 1 : 0)).current; // 1 gorunur, 0 gitmis
-  const heightRef = useRef(0);
-  const [leaving, setLeaving] = useState(false);
+  // 0 gitmis/henuz acilmamis, 1 tam gorunur. ACILIS da animasyonlu (kullanici):
+  // kapanisin tersi - kutular belirirken kapladiklari yer de AYNI ANDA acilir.
+  const progress = useRef(new Animated.Value(0)).current;
+  const [height, setHeight] = useState(0);
   useEffect(() => {
     if (visible) {
       setMounted(true);
-      setLeaving(false);
-      Animated.timing(progress, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+      Animated.timing(progress, { toValue: 1, duration: 420, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: false }).start();
       return;
     }
     if (!mounted) return;
-    setLeaving(true);
     Animated.timing(progress, { toValue: 0, duration: 420, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: false }).start(({ finished }) => {
       if (!finished) return;
       setMounted(false);
@@ -151,20 +150,19 @@ export function RoomSetupCardsFading({ visible, onGone, ...rest }: { visible: bo
   if (!mounted) return null;
   return (
     <Animated.View
-      style={[
-        { overflow: "hidden" },
+      style={{
+        overflow: "hidden",
         // Yukseklikle birlikte listenin bu kutudan sonraki araligi (6) da
-        // kapanir; boylece kutu kaldirildigi anda mesajlar 6 px ZIPLAMAZ.
-        leaving && heightRef.current > 0
-          ? { height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, heightRef.current] }), marginBottom: progress.interpolate({ inputRange: [0, 1], outputRange: [-scalePx(6), 0] }) }
-          : null,
-      ]}
-      pointerEvents={visible ? "auto" : "none"}
-      onLayout={(e) => {
-        if (!leaving) heightRef.current = e.nativeEvent.layout.height;
+        // acilir/kapanir; boylece mesajlar 6 px ZIPLAMAZ.
+        height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, height] }),
+        marginBottom: progress.interpolate({ inputRange: [0, 1], outputRange: [-scalePx(6), 0] }),
       }}
+      pointerEvents={visible ? "auto" : "none"}
     >
-      <RoomSetupCards {...rest} progress={progress} />
+      {/* Icerik kendi dogal yuksekliginde olculur (kabin yuksekligi 0 iken de). */}
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+        <RoomSetupCards {...rest} progress={progress} />
+      </View>
     </Animated.View>
   );
 }

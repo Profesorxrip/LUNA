@@ -530,6 +530,22 @@ function reactionMinWidth(count: number): number {
   return count > 0 ? 16 + count * 31 + (count - 1) * 2 : 0;
 }
 
+/** Sohbete YENI gelen satirin giris animasyonu: 0,2 sn'de belirir ve 8 px
+ * asagidan yerine kayar. "animate" yalnizca ilk olusturulusta okunur. */
+function ChatRowEnter({ animate, children }: { animate: boolean; children: React.ReactNode }) {
+  const play = useRef(animate && !isReduceMotion()).current;
+  const anim = useRef(new Animated.Value(play ? 0 : 1)).current;
+  useEffect(() => {
+    if (play) Animated.timing(anim, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <Animated.View style={{ opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
 function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onLongPressMessage, onLongPressAvatar, isFriend, senderIsHost, senderIsModerator, onReactWithEmoji, onVotePoll }: ChatBubbleRowProps) {
   const { t, i18n } = useTranslation();
   const translateX = useRef(new Animated.Value(0)).current;
@@ -2865,7 +2881,15 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const [setupDeadline] = useState<number | null>(() =>
     room.setupEndsAtMs && room.serverNowMs && room.setupEndsAtMs > room.serverNowMs ? Date.now() + (room.setupEndsAtMs - room.serverNowMs) : null
   );
-  const setupActive = usePollActive(setupDeadline) && isHost;
+  // Kurulum arayuzu (ustteki geri sayim, iki kutu, "+"nin kenara cekilmesi)
+  // odaya girdikten 1 sn SONRA baslar (kullanici): oda acilis gecisi bitmis
+  // olur, animasyonlarin hepsi bastan sona gorunur.
+  const [setupUiReady, setSetupUiReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSetupUiReady(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
+  const setupActive = usePollActive(setupDeadline) && isHost && setupUiReady;
   // Seritler silinirken (animasyon surerken) de ekranda kalsin diye.
   const [setupLeaving, setSetupLeaving] = useState(false);
   // Kurulum kutulari gorunurken "+" kenara kuculur, kutular gidince geri gelir.
@@ -3955,6 +3979,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     () => (locallyChatMutedIds.size ? messages.filter((m) => m.system || !m.fromSocketId || !locallyChatMutedIds.has(m.fromSocketId)) : messages),
     [messages, locallyChatMutedIds]
   );
+  // Giris animasyonu yalnizca YENI gelen satirlarda oynar: listede geri
+  // kaydirinca yeniden olusan eski satirlar tekrar oynamaz.
+  const enterFromRef = useRef(0);
+  useEffect(() => {
+    enterFromRef.current = visibleMessages.length;
+  }, [visibleMessages.length]);
 
   function openProfileOptions(p: Participant) {
     setProfileOptionsTarget({
@@ -4774,7 +4804,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           const prev = visibleMessages[index - 1];
           const groupedWithPrev = !!prev && !prev.system && !item.system && (prev.fromSocketId === item.fromSocketId || (!!item.fromUserId && prev.fromUserId === item.fromUserId));
           const sender = room.participants.find((p) => p.socketId === item.fromSocketId) ?? (item.fromUserId ? room.participants.find((p) => p.userId === item.fromUserId) : undefined);
-          return !item.system ? (
+          const row = !item.system ? (
             <ChatBubbleRow
               item={item}
               isOwn={isMyMessage(item)}
@@ -4881,6 +4911,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
           ) : (
             <Text style={styles.systemMsg}>{item.text}</Text>
           );
+          // Yeni gelen bilgi/mesaj kutusu hafifce belirip alttan kayarak gelir.
+          return <ChatRowEnter animate={index >= enterFromRef.current}>{row}</ChatRowEnter>;
         }}
         // "Yazıyor..." göstergesi - kalıcı bir sohbet mesajı DEĞİL, sadece
         // canlı/geçici bir durum (bkz. typingUsers/handleTyping). Kullanici:
