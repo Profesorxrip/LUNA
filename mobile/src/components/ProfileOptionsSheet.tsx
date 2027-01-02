@@ -307,7 +307,8 @@ export default function ProfileOptionsSheet({
               dondurulmus hali - TEK bir dikey kapsul, fotograf da butonlar da
               bunun ICINDE/ONUNDE, ayri ayri cakisan iki parca degil. */}
           <LinearGradient
-            colors={["#FFFFFF", "#1C6FD9"]}
+            // Kullanici: mavi-beyaz gradyan cerceve kaldirildi (yerlesim ayni kalsin diye sarmalayici duruyor).
+            colors={["transparent", "transparent"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.cardBorder}
