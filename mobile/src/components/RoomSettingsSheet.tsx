@@ -67,6 +67,10 @@ interface Props {
 // durumda tetiklemek icin kucuk bir esik kullaniyoruz.
 const VOLUME_MUTE_THRESHOLD = 0.02;
 
+// Iki anahtarin yazisi, ustlerindeki "MİKROFON AÇIK" yazisinin M harfiyle
+// AYNI hizada baslasin diye soldaki bosluk (olculerek bulundu).
+const TOGGLE_LABEL_INDENT = 14.67;
+
 // Metinler Kesif ekranindaki bolum basliklariyla AYNI (kullanici istegi).
 function getPrivacyOptions(t: (key: string) => string): { key: PrivacyLevel; icon: IconName; label: string }[] {
   return [
@@ -255,7 +259,7 @@ export function RoomSettingsBody({
         {/* Deneme: iki toggle küçültülüp ses çubuklarının yanına sıkıştırıldı. */}
         <View style={[styles.compactToggles, { marginTop: scalePx(70) }]}>
           <View style={[styles.compactToggleRow, { marginTop: scalePx(10) }]}>
-            <View style={[styles.compactToggleIcon, { width: scalePx(18) }]} />
+            <View style={[styles.compactToggleIcon, { width: scalePx(TOGGLE_LABEL_INDENT) }]} />
             <Text
               style={[styles.compactToggleLabel, !autoTranslateChat && { color: theme.textMuted }]}
               numberOfLines={2}
@@ -267,7 +271,7 @@ export function RoomSettingsBody({
             </View>
           </View>
           <View style={[styles.compactToggleRow, { marginTop: scalePx(5) }]}>
-            <View style={[styles.compactToggleIcon, { width: scalePx(18) }]} />
+            <View style={[styles.compactToggleIcon, { width: scalePx(TOGGLE_LABEL_INDENT) }]} />
             <Text
               style={[styles.compactToggleLabel, !hideAdultContent && { color: theme.textMuted }]}
               numberOfLines={2}
