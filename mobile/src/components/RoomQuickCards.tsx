@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   // Kutular artik EN USTTE (eskiden "+" kutusunun altina iniyordu): kutular
   // gorunurken "+" kendiliginden sag kenara kuculur (bkz. RoomScreen.tsx
   // quickCollapsed); sagdaki 8 px o kenar seridine yer birakir.
-  setupWrap: { marginTop: 0, marginRight: 8, gap: 6 },
+  setupWrap: { marginTop: 4, marginRight: 8, gap: 6 },
   strip: {
     flexDirection: "row",
     alignItems: "center",
