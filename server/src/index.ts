@@ -571,6 +571,12 @@ function clearPollTimer(code: string) {
  * en cok oyu alan aday uygulanir ve oda/Discover'a yayinlanir. */
 // Video bitince 10 sn'lik SURELI oylama yapilan modlar: "Oylama", "Herkes"
 // ve "Kurucu" (kullanici karari). Yalnizca "Kesintisiz"de bekleme yoktur.
+/** "nowPlaying" sohbet kartina videonun kendisini de ekler: karttaki kalp
+ * (begen) hangi videoyu kaydedecegini buradan bilir. */
+function nowPlayingMedia(src: MediaSource | null | undefined): { npUrl?: string; npType?: string; npCoverUrl?: string | null } {
+  return src ? { npUrl: src.url, npType: src.type, npCoverUrl: src.coverUrl ?? null } : {};
+}
+
 function isTimedVoteMode(room: Room): boolean {
   return room.playbackMode !== "autoplay";
 }
@@ -624,6 +630,7 @@ function resolvePollAndBroadcast(code: string) {
     io.to(code).emit("room:chat", {
       system: true,
       kind: "nowPlaying",
+      ...nowPlayingMedia(winner),
       title,
       nowPlayingReason: "vote",
       text: `Oylama bitti: simdi ${title} oynatiliyor`,
@@ -691,6 +698,7 @@ function resolveUntimedPollOnEnd(room: Room, roomCode: string): boolean {
   io.to(roomCode).emit("room:chat", {
     system: true,
     kind: "nowPlaying",
+    ...nowPlayingMedia(winner),
     title,
     nowPlayingReason: "vote",
     text: `Simdi ${title} oynatiliyor`,
@@ -765,6 +773,7 @@ async function advancePastCurrentVideo(room: Room, roomCode: string, waitForChoi
       io.to(roomCode).emit("room:chat", {
         system: true,
         kind: "nowPlaying",
+        ...nowPlayingMedia(queued),
         title,
         nowPlayingReason: "queue",
         text: `Simdi ${title} oynatiliyor`,
@@ -786,6 +795,7 @@ async function advancePastCurrentVideo(room: Room, roomCode: string, waitForChoi
       io.to(roomCode).emit("room:chat", {
         system: true,
         kind: "nowPlaying",
+        ...nowPlayingMedia(next),
         title,
         nowPlayingReason: "queue",
         text: `Simdi ${title} oynatiliyor`,
@@ -818,6 +828,7 @@ async function advancePastCurrentVideo(room: Room, roomCode: string, waitForChoi
       io.to(roomCode).emit("room:chat", {
         system: true,
         kind: "nowPlaying",
+        ...nowPlayingMedia(queuedNext),
         title,
         nowPlayingReason: "queue",
         text: `Simdi ${title} oynatiliyor`,
@@ -1368,33 +1379,44 @@ io.on("connection", (socket: Socket) => {
   // bilgisiyle yeni bir "like" olayi olusturup begeniyi ona bagliyor (bkz.
   // logLikeEvent aciklamasi). Geri donen eventId, "room:unlike" ile geri
   // almak icin istemcide tutulur.
-  socket.on("room:like", async (_data, ack) => {
+  socket.on("room:like", async (data: { source?: { type?: unknown; url?: unknown; coverUrl?: unknown } } | undefined, ack) => {
     if (!requireAuth(ack)) return;
     if (!currentRoomCode) return ack?.({ ok: false, error: "Bir odada degilsin." });
     const room = getRoom(currentRoomCode);
-    if (!room || !room.playback.source) return ack?.({ ok: false, error: "Su an oynatilan bir video yok." });
+    if (!room) return ack?.({ ok: false, error: "Bir odada degilsin." });
+    // Sohbetteki video kartinin kalbi (kullanici): kart ESKI bir videoya aitse
+    // o video begenilir; kaynak verilmediyse su an oynatilan video.
+    const asked = data?.source;
+    const askedOk = !!asked && isNonEmptyString(asked.url, 2000) && isNonEmptyString(asked.type, 40);
+    const current = room.playback.source;
+    const isCurrent = !askedOk || (!!current && current.url === asked!.url);
+    if (isCurrent && !current) return ack?.({ ok: false, error: "Su an oynatilan bir video yok." });
     const eventId = await logLikeEvent(myDb!, myUserId!, room.code, room.title, {
       participantCount: room.participants.size,
-      coverUrl: room.playback.source.coverUrl ?? null,
-      type: room.playback.source.type,
-      url: room.playback.source.url,
+      coverUrl: isCurrent ? current!.coverUrl ?? null : isNonEmptyString(asked!.coverUrl, 2000) ? (asked!.coverUrl as string) : null,
+      type: isCurrent ? current!.type : (asked!.type as MediaSource["type"]),
+      url: isCurrent ? current!.url : (asked!.url as string),
     });
     if (!eventId) return ack?.({ ok: false, error: "Begenilemedi, tekrar dene." });
     const { error } = await myDb!.from("room_event_likes").insert({ event_id: eventId, user_id: myUserId });
     if (error) return ack?.({ ok: false, error: "Begenilemedi, tekrar dene." });
     // Kalp butonunun odadaki PAYLASIMLI begeni sayaci (bkz. rooms.ts
     // likeVideo) - DB kaydindan bagimsiz, sadece su anki videoya ozel.
-    likeVideo(room, socket.id);
-    broadcastRoom(currentRoomCode!);
+    if (isCurrent) {
+      likeVideo(room, socket.id);
+      broadcastRoom(currentRoomCode!);
+    }
     ack?.({ ok: true, eventId });
   });
 
-  socket.on("room:unlike", async ({ eventId }: { eventId: string }, ack) => {
+  socket.on("room:unlike", async ({ eventId, other }: { eventId: string; other?: boolean }, ack) => {
     if (!requireAuth(ack) || !isNonEmptyString(eventId, 200)) return ack?.({ ok: false });
     // RLS zaten "user_id = auth.uid()" ile sinirliyor - baskasinin begenisini
     // silemezsin, ekstra kontrole gerek yok.
     await myDb!.from("room_event_likes").delete().eq("event_id", eventId).eq("user_id", myUserId);
-    if (currentRoomCode) {
+    // "other": begeni su an oynatilan videoya degil, eski bir karta aitti -
+    // o zaman su anki videonun paylasimli sayaci degismez.
+    if (currentRoomCode && !other) {
       const room = getRoom(currentRoomCode);
       if (room) {
         unlikeVideo(room, socket.id);
@@ -3411,6 +3433,7 @@ io.on("connection", (socket: Socket) => {
       io.to(room.code).emit("room:chat", {
         system: true,
         kind: "nowPlaying",
+        ...nowPlayingMedia(room.playback.source),
         title: createTitle,
         byName: name || myName || "Host",
         byAvatarUrl: hostProfile?.avatarUrl ?? null,
@@ -3761,6 +3784,7 @@ io.on("connection", (socket: Socket) => {
           io.to(currentRoomCode).emit("room:chat", {
             system: true,
             kind: "nowPlaying",
+            ...nowPlayingMedia(update.source),
             title,
             byName,
             byAvatarUrl,
@@ -3804,6 +3828,7 @@ io.on("connection", (socket: Socket) => {
     io.to(currentRoomCode).emit("room:chat", {
       system: true,
       kind: "nowPlaying",
+      ...nowPlayingMedia(previous),
       title,
       byName: room.participants.get(socket.id)?.name || myName,
       byAvatarUrl: room.participants.get(socket.id)?.avatarUrl ?? null,
@@ -3845,6 +3870,7 @@ io.on("connection", (socket: Socket) => {
     io.to(currentRoomCode).emit("room:chat", {
       system: true,
       kind: "nowPlaying",
+      ...nowPlayingMedia(previous),
       title,
       nowPlayingReason: "previous",
       text: `Simdi ${title} oynatiliyor`,
@@ -3875,6 +3901,7 @@ io.on("connection", (socket: Socket) => {
       io.to(currentRoomCode).emit("room:chat", {
         system: true,
         kind: "nowPlaying",
+        ...nowPlayingMedia(source),
         title,
         byName,
         byAvatarUrl,

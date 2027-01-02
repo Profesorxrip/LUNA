@@ -237,6 +237,10 @@ export interface ChatMessage {
   myPollVote?: number | null; // poll - sadece client tarafinda tutulur
   stickerId?: string | null; // sticker (gif de "gif-" onekiyle sticker sayilir)
   title?: string; // nowPlaying
+  // nowPlaying - kartin ait oldugu video (karttaki kalp bunu begenir)
+  npUrl?: string;
+  npType?: string;
+  npCoverUrl?: string | null;
   // nowPlaying - buyuk ikon/aciklama secimi icin (bkz. RoomScreen.tsx
   // NOW_PLAYING_META) - "picked"/"previous" kisiye ozel (byName dolu),
   // "vote"/"queue"/"autoplay" sistem kaynakli (byName yok).

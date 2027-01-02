@@ -1315,7 +1315,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // begeniyi geri almak (room:unlike) icin saklaniyor. Oda kodu/video
   // degisince (asagidaki useEffect) sifirlanir - eski videonun begenisi
   // yeni videoya tasinmaz.
-  const [likedEventId, setLikedEventId] = useState<string | null>(null);
+  // Begenilen videolar: video adresi -> begeni kaydi. Adrese gore tutuldugu
+  // icin video degisince begeni yeni videoya TASINMAZ, eskisi de unutulmaz.
+  const [likedByUrl, setLikedByUrl] = useState<Record<string, string>>({});
+  const likedEventId = room.playback.source ? likedByUrl[room.playback.source.url] ?? null : null;
   // Video tam ekran mi - sadece BU ekranda gorsel bir mod, oda sohbeti/
   // katilimci durumu etkilenmez, sadece video alani buyuyup chat gizlenir.
   const [fullscreenVideo, setFullscreenVideo] = useState(false);
@@ -2116,22 +2119,23 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     setPickerVisible(true);
   }
 
-  // Video degisince (host yeni bir kaynak secince) eski videonun begeni
-  // durumu yeni videoya YANLISLIKLA tasinmasin diye sifirlaniyor.
-  useEffect(() => {
-    setLikedEventId(null);
-  }, [room.playback.source?.url]);
-
-  function toggleLike() {
-    if (!room.playback.source) return;
-    if (likedEventId) {
-      const eventId = likedEventId;
-      setLikedEventId(null);
-      socket.emit("room:unlike", { eventId }, () => {});
+  /** Kalp: videoyu begenilenlere kaydeder / geri alir. "target" verilirse
+   * sohbetteki o video kartinin videosu, verilmezse su an oynatilan video. */
+  function toggleLike(target?: { url?: string; type?: string; coverUrl?: string | null }) {
+    const url = target?.url || room.playback.source?.url;
+    if (!url) return;
+    const eventId = likedByUrl[url];
+    if (eventId) {
+      setLikedByUrl((m) => {
+        const next = { ...m };
+        delete next[url];
+        return next;
+      });
+      socket.emit("room:unlike", { eventId, other: url !== room.playback.source?.url }, () => {});
       return;
     }
-    socket.emit("room:like", {}, (res: any) => {
-      if (res?.ok) setLikedEventId(res.eventId);
+    socket.emit("room:like", target?.url && target.type ? { source: { url: target.url, type: target.type, coverUrl: target.coverUrl ?? null } } : {}, (res: any) => {
+      if (res?.ok) setLikedByUrl((m) => ({ ...m, [url]: res.eventId }));
     });
   }
 
@@ -4356,7 +4360,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
             <>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("a11y.like")}
                 style={[styles.voiceSquareItem, styles.voiceSquareItemBelow]}
-                onPress={toggleLike}
+                onPress={() => toggleLike()}
                 activeOpacity={0.7}
               >
                 {/* Cizgi kalinligi ucak ikonuyla ayni: ekranda 2.5 px. */}
@@ -4627,7 +4631,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                   isPlaying={room.playback.isPlaying}
                   canControlTransport={canControlTransport}
                   liked={Boolean(likedEventId)}
-                  onToggleLike={toggleLike}
+                  onToggleLike={() => toggleLike()}
                   likeCount={room.likeCount}
                   onPlayPause={togglePlayPause}
                   onSkip={skipBy}
@@ -4859,8 +4863,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
                       {meta.desc(item.byName)}
                     </Text>
                   </View>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("like")} onPress={() => sendReaction("❤️")} hitSlop={8}>
-                    <Icon name="heartOutline" size={20} color={theme.danger} />
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y("like")} onPress={() => toggleLike({ url: item.npUrl, type: item.npType, coverUrl: item.npCoverUrl })} hitSlop={8}>
+                    <Icon name={likedByUrl[item.npUrl || room.playback.source?.url || ""] ? "heart" : "heartOutline"} size={20} color={theme.danger} />
                   </TouchableOpacity>
                   {/* Kullanici: "çöp kutusunun yanına kalp koy" - begen (kalp)
                       butonu KALDI, yanina EK olarak basinca bu karti SADECE bu
