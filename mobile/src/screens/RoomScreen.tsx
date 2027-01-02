@@ -1948,7 +1948,10 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     else if (error === "tooFast") showAlert(t("room.tooFastTitle"), t("room.tooFastBody"));
   }
 
-  function selectSource(source: MediaSource) {
+  // fromPanel: lider, oneri/secme ekranindaki bir karta dokundu (bilerek
+  // secti) - o zaman dogrudan oynar. Platform ekranindan secilen video ise
+  // (asagida) oynayan videoyu KESMEZ, oneri olarak secme ekranina duser.
+  function selectSource(source: MediaSource, fromPanel = false) {
     // "Akis Durmaz"ta henuz HIC video oynamiyorsa (oda yeni acildi/mod yeni
     // degisti) kesilecek bir "akis" zaten YOK - bu durumda oy/oneri
     // mekanizmasina GIRMEDEN, ilk basilan video DOGRUDAN oynamaya baslar
@@ -1960,7 +1963,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (
       room.playbackMode === "vote" ||
       ((room.playbackMode === "autoplay" || room.playbackMode === "playOnly") && room.playback.source) ||
-      (room.playbackMode === "leader" && !isHost)
+      (room.playbackMode === "leader" && !isHost) ||
+      // Kullanici: HICBIR modda, video oynarken secilen baska bir video
+      // kendiliginden oynamaya baslamaz - odada tek kisi olsa bile secme
+      // (oylama) ekranina duser. "Lider"de lider de buna dahil.
+      (room.playbackMode === "leader" && isHost && !fromPanel && Boolean(room.playback.source) && !room.videoEnded)
     ) {
       // "Akis Durmaz"ta da AYNI oneri/oy mekanizmasi (bkz. server/src/
       // index.ts "room:proposeSource") - tek fark, SURESI YOK: video oynarken
@@ -2768,7 +2775,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // Secme ekraninda bir platform onerisine dokunuldu: moda gore oneri/oy
   // olarak gonderilir ya da (lider / oynayan video yokken) dogrudan oynar.
   function pickPollSuggestion(source: MediaSource) {
-    selectSource(source);
+    selectSource(source, true);
     if (room.playbackMode === "leader") {
       setPollPanelOpen(false);
       setPollDragging(false);
