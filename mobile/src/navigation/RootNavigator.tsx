@@ -976,7 +976,14 @@ function RoomRoute() {
     <RoomScreen
       initialRoom={params.room}
       isFocused={isFocused}
-      onLeave={() => navigation.goBack()}
+      onLeave={() => {
+        // Kullanici: "sola kayarak kapansa" - odaya GIRIS solarak kalir,
+        // CIKISTA ekran sola kayar. Kapanis animasyonu ekranin o anki
+        // "animation" secenegine baktigi icin once secenek degistirilir,
+        // bir kare sonra geri gidilir.
+        navigation.setOptions({ animation: navAnimation("slide_from_left") });
+        requestAnimationFrame(() => navigation.goBack());
+      }}
       onOpenParticipant={(peer) => navigation.navigate("UserProfile", { own: false, peer })}
     />
   );
