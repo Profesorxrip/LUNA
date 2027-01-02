@@ -2868,6 +2868,12 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   const setupActive = usePollActive(setupDeadline) && isHost;
   // Seritler silinirken (animasyon surerken) de ekranda kalsin diye.
   const [setupLeaving, setSetupLeaving] = useState(false);
+  // Kurulum kutulari gorunurken "+" kenara kuculur, kutular gidince geri gelir.
+  const setupCardsShown = setupActive || setupLeaving;
+  useEffect(() => {
+    setQuickEdgeRef.current(setupCardsShown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setupCardsShown]);
   useEffect(() => {
     if (setupActive) setSetupLeaving(true);
   }, [setupActive]);

@@ -283,7 +283,10 @@ const styles = StyleSheet.create({
   // mesaj listesindeki diger her seyin arasiyla AYNI (listenin kendi 6'lik
   // araligi, bkz. RoomScreen chatContent.gap) - kullanici: "her seyin
   // arasindaki bosluk ayni olmali".
-  setupWrap: { marginTop: 46, gap: 6 },
+  // Kutular artik EN USTTE (eskiden "+" kutusunun altina iniyordu): kutular
+  // gorunurken "+" kendiliginden sag kenara kuculur (bkz. RoomScreen.tsx
+  // quickCollapsed); sagdaki 8 px o kenar seridine yer birakir.
+  setupWrap: { marginTop: 0, marginRight: 8, gap: 6 },
   strip: {
     flexDirection: "row",
     alignItems: "center",
