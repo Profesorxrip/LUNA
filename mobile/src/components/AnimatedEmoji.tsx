@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { s } from "../utils/screenScale";
-import { Image, Text, StyleSheet } from "react-native";
+import { Image, Text, View, StyleSheet } from "react-native";
 import { getAnimatedEmojiUrls } from "../utils/animatedEmoji";
 
 interface Props {
@@ -20,18 +20,30 @@ export default function AnimatedEmoji({ emoji, size: rawSize }: Props) {
   const size = s(rawSize);
   const urls = useMemo(() => getAnimatedEmojiUrls(emoji), [emoji]);
   const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
 
   if (attempt >= urls.length) {
     return <Text style={[styles.fallbackText, { fontSize: size }]}>{emoji}</Text>;
   }
 
+  // Hareketli resim inene kadar kutu BOS gorunmesin (kullanici: panel her
+  // acildiginda emojiler bir sure gorunmuyordu): altta duz emoji karakteri
+  // hemen cizilir, resim yuklenince onun yerini alir.
   return (
-    <Image
-      source={{ uri: urls[attempt] }}
-      style={{ width: size, height: size }}
-      resizeMode="contain"
-      onError={() => setAttempt((a) => a + 1)}
-    />
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      {!loaded && (
+        <Text allowFontScaling={false} style={[styles.fallbackText, { fontSize: size * 0.8, lineHeight: size }]}>
+          {emoji}
+        </Text>
+      )}
+      <Image
+        source={{ uri: urls[attempt], cache: "force-cache" }}
+        style={StyleSheet.absoluteFill}
+        resizeMode="contain"
+        onLoad={() => setLoaded(true)}
+        onError={() => setAttempt((a) => a + 1)}
+      />
+    </View>
   );
 }
 
