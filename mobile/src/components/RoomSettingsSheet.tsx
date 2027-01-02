@@ -255,9 +255,6 @@ export function RoomSettingsBody({
         {/* Deneme: iki toggle küçültülüp ses çubuklarının yanına sıkıştırıldı. */}
         <View style={[styles.compactToggles, { marginTop: scalePx(70) }]}>
           <View style={[styles.compactToggleRow, { marginTop: scalePx(10) }]}>
-            <View style={styles.compactToggleIcon}>
-              <Icon name="language" size={18} color={autoTranslateChat ? theme.text : theme.textMuted} />
-            </View>
             <Text
               style={[styles.compactToggleLabel, !autoTranslateChat && { color: theme.textMuted }]}
               numberOfLines={2}
@@ -269,9 +266,6 @@ export function RoomSettingsBody({
             </View>
           </View>
           <View style={[styles.compactToggleRow, { marginTop: scalePx(5) }]}>
-            <View style={styles.compactToggleIcon}>
-              <Icon name="adultOff" size={18} color={hideAdultContent ? theme.text : theme.textMuted} />
-            </View>
             <Text
               style={[styles.compactToggleLabel, !hideAdultContent && { color: theme.textMuted }]}
               numberOfLines={2}
