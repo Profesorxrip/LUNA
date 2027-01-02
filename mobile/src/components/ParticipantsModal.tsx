@@ -270,7 +270,10 @@ export default function ParticipantsModal({
               // server/src/rooms.ts canModerate ile AYNI kural: lider
               // herkesi, moderator ise SADECE baska bir moderator/lider
               // OLMAYAN birini susturabilir.
-              const canModerateThisTarget = isHost || (isModerator && !item.isModerator && !item.isHost);
+              // Mikrofon izni: kurucu ve liderler, kurucu ve kendileri
+              // disindaki herkesin (diger liderler dahil) iznini yonetir
+              // (server/src/rooms.ts setParticipantMuted ile AYNI kural).
+              const canModerateThisTarget = (isHost || isModerator) && !item.isHost && !isSelf;
               const mic = micVisual(item, micOnBySocket, speakingSocketIds);
               return (
                 <View style={styles.row}>

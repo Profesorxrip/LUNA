@@ -1085,7 +1085,10 @@ export function setHostMicOpen(room: Room, requesterId: string, open: boolean): 
  * kendini bu yoldan susturamaz. */
 export function setParticipantMuted(room: Room, requesterId: string, targetSocketId: string, muted: boolean): boolean {
   if (targetSocketId === room.hostSocketId) return false;
-  if (!canModerate(room, requesterId, targetSocketId)) return false;
+  // Mikrofon izni: kurucu VE liderler, kurucu disindaki herkesin (diger
+  // liderler dahil) iznini yonetir. Kimse kendi iznini buradan degistiremez.
+  if (requesterId === targetSocketId) return false;
+  if (!isHost(room, requesterId) && !isModerator(room, requesterId)) return false;
   const participant = room.participants.get(targetSocketId);
   if (!participant || participant.muted === muted) return false;
   participant.muted = muted;
