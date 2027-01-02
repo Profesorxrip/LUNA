@@ -102,3 +102,37 @@ export function splitMentions(text: string, handles: Map<string, string>): { tex
   if (last < text.length) parts.push({ text: text.slice(last) });
   return parts.length ? parts : [{ text }];
 }
+
+// ---------------------------------------------------------------------
+// Yaziyi "duz yazi" ve "emoji" parcalarina boler (mesaj balonlarinda
+// emojiler hareketli gosterilsin diye - bkz. components/RichText.tsx
+// emojiNodes). Hermes'te \p{...} destegine guvenmemek icin kod noktasiyla.
+// Ok/telif gibi yazi isaretleri bilerek emoji SAYILMAZ.
+// ---------------------------------------------------------------------
+export function splitEmoji(text: string): { text: string; emoji?: boolean }[] {
+  const chars = Array.from(text);
+  const isBase = (cp: number) =>
+    (cp >= 0x1f000 && cp <= 0x1faff) || (cp >= 0x2600 && cp <= 0x27bf) || cp === 0x2b50 || cp === 0x2b55;
+  const isTail = (cp: number) => cp === 0xfe0f || (cp >= 0x1f3fb && cp <= 0x1f3ff) || (cp >= 0xe0020 && cp <= 0xe007f);
+  const isFlag = (cp: number) => cp >= 0x1f1e6 && cp <= 0x1f1ff;
+  const out: { text: string; emoji?: boolean }[] = [];
+  let plain = "";
+  let i = 0;
+  while (i < chars.length) {
+    const cp = chars[i].codePointAt(0) ?? 0;
+    if (!isBase(cp)) { plain += chars[i++]; continue; }
+    let e = chars[i++];
+    if (isFlag(cp) && i < chars.length && isFlag(chars[i].codePointAt(0) ?? 0)) e += chars[i++];
+    for (;;) {
+      const n = i < chars.length ? chars[i].codePointAt(0) ?? 0 : 0;
+      if (isTail(n)) { e += chars[i++]; continue; }
+      // ZWJ ile birlesik emojiler (aile vb.) tek emoji sayilir.
+      if (n === 0x200d && i + 1 < chars.length && isBase(chars[i + 1].codePointAt(0) ?? 0)) { e += chars[i] + chars[i + 1]; i += 2; continue; }
+      break;
+    }
+    if (plain) { out.push({ text: plain }); plain = ""; }
+    out.push({ text: e, emoji: true });
+  }
+  if (plain) out.push({ text: plain });
+  return out;
+}

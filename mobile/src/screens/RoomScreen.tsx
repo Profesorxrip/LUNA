@@ -97,7 +97,7 @@ import MentionSuggestions, { type MentionCandidate } from "../components/Mention
 // Odadaki katilimcilarin "@kullaniciadi" -> socketId eslesmesi. RoomScreen
 // her cizimde gunceller; mesaj balonu etiketleri renklendirmek icin okur.
 const roomMention: { handles: Map<string, string>; mySocketId: string | null } = { handles: new Map(), mySocketId: null };
-import { richNodes } from "../components/RichText";
+import { richNodes, emojiNodes } from "../components/RichText";
 import { toInAppLink } from "../utils/profileLink";
 import PhotoViewerModal from "../components/PhotoViewerModal";
 import VideoViewerModal from "../components/VideoViewerModal";
@@ -760,7 +760,7 @@ function ChatBubbleRow({ item, isOwn, groupedWithPrev, onReply, onDoubleTap, onL
           <>
             {isEmojiRun(displayText || "") && inlineTime && !translation ? (
               <View style={styles.emojiRunRow}>
-                <Text style={styles.emojiRunText}>{displayText}</Text>
+                <Text style={styles.emojiRunText}>{emojiNodes(displayText || "", 24)}</Text>
                 <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
               </View>
             ) : (

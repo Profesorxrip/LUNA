@@ -114,7 +114,7 @@ import ChatInfoPill from "../components/ChatInfoPill";
 import ChatTypingBubble from "../components/ChatTypingBubble";
 import { useTypingEmitter, useTypingUsers } from "../utils/typing";
 
-import { richNodes } from "../components/RichText";
+import { richNodes, emojiNodes } from "../components/RichText";
 import { splitLinks, isEmojiOnly, isEmojiRun, splitMentions, mentionQuery, applyMention } from "../utils/messageText";
 import { useJumpToBottom } from "../utils/jumpToBottom";
 import { useDraft, groupDraftKey } from "../utils/draft";
@@ -537,10 +537,10 @@ function GroupBubbleRow({ item, isMine, groupedWithPrev, sender, reactions, seen
                 <ChatImageBubble uri={item.mediaUrl} isAdult={item.isAdult} size={280} borderRadius={5} senderName={item.fromName} sentAt={item.createdAt} onReply={onReply} />
               </>
             ) : isEmojiOnly(item.text) ? (
-              <Text style={styles.bubbleTextEmojiOnly}>{item.text}</Text>
+              <Text style={styles.bubbleTextEmojiOnly}>{emojiNodes(item.text || "", 44)}</Text>
             ) : isEmojiRun(item.text || "") ? (
               <View style={styles.emojiRunRow}>
-                <Text style={styles.emojiRunText}>{item.text}</Text>
+                <Text style={styles.emojiRunText}>{emojiNodes(item.text || "", 24)}</Text>
                 <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
               </View>
             ) : (

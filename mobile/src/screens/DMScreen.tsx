@@ -101,7 +101,7 @@ import GifMessageBubble from "../components/GifMessageBubble";
 import CallMessageBubble from "../components/CallMessageBubble";
 import FriendsScreen, { splitForwardTargets } from "./FriendsScreen";
 import { toInAppLink } from "../utils/profileLink";
-import { richNodes } from "../components/RichText";
+import { richNodes, emojiNodes } from "../components/RichText";
 import Avatar from "../components/Avatar";
 
 function formatRecordingTime(ms: number): string {
@@ -626,10 +626,10 @@ function DMBubbleRow({ reactionGroups, item, isMine, groupedWithPrev, seen, onTa
               />
             ) : (
               isEmojiOnly(item.text) ? (
-                <Text style={styles.bubbleTextEmojiOnly}>{item.text}</Text>
+                <Text style={styles.bubbleTextEmojiOnly}>{emojiNodes(item.text || "", 44)}</Text>
               ) : isEmojiRun(item.text || "") ? (
               <View style={styles.emojiRunRow}>
-                <Text style={styles.emojiRunText}>{item.text}</Text>
+                <Text style={styles.emojiRunText}>{emojiNodes(item.text || "", 24)}</Text>
                 <Text style={styles.metaInlineSpacer}>{metaSpacer}</Text>
               </View>
               ) : (
