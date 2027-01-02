@@ -5490,6 +5490,9 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
         visible={!!profileOptionsTarget}
         target={liveProfileOptionsTarget}
         isHost={isHost && !isProfileOptionsTargetSelf}
+        canManageMicTarget={Boolean(
+          liveProfileOptionsTarget && !isProfileOptionsTargetSelf && (isHost || isModerator) && !liveProfileOptionsTarget.isHost
+        )}
         canModerateTarget={Boolean(
           liveProfileOptionsTarget &&
             !isProfileOptionsTargetSelf &&

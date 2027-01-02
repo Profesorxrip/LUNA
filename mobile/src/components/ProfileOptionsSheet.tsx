@@ -56,6 +56,10 @@ interface Props {
   // AYNI mantik, sadece burada arayuzu dogru satirlari gosterip gizlemek
   // icin).
   canModerateTarget: boolean;
+  // Mikrofon iznini yonetebilir miyim: kurucu ve liderler, kurucu ve
+  // kendileri disindaki herkes icin (diger liderler dahil). Verilmezse
+  // canModerateTarget kullanilir.
+  canManageMicTarget?: boolean;
   // Hedef hala BU ODADA mi - "Odadan at" sonrasi oda-ozel satirlarin
   // (Liderligi ver/Moderator/Kick/Mikrofon/Sessize Al/Chat) kaybolmasi icin.
   // SADECE RoomScreen.tsx'teki kullanimda anlamli - Discover/Friends'te hic
@@ -123,6 +127,7 @@ export default function ProfileOptionsSheet({
   target,
   isHost,
   canModerateTarget,
+  canManageMicTarget,
   targetInRoom = true,
   verticalCenterBand,
   onClose,
@@ -216,7 +221,7 @@ export default function ProfileOptionsSheet({
   // girisli buton ALT MENU acar; degilse (sade bir uye icin) "Sessize Al"
   // eskisi gibi DOGRUDAN kendi (kisisel) aksiyonunu yapar.
   const restrictionRows: Row[] = [];
-  if (targetInRoom && canModerateTarget) {
+  if (targetInRoom && (canManageMicTarget ?? canModerateTarget)) {
     if (target.micDisabled && onEnableMic) {
       restrictionRows.push({ key: "enableMic", icon: "mic", label: t("profileOptions.enableMic"), onPress: act(onEnableMic) });
     } else if (!target.micDisabled && onDisableMic) {
