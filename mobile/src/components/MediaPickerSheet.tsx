@@ -2175,7 +2175,7 @@ const styles = StyleSheet.create({
   // sadece ikonun KENDI konumu asagi kayiyor.
   topBarTallEmbedded: { paddingTop: 12, paddingBottom: 0, marginBottom: 2 },
   // Oda icinden acilan platform secme (grid) ekraninda daha alcak ustbar.
-  topBarGridModal: { marginBottom: 6 },
+  topBarGridModal: { marginBottom: 14 },
   backButtonGridModal: { marginTop: 4 },
   backButton: { width: 38, height: 38, justifyContent: "center", alignItems: "center", marginTop: 10 },
   webToolbar: { flex: 1, flexDirection: "row", alignItems: "center", height: 38, marginLeft: 6, gap: 2 },
