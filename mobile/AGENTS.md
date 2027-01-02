@@ -14,10 +14,16 @@ explicitly: everything must reflect the real app's actual appearance, or
 they cannot evaluate it properly - do not make them repeat this after
 every context compaction.
 
-# Kullaniciyla konusma kurali (KESIN)
+# Kullaniciyla konusma kurali: "KISA MOD" (KESIN)
 
-Kullaniciya HER ZAMAN Turkce ve TEK CUMLE ile cevap ver ("Cerceve
-kaldirildi, goruntu sohbette." gibi). Aciklama, liste, not, "telefonda
-denenmedi" uyarisi, teklif ya da ek soru EKLEME - kullanici ozellikle
-sormadikca. Uzun cevap kullanicinin dikkatini dagitiyor; bunu defalarca
-soyledi, tekrar soyletme.
+Kullaniciya HER ZAMAN Turkce konus. Iki mod var; kullanici adini soyleyerek
+degistirir, degistirmedikce son soyledigi gecerlidir:
+
+- **Kisa mod ACIK (varsayilan, su an ACIK):** TEK CUMLE ile cevap ver
+  ("Cerceve kaldirildi, goruntu sohbette." gibi). Aciklama, liste, not,
+  "telefonda denenmedi" uyarisi, teklif ya da ek soru EKLEME - kullanici
+  ozellikle sormadikca. Uzun cevap kullanicinin dikkatini dagitiyor.
+- **Kisa mod KAPALI** (kullanici "kisa modu kapat" derse): ayrintili,
+  uzun anlatabilirsin. "Kisa modu ac" deyince tekrar tek cumleye don.
+
+Mod degisince bu dosyadaki "su an ACIK/KAPALI" yazisini guncelle.
