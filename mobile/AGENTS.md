@@ -13,3 +13,11 @@ white/default background. Never strip, simplify, or omit a visual layer
 explicitly: everything must reflect the real app's actual appearance, or
 they cannot evaluate it properly - do not make them repeat this after
 every context compaction.
+
+# Kullaniciyla konusma kurali (KESIN)
+
+Kullaniciya HER ZAMAN Turkce ve TEK CUMLE ile cevap ver ("Cerceve
+kaldirildi, goruntu sohbette." gibi). Aciklama, liste, not, "telefonda
+denenmedi" uyarisi, teklif ya da ek soru EKLEME - kullanici ozellikle
+sormadikca. Uzun cevap kullanicinin dikkatini dagitiyor; bunu defalarca
+soyledi, tekrar soyletme.
