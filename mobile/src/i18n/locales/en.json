@@ -775,7 +775,7 @@
     "privacyNearbyDesc": "Only people within 150 km of you can find and join (location required)",
     "privacyFriendsDesc": "The door is only open to people on your friends list",
     "privacyInviteDesc": "The door only opens for those with an invite (link/code)",
-    "playbackLeader": "LEADER",
+    "playbackLeader": "FOUNDER",
     "playbackPlayOnly": "EVERYONE",
     "playbackAutoplay": "NONSTOP",
     "playbackVote": "VOTE",

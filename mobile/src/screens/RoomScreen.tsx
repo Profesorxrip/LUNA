@@ -1431,6 +1431,8 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // kontrol edilir) modlara gore baska turlu degisebilir ("vote"/"autoplay").
   // Moderatorler de oynat/durdur/sarma yapabilir (video SECEMEZ, mod degistiremez).
   const canControlTransport = isHost || isModerator || room.playbackMode === "playOnly";
+  // "Kurucu" modunda videoyu secen/yoneten: kurucu ve liderler.
+  const canLead = isHost || isModerator;
   // "Sadece Oynat" modunda HERKES video ekleyebilir (siraya girer, bkz.
   // selectSource) - "vote"/"autoplay" modlarinda da herkes oneri sunabilir
   // (oylamaya girer, autoplay'de SURESIZ - bkz. selectSource ve server/src/
@@ -1963,11 +1965,11 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     if (
       room.playbackMode === "vote" ||
       ((room.playbackMode === "autoplay" || room.playbackMode === "playOnly") && room.playback.source) ||
-      (room.playbackMode === "leader" && !isHost) ||
+      (room.playbackMode === "leader" && !canLead) ||
       // Kullanici: HICBIR modda, video oynarken secilen baska bir video
       // kendiliginden oynamaya baslamaz - odada tek kisi olsa bile secme
       // (oylama) ekranina duser. "Lider"de lider de buna dahil.
-      (room.playbackMode === "leader" && isHost && !fromPanel && Boolean(room.playback.source) && !room.videoEnded)
+      (room.playbackMode === "leader" && canLead && !fromPanel && Boolean(room.playback.source) && !room.videoEnded)
     ) {
       // "Akis Durmaz"ta da AYNI oneri/oy mekanizmasi (bkz. server/src/
       // index.ts "room:proposeSource") - tek fark, SURESI YOK: video oynarken
@@ -2590,7 +2592,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
   // gecince advancePastCurrentVideo videoyu ayni sekilde bitiriyor.
   function skipToNext() {
     if (room.playbackMode === "leader") {
-      if (!isHost) return;
+      if (!canLead) return;
       socket.emit("playback:update", { source: null, isPlaying: false, positionSeconds: 0 });
       return;
     }
@@ -2602,7 +2604,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
 
   function goToPreviousVideo() {
     if (room.playbackMode === "leader") {
-      if (!isHost || !room.hasPreviousVideo) return;
+      if (!canLead || !room.hasPreviousVideo) return;
       socket.emit("room:previousVideo", {}, () => {});
       return;
     }
@@ -2767,7 +2769,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     // "Lider" modunda oy yok: lider dokundugu oneriyi dogrudan oynatir.
     if (room.playbackMode === "leader") {
       const proposal = room.poll?.proposals.find((x) => x.id === proposalId);
-      if (proposal && isHost) pickPollSuggestion(proposal.source);
+      if (proposal && canLead) pickPollSuggestion(proposal.source);
       return;
     }
     socket.emit("room:vote", { proposalId }, () => {});
@@ -2807,7 +2809,7 @@ export default function RoomScreen({ initialRoom, onLeave, isFocused = true, onO
     (!room.playback.source || Boolean(room.videoEnded));
   const pollPanelShown = (pollActive || pollEndedOpen || pollPanelOpen || pollDragging) && !videoHidden && !fullscreenVideo;
   // "Lider" modunda kutulara sadece lider dokunabilir (dokununca oynar).
-  const pollCanChoose = room.playbackMode !== "leader" || isHost;
+  const pollCanChoose = room.playbackMode !== "leader" || canLead;
   // Panel video OYNARKEN acildiysa (geri sayim yok, bir video var) oynayan
   // video izgaranin sol ustteki kutusunda oynamaya devam eder.
   const pollLiveSlot = pollPanelShown && !pollActive && !pollEndedOpen && Boolean(room.playback.source);

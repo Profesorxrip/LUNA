@@ -775,7 +775,7 @@
     "privacyNearbyDesc": "Μόνο άτομα σε ακτίνα 150 χλμ. μπορούν να το βρουν και να μπουν (απαιτείται τοποθεσία)",
     "privacyFriendsDesc": "Η πόρτα είναι ανοιχτή μόνο για άτομα στη λίστα φίλων σου",
     "privacyInviteDesc": "Η πόρτα ανοίγει μόνο για όσους έχουν πρόσκληση (σύνδεσμο/κωδικό)",
-    "playbackLeader": "ΥΠΕΥΘΥΝΟΣ",
+    "playbackLeader": "ΙΔΡΥΤΗΣ",
     "playbackPlayOnly": "ΟΛΟΙ",
     "playbackAutoplay": "ΑΔΙΑΚΟΠΑ",
     "playbackVote": "ΨΗΦΟΦΟΡΙΑ",

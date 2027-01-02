@@ -778,6 +778,8 @@ export function canSelectSource(room: Room, socketId: string): boolean {
   // "vote" modunda dogrudan kaynak degisimi KAPALI - host dahil herkes
   // room:proposeSource/room:vote akisindan gecmek zorunda.
   if (room.playbackMode === "vote") return false;
+  // "Kurucu" (leader) modunda liderler (moderator) de video secer/yonetir.
+  if (room.playbackMode === "leader" && isModerator(room, socketId)) return true;
   return isHost(room, socketId);
 }
 
@@ -877,7 +879,7 @@ export function updatePlayback(
 // (bkz. voteGoToPrevious) - bu yuzden bu fonksiyon SADECE "leader" modunda
 // bir sey yapar, digerlerinde (host olsa bile) null doner.
 export function canGoToPreviousVideo(room: Room, requesterId: string): boolean {
-  return room.videoHistory.length > 0 && room.playbackMode === "leader" && isHost(room, requesterId);
+  return room.videoHistory.length > 0 && room.playbackMode === "leader" && (isHost(room, requesterId) || isModerator(room, requesterId));
 }
 
 export function goToPreviousVideo(room: Room, requesterId: string): MediaSource | null {

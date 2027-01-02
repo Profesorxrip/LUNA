@@ -20,6 +20,7 @@ import {
   transferHost,
   restoreFounder,
   setModerator,
+  isModerator,
   updatePlayback,
   updateRoomSettings,
   setHostMicOpen,
@@ -3692,7 +3693,8 @@ io.on("connection", (socket: Socket) => {
       // Lider "siradaki" tusuyla videoyu bitirirse (source: null) oda
       // videosuz KALMAZ: video durur, "bitti" olur, secme ekrani acilir.
       if (update.source === null) {
-        if (!isHost(room, socket.id) || !room.playback.source) return;
+        const canEnd = isHost(room, socket.id) || (room.playbackMode === "leader" && isModerator(room, socket.id));
+        if (!canEnd || !room.playback.source) return;
         endCurrentVideo(room);
         broadcastRoom(currentRoomCode);
         return;
